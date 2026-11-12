@@ -1,0 +1,134 @@
+/* Phishing Investigation: dashboard layout, fullpage mode, print layout, visible focus and reduced motion. */
+
+.ph-page :focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+
+/* ── Fullpage mode: hide app chrome when dashboard is active ── */
+body.ph-fullpage #layout-header,
+body.ph-fullpage #layout-sidebar,
+body.ph-fullpage #layout-footer {
+  display: none !important;
+}
+body.ph-fullpage #layout-container {
+  max-width: none !important;
+}
+body.ph-fullpage #main {
+  padding: 0 !important;
+}
+/* Also hide the mobile sidebar overlay trigger */
+body.ph-fullpage .lg\:hidden[aria-label="Open navigation"] {
+  display: none !important;
+}
+/* The Omnibox row below header on mobile */
+body.ph-fullpage > div > .border-b.sm\:hidden {
+  display: none !important;
+}
+
+/* ── Dashboard page container resets in fullpage mode ── */
+.ph-page--dashboard {
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+/* ── Dashboard grid layout ── */
+.ph-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Detail tab content panels: constrain height so the dashboard stays in one viewport */
+.ph-db-detail-content {
+  /* Grows with its tab: the page already scrolls, so a second scroll box inside it only hid content. */
+  min-height: 0;
+}
+
+/* Findings list: constrained scroll */
+.ph-db-findings {
+  max-height: 40vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #26375a transparent;
+}
+
+/* Timeline: constrained scroll */
+.ph-db-timeline {
+  max-height: 28vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #26375a transparent;
+}
+
+/* Sidebar scroll in fullpage dashboard */
+.ph-db-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #26375a transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-page *,
+  .ph-page *::before,
+  .ph-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  #layout-header,
+  #layout-sidebar,
+  #layout-footer,
+  aside,
+  nav,
+  .ph-noprint,
+  .ph-tablist,
+  .ph-db-detail-tabs {
+    display: none !important;
+  }
+  .ph-page,
+  .ph-page--dashboard {
+    max-width: none !important;
+  }
+  .ph-page *,
+  .ph-page *::before,
+  .ph-page *::after {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #888 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .ph-db-detail-content,
+  .ph-db-findings,
+  .ph-db-timeline {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .ph-results pre {
+    max-height: none !important;
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+  }
+  .ph-results [class*='overflow-'] {
+    overflow: visible !important;
+  }
+  .ph-results details > summary {
+    list-style: none;
+  }
+  .ph-results li,
+  .ph-results tr {
+    break-inside: avoid;
+  }
+  .ph-results h3 {
+    break-after: avoid;
+  }
+}
