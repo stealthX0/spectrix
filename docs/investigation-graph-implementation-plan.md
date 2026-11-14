@@ -22,7 +22,7 @@ Give each agent section 0 plus its own task card. Section 0 is the contract: nam
 
 ### Rules
 
-- Extend only. Do not change the response shape of any existing endpoint or any existing exported type.
+- Extend only. Do not remove or rename any field of an existing endpoint response or any existing exported type. Adding optional fields is allowed only if the task card says so.
 - No new dependencies, except `cytoscape` in T7 (it ships its own types; do not add `@types/cytoscape`).
 - Shared code in `shared/graph/` is pure: no DOM, no network, no `Date.now()` (take `now: number` or `ctx.collectedAt`). It is compiled by both tsconfigs (browser and worker), so it must not import from `src/` or `worker/`.
 - A failed, skipped or unconfigured source is always a visible `GraphStep`, never an empty clean result.
