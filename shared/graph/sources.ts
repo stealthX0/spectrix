@@ -60,5 +60,6 @@ export const PIVOT_SOURCES: PivotSource[] = [
   { id: 'threatfox', label: 'ThreatFox (malware IOCs)', types: ['ip', 'domain', 'url', 'hash'], costly: false, evidenceSource: SRC.threatfox },
   { id: 'urlhaus', label: 'URLhaus (malware distribution)', types: ['ip', 'domain', 'url', 'hash'], costly: false, evidenceSource: SRC.urlhaus },
   { id: 'ripestat', label: 'RIPEstat (ASN holder and prefixes)', types: ['asn'], costly: false, evidenceSource: SRC.ripestat },
+  { id: 'otx', label: 'OTX (passive DNS and pulses)', types: ['ip', 'domain'], costly: false, evidenceSource: SRC.otxPdns },
   { id: 'urlscan', label: 'urlscan.io (past scans)', types: ['ip', 'domain'], costly: false, evidenceSource: SRC.urlscan },
 ];

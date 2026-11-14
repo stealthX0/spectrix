@@ -1,6 +1,6 @@
 # Investigation graph
 
-The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes phases 1 and 2: a graph built from the endpoints Spectrix already had, saved on this device, with shared indicators, export and import. Later phases add more sources; the plan is `docs/investigation-graph-implementation-plan.md`.
+The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes phases 1 to 4: a graph built from the endpoints Spectrix already had, saved on this device, with shared indicators, export and import (phases 1 and 2), pivot sources (phase 3), and actors and campaigns (phase 4). Phase 5 is still to come; the plan is `docs/investigation-graph-implementation-plan.md`.
 
 ## How it works
 
@@ -18,7 +18,18 @@ The Investigation Graph page (`/investigate`) expands one indicator into the ent
 | File hash | `/api/file/hash` |
 | E-mail address | `/api/email/ipqs`, falling back to `/api/email/usercheck` |
 | Message (seed only) | `/api/phishing/parse`, once |
-| ASN, certificate, malware family, actor, campaign | none yet |
+| ASN | RIPEstat pivot |
+| Certificate, malware family, actor, campaign | none |
+
+On top of these, every expand runs the pivot sources that cover the entity type. Each is one call to `/api/graph/pivot`, which asks one source:
+
+| Pivot source | Asked about | Adds | Needs |
+|---|---|---|---|
+| ThreatFox | IP, domain, URL, hash | `member_of_family` to a malware family, dated, with the ThreatFox confidence as the attribute `threatfoxConfidence` | `ABUSECH_AUTH_KEY`; 500 pivots a day |
+| URLhaus | IP, domain, URL, hash | hash → URLs that delivered it; domain or IP → listed URLs hosted there; URL → hashes it served. At most 25 results | `ABUSECH_AUTH_KEY` |
+| RIPEstat | ASN | attributes `holder` and `prefixes` (up to 25 announced prefixes). No connections | nothing |
+| urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the 20 a minute urlscan budget |
+| OTX | IP, domain | dated `resolves_to` from passive DNS (up to 50 rows); `pulse:<name>` tags (up to 10) and the attribute `otxPulses`; an actor claim per pulse adversary (see "Actors and campaigns") | `OTX_API_KEY`; 1,000 requests a day, two per pivot |
 
 A source expanded successfully in the last 24 hours is not called again for the same entity.
 
@@ -29,6 +40,8 @@ A source expanded successfully in the last 24 hours is not called again for the 
 - **A pasted message** is sent once to `/api/phishing/parse`, as on the Phishing Investigation page. The graph keeps only the indicators found in it (addresses, domains, IPs, links, attachment hashes), plus the subject (up to 200 characters) and the date header. The body, the raw headers and the pasted text are not kept, and the message entity is identified by a digest of subject and date. Because the text is not kept, a message cannot be expanded again.
 - **Nothing is stored on the server.** Investigations are saved in this browser only; see "Saved investigations" below.
 - **Exports are files you download.** They are built in the browser and sent nowhere. Import reads a file in the browser and makes no request.
+- **Pivots** send the one value being expanded to the one source asked, from the Spectrix API: abuse.ch (ThreatFox, URLhaus), stat.ripe.net, urlscan.io or otx.alienvault.com. Each key is sent only to its own provider and never appears in a response.
+- **ATT&CK matching happens in the browser** against a list shipped with the app (`src/data/attack-groups.json`). Nothing is sent to MITRE.
 - **Active checks:** only the URL lookup contacts the target (it follows the redirect chain). Every other lookup queries third-party data about the indicator.
 
 ## Evidence and confidence
@@ -61,6 +74,23 @@ In the graph, a dashed line is a connection with only inferred evidence, and a f
 
 The list is `SOURCE_RELIABILITY` in `shared/graph/sources.ts`. Some of these sources are only used by later phases.
 
+## Actors and campaigns
+
+An actor or campaign node is a strong statement, so the graph makes one only in two cases (`applyAttribution` in `shared/graph/attribution.ts`, run in the browser on every response before it is merged).
+
+**A malware family that MITRE ATT&CK lists for a group.** When a response contains a malware family whose name matches an ATT&CK software name or alias (letter case ignored), the family is connected to each group that uses it. The connection is always inferred, sourced to MITRE ATT&CK, and carries the fixed detail "family is used by this group; this does not attribute the sample". It runs from the family, never from your indicator. A widely shared tool gives many groups: Cobalt Strike is listed for 30, Mimikatz for 51.
+
+**A corroborated claim.** A source can claim that an indicator belongs to a named actor or campaign (today: the adversary field of an OTX pulse, which any OTX user can fill in). A claim becomes a node with an inferred `attributed_to` connection only when:
+
+- two different sources claim the same name for the same indicator, in the same or in separate lookups, or
+- the claim comes from ThreatFox with a confidence of 75 or more.
+
+Otherwise it is kept as a tag on the indicator, such as `actor?:Example Group (OTX pulses)`, and counts as the first source if another one agrees later. Names are compared exactly after lower-casing and collapsing spaces: aliases of the same group are not matched to each other.
+
+Every `attributed_to` connection is inferred, so its confidence never exceeds 0.75 and it is drawn dashed.
+
+The ATT&CK list is generated from the public enterprise STIX bundle with `node scripts/extract-attack.mjs <enterprise-attack.json>` and committed. It holds group ids, names and aliases, and the software each group uses; refresh it when ATT&CK publishes a new version.
+
 ## Failed and skipped sources
 
 A source that fails, is not configured or is out of quota is always shown as a step in "Sources queried", never as an empty result. Skipped means the source was not asked (no API key, or its budget is spent); failed means it was asked and did not answer usably. A `429` with a `Retry-After` of 1 to 30 seconds is retried once.
@@ -74,6 +104,8 @@ A source that fails, is not configured or is out of quota is always shown as a s
 | Evidence items per connection | 20, keeping the strongest |
 | Steps kept in the log | 500 |
 | Leaf neighbours drawn per entity and relation | 25. The rest fold into a "+N" node; click it to show them. The tables always list everything |
+| Results read per pivot | ThreatFox 50 IOCs, URLhaus 25, RIPEstat 25 prefixes, urlscan.io 50 scans, OTX 50 passive DNS rows and 10 pulse names |
+| Outbound requests per pivot call | at most 4 (ThreatFox, URLhaus and urlscan.io 1; RIPEstat and OTX 2) |
 | Certificates read per lookup | 30, with up to 50 names each |
 | Calls in flight | 3 |
 | Re-expand interval per source | 24 hours |

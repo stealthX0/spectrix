@@ -8,20 +8,23 @@ import { threatfoxIocs } from '../../_lib/intel/threatfox';
 import { urlhausPivot, urlhausUnsupported } from '../../_lib/intel/urlhausPivot';
 import { ripestatAsn } from '../../_lib/intel/ripestat';
 import { urlscanHits } from '../../_lib/intel/urlscanPivot';
+import { OTX_REQUESTS, otxIndicator } from '../../_lib/intel/otx';
 import type { Env } from '../../_lib/env';
 import type { ProviderStatus } from '../../../shared/types';
 import { makeEntity } from '../../../shared/graph/ids';
-import { ripestatDelta, threatfoxDelta, urlhausDelta, urlscanDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
+import { otxDelta, ripestatDelta, threatfoxDelta, urlhausDelta, urlscanDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
 import { PIVOT_SOURCES } from '../../../shared/graph/sources';
 import { ENTITY_TYPES, type EntityType, type GraphDelta, type NormalizeCtx } from '../../../shared/graph/types';
 
-type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY';
+type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY' | 'OTX_API_KEY';
 
 interface Runner {
   /** The key the source cannot run without. */
   key?: KeyName;
   /** Name in `PROVIDER_BUDGETS`; drawn on before the call. */
   budget?: string;
+  /** Upstream requests one run makes; the budget is drawn once for each. Default 1. */
+  requests?: number;
   /** Why this entity cannot be asked about, or null. Reported as a skipped step. */
   unsupported?: (entity: PivotRoot) => string | null;
   run: (env: Env, entity: PivotRoot, ctx: NormalizeCtx) => Promise<GraphDelta>;
@@ -32,6 +35,7 @@ const RUNNERS: Record<string, Runner> = {
   threatfox: { key: 'ABUSECH_AUTH_KEY', budget: 'threatfox', run: async (env, entity, ctx) => threatfoxDelta(entity, await threatfoxIocs(env, entity), ctx) },
   urlhaus: { key: 'ABUSECH_AUTH_KEY', unsupported: urlhausUnsupported, run: async (env, entity, ctx) => urlhausDelta(entity, await urlhausPivot(env, entity), ctx) },
   ripestat: { run: async (_env, entity, ctx) => ripestatDelta(entity, await ripestatAsn(entity), ctx) },
+  otx: { key: 'OTX_API_KEY', budget: 'otx', requests: OTX_REQUESTS, run: async (env, entity, ctx) => otxDelta(entity, await otxIndicator(env, entity), ctx) },
   urlscan: { key: 'URLSCAN_API_KEY', budget: 'urlscan', run: async (env, entity, ctx) => urlscanDelta(entity, await urlscanHits(env, entity), ctx) },
 };
 
@@ -64,7 +68,7 @@ export const onRequestGet = route(async (ctx) => {
       if (!configured) return skipped(providers, source.label, `No ${runner.key} configured`);
       const why = runner.unsupported?.(entity);
       if (why) return skipped(providers, source.label, why);
-      if (runner.budget) {
+      for (let i = 0; runner.budget && i < (runner.requests ?? 1); i++) {
         const b = await takeProviderBudget(env, runner.budget);
         if (!b.ok) return skipped(providers, source.label, b.why ?? 'Request budget reached');
       }

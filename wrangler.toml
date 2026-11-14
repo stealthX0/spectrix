@@ -59,5 +59,6 @@ persist = true
 #   npx wrangler secret put HYBRID_ANALYSIS_API_KEY  # Hybrid Analysis: sandbox verdict for a file SHA-256 (File Analysis)
 #   npx wrangler secret put GOOGLE_SAFE_BROWSING_API_KEY  # Google Safe Browsing (URL Intelligence)
 #   npx wrangler secret put URLSCAN_API_KEY      # urlscan.io (URL Intelligence); search works without it
+#   npx wrangler secret put OTX_API_KEY          # OTX (LevelBlue / AlienVault), free account: passive DNS and pulses (Investigation Graph)
 #   npx wrangler secret put IPQS_RELAY_SECRET    # shared secret for the IPQS relay (same value as RELAY_SECRET in Vercel)
 # Optional: OPENPHISH_FEED_URL overrides the OpenPhish feed (https only). The free community feed needs no key.
