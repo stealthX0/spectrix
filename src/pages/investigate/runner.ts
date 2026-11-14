@@ -11,6 +11,8 @@ export interface RunnerDeps {
   normalize: (key: NormalizerKey, data: unknown, ctx: NormalizeCtx) => GraphDelta;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
+  /** Applied to each normalized delta before it is merged: actor and campaign attribution. */
+  attribute?: (graph: Graph, delta: GraphDelta) => GraphDelta;
   /** Calls in flight at once. Default 3. */
   concurrency?: number;
 }
@@ -62,7 +64,8 @@ export async function runSteps(graph: Graph, entityId: string | null, steps: Pla
 
     if (outcome.ok) {
       try {
-        const delta = deps.normalize(step.normalizer, outcome.data, { collectedAt: at });
+        const normalized = deps.normalize(step.normalizer, outcome.data, { collectedAt: at });
+        const delta = deps.attribute ? deps.attribute(current, normalized) : normalized;
         const merged = mergeDelta(current, delta, deps.now());
         let next = merged.graph;
         // A response in which every source was skipped or failed (a pivot without its key, a spent budget) is not a
