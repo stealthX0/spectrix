@@ -62,9 +62,13 @@ export async function runSteps(graph: Graph, entityId: string | null, steps: Pla
 
     if (outcome.ok) {
       try {
-        const merged = mergeDelta(current, deps.normalize(step.normalizer, outcome.data, { collectedAt: at }), deps.now());
+        const delta = deps.normalize(step.normalizer, outcome.data, { collectedAt: at });
+        const merged = mergeDelta(current, delta, deps.now());
         let next = merged.graph;
-        const entity = entityId === null ? undefined : next.entities[entityId];
+        // A response in which every source was skipped or failed (a pivot without its key, a spent budget) is not a
+        // successful expand: leave the entity unstamped so the source is planned again next time.
+        const answered = delta.steps.length === 0 || delta.steps.some((s) => s.status === 'complete');
+        const entity = entityId === null || !answered ? undefined : next.entities[entityId];
         if (entity) next = { ...next, entities: { ...next.entities, [entity.id]: { ...entity, expanded: { ...entity.expanded, [step.sourceId]: at } } } };
         current = next;
         done.push(...merged.steps);

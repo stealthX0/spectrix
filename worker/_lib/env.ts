@@ -56,6 +56,8 @@ export interface Env {
   HYBRIDANALYSIS_DAILY?: string;
   SAFEBROWSING_DAILY?: string;
   URLSCAN_RPM?: string;
+  /** Daily cap on ThreatFox graph pivots (default 500). */
+  THREATFOX_DAILY?: string;
   OPENPHISH_DAILY?: string;
 }
 
