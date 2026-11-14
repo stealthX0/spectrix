@@ -10,7 +10,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 - [x] T2. Merge and confidence (Opus)
 - [x] T3. Normalizers: IP, DNS, WHOIS, SSL (Sonnet)
 - [x] T4. Normalizers: URL, file, email address, phishing parse (Sonnet)
-- [ ] T5. Plans and seed detection (Sonnet)
+- [x] T5. Plans and seed detection (Sonnet)
 - [ ] T6. Runner, hook and page (Opus)
 - [ ] T7. Graph canvas, sidebar, filters (Opus)
 
