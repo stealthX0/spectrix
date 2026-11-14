@@ -27,7 +27,8 @@ Give each agent section 0 plus its own task card. Section 0 is the contract: nam
 - Shared code in `shared/graph/` is pure: no DOM, no network, no `Date.now()` (take `now: number` or `ctx.collectedAt`). It is compiled by both tsconfigs (browser and worker), so it must not import from `src/` or `worker/`.
 - A failed, skipped or unconfigured source is always a visible `GraphStep`, never an empty clean result.
 - Never store or export email bodies, raw headers or file bytes.
-- Finish every task with `npm run typecheck && npm test` passing, one commit per task, and tick the task's box in `docs/graph-progress.md` in that commit.
+- Finish every task with `npm run typecheck` passing and `npm test` showing no failures other than `tests/graph-*.test.ts` files that belong to tasks not yet ticked in `docs/graph-progress.md` (they fail on a missing import until their task is done). Your own task's test file must pass in full.
+- One commit per task; tick the task's box in `docs/graph-progress.md` in that commit.
 - Tests go in `tests/graph-<topic>.test.ts`, `node:test` style (run by `tsx`). `tests/` is not type-checked. Worker tests (T11 onward) use `mockFetch`, `jsonRes` and `ctxFor` from `tests/helpers.ts`; the pure tests (T1–T10) need no helpers.
 - The test files for T1–T10 already exist. Make them pass without editing them; if a test contradicts this plan, stop and report.
 - Ids are opaque. Never split an entity id or edge id to recover its parts; use the object's fields.
@@ -106,7 +107,8 @@ export function stepsFromProviders(providers: ProviderStatus[], entityId: string
 
 - Signature: `normalizeX(data, ctx: NormalizeCtx) → GraphDelta`. Exact names are in T3 and T4.
 - Input with a `providers` array: steps come from `stepsFromProviders`.
-- Input without one (`WhoisResult`, `CertResult`, `ParseStageResult`): exactly one synthetic `complete` step, named in the card.
+- Input without one (`WhoisResult`, `CertResult`, `ParseStageResult`): exactly one synthetic `complete` step, named in the card, with id `` `${label}|${root id}` ``.
+- Every step carries the root entity's id as `entityId` (null when there is no valid root) and `ctx.collectedAt` as `at`. Evidence `collectedAt` is `ctx.collectedAt`.
 - Evidence `source` strings come from `SRC` in `shared/graph/sources.ts` (T2), never free text.
 - `subdomain_of`, `address_at` and `hosted_on` (URL → its own host) are structural: basis `inferred`, source `SRC.spectrix`.
 - The registrable domain comes from `registrableOf` in `shared/phishing/domains.ts`.
@@ -160,7 +162,7 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
   - `email`: `parseEmail` from `shared/domain.ts`, then `` `${local}@${domain}` `` lower-cased.
   - `asn`: `/^(?:AS)?(\d{1,10})$/i` → `AS<number>` without leading zeros.
   - `cert`: lower-case, whitespace collapsed; must contain `|` with a non-empty part on each side. Build the raw value with `certValue`.
-  - `malware`, `actor`, `campaign`: lower-case, trimmed, whitespace collapsed, at most 120 characters.
+  - `malware`, `actor`, `campaign`: lower-case, trimmed, whitespace collapsed; null when longer than 120 characters.
   - `message`: must match `/^[a-f0-9]{32}$/` after lower-casing (the digest from T4).
 - **Tests:** case and trailing-dot folding; IPv6 forms collapse to one id; URL credentials and fragment are stripped; invalid values return null; edge id is stable; helper defaults; provider-to-step mapping.
 
@@ -213,7 +215,7 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
   - First 30 `certificates`. Each → `cert` entity (`certValue(issuer, serial)`), label `commonName`, attrs `issuer`, `serial`, `notBefore`, `notAfter`; entity `firstSeen`/`lastSeen` are `notBefore`/`notAfter`.
   - Edge cert `cert_covers` domain for each of its first 50 `names`, reported, source `SRC.ctlogs` or `SRC.crtsh` according to `data.source`, evidence dates as above.
   - Each entry of `subdomains` (when not null) → `domain` entity with `subdomain_of` to `data.domain` (structural).
-  - Synthetic step: label `Certificate Transparency`, that source, result `<n> certificates`.
+  - Synthetic step: label `Certificate Transparency`, that source, result `<n> certificates` where n is the number of `cert` entities created (the word is always plural).
 - **Tests:** fixture inputs give the expected ids and basis; a skipped provider gives a skipped step and no edges; a private IP gives no edges.
 
 ### T4. Normalizers: URL, file, email address, phishing parse
@@ -227,7 +229,8 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
   - `domain.addresses` → edge `domain.name` `resolves_to` ip, observed, `SRC.dns`.
   - `intel.urlhaus.threat` → tag `threat:<threat>`; `intel.urlhaus.tags` → tags.
 - `normalizeFileReputation(data: FileReputation, ctx)` in `file.ts`:
-  - One `hash` entity keyed on `data.sha256 ?? data.hash`; attrs `md5`, `sha1`, `sha256`, `name`, `fileType` where known; `malwarebazaar.tags` become tags.
+  - One `hash` entity keyed on `data.sha256 ?? data.hash`; `malwarebazaar.tags` become tags.
+  - Attrs, where known: the input `hash` under its `algo` name; `sha256`; VirusTotal's `md5` and `sha1`; `name` (`virustotal.meaningfulName ?? malwarebazaar.fileName`); `fileType` (`malwarebazaar.fileType ?? hybrid.fileType`).
   - `malwarebazaar.signature` → `malware` entity; edge hash `member_of_family` malware, reported, `SRC.malwarebazaar`, `firstSeen` and `link` from MalwareBazaar.
   - `hybrid.family` → the same with `SRC.hybrid`. The same family from both sources is one edge with two evidence items.
 - `normalizeEmailAddress(data: EmailCheck | EmailReputation, ctx)` in `email.ts`:
@@ -238,7 +241,7 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
 - `normalizePhishingParse(data: ParseStageResult, ctx)` and `messageDigest(subject: string | null, date: string | null): string` in `phishing.ts`:
   - `messageDigest` is `md5` (from `shared/fileAnalysis.ts`) of the UTF-8 bytes of `` `${subject ?? ''}\n${date ?? ''}` ``.
   - Subject is `content.subject`; date is `forensics?.summary.date ?? null`.
-  - One `message` entity: value is the digest, label is the subject clipped to 80 characters (or `Message`), attrs are only `subject` (clipped to 200) and `date`.
+  - One `message` entity: value is the digest, label is the subject clipped to 80 characters (or `Message`), no tags. Attrs are exactly `subject` (clipped to 200) and `date`; both keys are always present, null when unknown.
   - All edges start at the message: basis observed, source `SRC.message`, exactness `exact`.
   - `sent_from` → each `indicators.emails` address and `indicators.domains` domain: trust `unverified`, detail is the roles joined with `, `.
   - `sent_from` → each `indicators.ips` ip: trust is the indicator's own `trust`, detail is its `role`.
@@ -265,7 +268,7 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
 | `domain` | `ssl` | `/api/domain/ssl` | `domain`, `subdomains: '1'` | `ssl` | |
 | `url` | `url-lookup` | `/api/url/lookup` | `q` | `url` | `active: true` |
 | `hash` | `file-hash` | `/api/file/hash` | `hash` | `file` | |
-| `email` | `email-reputation` | `/api/email/ipqs` | `email` | `email` | `fallback`: `/api/email/usercheck`, same `sourceId` and params |
+| `email` | `email-reputation` | `/api/email/ipqs` | `email` | `email` | `fallback`: `/api/email/usercheck`, same `sourceId` and params, id ends in `:fallback` |
 
   - All are `GET` and `costly: false`. Every other type returns `[]` (pivot steps arrive in T11).
 - `messagePlan(input)`: `POST /api/phishing/parse`, `body: input`, `sourceId 'phishing-parse'`, normalizer `phishing`, id `phishing-parse:seed`. The page uses it once for a message seed; the text is never stored, so a `message` entity cannot be re-expanded.
@@ -292,12 +295,13 @@ export interface RunnerDeps {
 export function runSteps(graph: Graph, entityId: string | null, steps: PlanStep[], deps: RunnerDeps): Promise<{ graph: Graph; steps: GraphStep[] }>;
 ```
 
-  - At most `concurrency` calls in flight.
+  - At most `concurrency` calls in flight. Each call is `api(step.path, { params: step.params, method: step.method, body: step.body })`.
   - Errors are read by duck typing (`status`, `code`, `retryAfter`, `message`), which matches `ApiClientError`.
   - Status 429 with `retryAfter` between 1 and 30: `sleep(retryAfter * 1000)`, then retry once.
-  - Code `NOT_CONFIGURED` or `PROVIDER_BUDGET`: a `skipped` step. Anything else: a `failed` step. Both carry the error message as `detail`, with id `step.id`, label `step.label`, source `step.sourceId`.
+  - Code `NOT_CONFIGURED` or `PROVIDER_BUDGET`: a `skipped` step, never retried. Anything else (including an error without a `code`): a `failed` step. Both carry the error message as `detail`, with id `step.id`, label `step.label`, source `step.sourceId`, the `entityId` argument and the ISO form of `now()` as `at`.
   - A step that does not succeed and has a `fallback`: record its step as above, then run the fallback as its own step.
-  - On success: `normalize`, `mergeDelta`, then set `expanded[sourceId]` on the entity (when `entityId` is not null) to the ISO time.
+  - On success: `normalize` with `{ collectedAt: <ISO of now()> }`, `mergeDelta`, then set `expanded[sourceId]` on the entity (when `entityId` is not null) to the same ISO time. A step that did not succeed sets nothing.
+  - The input graph is never mutated.
   - Returned `steps` are in completion order.
 - `useInvestigation.ts`: React state around `detectSeed`, `planFor`, `messagePlan` and `runSteps`, using `api` from `src/lib/api.ts`.
 - Page:
@@ -370,7 +374,8 @@ export function sharedIndex(store: GraphStore): Promise<Record<string, string[]>
 
   - The five wrappers never throw: on a store error they return `false`, `null`, `[]` or `{}`.
   - `saveInvestigation` writes nothing and returns `false` when `flags.read(GRAPH_SAVE_ENABLED_KEY, true)` is false. `flags` defaults to `browserStore` from `phishingHistory.ts`.
-  - The entity index is rewritten on every `put` and cleaned on `delete`.
+  - The entity index is rewritten on every `put` and cleaned on `delete` and `clear`; `investigationsFor` returns ids in the order they were first saved.
+  - The memory store keeps its own copies (`structuredClone` on `put` and `get`).
 - UI: a "Save investigations on this device" switch (default on) and a clear-all button. Components call the wrappers only.
 - **Tests** (memory store): round trip; delete removes index rows; a throwing store is survivable; switch off writes nothing.
 
@@ -388,14 +393,18 @@ export function parseStoredGraph(raw: unknown): Investigation | null;
 ```
 
 - `edgesCsv` header: `from,relation,to,confidence,source,basis,reliability,firstSeen,lastSeen,detail,link`.
-- Markdown and CSV values pass through `defangText` from `shared/phishing/report.ts`. JSON stays raw.
+- Every Markdown value and every CSV cell (ids and sources included) passes through `defangText` from `shared/phishing/report.ts`. JSON stays raw.
+- Markdown: the title, then the entities, then one line per evidence item naming both ends, the relation, the source and the detail.
 - CSV: RFC 4180 quoting; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`.
 - `parseStoredGraph` (model it on `parseStoredReport`; input is already-parsed JSON):
-  - Null when not an object, `schemaVersion !== 1`, more than `maxEntities` entities or more than `maxEdges` edges.
+  - Null when not a plain object (arrays included), `schemaVersion !== 1`, `id` is not a non-empty string, `graph` is not an object, `seed.kind` is not a `SeedKind`, or there are more than `maxEntities` entities or `maxEdges` edges.
   - Rebuild every object field by field so unknown fields are dropped at every level (including the top-level `note`).
   - Clip strings: value 2,048, label and title 200, detail 500, notes 5,000.
   - Drop entities whose `id` is not `entityId(type, value)`; drop edges with an unknown relation or a missing endpoint.
-  - Trim evidence to `maxEvidencePerEdge` and steps to `maxSteps`.
+  - Attrs: keep string, number, boolean and null values only (strings clipped to 500), at most 50 per entity.
+  - Drop evidence with an unknown `basis`; unknown `reliability`, `trust` or `exactness` fall back to the `makeEvidence` defaults; clamp `confidence` to 0–1; an unknown step status becomes `skipped`.
+  - Trim evidence to the first `maxEvidencePerEdge` items and steps to the first `maxSteps`.
+  - A valid investigation comes back deep-equal to what `toJson` was given.
 - `ExportMenu`: the four downloads (PNG comes from the Cytoscape canvas) and an import button that runs `JSON.parse`, `parseStoredGraph`, then `saveInvestigation`.
 - **Tests:** defanging; JSON round trip; unknown fields dropped; oversized input rejected.
 
