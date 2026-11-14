@@ -2,6 +2,7 @@
 import { detectInput } from '../domain';
 import { registrableOf } from '../phishing/domains';
 import type { PhishingInput } from '../phishing/types';
+import { PIVOT_SOURCES } from './sources';
 import type { Entity, NormalizerKey, SeedKind } from './types';
 
 export interface PlanStep {
@@ -43,6 +44,9 @@ export function detectSeed(raw: string): { kind: SeedKind; value: string } | nul
   }
 }
 
+/** The one endpoint every pivot source is reached through. */
+export const PIVOT_PATH = '/api/graph/pivot';
+
 type StepInit = Pick<PlanStep, 'sourceId' | 'label' | 'path' | 'params' | 'normalizer'> & Partial<Pick<PlanStep, 'active' | 'costly'>>;
 
 export function planFor(
@@ -76,6 +80,11 @@ export function planFor(
       break;
     default:
       break;
+  }
+
+  for (const src of PIVOT_SOURCES) {
+    if (!src.types.includes(entity.type)) continue;
+    steps.push(step({ sourceId: src.id, label: src.label, path: PIVOT_PATH, params: { source: src.id, type: entity.type, value: v }, normalizer: 'pivot', costly: src.costly }));
   }
 
   return steps.filter((s) => {

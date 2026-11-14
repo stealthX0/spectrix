@@ -73,6 +73,7 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/phishing/parse')) return 2; // CPU-heavy parsing, no outbound requests
   if (pathname.startsWith('/api/phishing/urls')) return 8; // OpenPhish feed + up to 3 full URL lookups (each fans out to many providers)
   if (pathname.startsWith('/api/phishing/attachments')) return 2; // one hash per request (fans out to up to four providers)
+  if (pathname.startsWith('/api/graph/pivot')) return 2; // one source per call
   if (pathname.startsWith('/api/health')) return 0;
   return 1;
 }
@@ -99,6 +100,7 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number }> = {
   usercheck: {}, // plan quotas differ; set USERCHECK_DAILY to add a cap
   ipqs: { daily: 35 }, // when spent, the sender address check falls back to UserCheck; raise with IPQS_DAILY on a paid plan
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL
+  threatfox: { daily: 500 }, // graph pivots; daily only, so each call costs a single KV write
 };
 
 export async function takeProviderBudget(env: Env, provider: string, now = Date.now()): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
