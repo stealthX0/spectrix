@@ -94,3 +94,47 @@ export function threatfoxDelta(entity: PivotRoot, iocs: ThreatfoxIoc[], ctx: Nor
   }
   return c.delta();
 }
+
+/* ------------------------------------------------------------------ URLhaus */
+
+/** The parts of URLhaus's payload, host and URL answers the graph reads. */
+export interface UrlhausAnswer {
+  query_status?: string;
+  /** Payload and host queries: listed URLs. */
+  urls?: { url?: string; url_status?: string | null; threat?: string | null; date_added?: string | null; firstseen?: string | null; lastseen?: string | null; urlhaus_reference?: string | null }[] | null;
+  /** URL query: files the URL served. */
+  payloads?: { firstseen?: string | null; response_sha256?: string | null; response_md5?: string | null; file_type?: string | null; signature?: string | null }[] | null;
+  urlhaus_reference?: string | null;
+}
+
+export const URLHAUS_MAX_RESULTS = 25;
+const rows = <T>(a: T[] | null | undefined): T[] => (Array.isArray(a) ? a.filter((x) => typeof x === 'object' && x !== null).slice(0, URLHAUS_MAX_RESULTS) : []);
+const urlhausRef = (raw: unknown): string | null => httpLink(raw, 'https://urlhaus.abuse.ch/');
+
+/**
+ * hash → URLs that delivered it; domain or IP → listed URLs on that host; URL → hashes of the files it served.
+ * At most 25 results are read.
+ */
+export function urlhausDelta(entity: PivotRoot, answer: UrlhausAnswer, ctx: NormalizeCtx): GraphDelta {
+  const root = makeEntity(entity.type, entity.value);
+  if (!root) return EMPTY();
+  const c = collector(root, SRC.urlhaus, ctx);
+
+  if (root.type === 'url') {
+    for (const p of rows(answer.payloads)) {
+      const digest = p.response_sha256 || p.response_md5;
+      if (typeof digest !== 'string') continue;
+      const hash = c.put(makeEntity('hash', digest, { attrs: { fileType: p.file_type ?? null, signature: p.signature ?? null } }));
+      c.link(root.id, 'delivers', hash, { first: abusechDate(p.firstseen), detail: p.signature ?? null, link: urlhausRef(answer.urlhaus_reference) });
+    }
+  } else {
+    for (const u of rows(answer.urls)) {
+      if (typeof u.url !== 'string') continue;
+      const url = c.put(makeEntity('url', u.url, { attrs: { urlhausStatus: u.url_status ?? null }, tags: u.threat ? [`threat:${u.threat}`] : [] }));
+      const seen = { first: abusechDate(u.firstseen ?? u.date_added), last: abusechDate(u.lastseen), detail: u.threat ?? null, link: urlhausRef(u.urlhaus_reference) };
+      c.link(url, root.type === 'hash' ? 'delivers' : 'hosted_on', root.id, seen);
+    }
+  }
+  const delta = c.delta();
+  return delta.edges.length ? delta : EMPTY();
+}
