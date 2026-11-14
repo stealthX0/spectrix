@@ -7,7 +7,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 ## Phase 1: graph from existing endpoints
 
 - [x] T1. Types and canonical ids (Sonnet)
-- [ ] T2. Merge and confidence (Opus)
+- [x] T2. Merge and confidence (Opus)
 - [ ] T3. Normalizers: IP, DNS, WHOIS, SSL (Sonnet)
 - [ ] T4. Normalizers: URL, file, email address, phishing parse (Sonnet)
 - [ ] T5. Plans and seed detection (Sonnet)
