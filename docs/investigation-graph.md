@@ -109,7 +109,7 @@ An entity that also appears in another saved investigation is a shared indicator
 | Entities CSV | `id,type,value,label,tags,firstSeen,lastSeen`, one row per entity | Defanged |
 | Connections CSV | `from,relation,to,confidence,source,basis,reliability,firstSeen,lastSeen,detail,link`, one row per evidence item | Defanged |
 | Markdown | Title, entities, one line per evidence item, sources queried, notes | Defanged |
-| PNG | The graph as currently drawn (filters and folded "+N" nodes included) | **Live** labels, as on screen |
+| PNG | The whole graph as drawn, whatever the zoom (filters and folded "+N" nodes apply), rendered by Cytoscape at twice screen resolution, up to 4,000 pixels a side | **Live** labels, as on screen |
 
 - Defanging (`hxxp`, `[.]`, `[@]`) applies to every CSV cell and Markdown value, ids and source names included, so `urlscan.io` reads `urlscan[.]io`.
 - CSV follows RFC 4180 quoting. A cell that starts with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet does not run it as a formula.

@@ -5,7 +5,7 @@ import { planFor } from '../../../shared/graph/plan';
 import { shortestPath } from '../../../shared/graph/query';
 import type { Edge, Entity, Evidence, Graph } from '../../../shared/graph/types';
 import { FAMILY, TYPE_STYLE } from './GraphCanvas';
-import { useSharedIndicators } from './InvestigationList';
+import type { SavedIndex } from './InvestigationList';
 
 const LEVEL_TONE: Record<ReturnType<typeof confidenceLevel>, Tone> = { high: 'good', medium: 'warn', low: 'neutral' };
 const BTN = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-line2 px-2 text-xs text-muted transition hover:border-teal/50 hover:text-teal';
@@ -53,8 +53,8 @@ function EdgeItem({ edge, graph, self, onSelect }: { edge: Edge; graph: Graph; s
   );
 }
 
-function EntityDetail({ entity, graph, running, onSelect, onExpand, onActive }: {
-  entity: Entity; graph: Graph; running: boolean; onSelect: (id: string) => void;
+function EntityDetail({ entity, graph, running, elsewhere, saved, onSelect, onExpand, onActive }: {
+  entity: Entity; graph: Graph; running: boolean; elsewhere: string[]; saved: SavedIndex; onSelect: (id: string) => void;
   onExpand: (id: string, opts?: { deep?: boolean }) => void; onActive: (id: string) => void;
 }) {
   const style = TYPE_STYLE[entity.type];
@@ -63,8 +63,6 @@ function EntityDetail({ entity, graph, running, onSelect, onExpand, onActive }: 
   const attrs = Object.entries(entity.attrs).filter(([, v]) => v !== null && v !== '');
   const options = expandOptions(entity, Date.now());
   const expanded = Object.entries(entity.expanded);
-  const shared = useSharedIndicators(graph);
-  const elsewhere = shared.byEntity[entity.id] ?? [];
   return (
     <div className="space-y-4">
       <div>
@@ -96,7 +94,7 @@ function EntityDetail({ entity, graph, running, onSelect, onExpand, onActive }: 
           <ul className="space-y-1">
             {elsewhere.map((id) => (
               <li key={id}>
-                <button type="button" onClick={() => shared.open(id)} title="Open this investigation" className="break-all text-left font-mono text-xs text-teal hover:underline">{shared.titles[id] ?? id}</button>
+                <button type="button" onClick={() => saved.open(id)} title="Open this investigation" className="break-all text-left font-mono text-xs text-teal hover:underline">{saved.titles[id] ?? id}</button>
               </li>
             ))}
           </ul>
@@ -156,15 +154,17 @@ function WhyConnected({ a, b, path, graph, onSelect }: { a: Entity; b: Entity; p
 }
 
 /** Details for the selection: one entity, or the shortest chain between two. `graph` is the whole graph, not the filtered view. */
-export function EntitySidebar({ graph, selected, busy, onSelect, onExpand, onActive }: {
+export function EntitySidebar({ graph, selected, busy, shared, saved, onSelect, onExpand, onActive }: {
   graph: Graph; selected: string[]; busy: string[]; onSelect: (id: string) => void;
+  /** entity id → other saved investigations that contain it, and what is needed to name and open them. */
+  shared: Record<string, string[]>; saved: SavedIndex;
   onExpand: (id: string, opts?: { deep?: boolean }) => void; onActive: (id: string) => void;
 }) {
   const picked = selected.map((id) => graph.entities[id]).filter((e): e is Entity => !!e);
   return (
     <aside aria-label="Selection details" className="max-h-[600px] overflow-y-auto rounded-xl border border-line bg-panel/90 p-3">
       {picked.length === 0 && <p className="text-sm text-faint">Click a node to see its attributes, sources and evidence. Shift-click a second node to see why the two are connected.</p>}
-      {picked.length === 1 && <EntityDetail entity={picked[0]} graph={graph} running={busy.includes(picked[0].id)} onSelect={onSelect} onExpand={onExpand} onActive={onActive} />}
+      {picked.length === 1 && <EntityDetail entity={picked[0]} graph={graph} running={busy.includes(picked[0].id)} elsewhere={shared[picked[0].id] ?? []} saved={saved} onSelect={onSelect} onExpand={onExpand} onActive={onActive} />}
       {picked.length >= 2 && <WhyConnected a={picked[0]} b={picked[1]} path={shortestPath(graph, picked[0].id, picked[1].id)} graph={graph} onSelect={onSelect} />}
     </aside>
   );

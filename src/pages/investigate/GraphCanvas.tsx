@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import cytoscape from 'cytoscape';
 import { confidenceLevel } from '../../../shared/graph/confidence';
 import type { Bundle } from '../../../shared/graph/query';
 import type { Edge, Entity, EntityType, Graph } from '../../../shared/graph/types';
-import { useSharedIndicators } from './InvestigationList';
 
 /**
  * Colour says which family an entity belongs to; shape and glyph say which type it is. Eleven types cannot each have a
@@ -96,12 +95,16 @@ const COSE = { name: 'cose', animate: false, fit: false, nodeDimensionsIncludeLa
 interface Tip { x: number; y: number; title: string; lines: string[] }
 
 export function GraphCanvas({
-  graph, bundles, selected, pathEdgeIds, onSelect, onOpenBundle,
+  graph, bundles, selected, pathEdgeIds, shared, pngRef, onSelect, onOpenBundle,
 }: {
   graph: Graph;
   bundles: Bundle[];
   selected: string[];
   pathEdgeIds: string[];
+  /** entity id → other saved investigations that contain it. Those nodes get a halo. */
+  shared: Record<string, string[]>;
+  /** Filled with a function that renders the whole graph as drawn to a PNG; it resolves to null when that fails. */
+  pngRef?: MutableRefObject<(() => Promise<Blob | null>) | null>;
   /** `additive` is true for a shift, ctrl or cmd click. A null id clears the selection. */
   onSelect: (id: string | null, additive: boolean) => void;
   onOpenBundle: (id: string) => void;
@@ -110,7 +113,6 @@ export function GraphCanvas({
   const cyRef = useRef<cytoscape.Core | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   // The handlers are registered once; these refs let them see the latest props.
-  const shared = useSharedIndicators(graph).byEntity;
   const latest = useRef({ graph, bundles, shared, onSelect, onOpenBundle });
   latest.current = { graph, bundles, shared, onSelect, onOpenBundle };
 
@@ -149,11 +151,22 @@ export function GraphCanvas({
       if (host.current) host.current.style.cursor = 'default';
     });
     cy.on('pan zoom drag', () => setTip(null));
+    if (pngRef) {
+      pngRef.current = async () => {
+        if (cy.elements().empty()) return null;
+        try {
+          return await cy.png({ output: 'blob-promise', bg: SURFACE, full: true, scale: 2, maxWidth: 4000, maxHeight: 4000 });
+        } catch {
+          return null;
+        }
+      };
+    }
     return () => {
+      if (pngRef) pngRef.current = null;
       cyRef.current = null;
       cy.destroy();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bring the canvas in line with the graph, and lay out only what is new.
   useEffect(() => {
@@ -252,7 +265,7 @@ export function GraphCanvas({
             {TYPE_STYLE[t].label}
           </span>
         ))}
-        {Object.keys(shared).length > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: SHARED, opacity: 0.6 }} /> also in another saved investigation</span>}
+        {Object.keys(shared).some((id) => graph.entities[id]) && <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: SHARED, opacity: 0.6 }} /> also in another saved investigation</span>}
         <span className="inline-flex items-center gap-1.5"><span className="w-6 border-t-2 border-muted" /> observed or reported</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-6 border-t-2 border-dashed border-muted" /> inferred</span>
         <span>Fainter lines mean lower confidence. Shift-click a second node to see why two are connected.</span>
