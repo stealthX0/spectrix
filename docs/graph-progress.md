@@ -16,7 +16,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 
 ## Phase 2: persistence, shared indicators, export
 
-- [ ] T8. Store (Sonnet)
+- [x] T8. Store (Sonnet)
 - [ ] T10. Export and import (Sonnet)
 - [ ] T9. Shared indicators (Sonnet)
 
