@@ -18,7 +18,7 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 ## Rules
 
-- Extend only. Do not change the response shape of any existing endpoint or any existing exported type.
+- Extend only; touch only files in your task card; stop and ask if the plan and code disagree or you need another file.
 - No new dependencies (the plan allows `cytoscape` in T7 only).
 - `shared/graph/` is pure: no DOM, no network, no `Date.now()` (take `now` or `ctx.collectedAt`), no imports from `src/` or `worker/`.
 - Never store or export email bodies, raw headers or file bytes.
