@@ -22,6 +22,7 @@ import * as phishingParse from './api/phishing/parse';
 import * as phishingSender from './api/phishing/sender';
 import * as phishingUrls from './api/phishing/urls';
 import * as phishingAttachments from './api/phishing/attachments';
+import * as graphPivot from './api/graph/pivot';
 
 type Methods = { onRequestGet?: Handler; onRequestPost?: Handler };
 
@@ -50,6 +51,7 @@ export const ROUTES: Record<string, Methods> = {
   '/api/phishing/sender': phishingSender,
   '/api/phishing/urls': phishingUrls,
   '/api/phishing/attachments': phishingAttachments,
+  '/api/graph/pivot': graphPivot,
 };
 
 /** Resolve a handler for method + path, or null. HEAD is served by the GET handler. */

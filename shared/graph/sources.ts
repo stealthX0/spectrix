@@ -1,5 +1,6 @@
 /** Evidence source names and how far each one is trusted (pure). */
 import type { Reliability } from '../phishing/types';
+import type { EntityType } from './types';
 
 export const SRC = {
   dns: 'DNS',
@@ -41,3 +42,20 @@ export const SOURCE_RELIABILITY: Record<string, Reliability> = Object.fromEntrie
 export function reliabilityOf(source: string): Reliability {
   return Object.hasOwn(SOURCE_RELIABILITY, source) ? SOURCE_RELIABILITY[source] : 'low';
 }
+
+/** One external source the pivot endpoint can query (`GET /api/graph/pivot`, one source per call). */
+export interface PivotSource {
+  id: string;
+  /** Shown on the step and used as the provider name. */
+  label: string;
+  /** Entity types the source can be asked about. */
+  types: EntityType[];
+  /** Spends a scarce quota: planned only for a deep expand. */
+  costly: boolean;
+  /** The `SRC` string its evidence carries. */
+  evidenceSource: string;
+}
+
+export const PIVOT_SOURCES: PivotSource[] = [
+  { id: 'threatfox', label: 'ThreatFox (malware IOCs)', types: ['ip', 'domain', 'url', 'hash'], costly: false, evidenceSource: SRC.threatfox },
+];

@@ -21,7 +21,7 @@ export async function callInternal<T>(
   opts: { params?: Params; body?: unknown } = {},
 ): Promise<InternalResult<T>> {
   // Only the public lookup endpoints; never recurse into the workflow endpoints themselves.
-  if (!path.startsWith('/api/') || path.startsWith('/api/phishing/') || path.includes('..')) {
+  if (!path.startsWith('/api/') || path.startsWith('/api/phishing/') || path.startsWith('/api/graph/') || path.includes('..')) {
     return { ok: false, code: 'BAD_REQUEST', message: `Internal call to ${path} is not allowed.` };
   }
   const url = new URL(path, ctx.request.url);

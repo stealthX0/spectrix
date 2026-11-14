@@ -1,0 +1,72 @@
+import { ok, route } from '../../_lib/respond';
+import { badInput } from '../../_lib/errors';
+import { param } from '../../_lib/input';
+import { cached } from '../../_lib/cache';
+import { skipped, track } from '../../_lib/providers';
+import { takeProviderBudget } from '../../_lib/ratelimit';
+import { threatfoxIocs } from '../../_lib/intel/threatfox';
+import type { Env } from '../../_lib/env';
+import type { ProviderStatus } from '../../../shared/types';
+import { makeEntity } from '../../../shared/graph/ids';
+import { threatfoxDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
+import { PIVOT_SOURCES } from '../../../shared/graph/sources';
+import { ENTITY_TYPES, type EntityType, type GraphDelta, type NormalizeCtx } from '../../../shared/graph/types';
+
+type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY';
+
+interface Runner {
+  /** The key the source cannot run without. */
+  key?: KeyName;
+  /** Name in `PROVIDER_BUDGETS`; drawn on before the call. */
+  budget?: string;
+  /** Why this entity cannot be asked about, or null. Reported as a skipped step. */
+  unsupported?: (entity: PivotRoot) => string | null;
+  run: (env: Env, entity: PivotRoot, ctx: NormalizeCtx) => Promise<GraphDelta>;
+}
+
+/** One entry per `PIVOT_SOURCES` id. */
+const RUNNERS: Record<string, Runner> = {
+  threatfox: { key: 'ABUSECH_AUTH_KEY', budget: 'threatfox', run: async (env, entity, ctx) => threatfoxDelta(entity, await threatfoxIocs(env, entity), ctx) },
+};
+
+const OK_TTL = 6 * 3600;
+const DEGRADED_TTL = 120;
+const MAX_VALUE = 2100;
+
+/**
+ * GET /api/graph/pivot?source=&type=&value=
+ * Asks one external source about one entity and returns the graph delta. A source that is not configured, is out of
+ * budget or fails is reported in `providers` (and so becomes a visible step), never as an empty clean result.
+ */
+export const onRequestGet = route(async (ctx) => {
+  const url = new URL(ctx.request.url);
+  const env = ctx.env;
+  const sourceId = param(url, 'source', 32);
+  const source = PIVOT_SOURCES.find((s) => s.id === sourceId);
+  const runner = source && Object.hasOwn(RUNNERS, source.id) ? RUNNERS[source.id] : undefined;
+  if (!source || !runner) throw badInput(`Unknown pivot source. Use one of: ${PIVOT_SOURCES.map((s) => s.id).join(', ')}.`);
+  const type = param(url, 'type', 16) as EntityType;
+  if (!ENTITY_TYPES.includes(type)) throw badInput('Unknown entity type.');
+  const entity = makeEntity(type, param(url, 'value', MAX_VALUE));
+  if (!entity) throw badInput(`The value is not a valid ${type}.`);
+  if (!source.types.includes(type)) throw badInput(`${source.label} cannot be asked about a ${type}.`);
+
+  const configured = !runner.key || !!env[runner.key];
+  const { value, hit } = await cached(ctx, `pivot:${source.id}:${entity.id}:${configured ? 'k' : 'n'}`, async () => {
+    const providers: ProviderStatus[] = [];
+    const collect = async (): Promise<GraphDelta | null> => {
+      if (!configured) return skipped(providers, source.label, `No ${runner.key} configured`);
+      const why = runner.unsupported?.(entity);
+      if (why) return skipped(providers, source.label, why);
+      if (runner.budget) {
+        const b = await takeProviderBudget(env, runner.budget);
+        if (!b.ok) return skipped(providers, source.label, b.why ?? 'Request budget reached');
+      }
+      return track(providers, source.label, () => runner.run(env, entity, { collectedAt: new Date().toISOString() }));
+    };
+    const delta = (await collect()) ?? { entities: [], edges: [], steps: [] };
+    const out: PivotResult = { source: source.id, entity: { id: entity.id, type: entity.type, value: entity.value }, delta, providers };
+    return { value: out, ttl: providers.every((p) => p.ok) ? OK_TTL : DEGRADED_TTL };
+  });
+  return ok(value, { cached: hit });
+});
