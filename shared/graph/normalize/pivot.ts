@@ -54,8 +54,8 @@ function collector(root: Entity, source: string, ctx: NormalizeCtx) {
       const old = edges.get(edge.id)?.evidence[0];
       edge.evidence = [makeEvidence({
         source, basis: 'reported', reliability: reliabilityOf(source), collectedAt: ctx.collectedAt,
-        firstSeen: earliest(old?.firstSeen ?? null, earliest(first, last)),
-        lastSeen: latest(old?.lastSeen ?? null, latest(first, last)),
+        firstSeen: earliest(old?.firstSeen ?? null, first),
+        lastSeen: latest(old?.lastSeen ?? null, last),
         detail: old?.detail ?? seen.detail ?? null,
         link: old?.link ?? seen.link ?? null,
       })];
@@ -134,6 +134,60 @@ export function urlhausDelta(entity: PivotRoot, answer: UrlhausAnswer, ctx: Norm
       const seen = { first: abusechDate(u.firstseen ?? u.date_added), last: abusechDate(u.lastseen), detail: u.threat ?? null, link: urlhausRef(u.urlhaus_reference) };
       c.link(url, root.type === 'hash' ? 'delivers' : 'hosted_on', root.id, seen);
     }
+  }
+  const delta = c.delta();
+  return delta.edges.length ? delta : EMPTY();
+}
+
+/* ------------------------------------------------------------------ RIPEstat */
+
+/** What the worker reads from RIPEstat's `as-overview` and `announced-prefixes` for one ASN. */
+export interface RipestatAsn { holder: string | null; prefixes: string[] }
+
+export const RIPESTAT_MAX_PREFIXES = 25;
+
+/** ASN → `holder` and `prefixes` (comma-joined, at most 25) on the ASN itself. No edges. */
+export function ripestatDelta(entity: PivotRoot, asn: RipestatAsn, _ctx: NormalizeCtx): GraphDelta {
+  const prefixes = [...new Set(asn.prefixes.filter((p) => typeof p === 'string' && /^[0-9a-f.:]+\/\d{1,3}$/i.test(p)))].slice(0, RIPESTAT_MAX_PREFIXES);
+  const holder = typeof asn.holder === 'string' && asn.holder.trim() ? asn.holder.trim().slice(0, 200) : null;
+  if (!holder && prefixes.length === 0) return EMPTY();
+  const root = makeEntity(entity.type, entity.value, { attrs: { holder, prefixes: prefixes.length ? prefixes.join(', ') : null } });
+  return root ? { entities: [root], edges: [], steps: [] } : EMPTY();
+}
+
+/* ------------------------------------------------------------------ urlscan.io */
+
+/** One item of urlscan's search `results`. */
+export interface UrlscanHit {
+  task?: { time?: string | null; uuid?: string | null } | null;
+  page?: { domain?: string | null; ip?: string | null; asn?: string | null; asnname?: string | null } | null;
+}
+
+const isoDate = (raw: unknown): string | null => {
+  if (typeof raw !== 'string') return null;
+  const t = Date.parse(raw);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+};
+
+/**
+ * Past scans of a domain or IP → `resolves_to` (page domain → page IP) and `announced_by` (page IP → ASN), dated by scan time.
+ * Scans whose page is neither the domain nor the IP asked about are ignored.
+ */
+export function urlscanDelta(entity: PivotRoot, hits: UrlscanHit[], ctx: NormalizeCtx): GraphDelta {
+  const root = makeEntity(entity.type, entity.value);
+  if (!root) return EMPTY();
+  const c = collector(root, SRC.urlscan, ctx);
+  for (const h of hits) {
+    if (typeof h !== 'object' || h === null || !h.page) continue;
+    const domain = typeof h.page.domain === 'string' ? makeEntity('domain', h.page.domain) : null;
+    const ip = typeof h.page.ip === 'string' ? makeEntity('ip', h.page.ip) : null;
+    if (domain?.id !== root.id && ip?.id !== root.id) continue;
+    const at = isoDate(h.task?.time);
+    const uuid = h.task?.uuid;
+    const seen = { first: at, last: at, link: typeof uuid === 'string' && /^[0-9a-f-]{36}$/i.test(uuid) ? `https://urlscan.io/result/${uuid}/` : null };
+    c.link(c.put(domain), 'resolves_to', c.put(ip), seen);
+    const asn = ip && typeof h.page.asn === 'string' ? makeEntity('asn', h.page.asn, { attrs: { org: h.page.asnname ?? null } }) : null;
+    if (asn) c.link(ip!.id, 'announced_by', c.put(asn), seen);
   }
   const delta = c.delta();
   return delta.edges.length ? delta : EMPTY();
