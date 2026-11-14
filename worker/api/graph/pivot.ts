@@ -6,10 +6,12 @@ import { skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { threatfoxIocs } from '../../_lib/intel/threatfox';
 import { urlhausPivot, urlhausUnsupported } from '../../_lib/intel/urlhausPivot';
+import { ripestatAsn } from '../../_lib/intel/ripestat';
+import { urlscanHits } from '../../_lib/intel/urlscanPivot';
 import type { Env } from '../../_lib/env';
 import type { ProviderStatus } from '../../../shared/types';
 import { makeEntity } from '../../../shared/graph/ids';
-import { threatfoxDelta, urlhausDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
+import { ripestatDelta, threatfoxDelta, urlhausDelta, urlscanDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
 import { PIVOT_SOURCES } from '../../../shared/graph/sources';
 import { ENTITY_TYPES, type EntityType, type GraphDelta, type NormalizeCtx } from '../../../shared/graph/types';
 
@@ -29,6 +31,8 @@ interface Runner {
 const RUNNERS: Record<string, Runner> = {
   threatfox: { key: 'ABUSECH_AUTH_KEY', budget: 'threatfox', run: async (env, entity, ctx) => threatfoxDelta(entity, await threatfoxIocs(env, entity), ctx) },
   urlhaus: { key: 'ABUSECH_AUTH_KEY', unsupported: urlhausUnsupported, run: async (env, entity, ctx) => urlhausDelta(entity, await urlhausPivot(env, entity), ctx) },
+  ripestat: { run: async (_env, entity, ctx) => ripestatDelta(entity, await ripestatAsn(entity), ctx) },
+  urlscan: { key: 'URLSCAN_API_KEY', budget: 'urlscan', run: async (env, entity, ctx) => urlscanDelta(entity, await urlscanHits(env, entity), ctx) },
 };
 
 const OK_TTL = 6 * 3600;

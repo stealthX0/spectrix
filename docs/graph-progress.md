@@ -24,7 +24,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 
 - [x] T11. Pivot endpoint with ThreatFox (Opus)
 - [x] T12. URLhaus pivot (Sonnet)
-- [ ] T13. RIPEstat and urlscan pivots (Sonnet)
+- [x] T13. RIPEstat and urlscan pivots (Sonnet)
 - [ ] T14. ATT&CK bundle and attribution gate (Opus)
 - [ ] T15. OTX (Sonnet)
 
