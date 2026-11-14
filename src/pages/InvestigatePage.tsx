@@ -5,15 +5,14 @@ import { useQueryParam } from '../lib/router';
 import { MAX_LOCAL_BYTES, fmtBytes } from '../lib/fileApi';
 import { hashBytes } from '../../shared/fileAnalysis';
 import { confidenceLevel } from '../../shared/graph/confidence';
-import { planFor } from '../../shared/graph/plan';
+import { bundle, filterGraph, shortestPath, type GraphFilter } from '../../shared/graph/query';
 import type { CheckStatus } from '../../shared/phishing/types';
-import type { Entity, EntityType, Graph, GraphStep } from '../../shared/graph/types';
+import type { Graph, GraphStep } from '../../shared/graph/types';
+import { EntitySidebar, expandOptions } from './investigate/EntitySidebar';
+import { FilterBar } from './investigate/FilterBar';
+import { GraphCanvas, TYPE_STYLE } from './investigate/GraphCanvas';
 import { useInvestigation } from './investigate/useInvestigation';
 
-const TYPE_LABEL: Record<EntityType, string> = {
-  ip: 'IP', domain: 'Domain', url: 'URL', hash: 'File hash', email: 'E-mail', cert: 'Certificate', asn: 'ASN',
-  malware: 'Malware family', actor: 'Actor', campaign: 'Campaign', message: 'Message',
-};
 const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: string }> = {
   complete: { tone: 'good', label: 'Complete', icon: 'check' },
   failed: { tone: 'bad', label: 'Failed', icon: 'x' },
@@ -23,23 +22,15 @@ const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: string }> =
 const LEVEL_TONE: Record<ReturnType<typeof confidenceLevel>, Tone> = { high: 'good', medium: 'warn', low: 'neutral' };
 const BTN = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-line2 px-2 text-xs text-muted transition hover:border-teal/50 hover:text-teal disabled:opacity-50';
 
-/** What an "Expand" click can do for an entity right now. */
-function expandState(entity: Entity, now: number) {
-  const passive = planFor(entity, { now }).length;
-  const withActive = planFor(entity, { now, allowActive: true }).length;
-  const ever = planFor({ ...entity, expanded: {} }, { now, allowActive: true }).length;
-  return { passive: passive > 0, active: withActive > passive, upToDate: ever > 0 && withActive === 0, none: ever === 0 };
-}
-
-function EntityTable({ graph, busy, onExpand, onActive }: { graph: Graph; busy: string[]; onExpand: (id: string) => void; onActive: (id: string) => void }) {
+function EntityTable({ graph, busy, selected, onSelect, onExpand, onActive }: { graph: Graph; busy: string[]; selected: string[]; onSelect: (id: string) => void; onExpand: (id: string) => void; onActive: (id: string) => void }) {
   const now = Date.now();
   const rows = Object.values(graph.entities).map((e) => {
-    const state = expandState(e, now);
+    const state = expandOptions(e, now);
     const running = busy.includes(e.id);
     return [
-      <Badge key="t" tone="accent">{TYPE_LABEL[e.type]}</Badge>,
+      <Badge key="t" tone={selected.includes(e.id) ? 'accent' : 'neutral'}>{TYPE_STYLE[e.type].label}</Badge>,
       <div key="v" className="min-w-0">
-        <p className="break-all font-mono text-xs">{e.label}</p>
+        <button type="button" onClick={() => onSelect(e.id)} title="Show details" className="break-all text-left font-mono text-xs hover:text-teal hover:underline">{e.label}</button>
         {e.label !== e.value && <p className="break-all font-mono text-[11px] text-faint">{e.value}</p>}
       </div>,
       <div key="g" className="flex flex-wrap gap-1">{e.tags.slice(0, 8).map((t) => <Badge key={t} tone={t.startsWith('threat:') ? 'bad' : 'neutral'}>{t}</Badge>)}</div>,
@@ -98,6 +89,44 @@ export default function InvestigatePage() {
   /** Entity waiting for the analyst to confirm an active check. */
   const [pendingActive, setPendingActive] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [filter, setFilter] = useState<GraphFilter>({});
+  const [selected, setSelected] = useState<string[]>([]);
+  /** Bundles the analyst clicked open. */
+  const [openBundles, setOpenBundles] = useState<string[]>([]);
+
+  /** A new investigation starts with a clean view. */
+  const clearView = () => {
+    setPendingActive(null);
+    setFilter({});
+    setSelected([]);
+    setOpenBundles([]);
+  };
+
+  const select = (id: string | null, additive = false) => setSelected((cur) => {
+    if (id === null) return [];
+    if (!additive) return [id];
+    if (cur.includes(id)) return cur.filter((x) => x !== id);
+    return [...cur.slice(-1), id]; // at most two: the pair for "why connected"
+  });
+
+  /** What the filters leave, before bundling: the tables show this. */
+  const filtered = useMemo(() => filterGraph(inv.graph, { ...filter, keep: selected }), [inv.graph, filter, selected]);
+  /** What the canvas draws: large fans folded into "+N" nodes unless they were clicked open. */
+  const view = useMemo(() => {
+    const folded = bundle(filtered);
+    const reopened = folded.bundles.filter((b) => openBundles.includes(b.id) || b.members.some((m) => selected.includes(m)));
+    if (reopened.length === 0) return folded;
+    const members = new Set(reopened.flatMap((b) => b.members));
+    const entities = { ...folded.graph.entities };
+    const edges = { ...folded.graph.edges };
+    for (const id of members) if (filtered.entities[id]) entities[id] = filtered.entities[id];
+    for (const e of Object.values(filtered.edges)) if (members.has(e.from) || members.has(e.to)) edges[e.id] = e;
+    return { graph: { entities, edges }, bundles: folded.bundles.filter((b) => !reopened.includes(b)) };
+  }, [filtered, openBundles, selected]);
+  const pathEdgeIds = useMemo(() => {
+    if (selected.length < 2) return [];
+    return (shortestPath(inv.graph, selected[0], selected[1]) ?? []).map((e) => e.id);
+  }, [inv.graph, selected]);
 
   // A shared link (/investigate?q=…) starts the investigation; so does the omnibox.
   const started = useRef<string | null>(null);
@@ -105,7 +134,7 @@ export default function InvestigatePage() {
     if (!q || started.current === q) return;
     started.current = q;
     setText(q);
-    setPendingActive(null);
+    clearView();
     inv.start(q);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -114,7 +143,7 @@ export default function InvestigatePage() {
     const value = text.trim();
     if (!value) return;
     setFileError(null);
-    setPendingActive(null);
+    clearView();
     if (/[\r\n]/.test(value)) {
       // A pasted message never goes into the address bar or stays in the form.
       started.current = null;
@@ -141,7 +170,7 @@ export default function InvestigatePage() {
       started.current = null;
       setQ(null, true);
       setText('');
-      setPendingActive(null);
+      clearView();
       inv.startFile(sha256, file.name, file.size);
     } catch {
       setFileError('The file could not be read.');
@@ -182,7 +211,7 @@ export default function InvestigatePage() {
             <Icon name="file" size={15} /> {hashing ? 'Hashing…' : 'Pick a file'}
           </button>
           <input ref={fileRef} type="file" className="hidden" aria-label="File to hash" onChange={(e) => void pickFile(e.target.files?.[0])} />
-          {inv.seed && <button type="button" onClick={() => { started.current = null; setQ(null, true); setText(''); setPendingActive(null); inv.reset(); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-3 text-sm text-muted hover:text-fg"><Icon name="refresh" size={15} /> New investigation</button>}
+          {inv.seed && <button type="button" onClick={() => { started.current = null; setQ(null, true); setText(''); clearView(); inv.reset(); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-3 text-sm text-muted hover:text-fg"><Icon name="refresh" size={15} /> New investigation</button>}
           <span className="text-xs text-faint">A file is hashed in your browser; only its SHA-256, name and size are used. A pasted message is parsed once and its text is not kept.</span>
         </div>
       </form>
@@ -214,9 +243,16 @@ export default function InvestigatePage() {
             {problems > 0 && <Badge tone="warn">{problems} {problems === 1 ? 'source' : 'sources'} failed or skipped</Badge>}
             {inv.busy.length > 0 && <Spinner label="Querying sources" />}
           </div>
+          <div>
+            <FilterBar graph={inv.graph} filter={filter} onChange={setFilter} shown={Object.keys(filtered.edges).length} total={edgeCount} />
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <GraphCanvas graph={view.graph} bundles={view.bundles} selected={selected} pathEdgeIds={pathEdgeIds} onSelect={select} onOpenBundle={(id) => setOpenBundles((cur) => [...cur, id])} />
+              <EntitySidebar graph={inv.graph} selected={selected} busy={inv.busy} onSelect={(id) => select(id)} onExpand={(id, opts) => void inv.expand(id, opts)} onActive={setPendingActive} />
+            </div>
+          </div>
           <Card title="Sources queried"><StepList steps={inv.steps} graph={inv.graph} /></Card>
-          <Card title={`Entities (${entityCount})`}><EntityTable graph={inv.graph} busy={inv.busy} onExpand={(id) => void inv.expand(id)} onActive={setPendingActive} /></Card>
-          <Card title={`Connections (${edgeCount})`}><EdgeTable graph={inv.graph} /></Card>
+          <Card title={`Entities (${Object.keys(filtered.entities).length})`}><EntityTable graph={filtered} busy={inv.busy} selected={selected} onSelect={(id) => select(id)} onExpand={(id) => void inv.expand(id)} onActive={setPendingActive} /></Card>
+          <Card title={`Connections (${Object.keys(filtered.edges).length})`}><EdgeTable graph={filtered} /></Card>
         </div>
       )}
     </div>

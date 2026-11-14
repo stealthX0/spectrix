@@ -94,6 +94,16 @@ All endpoints return `{ ok: true, data, meta }` or `{ ok: false, error: { code, 
 | `GET /api/file/analysis?id=` | Polls a VirusTotal scan started by the upload endpoint (the UI backs off to spare the shared 4/min quota) |
 | `GET /api/util/ip-convert?value=` · `GET /api/util/ip-range?start=&end=` | notation conversion · range → minimal CIDR set |
 
+## Investigation Graph
+
+The **Investigation Graph** page (`/investigate`) starts from one seed (IP, domain, URL, file hash, e-mail address, AS number, a picked file or pasted message headers) and grows a graph of the infrastructure around it, one hop at a time. It adds **no API endpoints** in this phase: the browser calls the existing ones in the table above (`/api/ip/lookup`, `/api/dns/lookup`, `/api/domain/whois`, `/api/domain/ssl`, `/api/url/lookup`, `/api/file/hash`, `/api/email/ipqs` with `/api/email/usercheck` as fallback, `/api/phishing/parse`) and turns each response into entities, connections and evidence with pure code in `shared/graph/`.
+
+- **Quota:** every expand is an ordinary call to those endpoints, so it draws on the same rate limits and provider budgets. At most three calls run at once, a source expanded in the last 24 hours is not called again, and a `429` with a short `Retry-After` is retried once.
+- **Active checks:** only the URL lookup contacts the target. It never runs without an explicit confirmation.
+- **Nothing is hidden:** a source that fails, is not configured or is out of quota is listed as a failed or skipped step.
+
+Details (what leaves the app, how sources are rated, limits): [`docs/investigation-graph.md`](docs/investigation-graph.md).
+
 ## File analysis
 
 The **File Analysis** page inspects a file entirely in the browser (`shared/fileAnalysis.ts`): MD5/SHA-1/SHA-256, magic-byte type vs extension, double extensions and RTL-override names, entropy, PE headers/sections/imports, ZIP/Office macros, PDF auto-actions, RTF objects, script patterns and extracted strings. This is triage, not a verdict. Only the hash is sent to the Worker for reputation lookups; the file is uploaded only if the visitor ticks the consent box, and only to VirusTotal.
