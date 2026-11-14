@@ -6,6 +6,7 @@
  * what "shared indicators" reads. Components go through the wrappers at the bottom, which never throw into the UI.
  */
 import { browserStore, type HistoryStore } from './phishingHistory';
+import { parseStoredGraph } from '../../shared/graph/export';
 import type { Investigation } from '../../shared/graph/types';
 
 export interface InvestigationSummary { id: string; title: string; seed: Investigation['seed']; updatedAt: string; entityCount: number; edgeCount: number }
@@ -217,9 +218,13 @@ export async function saveInvestigation(inv: Investigation, opts: { store: Graph
   }
 }
 
+/**
+ * A stored record is re-validated and re-cleaned on the way out, like an imported file: one that is damaged, was edited
+ * by hand or was written by another version comes back with its bad parts dropped, or as null, never as it was stored.
+ */
 export async function loadInvestigation(id: string, store: GraphStore): Promise<Investigation | null> {
   try {
-    return await store.get(id);
+    return parseStoredGraph(await store.get(id));
   } catch {
     return null;
   }
