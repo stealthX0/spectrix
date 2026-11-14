@@ -153,3 +153,25 @@ describe('pivot plumbing', () => {
     assert.ok(!steps('domain', 'evil.example', { threatfox: new Date(now - 3_600_000).toISOString() }).some((x) => x.sourceId === 'threatfox'));
   });
 });
+
+describe('runner and pivots', () => {
+  const NOW = Date.parse('2026-06-01T12:00:00Z');
+  const seed = makeEntity('domain', 'evil.example')!;
+  const run = async (providers: PivotResult['providers']) => {
+    const { runSteps } = await import('../src/pages/investigate/runner');
+    const data: PivotResult = { source: 'threatfox', entity: { id: seed.id, type: 'domain', value: seed.value }, delta: { entities: [], edges: [], steps: [] }, providers };
+    const [step] = planFor(seed, { now: NOW }).filter((s) => s.sourceId === 'threatfox');
+    const r = await runSteps({ entities: { [seed.id]: structuredClone(seed) }, edges: {} }, seed.id, [step], { api: async () => ({ data, cached: false }), normalize, now: () => NOW, sleep: async () => {} });
+    return { expanded: r.graph.entities[seed.id].expanded, statuses: r.steps.map((s) => s.status) };
+  };
+
+  it('a skipped or failed pivot is shown but does not count as an expand', async () => {
+    assert.deepEqual(await run([{ name: 'ThreatFox (malware IOCs)', ok: false, ms: 0, skipped: true, error: 'No ABUSECH_AUTH_KEY configured' }]), { expanded: {}, statuses: ['skipped'] });
+    assert.deepEqual(await run([{ name: 'ThreatFox (malware IOCs)', ok: false, ms: 3, error: 'Upstream provider timed out.' }]), { expanded: {}, statuses: ['failed'] });
+  });
+
+  it('an answered pivot stamps the entity', async () => {
+    const r = await run([{ name: 'ThreatFox (malware IOCs)', ok: true, ms: 3 }]);
+    assert.deepEqual(r, { expanded: { threatfox: new Date(NOW).toISOString() }, statuses: ['complete'] });
+  });
+});
