@@ -3,6 +3,7 @@ import cytoscape from 'cytoscape';
 import { confidenceLevel } from '../../../shared/graph/confidence';
 import type { Bundle } from '../../../shared/graph/query';
 import type { Edge, Entity, EntityType, Graph } from '../../../shared/graph/types';
+import { useSharedIndicators } from './InvestigationList';
 
 /**
  * Colour says which family an entity belongs to; shape and glyph say which type it is. Eleven types cannot each have a
@@ -33,6 +34,7 @@ const INK = '#d8e2f6';
 const MUTED = '#8193b8';
 const SURFACE = '#0b1325';
 const ACCENT = '#2dd4bf';
+const SHARED = '#f5b84a';
 
 const glyphUri = (glyph: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text x="16" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${glyph.length > 1 ? 12 : 15}" font-weight="700" fill="#ffffff">${glyph}</text></svg>`)}`;
@@ -51,6 +53,8 @@ const STYLE = [
     selector: 'node.bundle',
     style: { shape: 'round-rectangle', width: 34, height: 22, 'background-color': '#26375a', 'background-image': 'none', 'border-style': 'dashed', 'border-color': MUTED, 'border-width': 1, 'text-valign': 'center', 'text-margin-y': 0, 'text-background-opacity': 0, color: INK, 'font-weight': 700 },
   },
+  // A halo marks an indicator that another saved investigation also contains.
+  { selector: 'node.shared', style: { 'underlay-color': SHARED, 'underlay-opacity': 0.45, 'underlay-padding': 6, 'underlay-shape': 'ellipse' } },
   { selector: 'node:selected, node.picked', style: { 'border-color': ACCENT, 'border-width': 3 } },
   {
     selector: 'edge',
@@ -106,8 +110,9 @@ export function GraphCanvas({
   const cyRef = useRef<cytoscape.Core | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   // The handlers are registered once; these refs let them see the latest props.
-  const latest = useRef({ graph, bundles, onSelect, onOpenBundle });
-  latest.current = { graph, bundles, onSelect, onOpenBundle };
+  const shared = useSharedIndicators(graph).byEntity;
+  const latest = useRef({ graph, bundles, shared, onSelect, onOpenBundle });
+  latest.current = { graph, bundles, shared, onSelect, onOpenBundle };
 
   useEffect(() => {
     if (!host.current) return;
@@ -123,13 +128,14 @@ export function GraphCanvas({
     });
     cy.on('mouseover', 'node, edge', (ev) => {
       const el = ev.target;
-      const { graph: g, bundles: bs } = latest.current;
+      const { graph: g, bundles: bs, shared: sh } = latest.current;
       const at = ev.renderedPosition ?? { x: 0, y: 0 };
       let next: Tip | null = null;
       if (el.isNode()) {
         const entity = g.entities[el.id()];
         const b = bs.find((x) => x.id === el.id());
-        if (entity) next = { ...at, title: entity.label, lines: [TYPE_STYLE[entity.type].label, ...(entity.tags.length ? [entity.tags.slice(0, 4).join(', ')] : [])] };
+        const also = entity ? sh[entity.id]?.length ?? 0 : 0;
+        if (entity) next = { ...at, title: entity.label, lines: [TYPE_STYLE[entity.type].label, ...(entity.tags.length ? [entity.tags.slice(0, 4).join(', ')] : []), ...(also ? [`Also in ${also} other saved ${also === 1 ? 'investigation' : 'investigations'}`] : [])] };
         else if (b) next = { ...at, title: `${b.count} more`, lines: [`${b.relation.replace(/_/g, ' ')} connections with the least confidence are folded here.`, 'Click to show them.'] };
       } else {
         const edge = g.edges[el.id()];
@@ -220,8 +226,10 @@ export function GraphCanvas({
       for (const id of selected) cy.getElementById(id).addClass('picked');
       cy.edges().removeClass('path');
       for (const id of pathEdgeIds) cy.getElementById(id).addClass('path');
+      cy.nodes().removeClass('shared');
+      for (const id of Object.keys(shared)) cy.getElementById(id).addClass('shared');
     });
-  }, [selected, pathEdgeIds, graph, bundles]);
+  }, [selected, pathEdgeIds, graph, bundles, shared]);
 
   const present = [...new Set(Object.values(graph.entities).map((e) => e.type))];
 
@@ -244,6 +252,7 @@ export function GraphCanvas({
             {TYPE_STYLE[t].label}
           </span>
         ))}
+        {Object.keys(shared).length > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: SHARED, opacity: 0.6 }} /> also in another saved investigation</span>}
         <span className="inline-flex items-center gap-1.5"><span className="w-6 border-t-2 border-muted" /> observed or reported</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-6 border-t-2 border-dashed border-muted" /> inferred</span>
         <span>Fainter lines mean lower confidence. Shift-click a second node to see why two are connected.</span>

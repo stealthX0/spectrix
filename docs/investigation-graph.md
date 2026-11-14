@@ -1,6 +1,6 @@
 # Investigation graph
 
-The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes phase 1: a graph built from the endpoints Spectrix already had. Later phases add storage, export and more sources; the plan is `docs/investigation-graph-implementation-plan.md`.
+The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes phases 1 and 2: a graph built from the endpoints Spectrix already had, saved on this device, with shared indicators, export and import. Later phases add more sources; the plan is `docs/investigation-graph-implementation-plan.md`.
 
 ## How it works
 
@@ -27,7 +27,8 @@ A source expanded successfully in the last 24 hours is not called again for the 
 - **To the Spectrix API:** the value being expanded (an IP, domain, URL, hash or e-mail address), exactly as the matching tool page would send it. The API passes it to the providers listed for each endpoint in the README.
 - **A picked file never leaves the browser.** Only its SHA-256 is looked up. Its name and size are kept as attributes of the hash entity.
 - **A pasted message** is sent once to `/api/phishing/parse`, as on the Phishing Investigation page. The graph keeps only the indicators found in it (addresses, domains, IPs, links, attachment hashes), plus the subject (up to 200 characters) and the date header. The body, the raw headers and the pasted text are not kept, and the message entity is identified by a digest of subject and date. Because the text is not kept, a message cannot be expanded again.
-- **Nothing is stored yet.** In this phase the graph lives in the page's memory and is gone when the page is left or reloaded. No server-side storage is used.
+- **Nothing is stored on the server.** Investigations are saved in this browser only; see "Saved investigations" below.
+- **Exports are files you download.** They are built in the browser and sent nowhere. Import reads a file in the browser and makes no request.
 - **Active checks:** only the URL lookup contacts the target (it follows the redirect chain). Every other lookup queries third-party data about the indicator.
 
 ## Evidence and confidence
@@ -76,6 +77,45 @@ A source that fails, is not configured or is out of quota is always shown as a s
 | Certificates read per lookup | 30, with up to 50 names each |
 | Calls in flight | 3 |
 | Re-expand interval per source | 24 hours |
+| Saved investigations | No fixed count; bounded by the browser's IndexedDB quota for the site |
+| Import file size | 25 MB, and the entity and connection limits above |
+| Attributes per entity on import | 50, strings clipped to 500 characters |
+
+## Saved investigations
+
+With "Save investigations on this device" on (the default), the investigation on screen is written to this browser's IndexedDB after every lookup. It is never sent anywhere, and no server-side storage is used.
+
+- **Where:** database `spectrix-graph`, with two stores: `investigations` (one record per investigation) and `entityIndex` (entity id to the investigations that contain it). The switch itself is the localStorage key `spectrix.graph.save.enabled`.
+- **What is stored:** the seed, a title, the entities with their attributes and tags, the connections with their evidence, the log of sources queried, and timestamps. For a pasted message the seed is the message digest, never the pasted text. An e-mail body, raw headers and file bytes are never stored.
+- **Opening** a saved investigation shows it as it was left and queries nothing. Expanding continues from there, and the 24-hour re-expand interval still applies.
+- **Switching saving off** stops new saves. It does not delete what is already saved; use Delete on a row or "Clear all" for that. Deleting or clearing also removes the matching index rows.
+- If IndexedDB is unavailable (private mode, blocked storage), the page keeps working and simply does not save.
+- The code is `src/lib/graphStore.ts`. Components use its wrappers, which return an empty result instead of throwing.
+
+### Shared indicators
+
+An entity that also appears in another saved investigation is a shared indicator. It gets an amber halo in the graph, and the sidebar lists the other investigations with a button to open each. Rows in the saved list that have something in common with the open investigation are labelled "shared indicators".
+
+- Matching is by canonical entity id, so `EXAMPLE.com` and `example.com` are the same indicator, and nothing fuzzier than that is matched.
+- Only investigations saved on this device are compared. With saving off, the open investigation is still compared against the saved ones.
+- A shared indicator says the same value was seen in two investigations. It is not evidence that the two are related: shared hosting, CDNs and public resolvers are shared by unrelated parties.
+
+## Export and import
+
+| Format | Contents | Indicators |
+|---|---|---|
+| JSON | The complete investigation plus a `note` field | **Live**, so the file can be imported again |
+| Entities CSV | `id,type,value,label,tags,firstSeen,lastSeen`, one row per entity | Defanged |
+| Connections CSV | `from,relation,to,confidence,source,basis,reliability,firstSeen,lastSeen,detail,link`, one row per evidence item | Defanged |
+| Markdown | Title, entities, one line per evidence item, sources queried, notes | Defanged |
+| PNG | The graph as currently drawn (filters and folded "+N" nodes included) | **Live** labels, as on screen |
+
+- Defanging (`hxxp`, `[.]`, `[@]`) applies to every CSV cell and Markdown value, ids and source names included, so `urlscan.io` reads `urlscan[.]io`.
+- CSV follows RFC 4180 quoting. A cell that starts with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet does not run it as a formula.
+- File names carry the investigation id, not an indicator.
+- **Import** accepts a JSON export. `parseStoredGraph` (`shared/graph/export.ts`) rebuilds it field by field: unknown fields are dropped at every level, strings are clipped (values 2,048 characters, labels and title 200, evidence detail 500, notes 5,000), entities whose id does not match their type and value are dropped, and so are connections with an unknown relation or a missing end. A file that is not a version 1 investigation, or that has more than 2,000 entities or 10,000 connections, is refused.
+- An imported investigation is opened and, when saving is on, saved. It replaces a saved investigation with the same id.
+- Treat an imported file like any other untrusted input: the validator makes it safe to load, not true.
 
 ## Reading the graph
 

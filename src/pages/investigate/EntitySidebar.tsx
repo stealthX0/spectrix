@@ -5,6 +5,7 @@ import { planFor } from '../../../shared/graph/plan';
 import { shortestPath } from '../../../shared/graph/query';
 import type { Edge, Entity, Evidence, Graph } from '../../../shared/graph/types';
 import { FAMILY, TYPE_STYLE } from './GraphCanvas';
+import { useSharedIndicators } from './InvestigationList';
 
 const LEVEL_TONE: Record<ReturnType<typeof confidenceLevel>, Tone> = { high: 'good', medium: 'warn', low: 'neutral' };
 const BTN = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-line2 px-2 text-xs text-muted transition hover:border-teal/50 hover:text-teal';
@@ -62,6 +63,8 @@ function EntityDetail({ entity, graph, running, onSelect, onExpand, onActive }: 
   const attrs = Object.entries(entity.attrs).filter(([, v]) => v !== null && v !== '');
   const options = expandOptions(entity, Date.now());
   const expanded = Object.entries(entity.expanded);
+  const shared = useSharedIndicators(graph);
+  const elsewhere = shared.byEntity[entity.id] ?? [];
   return (
     <div className="space-y-4">
       <div>
@@ -86,6 +89,20 @@ function EntityDetail({ entity, graph, running, onSelect, onExpand, onActive }: 
         </div>
         {expanded.length > 0 && <p className="mt-1.5 text-[11px] text-faint">Last expanded: {expanded.map(([source, at]) => `${source} ${fmtDate(at)}`).join(' · ')}</p>}
       </div>
+
+      {elsewhere.length > 0 && (
+        <div>
+          <p className={HEAD}>Also in {elsewhere.length} other saved {elsewhere.length === 1 ? 'investigation' : 'investigations'}</p>
+          <ul className="space-y-1">
+            {elsewhere.map((id) => (
+              <li key={id}>
+                <button type="button" onClick={() => shared.open(id)} title="Open this investigation" className="break-all text-left font-mono text-xs text-teal hover:underline">{shared.titles[id] ?? id}</button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-faint">Opening one replaces the graph on screen.</p>
+        </div>
+      )}
 
       {attrs.length > 0 && (
         <div>

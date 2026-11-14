@@ -1,4 +1,4 @@
-/** Read-only views of a graph: filtering, shortest path and bundling of large fans (pure). */
+/** Read-only views of a graph: filtering, shortest path, bundling of large fans and indicators shared with other investigations (pure). */
 import { GRAPH_LIMITS } from './types';
 import type { Edge, Entity, Evidence, Graph, Relation } from './types';
 
@@ -147,4 +147,19 @@ export function bundle(graph: Graph, limit: number = GRAPH_LIMITS.bundleThreshol
     },
     bundles,
   };
+}
+
+/**
+ * Indicators this graph has in common with other saved investigations: entity id → the other investigation ids.
+ * `index` maps an entity id to every investigation that contains it; `currentId` is left out, and entities found
+ * nowhere else are omitted.
+ */
+export function sharedEntities(currentId: string, graph: Graph, index: Record<string, string[]>): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const id of Object.keys(graph.entities)) {
+    if (!Object.hasOwn(index, id)) continue;
+    const others = index[id].filter((inv) => inv !== currentId);
+    if (others.length > 0) out[id] = others;
+  }
+  return out;
 }
