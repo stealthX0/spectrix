@@ -1,13 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Badge, Empty, fmtDate } from '../../components/ui';
 import { useStored } from '../../lib/storage';
 import {
-  GRAPH_SAVE_ENABLED_KEY, browserGraphStore, clearInvestigations, deleteInvestigation, listInvestigations, loadInvestigation,
+  GRAPH_SAVE_ENABLED_KEY, browserGraphStore, clearInvestigations, deleteInvestigation, listInvestigations, loadInvestigation, sharedIndex,
   type InvestigationSummary,
 } from '../../lib/graphStore';
-import type { Investigation } from '../../../shared/graph/types';
+import { sharedEntities } from '../../../shared/graph/query';
+import type { Graph, Investigation } from '../../../shared/graph/types';
 
 const small = 'rounded-md border border-line2 px-2 py-1 text-xs text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal';
+
+/* The list is the one place that reads the store, so it also publishes what the canvas and the sidebar need to mark
+ * indicators that other saved investigations contain. */
+interface SharedState { currentId: string | null; index: Record<string, string[]>; titles: Record<string, string>; open: (id: string) => void }
+const NOTHING_SHARED: SharedState = { currentId: null, index: {}, titles: {}, open: () => {} };
+let sharedState = NOTHING_SHARED;
+const listeners = new Set<() => void>();
+const publish = (next: SharedState) => {
+  sharedState = next;
+  for (const l of listeners) l();
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+};
+
+/**
+ * Indicators of `graph` that other investigations saved on this device also contain.
+ * `byEntity` maps an entity id to those investigations' ids, `titles` names them and `open` shows one.
+ */
+export function useSharedIndicators(graph: Graph) {
+  const state = useSyncExternalStore(subscribe, () => sharedState, () => NOTHING_SHARED);
+  const byEntity = useMemo(() => sharedEntities(state.currentId ?? '', graph, state.index), [state, graph]);
+  return { byEntity, titles: state.titles, open: state.open };
+}
 
 /**
  * The investigations saved on this device, with the switch that turns saving on or off.
@@ -19,10 +45,21 @@ export function InvestigationList({ version, currentId, onOpen }: { version: num
   const [note, setNote] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const reload = async () => setRows(await listInvestigations(browserGraphStore));
+  const [index, setIndex] = useState<Record<string, string[]>>({});
+
+  const read = () => Promise.all([listInvestigations(browserGraphStore), sharedIndex(browserGraphStore)]);
+  const reload = async () => {
+    const [list, idx] = await read();
+    setRows(list);
+    setIndex(idx);
+  };
   useEffect(() => {
     let live = true;
-    void listInvestigations(browserGraphStore).then((list) => { if (live) setRows(list); });
+    void read().then(([list, idx]) => {
+      if (!live) return;
+      setRows(list);
+      setIndex(idx);
+    });
     return () => { live = false; };
   }, [version]);
 
@@ -36,6 +73,15 @@ export function InvestigationList({ version, currentId, onOpen }: { version: num
       await reload();
     }
   };
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    publish({ currentId, index, titles: Object.fromEntries(rows.map((r) => [r.id, r.title])), open: (id) => void openRef.current(id) });
+  }, [currentId, index, rows]);
+  useEffect(() => () => publish(NOTHING_SHARED), []);
+  /** Saved investigations that have at least one entity in common with the one on screen. */
+  const linked = useMemo(() => new Set(Object.values(index).filter((ids) => currentId !== null && ids.includes(currentId)).flat()), [index, currentId]);
+
   const remove = async (id: string) => {
     setNote((await deleteInvestigation(id, browserGraphStore)) ? null : 'That investigation could not be deleted.');
     await reload();
@@ -65,6 +111,7 @@ export function InvestigationList({ version, currentId, onOpen }: { version: num
                 <Badge tone="accent">{r.seed.kind}</Badge>
                 <span className="min-w-0 flex-1 truncate font-mono text-xs" title={r.title}>{r.title}</span>
                 {r.id === currentId && <Badge tone="info">open</Badge>}
+                {r.id !== currentId && linked.has(r.id) && <Badge tone="warn" title="Has at least one indicator in common with the open investigation">shared indicators</Badge>}
                 <span className="text-xs text-muted">{r.entityCount} {r.entityCount === 1 ? 'entity' : 'entities'} · {r.edgeCount} {r.edgeCount === 1 ? 'connection' : 'connections'}</span>
                 <span className="font-mono text-xs text-muted">{fmtDate(r.updatedAt)}</span>
                 <button type="button" className={small} disabled={r.id === currentId} onClick={() => void open(r.id)}>Open</button>

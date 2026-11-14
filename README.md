@@ -96,11 +96,14 @@ All endpoints return `{ ok: true, data, meta }` or `{ ok: false, error: { code, 
 
 ## Investigation Graph
 
-The **Investigation Graph** page (`/investigate`) starts from one seed (IP, domain, URL, file hash, e-mail address, AS number, a picked file or pasted message headers) and grows a graph of the infrastructure around it, one hop at a time. It adds **no API endpoints** in this phase: the browser calls the existing ones in the table above (`/api/ip/lookup`, `/api/dns/lookup`, `/api/domain/whois`, `/api/domain/ssl`, `/api/url/lookup`, `/api/file/hash`, `/api/email/ipqs` with `/api/email/usercheck` as fallback, `/api/phishing/parse`) and turns each response into entities, connections and evidence with pure code in `shared/graph/`.
+The **Investigation Graph** page (`/investigate`) starts from one seed (IP, domain, URL, file hash, e-mail address, AS number, a picked file or pasted message headers) and grows a graph of the infrastructure around it, one hop at a time. It adds **no API endpoints** so far: the browser calls the existing ones in the table above (`/api/ip/lookup`, `/api/dns/lookup`, `/api/domain/whois`, `/api/domain/ssl`, `/api/url/lookup`, `/api/file/hash`, `/api/email/ipqs` with `/api/email/usercheck` as fallback, `/api/phishing/parse`) and turns each response into entities, connections and evidence with pure code in `shared/graph/`.
 
 - **Quota:** every expand is an ordinary call to those endpoints, so it draws on the same rate limits and provider budgets. At most three calls run at once, a source expanded in the last 24 hours is not called again, and a `429` with a short `Retry-After` is retried once.
 - **Active checks:** only the URL lookup contacts the target. It never runs without an explicit confirmation.
 - **Nothing is hidden:** a source that fails, is not configured or is out of quota is listed as a failed or skipped step.
+- **Saved on this device only:** with "Save investigations on this device" on (the default), each investigation is written to this browser's IndexedDB (`spectrix-graph`) after every lookup. Nothing is stored on the server, and saving, opening, exporting and importing make no API calls, so they cost no quota. The pasted message, raw headers and file contents are never stored.
+- **Shared indicators:** an entity that another saved investigation also contains is marked in the graph, and the sidebar links to those investigations.
+- **Export and import:** JSON (complete, live indicators, can be imported again), entities CSV, connections CSV and Markdown (all defanged), and a PNG of the graph as drawn. An imported JSON file is validated and stripped of unknown fields before it is shown or saved.
 
 Details (what leaves the app, how sources are rated, limits): [`docs/investigation-graph.md`](docs/investigation-graph.md).
 

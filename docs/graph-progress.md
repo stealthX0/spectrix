@@ -18,7 +18,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 
 - [x] T8. Store (Sonnet)
 - [x] T10. Export and import (Sonnet)
-- [ ] T9. Shared indicators (Sonnet)
+- [x] T9. Shared indicators (Sonnet)
 
 ## Phase 3 and 4: pivot sources, actors and campaigns
 
