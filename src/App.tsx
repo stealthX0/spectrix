@@ -12,6 +12,7 @@ const DomainPage = lazy(() => import('./pages/DomainPage'));
 const UrlPage = lazy(() => import('./pages/UrlPage'));
 const EmailPage = lazy(() => import('./pages/EmailPage'));
 const PhishingPage = lazy(() => import('./pages/PhishingPage'));
+const InvestigatePage = lazy(() => import('./pages/InvestigatePage'));
 const NetworkPage = lazy(() => import('./pages/NetworkPage'));
 const FilePage = lazy(() => import('./pages/FilePage'));
 const UtilitiesPage = lazy(() => import('./pages/UtilitiesPage'));
@@ -67,6 +68,7 @@ export function App() {
             { path: '/url', render: () => <UrlPage /> },
             { path: '/email', render: () => <EmailPage /> },
             { path: '/phishing', render: () => null }, // rendered by PersistentPhishingPage
+            { path: '/investigate', render: () => <InvestigatePage /> },
             { path: '/file', render: () => <FilePage /> },
             { path: '/network', render: () => <NetworkPage /> },
             { path: '/utilities', render: () => <UtilitiesPage /> },
