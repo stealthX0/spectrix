@@ -2,7 +2,7 @@
 import type { ProviderStatus } from '../../types';
 import { makeEdge, makeEntity, makeEvidence, stepsFromProviders } from '../ids';
 import { reliabilityOf, SRC } from '../sources';
-import type { Edge, Entity, EntityType, GraphDelta, NormalizeCtx } from '../types';
+import type { AttributionClaim, Edge, Entity, EntityType, GraphDelta, NormalizeCtx } from '../types';
 
 /** Response of `GET /api/graph/pivot`. */
 export interface PivotResult {
@@ -191,4 +191,59 @@ export function urlscanDelta(entity: PivotRoot, hits: UrlscanHit[], ctx: Normali
   }
   const delta = c.delta();
   return delta.edges.length ? delta : EMPTY();
+}
+
+/* ------------------------------------------------------------------ OTX */
+
+/** One pulse of OTX's `general` section (`pulse_info.pulses`). Pulses are written by OTX users, so every field is free text. */
+export interface OtxPulse { id?: string | null; name?: string | null; adversary?: string | null; tags?: string[] | null }
+/** One row of OTX's `passive_dns` section. `address` is an IP for A and AAAA rows and a host name for the rest. */
+export interface OtxPdnsRow { hostname?: string | null; address?: string | null; record_type?: string | null; first?: string | null; last?: string | null }
+/** What the worker reads from OTX for one indicator. */
+export interface OtxAnswer { pulses: OtxPulse[]; passiveDns: OtxPdnsRow[] }
+
+export const OTX_MAX_ROWS = 50;
+export const OTX_MAX_PULSES = 10;
+const OTX_NAME_MAX = 80;
+
+/** OTX times are UTC and usually carry no zone (`2019-03-12T15:44:45`). */
+const otxDate = (raw: unknown): string | null => {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const s = raw.trim();
+  return isoDate(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s.replace(' ', 'T')}Z`);
+};
+const clean = (raw: unknown): string => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
+
+/**
+ * Passive DNS rows → dated `resolves_to` (host → address); rows that involve neither the domain nor the IP asked about are ignored.
+ * Pulses → `pulse:<name>` tags and the attr `otxPulses` on the indicator, and one actor claim per pulse adversary.
+ * A claim is not a node: `applyAttribution` decides, in the browser, whether it is corroborated.
+ */
+export function otxDelta(entity: PivotRoot, answer: OtxAnswer, ctx: NormalizeCtx): GraphDelta {
+  const pulses = answer.pulses.filter((p) => typeof p === 'object' && p !== null);
+  const names = [...new Set(pulses.map((p) => clean(p.name).slice(0, OTX_NAME_MAX)).filter(Boolean))].slice(0, OTX_MAX_PULSES);
+  const root = makeEntity(entity.type, entity.value, { tags: names.map((n) => `pulse:${n}`), attrs: pulses.length ? { otxPulses: pulses.length } : {} });
+  if (!root) return EMPTY();
+  const c = collector(root, SRC.otxPdns, ctx);
+  let read = 0;
+  for (const row of answer.passiveDns) {
+    if (read >= OTX_MAX_ROWS) break;
+    if (typeof row !== 'object' || row === null) continue;
+    const host = typeof row.hostname === 'string' ? makeEntity('domain', row.hostname) : null;
+    const ip = typeof row.address === 'string' ? makeEntity('ip', row.address) : null;
+    if (!host || !ip || (host.id !== root.id && ip.id !== root.id)) continue;
+    read++;
+    c.link(c.put(host), 'resolves_to', c.put(ip), { first: otxDate(row.first), last: otxDate(row.last), detail: clean(row.record_type).slice(0, 10) || null });
+  }
+  const delta = c.delta();
+
+  const claims: AttributionClaim[] = [];
+  for (const p of pulses) {
+    const name = clean(p.adversary);
+    // An unusable name is skipped, as anywhere else in the graph.
+    if (!makeEntity('actor', name) || claims.some((k) => k.name.toLowerCase() === name.toLowerCase())) continue;
+    claims.push({ kind: 'actor', name, source: SRC.otxPulse, subjectId: root.id, confidence: null });
+  }
+  if (delta.edges.length === 0 && pulses.length === 0) return EMPTY();
+  return claims.length ? { ...delta, claims } : delta;
 }

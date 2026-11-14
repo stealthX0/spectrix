@@ -43,6 +43,8 @@ export interface Env {
   ABUSECH_AUTH_KEY?: string;
   GOOGLE_SAFE_BROWSING_API_KEY?: string;
   URLSCAN_API_KEY?: string;
+  /** OTX (LevelBlue / AlienVault) key, free with an account at otx.alienvault.com: passive DNS and pulses for graph pivots. */
+  OTX_API_KEY?: string;
   /** OpenPhish feed URL override (optional, https only). The free community feed (https://openphish.com/feed.txt) is used by default and needs no key. */
   OPENPHISH_FEED_URL?: string;
   /** Optional overrides for the global per-provider quota budgets (see takeProviderBudget). Defaults match free tiers. */
@@ -58,6 +60,8 @@ export interface Env {
   URLSCAN_RPM?: string;
   /** Daily cap on ThreatFox graph pivots (default 500). */
   THREATFOX_DAILY?: string;
+  /** Daily cap on OTX requests from graph pivots (default 1000; each pivot makes two). */
+  OTX_DAILY?: string;
   OPENPHISH_DAILY?: string;
 }
 
