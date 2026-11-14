@@ -121,14 +121,14 @@ describe('pivot endpoint', () => {
     assert.equal(ev.link, 'https://example.org/report');
   });
 
-  it('an IP is searched as a substring and narrowed to that address', async () => {
+  it('an IP matches its ip:port indicators and no other address', async () => {
     let body: Record<string, unknown> | undefined;
     mf = mockFetch([tf((b) => {
       body = b;
       return jsonRes({ query_status: 'ok', data: [ioc({ ioc: '203.0.113.5:443', malware_printable: 'Emotet' }), ioc({ ioc: '203.0.113.50:80', malware_printable: 'QakBot' })] });
     })]);
     const r = await call({ source: 'threatfox', type: 'ip', value: '203.0.113.5' }, KEY);
-    assert.equal(body?.exact_match, false);
+    assert.equal(body?.exact_match, true);
     assert.deepEqual(r.body.data.delta.edges.map((e) => e.to), ['malware:emotet']);
   });
 });
@@ -137,6 +137,7 @@ describe('pivot plumbing', () => {
   it('converts abuse.ch dates to ISO', () => {
     assert.equal(abusechDate('2020-12-08 13:36:27 UTC'), '2020-12-08T13:36:27.000Z');
     assert.equal(abusechDate('2020-12-08 13:36:27'), '2020-12-08T13:36:27.000Z');
+    assert.equal(abusechDate('2019-01-19'), '2019-01-19T00:00:00.000Z');
     for (const bad of [null, undefined, '', 'yesterday', 12]) assert.equal(abusechDate(bad), null);
   });
 

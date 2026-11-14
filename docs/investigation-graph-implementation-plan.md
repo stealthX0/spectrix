@@ -533,6 +533,7 @@ The provider documentation sites could not be opened directly from the planning 
 - Verified: quotas are per minute, per hour and per day for each action; they are counted per user when an `API-Key` header is sent and per IP address otherwise; unauthenticated callers get only minor quotas. Source: <https://docs.urlscan.io/pages/api-rate-limits>, <https://urlscan.io/blog/2020/09/01/api-quotas-rate-limits-active/>.
 - Verified: since 4 May 2026 the scan result, DOM snapshot and response endpoints accept authenticated requests only. Search is not on that list, but urlscan asks for the key on every request. Source: <https://urlscan.io/blog/2026/03/18/api-auth-required/>.
 - UNVERIFIED: the actual numbers, with or without a key. Read them at run time from the `X-Rate-Limit-*` response headers or `https://urlscan.io/api/v1/quotas`.
+- Verified by a live search (2026-11-14): each result has `task.time` (ISO), `task.uuid`, `page.domain`, `page.ip`, `page.asn` (`AS13335`) and `page.asnname`.
 - Search call already used in the repo: `GET https://urlscan.io/api/v1/search/?q=<query>&size=<n>` with header `API-Key` (`worker/api/url/lookup.ts`).
 
 ### AlienVault / LevelBlue OTX (T15)
@@ -544,18 +545,20 @@ The provider documentation sites could not be opened directly from the planning 
 ### ThreatFox (T11)
 
 - Verified: `POST https://threatfox-api.abuse.ch/api/v1/` with header `Auth-Key` and JSON body `{ "query": "search_ioc", "search_term": "<ioc>", "exact_match": true }`. A hit returns `query_status: "ok"` and a `data` array whose items include `malware_printable`, `confidence_level` and `first_seen` (`2020-12-08 13:36:27 UTC`). Source: <https://threatfox.abuse.ch/api/>.
-- UNVERIFIED: the no-match status string (believed `no_result`) and the `search_hash` query. Treat `ok` as a hit, `no_result` as complete with zero edges, anything else as failed.
+- Verified on <https://threatfox.abuse.ch/api/> (2026-11-14, during T11–T13): `exact_match` is optional and defaults to a wildcard search; IP indicators are stored as `ip:port`, and an exact search for the bare address returns them; items also carry `id`, `ioc`, `threat_type_desc`, `malware_malpedia`, `last_seen` and `reference` (the last two may be null). `search_hash` exists (field `hash`, MD5 or SHA-256) and finds IOCs linked to a sample; T11 does not use it.
+- UNVERIFIED: the no-match status string (believed `no_result`; the page shows only `ok`). Treat `ok` as a hit, `no_result` as complete with zero edges, anything else as failed.
 
 ### URLhaus (T12)
 
 - Verified by working code in this repo: `POST https://urlhaus-api.abuse.ch/v1/url/` (form field `url`) and `/v1/host/` (form field `host`) with header `Auth-Key`, via `postForm` (`worker/api/url/lookup.ts`).
-- UNVERIFIED: `/v1/payload/` with form field `md5_hash` or `sha256_hash`, and the `no_results` status (third-party wrappers only). abuse.ch also publishes newer documentation at <https://abusech-docs.spamhaus.com/>; check it for changes to v1.
+- Verified on <https://urlhaus-api.abuse.ch/> (2026-11-14): `/v1/payload/` takes form field `md5_hash` or `sha256_hash` and returns `urls[]` with `url`, `url_status`, `urlhaus_reference`, `firstseen`, `lastseen`; the no-match status is `no_results` on every query. Per-URL payload dates are date only (`2019-01-19`); other dates are `2019-01-19 13:59:06`, with or without ` UTC`.
 
 ### RIPEstat (T13)
 
 - Verified: no API key; no hard request limit, but users who regularly exceed 1,000 requests a day should register; at most 8 concurrent requests per IP address; a `sourceapp` parameter identifies the caller. Source: <https://stat.ripe.net/docs/data_api>.
 - Call already used in the repo: `GET https://stat.ripe.net/data/prefix-overview/data.json?resource=<ip>` (`worker/api/ip/lookup.ts`).
-- UNVERIFIED: the `as-overview` and `announced-prefixes` endpoints and their fields (expected at the same URL pattern). Whether commercial use needs permission is stated inconsistently on ripe.net.
+- Verified by live calls (2026-11-14): `as-overview` returns `data.holder`; `announced-prefixes` returns `data.prefixes[].prefix`; both at `https://stat.ripe.net/data/<call>/data.json?resource=AS<n>&sourceapp=spectrix`.
+- UNVERIFIED: whether commercial use needs permission (stated inconsistently on ripe.net).
 
 ### VirusTotal (T18)
 

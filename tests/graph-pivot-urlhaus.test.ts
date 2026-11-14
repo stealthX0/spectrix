@@ -79,6 +79,7 @@ describe('URLhaus pivot', () => {
       ['url:http://evil.example/a.exe', 'delivers', `hash:${MD5}`],
     ].sort());
     assert.equal(data.delta.edges[0].evidence[0].link, 'https://urlhaus.abuse.ch/url/9/');
+    assert.equal(data.delta.edges.find((e) => e.to === `hash:${SHA}`)!.evidence[0].firstSeen, '2024-03-04T00:00:00.000Z');
   });
 
   it('caps at 25 results', async () => {
