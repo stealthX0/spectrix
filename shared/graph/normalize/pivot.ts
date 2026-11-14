@@ -22,12 +22,12 @@ export function normalizePivot(data: PivotResult, ctx: NormalizeCtx): GraphDelta
 
 const EMPTY = (): GraphDelta => ({ entities: [], edges: [], steps: [] });
 
-/** abuse.ch dates look like `2020-12-08 13:36:27 UTC`; anything that does not parse becomes null. */
+/** abuse.ch dates look like `2020-12-08 13:36:27 UTC`, `2019-01-19 13:59:06` or `2019-01-19` (all UTC); anything else becomes null. */
 export function abusechDate(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
-  const m = raw.trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?: ?UTC|Z)?$/);
+  const m = raw.trim().match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2})(?: ?UTC|Z)?)?$/);
   if (!m) return null;
-  const t = Date.parse(`${m[1]}T${m[2]}Z`);
+  const t = Date.parse(`${m[1]}T${m[2] ?? '00:00:00'}Z`);
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
