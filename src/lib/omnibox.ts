@@ -1,4 +1,5 @@
 import { detectInput, parseEmail, type InputKind } from '../../shared/domain';
+import { detectSeed } from '../../shared/graph/plan';
 
 export interface Route { to: string; kind: InputKind; label: string }
 
@@ -33,4 +34,11 @@ export function routeFor(raw: string): Route | null {
     default:
       return { to: `/resources?q=${enc(value)}`, kind: 'text', label: 'Search resource directory' };
   }
+}
+
+/** Second omnibox action: open the value in the investigation graph. Null when it is not a usable seed. */
+export function investigateRouteFor(raw: string): Route | null {
+  const seed = detectSeed(raw);
+  if (!seed) return null;
+  return { to: `/investigate?q=${encodeURIComponent(seed.value)}`, kind: detectInput(raw).kind, label: 'Investigation graph' };
 }

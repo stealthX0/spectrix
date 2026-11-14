@@ -1,13 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icon } from './icons';
 import { navigate } from '../lib/router';
-import { routeFor } from '../lib/omnibox';
+import { investigateRouteFor, routeFor } from '../lib/omnibox';
 
 export function Omnibox({ autoFocus = false, large = false }: { autoFocus?: boolean; large?: boolean }) {
   const [value, setValue] = useState('');
   const ref = useRef<HTMLInputElement>(null);
   const id = useId();
   const route = useMemo(() => (value.trim() ? routeFor(value) : null), [value]);
+  const graphRoute = useMemo(() => (value.trim() ? investigateRouteFor(value) : null), [value]);
+  const go = (to: string) => {
+    navigate(to);
+    setValue('');
+    ref.current?.blur();
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,9 +34,7 @@ export function Omnibox({ autoFocus = false, large = false }: { autoFocus?: bool
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!route) return;
-    navigate(route.to);
-    setValue('');
-    ref.current?.blur();
+    go(route.to);
   };
 
   return (
@@ -46,10 +50,15 @@ export function Omnibox({ autoFocus = false, large = false }: { autoFocus?: bool
         placeholder="Paste an IP, domain, URL, e-mail or hash — or search tools"
         spellCheck={false}
         autoComplete="off"
-        className={`w-full rounded-xl border border-line2 bg-bg2/90 pr-28 text-fg placeholder:text-faint focus:border-teal/60 focus:shadow-[0_0_0_1px_rgba(45,212,191,.35),0_0_24px_rgba(45,212,191,.12)] ${large ? 'h-14 pl-12 text-base' : 'h-10 pl-10 text-sm'}`}
+        className={`w-full rounded-xl border border-line2 bg-bg2/90 pr-36 text-fg placeholder:text-faint focus:border-teal/60 focus:shadow-[0_0_0_1px_rgba(45,212,191,.35),0_0_24px_rgba(45,212,191,.12)] ${large ? 'h-14 pl-12 text-base' : 'h-10 pl-10 text-sm'}`}
       />
       <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
         {route ? <span className="hidden rounded-md border border-teal/30 bg-teal/10 px-1.5 py-0.5 text-[11px] text-teal sm:inline">{route.kind === 'text' ? 'search' : route.kind}</span> : <kbd className="hidden sm:inline">/</kbd>}
+        {graphRoute && (
+          <button type="button" onClick={() => go(graphRoute.to)} title="Open in the investigation graph" className="inline-flex items-center gap-1 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-muted hover:border-teal/50 hover:text-teal">
+            <Icon name="link" size={11} /> Graph
+          </button>
+        )}
       </div>
     </form>
   );

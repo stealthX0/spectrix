@@ -2,8 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { Omnibox } from './Omnibox';
 import { Link, useLocation } from '../lib/router';
-import { NAV, SITE_NAME, TAGLINE } from '../config';
+import { NAV, SITE_NAME, TAGLINE, type NavItem } from '../config';
 import stats from '../data/stats.json';
+
+/** The investigation graph sits with the tools, right after the phishing investigation it grows out of. */
+const INVESTIGATE: NavItem = { to: '/investigate', label: 'Investigation Graph', icon: 'link', blurb: 'Expand one indicator into the infrastructure around it', group: 'tools' };
+const SIDEBAR_NAV: NavItem[] = NAV.flatMap((n) => (n.to === '/phishing' ? [n, INVESTIGATE] : [n]));
 
 const NAV_ON = 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]';
 const NAV_OFF = 'text-muted hover:bg-white/[.04] hover:text-fg';
@@ -45,7 +49,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const section = (title: string, group: 'tools' | 'library') => (
     <div className="mb-4">
       <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[.14em] text-faint">{title}</p>
-      {NAV.filter((n) => n.group === group).map((n) => {
+      {SIDEBAR_NAV.filter((n) => n.group === group).map((n) => {
         if (n.to === '/resources') return <ResourceMenu key={n.to} label={n.label} icon={n.icon} onNavigate={onNavigate} />;
         const active = pathname === n.to || pathname.startsWith(`${n.to}/`);
         return (
