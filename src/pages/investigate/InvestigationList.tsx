@@ -1,45 +1,33 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Empty, fmtDate } from '../../components/ui';
 import { useStored } from '../../lib/storage';
 import {
   GRAPH_SAVE_ENABLED_KEY, browserGraphStore, clearInvestigations, deleteInvestigation, listInvestigations, loadInvestigation, sharedIndex,
   type InvestigationSummary,
 } from '../../lib/graphStore';
-import { sharedEntities } from '../../../shared/graph/query';
-import type { Graph, Investigation } from '../../../shared/graph/types';
+import type { Investigation } from '../../../shared/graph/types';
 
 const small = 'rounded-md border border-line2 px-2 py-1 text-xs text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal';
 
-/* The list is the one place that reads the store, so it also publishes what the canvas and the sidebar need to mark
- * indicators that other saved investigations contain. */
-interface SharedState { currentId: string | null; index: Record<string, string[]>; titles: Record<string, string>; open: (id: string) => void }
-const NOTHING_SHARED: SharedState = { currentId: null, index: {}, titles: {}, open: () => {} };
-let sharedState = NOTHING_SHARED;
-const listeners = new Set<() => void>();
-const publish = (next: SharedState) => {
-  sharedState = next;
-  for (const l of listeners) l();
-};
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => { listeners.delete(l); };
-};
-
-/**
- * Indicators of `graph` that other investigations saved on this device also contain.
- * `byEntity` maps an entity id to those investigations' ids, `titles` names them and `open` shows one.
- */
-export function useSharedIndicators(graph: Graph) {
-  const state = useSyncExternalStore(subscribe, () => sharedState, () => NOTHING_SHARED);
-  const byEntity = useMemo(() => sharedEntities(state.currentId ?? '', graph, state.index), [state, graph]);
-  return { byEntity, titles: state.titles, open: state.open };
+/** What the list knows about the saved investigations, for marking indicators they share with the one on screen. */
+export interface SavedIndex {
+  /** entity id → ids of the saved investigations that contain it */
+  index: Record<string, string[]>;
+  /** investigation id → title */
+  titles: Record<string, string>;
+  /** Opens a saved investigation by id, reporting in the list when it cannot be read. */
+  open: (id: string) => void;
 }
+export const EMPTY_SAVED_INDEX: SavedIndex = { index: {}, titles: {}, open: () => {} };
 
 /**
  * The investigations saved on this device, with the switch that turns saving on or off.
- * `version` changes whenever something was saved, so the list reloads.
+ * `version` changes whenever something was saved, so the list reloads. The list is the one place that reads the store,
+ * so it reports the entity index through `onIndex` each time it has read it.
  */
-export function InvestigationList({ version, currentId, onOpen }: { version: number; currentId: string | null; onOpen: (inv: Investigation) => void }) {
+export function InvestigationList({ version, currentId, onOpen, onIndex }: {
+  version: number; currentId: string | null; onOpen: (inv: Investigation) => void; onIndex: (saved: SavedIndex) => void;
+}) {
   const [enabled, setEnabled] = useStored<boolean>(GRAPH_SAVE_ENABLED_KEY, true);
   const [rows, setRows] = useState<InvestigationSummary[]>([]);
   const [note, setNote] = useState<string | null>(null);
@@ -76,9 +64,8 @@ export function InvestigationList({ version, currentId, onOpen }: { version: num
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
-    publish({ currentId, index, titles: Object.fromEntries(rows.map((r) => [r.id, r.title])), open: (id) => void openRef.current(id) });
-  }, [currentId, index, rows]);
-  useEffect(() => () => publish(NOTHING_SHARED), []);
+    onIndex({ index, titles: Object.fromEntries(rows.map((r) => [r.id, r.title])), open: (id) => void openRef.current(id) });
+  }, [index, rows, onIndex]);
   /** Saved investigations that have at least one entity in common with the one on screen. */
   const linked = useMemo(() => new Set(Object.values(index).filter((ids) => currentId !== null && ids.includes(currentId)).flat()), [index, currentId]);
 

@@ -6,7 +6,6 @@ import type { Investigation } from '../../../shared/graph/types';
 
 const BTN = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-line2 px-2 text-xs text-muted transition hover:border-teal/50 hover:text-teal disabled:opacity-50';
 const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
-const CANVAS_BACKGROUND = '#0b1325';
 
 /** Blob URLs only: nothing is uploaded. */
 function download(filename: string, blob: Blob): void {
@@ -24,32 +23,13 @@ const text = (body: string, mime: string): Blob => new Blob([body], { type: `${m
 /** File names carry the investigation id, never an indicator. */
 const fileName = (inv: Investigation, suffix: string): string => `spectrix-investigation-${inv.id.replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'export'}${suffix}`;
 
-/** The graph as drawn: Cytoscape paints on stacked canvases, which are flattened onto one opaque image. */
-function canvasPng(layers: HTMLCanvasElement[]): Promise<Blob | null> {
-  const base = layers.find((c) => c.width > 0 && c.height > 0);
-  if (!base) return Promise.resolve(null);
-  try {
-    const flat = document.createElement('canvas');
-    flat.width = base.width;
-    flat.height = base.height;
-    const ctx = flat.getContext('2d');
-    if (!ctx) return Promise.resolve(null);
-    ctx.fillStyle = CANVAS_BACKGROUND;
-    ctx.fillRect(0, 0, flat.width, flat.height);
-    for (const layer of layers) if (layer.width > 0 && layer.height > 0) ctx.drawImage(layer, 0, 0, flat.width, flat.height);
-    return new Promise((resolve) => flat.toBlob((blob) => resolve(blob), 'image/png'));
-  } catch {
-    return Promise.resolve(null);
-  }
-}
-
 /**
  * Downloads of the investigation on screen (JSON, two CSVs, Markdown, PNG of the canvas) and import of a JSON export.
- * `current` builds the investigation at click time; `canvases` returns the canvas layers of the graph.
+ * `current` builds the investigation at click time; `png` renders the graph canvas.
  */
-export function ExportMenu({ current, canvases, onImported }: {
+export function ExportMenu({ current, png, onImported }: {
   current: () => Investigation | null;
-  canvases: () => HTMLCanvasElement[];
+  png: () => Promise<Blob | null>;
   onImported: (inv: Investigation, saved: boolean) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -64,10 +44,10 @@ export function ExportMenu({ current, canvases, onImported }: {
   };
   const savePng = async () => {
     const inv = current();
-    const blob = await canvasPng(canvases());
+    const blob = await png();
     if (!inv || !blob) return setNote('The graph image could not be created.');
     download(fileName(inv, '.png'), blob);
-    setNote('The image shows the graph as drawn, with live (not defanged) labels.');
+    setNote('The image shows the whole graph as drawn, with live (not defanged) labels.');
   };
 
   const importFile = async (file: File | undefined) => {

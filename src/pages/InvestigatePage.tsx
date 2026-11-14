@@ -5,14 +5,14 @@ import { useQueryParam } from '../lib/router';
 import { MAX_LOCAL_BYTES, fmtBytes } from '../lib/fileApi';
 import { hashBytes } from '../../shared/fileAnalysis';
 import { confidenceLevel } from '../../shared/graph/confidence';
-import { bundle, filterGraph, shortestPath, type GraphFilter } from '../../shared/graph/query';
+import { bundle, filterGraph, sharedEntities, shortestPath, type GraphFilter } from '../../shared/graph/query';
 import type { CheckStatus } from '../../shared/phishing/types';
 import type { Graph, GraphStep, Investigation } from '../../shared/graph/types';
 import { EntitySidebar, expandOptions } from './investigate/EntitySidebar';
 import { ExportMenu } from './investigate/ExportMenu';
 import { FilterBar } from './investigate/FilterBar';
 import { GraphCanvas, TYPE_STYLE } from './investigate/GraphCanvas';
-import { InvestigationList } from './investigate/InvestigationList';
+import { EMPTY_SAVED_INDEX, InvestigationList, type SavedIndex } from './investigate/InvestigationList';
 import { useInvestigation } from './investigate/useInvestigation';
 
 const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: string }> = {
@@ -97,7 +97,11 @@ export default function InvestigatePage() {
   const [openBundles, setOpenBundles] = useState<string[]>([]);
   /** Imports save outside the hook; counting them refreshes the saved list. */
   const [imports, setImports] = useState(0);
-  const canvasHost = useRef<HTMLDivElement>(null);
+  const pngRef = useRef<(() => Promise<Blob | null>) | null>(null);
+  /** What the saved list last read from the store. */
+  const [saved, setSaved] = useState<SavedIndex>(EMPTY_SAVED_INDEX);
+  /** Entities of this graph that other saved investigations also contain. */
+  const shared = useMemo(() => sharedEntities(inv.id ?? '', inv.graph, saved.index), [inv.id, inv.graph, saved.index]);
 
   /** A new investigation starts with a clean view. */
   const clearView = () => {
@@ -231,10 +235,10 @@ export default function InvestigatePage() {
         </div>
       </form>
 
-      <InvestigationList version={inv.savedVersion + imports} currentId={inv.id} onOpen={openSaved} />
+      <InvestigationList version={inv.savedVersion + imports} currentId={inv.id} onOpen={openSaved} onIndex={setSaved} />
       <ExportMenu
         current={inv.snapshot}
-        canvases={() => Array.from(canvasHost.current?.querySelectorAll('canvas') ?? [])}
+        png={async () => (await pngRef.current?.()) ?? null}
         onImported={(imported) => { openSaved(imported); setImports((n) => n + 1); }}
       />
 
@@ -267,9 +271,9 @@ export default function InvestigatePage() {
           </div>
           <div>
             <FilterBar graph={inv.graph} filter={filter} onChange={setFilter} shown={Object.keys(filtered.edges).length} total={edgeCount} />
-            <div ref={canvasHost} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-              <GraphCanvas graph={view.graph} bundles={view.bundles} selected={selected} pathEdgeIds={pathEdgeIds} onSelect={select} onOpenBundle={(id) => setOpenBundles((cur) => [...cur, id])} />
-              <EntitySidebar graph={inv.graph} selected={selected} busy={inv.busy} onSelect={(id) => select(id)} onExpand={(id, opts) => void inv.expand(id, opts)} onActive={setPendingActive} />
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <GraphCanvas graph={view.graph} bundles={view.bundles} selected={selected} pathEdgeIds={pathEdgeIds} shared={shared} pngRef={pngRef} onSelect={select} onOpenBundle={(id) => setOpenBundles((cur) => [...cur, id])} />
+              <EntitySidebar graph={inv.graph} selected={selected} busy={inv.busy} shared={shared} saved={saved} onSelect={(id) => select(id)} onExpand={(id, opts) => void inv.expand(id, opts)} onActive={setPendingActive} />
             </div>
           </div>
           <Card title="Sources queried"><StepList steps={inv.steps} graph={inv.graph} /></Card>
