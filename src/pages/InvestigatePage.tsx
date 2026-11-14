@@ -11,6 +11,7 @@ import type { Graph, GraphStep } from '../../shared/graph/types';
 import { EntitySidebar, expandOptions } from './investigate/EntitySidebar';
 import { FilterBar } from './investigate/FilterBar';
 import { GraphCanvas, TYPE_STYLE } from './investigate/GraphCanvas';
+import { InvestigationList } from './investigate/InvestigationList';
 import { useInvestigation } from './investigate/useInvestigation';
 
 const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: string }> = {
@@ -215,6 +216,12 @@ export default function InvestigatePage() {
           <span className="text-xs text-faint">A file is hashed in your browser; only its SHA-256, name and size are used. A pasted message is parsed once and its text is not kept.</span>
         </div>
       </form>
+
+      <InvestigationList
+        version={inv.savedVersion}
+        currentId={inv.id}
+        onOpen={(saved) => { started.current = null; setQ(null, true); setText(''); setFileError(null); clearView(); inv.open(saved); }}
+      />
 
       {(inv.error || fileError) && (
         <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose/30 bg-rose/10 p-3 text-sm text-rose">
