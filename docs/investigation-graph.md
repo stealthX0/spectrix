@@ -90,6 +90,7 @@ With "Save investigations on this device" on (the default), the investigation on
 - **Opening** a saved investigation shows it as it was left and queries nothing. Expanding continues from there, and the 24-hour re-expand interval still applies.
 - **Switching saving off** stops new saves. It does not delete what is already saved; use Delete on a row or "Clear all" for that. Deleting or clearing also removes the matching index rows.
 - If IndexedDB is unavailable (private mode, blocked storage), the page keeps working and simply does not save.
+- A saved investigation is checked again every time it is opened, with the same validator as an import (see "Export and import"): a damaged or hand-edited record loses its bad parts or is refused.
 - The code is `src/lib/graphStore.ts`. Components use its wrappers, which return an empty result instead of throwing.
 
 ### Shared indicators
