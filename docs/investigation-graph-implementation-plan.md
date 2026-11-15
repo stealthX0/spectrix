@@ -501,8 +501,9 @@ Every provider task starts by reading "Verified facts" below. Where an item is m
 - Add an "Open in graph" button:
   - `phishingToDeltas(r: ParseStageResult, lookups: { ip?: IpLookup[]; url?: UrlLookup[]; file?: FileReputation[]; email?: (EmailCheck | EmailReputation)[] }, ctx): GraphDelta[]` in `normalize/phishing.ts`, reusing the T3/T4 normalizers.
   - The dashboard collects the lookup payloads from its `sender`, `links` and `att` props (`DashboardProps`), merges the deltas, saves through `saveInvestigation` and navigates to `/investigate/<id>`.
+  - Before each delta is merged, the dashboard passes it through `applyAttribution` (`shared/graph/attribution.ts`, with `src/data/attack-groups.json`), as the runner does, so a handed-off graph has the same ATT&CK links and claim tags as one built on the Investigate page.
 - Add the route `/investigate/:id` in `App.tsx`; the page loads that investigation.
-- **Tests:** message-rooted graph has sender, link, IP and hash nodes; no body text stored.
+- **Tests:** message-rooted graph has sender, link, IP and hash nodes; no body text stored; a malware family in a lookup is linked to its ATT&CK groups.
 
 ### T18. VirusTotal relationships
 
