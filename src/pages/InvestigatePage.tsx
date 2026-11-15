@@ -13,6 +13,7 @@ import { ExportMenu } from './investigate/ExportMenu';
 import { FilterBar } from './investigate/FilterBar';
 import { GraphCanvas, TYPE_STYLE } from './investigate/GraphCanvas';
 import { EMPTY_SAVED_INDEX, InvestigationList, type SavedIndex } from './investigate/InvestigationList';
+import { Timeline } from './investigate/Timeline';
 import { useInvestigation } from './investigate/useInvestigation';
 
 const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: string }> = {
@@ -276,6 +277,7 @@ export default function InvestigatePage() {
               <EntitySidebar graph={inv.graph} selected={selected} busy={inv.busy} shared={shared} saved={saved} onSelect={(id) => select(id)} onExpand={(id, opts) => void inv.expand(id, opts)} onActive={setPendingActive} />
             </div>
           </div>
+          <Card title="Timeline"><Timeline graph={inv.graph} filter={filter} onChange={setFilter} /></Card>
           <Card title="Sources queried"><StepList steps={inv.steps} graph={inv.graph} /></Card>
           <Card title={`Entities (${Object.keys(filtered.entities).length})`}><EntityTable graph={filtered} busy={inv.busy} selected={selected} onSelect={(id) => select(id)} onExpand={(id) => void inv.expand(id)} onActive={setPendingActive} /></Card>
           <Card title={`Connections (${Object.keys(filtered.edges).length})`}><EdgeTable graph={filtered} /></Card>
