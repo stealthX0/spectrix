@@ -8,6 +8,11 @@ const SECURITY_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'cross-origin-resource-policy': 'same-site',
+  'cross-origin-opener-policy': 'same-origin',
+  'strict-transport-security': 'max-age=63072000; includeSubDomains',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  // API responses are JSON, never documents: forbid everything if one is ever rendered.
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
 };
 
 function corsHeaders(request: Request, env: Env): Record<string, string> {
