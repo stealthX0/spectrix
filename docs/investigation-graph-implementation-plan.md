@@ -541,7 +541,10 @@ The provider documentation sites could not be opened directly from the planning 
 
 - Verified by third-party sources and a LevelBlue blog post only: `GET https://otx.alienvault.com/api/v1/indicators/{domain|hostname|IPv4}/{value}/{section}` with header `X-OTX-API-KEY`; sections include `general` and `passive_dns`. Source: <https://www.levelblue.com/blogs/levelblue-blog/the-upgraded-alienvault-otx-api-ways-to-score-swag>.
 - LevelBlue's documentation still tells users to sign up for an OTX account and key. Source: <https://docs.levelblue.com/documentation/usm-anywhere/user-guide/otx/otx-key>.
-- UNVERIFIED: that the account and API are still free; any rate limit; the `passive_dns` and `pulse_info` field names.
+- Verified in the official Python SDK (2026-11-15, <https://github.com/AlienVault-OTX/OTX-Python-SDK>, `OTXv2.py`, `IndicatorTypes.py`, `examples/is_malicious/get_malicious.py`): the path prefix `/api/v1/indicators/`; the header `X-OTX-API-KEY`; the type slugs `IPv4`, `IPv6`, `domain` and `hostname`, each with the sections `general` and `passive_dns`; pulses are read from `pulse_info.pulses` of the `general` section; a pulse has `name`, `tags` and `adversary`.
+- Free tier (checked for T15, 2026-11-14): LevelBlue's documentation (link above) and third-party integration guides still describe a free account with one API key. No official OTX page could be opened, so this is not confirmed at the source.
+- Rate limit: none is published as far as could be found; third-party posts say there is no hard cap. T15 therefore sets its own cap, `otx: { daily: 1000 }`, drawn once per upstream request (two per pivot).
+- UNVERIFIED: the field names of a `passive_dns` row. T15 reads `hostname`, `address`, `record_type`, `first` and `last` (times without a zone, taken as UTC) from memory of the API; `otx.alienvault.com` was blocked from the build session, so no live response was seen. Check one real response once a key is configured: if a name is wrong, OTX connections come back undated or not at all.
 
 ### ThreatFox (T11)
 
