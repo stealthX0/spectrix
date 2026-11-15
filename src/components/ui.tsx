@@ -255,7 +255,11 @@ export function DataTable({ head, rows, empty = 'No records.' }: { head: string[
   );
 }
 
-export const gradeTone = (g: string): Tone => (g === 'A' ? 'good' : g === 'B' ? 'good' : g === 'C' ? 'warn' : 'bad');
+/** Colour by letter only, so modifiers keep their tier: A+/A/A-/B+/B/B- green, C* amber, D/F (and unknown) red. */
+export const gradeTone = (g: string): Tone => {
+  const letter = g.trim().charAt(0).toUpperCase();
+  return letter === 'A' || letter === 'B' ? 'good' : letter === 'C' ? 'warn' : 'bad';
+};
 
 export function Grade({ grade, score }: { grade: string; score?: number }) {
   const t = gradeTone(grade);
