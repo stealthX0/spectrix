@@ -35,3 +35,7 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 - Tests are `node:test` with `node:assert/strict`, in `tests/`, small inline fixtures.
 - Never put API keys or their values in responses, logs or tests.
+
+## Commits
+
+- Never add `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines to commit messages or PR descriptions.
