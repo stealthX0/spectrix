@@ -24,6 +24,8 @@ import type { AttachmentStage } from './AttachmentPanel';
 import { navigate } from '../../lib/router';
 import { browserGraphStore, saveInvestigation } from '../../lib/graphStore';
 import { labelOf } from '../../../shared/phishing/sender';
+import attackGroups from '../../data/attack-groups.json';
+import { applyAttribution, type AttackData } from '../../../shared/graph/attribution';
 import { makeStep } from '../../../shared/graph/ids';
 import { mergeDelta } from '../../../shared/graph/merge';
 import { phishingToDeltas, type PhishingLookups } from '../../../shared/graph/normalize/phishing';
@@ -112,7 +114,7 @@ const LINK_STEP = 'Link lookups';
  * The analysis as an investigation rooted at the message: the parse result plus every lookup payload the sender and
  * attachment stages hold. A lookup that failed, returned nothing or was still running becomes a step, and so do the
  * link checks, whose full payloads this page does not keep. Null when the message has no usable identity.
- * Only indicators are read: no body text, header values or file bytes.
+ * Only indicators are read: no body text, header values or file bytes. Attribution is applied as on the Investigate page.
  */
 export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'>, now: number, id: string): Investigation | null {
   const { r, sender, att } = parts;
@@ -139,7 +141,8 @@ export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' 
   let graph: Graph = emptyGraph();
   const steps: GraphStep[] = [];
   for (const delta of phishingToDeltas(r, lookups, { collectedAt: at })) {
-    const merged = mergeDelta(graph, delta, now);
+    // As the graph runner does: ATT&CK group links and claim tags are added before each merge.
+    const merged = mergeDelta(graph, applyAttribution(graph, delta, attackGroups as unknown as AttackData), now);
     graph = merged.graph;
     steps.push(...merged.steps);
   }

@@ -48,7 +48,7 @@ The Timeline card is a strip with one mark for every first-seen and last-seen da
 
 ## Opening a phishing analysis in the graph
 
-"Open in graph" on the Phishing Investigation dashboard saves the analysis as an investigation rooted at the message and opens it at `/investigate/<id>`. No request is made.
+"Open in graph" on the Phishing Investigation dashboard saves the analysis as an investigation rooted at the message and opens it at `/investigate/<id>`. No request is made. Attribution is applied as it is for lookups made on this page (see "Actors and campaigns").
 
 - **What is carried over:** the indicators of the message (as for a pasted message, below), and the lookup results the page already holds: IP intelligence for the sender IPs, the address checks (IPQualityScore, UserCheck) and the file reputation of each attachment hash. They go through the same normalizers as an expand (`phishingToDeltas` in `shared/graph/normalize/phishing.ts`).
 - **What is not:** message text, header values, findings and the verdict. The link checks are not copied either, because the phishing page keeps only a summary of each; a skipped "Link lookups" step says so, and each link can be expanded in the graph. WHOIS, mail-security DNS and SPF results have no graph form and are left out.

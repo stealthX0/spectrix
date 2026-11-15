@@ -105,6 +105,22 @@ describe('handoffInvestigation', () => {
     assert.ok(edge(MSG, 'has_attachment', `hash:${SHA}`));
   });
 
+  it('applies attribution, as the graph runner does', () => {
+    // "AgentTesla" is not an ATT&CK name, so the family stays unlinked rather than being matched loosely.
+    assert.ok(has('malware:agenttesla'));
+    assert.ok(!Object.values(inv.graph.entities).some((e) => e.type === 'actor'));
+
+    const known = handoffInvestigation({
+      r: parse(), sender: fullSender,
+      att: att([{ request: { hash: SHA, hashType: 'sha256', index: 0 }, findings: [], checks: [], data: { ...(fileRep as object), malwarebazaar: { ...(fileRep as { malwarebazaar: object }).malwarebazaar, signature: 'Emotet' } } }]),
+    }, NOW, 'g-attack')!;
+    const link = known.graph.edges[edgeId('malware:emotet', 'attributed_to', 'actor:wizard spider')];
+    assert.ok(link, 'the family is linked to the ATT&CK group that uses it');
+    assert.ok(link.evidence.every((ev) => ev.basis === 'inferred' && ev.source === 'MITRE ATT&CK'));
+    assert.ok(link.confidence > 0 && link.confidence <= 0.75);
+    assert.ok(!Object.values(known.graph.edges).some((e) => e.relation === 'attributed_to' && e.from !== 'malware:emotet'), 'the attachment itself is not attributed');
+  });
+
   it('carries what the lookups found', () => {
     assert.ok(edge(`ip:${IP}`, 'announced_by', 'asn:AS64500'));
     assert.ok(edge(`ip:${IP}`, 'ptr', 'domain:mail.evil.example'));
