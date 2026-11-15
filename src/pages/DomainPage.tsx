@@ -94,7 +94,7 @@ export default function DomainPage() {
             <div className="space-y-4">
               <Card>
                 <div className="flex items-center gap-4">
-                  <Grade grade={d.audit.grade} score={d.audit.score} />
+                  {d.audit ? <Grade grade={d.audit.grade} score={d.audit.score} /> : <Grade grade="?" />}
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2"><Copyable value={d.finalUrl} /><Badge tone={d.status < 400 ? 'good' : 'bad'}>HTTP {d.status}</Badge></div>
                     <div className="flex flex-wrap gap-1.5"><Badge tone={d.httpsReachable ? 'good' : 'bad'}>HTTPS {d.httpsReachable ? 'ok' : 'unavailable'}</Badge>
@@ -104,13 +104,33 @@ export default function DomainPage() {
                 </div>
               </Card>
               <Card title="Redirect chain"><DataTable head={['#', 'URL', 'Status', 'TTFB']} rows={d.chain.map((h, i) => [i + 1, <span key="u" className="break-all font-mono text-xs">{h.url}</span>, <Badge key="s" tone={h.status < 300 ? 'good' : h.status < 400 ? 'info' : 'bad'}>{h.status}</Badge>, `${h.ttfbMs} ms`])} /></Card>
-              <Card title="Security headers" pad={false}><div className="p-3"><DataTable head={['Header', 'Result', 'Notes']} rows={d.audit.checks.map((c) => [
-                <span key="h" className="font-mono text-xs">{c.header}</span>,
-                <Badge key="r" tone={c.status === 'good' ? 'good' : c.status === 'weak' ? 'warn' : 'bad'}>{c.status}</Badge>,
-                <span key="n" className="text-muted">{c.note}{c.value && <span className="block break-all font-mono text-[11px] text-faint">{c.value.slice(0, 160)}</span>}</span>])} /></div></Card>
+              <Card title={`Security headers${d.headersSource === 'observatory' ? ' (via Mozilla Observatory)' : d.headersSource === 'direct' ? ' (direct fetch)' : ''}`} pad={false}><div className="p-3">
+                {d.audit ? <DataTable head={['Header', 'Result', 'Notes']} rows={d.audit.checks.map((c) => [
+                  <span key="h" className="font-mono text-xs">{c.header}</span>,
+                  <Badge key="r" tone={c.status === 'good' ? 'good' : c.status === 'weak' ? 'warn' : 'bad'}>{c.status}</Badge>,
+                  <span key="n" className="text-muted">{c.note}{c.value && <span className="block break-all font-mono text-[11px] text-faint">{c.value.slice(0, 160)}</span>}</span>])} />
+                  : <p className="text-sm text-rose">Could not audit: no trustworthy response headers were obtained{d.status ? ` (the site answered HTTP ${d.status})` : ''}. See Findings and Sources below.</p>}
+              </div></Card>
+              {d.observatory && (
+                <Card title="Mozilla HTTP Observatory">
+                  <div className="flex items-center gap-4">
+                    <Grade grade={d.observatory.grade ?? '?'} />
+                    <div className="min-w-0 space-y-1 text-sm">
+                      <div className="flex flex-wrap gap-1.5">
+                        {d.observatory.score !== null && <Badge>score {d.observatory.score}</Badge>}
+                        {d.observatory.testsQuantity !== null && <Badge tone={d.observatory.testsPassed === d.observatory.testsQuantity ? 'good' : 'warn'}>{d.observatory.testsPassed}/{d.observatory.testsQuantity} tests passed</Badge>}
+                        {d.observatory.scannedAt && <Badge>scanned {fmtDate(d.observatory.scannedAt)}</Badge>}
+                      </div>
+                      <a className="text-xs text-teal hover:underline" href={d.observatory.detailsUrl} target="_blank" rel="noreferrer noopener">Full report on MDN</a>
+                    </div>
+                  </div>
+                  {d.observatory.failedTests.length > 0 && <div className="mt-3"><DataTable head={['Failed test', 'Result']} rows={d.observatory.failedTests.map((t) => [t.title, <span key="r" className="font-mono text-xs">{t.result}</span>])} /></div>}
+                </Card>
+              )}
               {d.server.length > 0 && <Card title="Technology disclosure"><KV mono rows={d.server.map((s) => [s.header, s.value])} /></Card>}
               {d.cookies.length > 0 && <Card title="Cookies"><DataTable head={['Name', 'Secure', 'HttpOnly', 'SameSite']} rows={d.cookies.map((c) => [<span key="n" className="font-mono text-xs">{c.name}</span>, c.secure ? 'yes' : <span key="s" className="text-amber">no</span>, c.httpOnly ? 'yes' : 'no', c.sameSite ?? '—'])} /></Card>}
               <Card title="Findings"><IssueList issues={d.issues} /></Card>
+              <ProviderStrip providers={d.providers ?? []} />
             </div>
           )}
         </Result>

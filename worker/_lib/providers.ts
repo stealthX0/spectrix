@@ -39,6 +39,9 @@ async function send<T>(url: string, init: RequestInit, timeoutMs: number): Promi
   }
 }
 
+export const getJson = <T>(url: string, headers: Record<string, string> = {}, timeoutMs = 6000): Promise<T> =>
+  send<T>(url, { method: 'GET', headers: { accept: 'application/json', 'user-agent': USER_AGENT, ...headers } }, timeoutMs);
+
 export const postForm = <T>(url: string, form: Record<string, string>, headers: Record<string, string> = {}, timeoutMs = 6000): Promise<T> =>
   send<T>(url, { method: 'POST', headers: { accept: 'application/json', 'user-agent': USER_AGENT, 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams(form).toString() }, timeoutMs);
 
