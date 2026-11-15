@@ -138,6 +138,18 @@ export interface CertResult {
   issues: Issue[];
 }
 
+/** Mozilla HTTP Observatory scan summary (observatory-api.mdn.mozilla.net). */
+export interface ObservatoryResult {
+  grade: string | null;
+  score: number | null;
+  statusCode: number | null;
+  scannedAt: string | null;
+  detailsUrl: string;
+  testsPassed: number | null;
+  testsQuantity: number | null;
+  failedTests: { name: string; title: string; result: string }[];
+}
+
 export interface HttpCheck {
   target: string;
   finalUrl: string;
@@ -148,10 +160,15 @@ export interface HttpCheck {
   totalMs: number;
   server: { header: string; value: string }[];
   contentType: string | null;
-  audit: HeaderAudit;
+  /** null when no trustworthy response headers were obtained (e.g. only an HTTP 4xx/5xx error page). */
+  audit: HeaderAudit | null;
+  /** Where the audited headers came from. */
+  headersSource: 'observatory' | 'direct' | null;
+  observatory: ObservatoryResult | null;
   cookies: CookieInfo[];
   addresses: string[];
   issues: Issue[];
+  providers: ProviderStatus[];
 }
 
 /* ---------------------------------------------------------------- Email */

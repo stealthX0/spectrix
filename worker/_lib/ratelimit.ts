@@ -102,6 +102,7 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number }> = {
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL
   threatfox: { daily: 500 }, // graph pivots; daily only, so each call costs a single KV write
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
+  observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
 };
 
 export async function takeProviderBudget(env: Env, provider: string, now = Date.now()): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
