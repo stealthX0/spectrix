@@ -30,7 +30,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 
 ## Phase 5: timeline, phishing hand-off, deep pivot
 
-- [ ] T16. Timeline panel (Sonnet)
+- [x] T16. Timeline panel (Sonnet)
 - [ ] T17. Phishing hand-off (Opus)
 - [ ] T18. VirusTotal relationships (Sonnet)
 

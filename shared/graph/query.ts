@@ -163,3 +163,28 @@ export function sharedEntities(currentId: string, graph: Graph, index: Record<st
   }
   return out;
 }
+
+export interface TimelineEvent {
+  at: string;
+  kind: 'firstSeen' | 'lastSeen';
+  edgeId: string;
+  source: string;
+}
+
+/** One event per non-null evidence date, oldest first. Dates that do not parse are left out. */
+export function timelineEvents(graph: Graph): TimelineEvent[] {
+  const out: { event: TimelineEvent; t: number }[] = [];
+  for (const edge of Object.values(graph.edges)) {
+    for (const ev of edge.evidence) {
+      for (const kind of ['firstSeen', 'lastSeen'] as const) {
+        const at = ev[kind];
+        if (at === null) continue;
+        const t = Date.parse(at);
+        if (!Number.isNaN(t)) out.push({ event: { at, kind, edgeId: edge.id, source: ev.source }, t });
+      }
+    }
+  }
+  const text = (e: TimelineEvent) => `${e.edgeId}|${e.source}|${e.kind}`;
+  out.sort((a, b) => a.t - b.t || (text(a.event) < text(b.event) ? -1 : text(a.event) > text(b.event) ? 1 : 0));
+  return out.map((o) => o.event);
+}
