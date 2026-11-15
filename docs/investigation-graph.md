@@ -50,11 +50,11 @@ The Timeline card is a strip with one mark for every first-seen and last-seen da
 
 "Open in graph" on the Phishing Investigation dashboard saves the analysis as an investigation rooted at the message and opens it at `/investigate/<id>`. No request is made. Attribution is applied as it is for lookups made on this page (see "Actors and campaigns").
 
-- **What is carried over:** the indicators of the message (as for a pasted message, below), and the lookup results the page already holds: IP intelligence for the sender IPs, the address checks (IPQualityScore, UserCheck) and the file reputation of each attachment hash. They go through the same normalizers as an expand (`phishingToDeltas` in `shared/graph/normalize/phishing.ts`).
-- **What is not:** message text, header values, findings and the verdict. The link checks are not copied either, because the phishing page keeps only a summary of each; a skipped "Link lookups" step says so, and each link can be expanded in the graph. WHOIS, mail-security DNS and SPF results have no graph form and are left out.
+- **What is carried over:** the indicators of the message (as for a pasted message, below), and the lookup results the page already holds: IP intelligence for the sender IPs, the address checks (IPQualityScore, UserCheck), the file reputation of each attachment hash, and every full link lookup the page made (verdict, redirect chain, hosts and addresses). `/api/phishing/urls` returns the complete lookup next to its summary for this, as `lookupData`. They go through the same normalizers as an expand (`phishingToDeltas` in `shared/graph/normalize/phishing.ts`).
+- **What is not:** message text, header values, findings and the verdict. Links that had no full lookup on the phishing page are counted in a skipped "Link lookups" step and can be expanded in the graph; a link lookup that failed is a failed step. WHOIS, mail-security DNS and SPF results have no graph form and are left out.
 - A sender lookup that failed, returned nothing or was still running when the button was pressed is listed as a failed or skipped step.
 - The entities are not marked as expanded, so the first "Expand" on one of them queries its sources again.
-- `/investigate/<id>` opens an investigation saved in this browser. On another device, or with saving switched off, there is nothing to open and the page says so; the button reports that the graph could not be saved.
+- The graph opens even with saving switched off or browser storage unavailable: it is then handed over in memory and is gone after a reload. Otherwise `/investigate/<id>` opens an investigation saved in this browser; on another device there is nothing to open and the page says so.
 
 ## What leaves the app
 

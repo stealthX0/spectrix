@@ -72,9 +72,10 @@ export type SenderStage = ReturnType<typeof useSenderStage>;
 /** Folds a later batch into what is already known, then rebuilds findings and check rows from the merged state. */
 export function mergeStage(prev: UrlStageResult | null, next: UrlStageResult): UrlStageResult {
   const lookups = { ...(prev?.lookups ?? {}), ...next.lookups };
+  const lookupData = { ...(prev?.lookupData ?? {}), ...(next.lookupData ?? {}) };
   const lookupErrors = Object.fromEntries(Object.entries({ ...(prev?.lookupErrors ?? {}), ...next.lookupErrors }).filter(([u]) => !lookups[u]));
   const ranked: RankedLink[] = next.ranked.map((l) => ({ ...l, tier: lookups[l.url] || lookupErrors[l.url] ? 'deep' : l.tier }));
-  return assembleUrlStage({ ...next, ranked, lookups, lookupErrors, deepChecked: [...new Set([...(prev?.deepChecked ?? []), ...next.deepChecked])], maxDeep: 2 });
+  return assembleUrlStage({ ...next, ranked, lookups, lookupData, lookupErrors, deepChecked: [...new Set([...(prev?.deepChecked ?? []), ...next.deepChecked])], maxDeep: 2 });
 }
 
 export interface LinkStage {

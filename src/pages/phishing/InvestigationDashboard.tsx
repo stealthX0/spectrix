@@ -22,7 +22,7 @@ import { KeyFindings, RiskByArea, ReasoningCard, areaStates, type AnalysisTab } 
 import type { SenderStage, LinkStage } from './hooks';
 import type { AttachmentStage } from './AttachmentPanel';
 import { navigate } from '../../lib/router';
-import { browserGraphStore, saveInvestigation } from '../../lib/graphStore';
+import { browserGraphStore, handOffInvestigation, saveInvestigation } from '../../lib/graphStore';
 import { labelOf } from '../../../shared/phishing/sender';
 import attackGroups from '../../data/attack-groups.json';
 import { applyAttribution, type AttackData } from '../../../shared/graph/attribution';
@@ -112,12 +112,13 @@ const LINK_STEP = 'Link lookups';
 
 /**
  * The analysis as an investigation rooted at the message: the parse result plus every lookup payload the sender and
- * attachment stages hold. A lookup that failed, returned nothing or was still running becomes a step, and so do the
- * link checks, whose full payloads this page does not keep. Null when the message has no usable identity.
+ * attachment stages hold, and every full link lookup. A lookup that failed, returned nothing or was still running becomes
+ * a step, and so do the links that had no full lookup. Null when the message has no usable identity.
  * Only indicators are read: no body text, header values or file bytes. Attribution is applied as on the Investigate page.
  */
-export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'>, now: number, id: string): Investigation | null {
+export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'> & Partial<Pick<DashboardProps, 'links'>>, now: number, id: string): Investigation | null {
   const { r, sender, att } = parts;
+  const stage = parts.links?.stage ?? null;
   const at = new Date(now).toISOString();
   const lookups: Required<PhishingLookups> = { ip: [], url: [], file: [], email: [] };
   const extra: GraphStep[] = [];
@@ -136,7 +137,12 @@ export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' 
     if (res.data) lookups.file.push(res.data);
     else note(`File reputation: ${res.request.hash}`, 'failed', 'The hash lookup returned no data.');
   }
-  if (r.indicators.urls.length > 0) note(LINK_STEP, 'skipped', 'The link checks made on the phishing page are not copied into the graph. Expand a link in the graph to query its sources.');
+  // Links: every full lookup the phishing page made is carried over; the rest are named as failed or not looked up.
+  lookups.url.push(...Object.values(stage?.lookupData ?? {}));
+  for (const [url, why] of Object.entries(stage?.lookupErrors ?? {})) note(`URL lookup: ${url.slice(0, 200)}`, 'failed', why);
+  const total = stage ? stage.ranked.length : r.indicators.urls.length;
+  const unchecked = stage ? stage.ranked.filter((l) => !stage.lookupData?.[l.url] && !stage.lookupErrors[l.url]).length : total;
+  if (unchecked > 0) note(LINK_STEP, 'skipped', `${unchecked} of ${total} ${total === 1 ? 'link' : 'links'} had no full lookup on the phishing page. Expand a link in the graph to query its sources.`);
 
   let graph: Graph = emptyGraph();
   const steps: GraphStep[] = [];
@@ -219,12 +225,14 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
   const openInGraph = async () => {
     setGraphState({ busy: true, error: null });
     const now = Date.now();
-    const inv = handoffInvestigation({ r, sender, att }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-    const saved = inv !== null && await saveInvestigation(inv, { store: browserGraphStore });
-    if (!inv || !saved) {
-      setGraphState({ busy: false, error: inv ? 'The graph could not be saved on this device (saving is switched off or browser storage is unavailable).' : 'This message has nothing to graph.' });
+    const inv = handoffInvestigation({ r, sender, att, links }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+    if (!inv) {
+      setGraphState({ busy: false, error: 'This message has nothing to graph.' });
       return;
     }
+    // The graph opens either way: when saving is off or storage is unavailable it is handed over in memory only.
+    handOffInvestigation(inv);
+    await saveInvestigation(inv, { store: browserGraphStore });
     setGraphState({ busy: false, error: null });
     navigate(`/investigate/${encodeURIComponent(inv.id)}`);
   };
@@ -470,7 +478,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
               </button>
             )}
             <button type="button" onClick={() => void openInGraph()} disabled={graphState.busy}
-              title="Save the indicators and lookups of this message as an investigation graph on this device. Message text is not copied."
+              title="Open the indicators and lookups of this message as an investigation graph. It is saved on this device unless saving is switched off. Message text is not copied."
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-4 text-sm text-fg transition-colors hover:border-teal/50 disabled:opacity-60">
               <Icon name="link" size={14} /> {graphState.busy ? 'Opening…' : 'Open in graph'}
             </button>

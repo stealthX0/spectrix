@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PageHeader, Card, Badge, DataTable, Empty, Spinner, type Tone } from '../components/ui';
 import { Icon } from '../components/icons';
 import { navigate, useQueryParam } from '../lib/router';
-import { browserGraphStore, loadInvestigation } from '../lib/graphStore';
+import { browserGraphStore, loadInvestigation, takeHandedOff } from '../lib/graphStore';
 import { MAX_LOCAL_BYTES, fmtBytes } from '../lib/fileApi';
 import { hashBytes } from '../../shared/fileAnalysis';
 import { confidenceLevel } from '../../shared/graph/confidence';
@@ -158,7 +158,8 @@ export default function InvestigatePage({ id }: { id?: string }) {
   useEffect(() => {
     if (id === undefined) return;
     let stale = false;
-    void loadInvestigation(id, browserGraphStore).then((found) => {
+    const handed = takeHandedOff(id); // from the phishing page; present even when nothing could be saved
+    void (handed ? Promise.resolve(handed) : loadInvestigation(id, browserGraphStore)).then((found) => {
       if (stale) return;
       started.current = null;
       setText('');
