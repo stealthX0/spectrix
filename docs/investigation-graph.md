@@ -1,6 +1,6 @@
 # Investigation graph
 
-The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes phases 1 to 4: a graph built from the endpoints Spectrix already had, saved on this device, with shared indicators, export and import (phases 1 and 2), pivot sources (phase 3), and actors and campaigns (phase 4). Phase 5 is still to come; the plan is `docs/investigation-graph-implementation-plan.md`.
+The Investigation Graph page (`/investigate`) expands one indicator into the entities connected to it. This page describes all five phases: a graph built from the endpoints Spectrix already had, saved on this device, with shared indicators, export and import (phases 1 and 2), pivot sources (phase 3), actors and campaigns (phase 4), and the timeline, the hand-off from the Phishing Investigation page and the VirusTotal deep pivot (phase 5). The plan is `docs/investigation-graph-implementation-plan.md`.
 
 ## How it works
 
@@ -31,16 +31,40 @@ On top of these, every expand runs the pivot sources that cover the entity type.
 | urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the 20 a minute urlscan budget |
 | OTX | IP, domain | dated `resolves_to` from passive DNS (up to 50 rows); `pulse:<name>` tags (up to 10) and the attribute `otxPulses`; an actor claim per pulse adversary (see "Actors and campaigns") | `OTX_API_KEY`; 1,000 requests a day, two per pivot |
 
+| VirusTotal passive DNS (`vt-resolutions`) | IP, domain | dated `resolves_to`, up to 40 rows. **Deep pivot only** | `VIRUSTOTAL_API_KEY`; one request from the shared VirusTotal budget (4 a minute, 450 a day) |
+| VirusTotal communicating files (`vt-files`) | IP, domain | `communicates_with` from each file (SHA-256) that contacted it when run, up to 40; the file gets the attributes `name`, `vtMalicious` and `vtThreatLabel`. **Deep pivot only** | same key and budget, one request |
+
 A source expanded successfully in the last 24 hours is not called again for the same entity.
+
+**Deep pivot.** The two VirusTotal sources spend the same small quota as the IP, URL and file lookups, so "Expand" never runs them. They run only from the "Deep pivot" button on an IP or domain, one relationship per request. A `403` from VirusTotal is shown as a failed step saying that the relationship is not available on the public API with that key; an indicator VirusTotal does not know is a complete step with no connections. The detection count and threat label describe the file, not the host it contacted, and no malware family is inferred from the label.
+
+## Timeline
+
+The Timeline card is a strip with one mark for every first-seen and last-seen date carried by a piece of evidence (`timelineEvents` in `shared/graph/query.ts`). Evidence without dates, which is most DNS, WHOIS and certificate evidence, has no mark.
+
+- Drag across the strip to set the "Seen from" and "to" filters to that period. The canvas and both tables then show only connections with evidence that overlaps it; as with the date fields, evidence without dates is placed at the time it was collected.
+- The strip always shows the whole graph, so the range can be widened again. "Clear date range" removes it.
+- A date is what the source reported. A first-seen date is the earliest observation that source has, not when the connection began.
+
+## Opening a phishing analysis in the graph
+
+"Open in graph" on the Phishing Investigation dashboard saves the analysis as an investigation rooted at the message and opens it at `/investigate/<id>`. No request is made.
+
+- **What is carried over:** the indicators of the message (as for a pasted message, below), and the lookup results the page already holds: IP intelligence for the sender IPs, the address checks (IPQualityScore, UserCheck) and the file reputation of each attachment hash. They go through the same normalizers as an expand (`phishingToDeltas` in `shared/graph/normalize/phishing.ts`).
+- **What is not:** message text, header values, findings and the verdict. The link checks are not copied either, because the phishing page keeps only a summary of each; a skipped "Link lookups" step says so, and each link can be expanded in the graph. WHOIS, mail-security DNS and SPF results have no graph form and are left out.
+- A sender lookup that failed, returned nothing or was still running when the button was pressed is listed as a failed or skipped step.
+- The entities are not marked as expanded, so the first "Expand" on one of them queries its sources again.
+- `/investigate/<id>` opens an investigation saved in this browser. On another device, or with saving switched off, there is nothing to open and the page says so; the button reports that the graph could not be saved.
 
 ## What leaves the app
 
 - **To the Spectrix API:** the value being expanded (an IP, domain, URL, hash or e-mail address), exactly as the matching tool page would send it. The API passes it to the providers listed for each endpoint in the README.
 - **A picked file never leaves the browser.** Only its SHA-256 is looked up. Its name and size are kept as attributes of the hash entity.
 - **A pasted message** is sent once to `/api/phishing/parse`, as on the Phishing Investigation page. The graph keeps only the indicators found in it (addresses, domains, IPs, links, attachment hashes), plus the subject (up to 200 characters) and the date header. The body, the raw headers and the pasted text are not kept, and the message entity is identified by a digest of subject and date. Because the text is not kept, a message cannot be expanded again.
+- **"Open in graph"** on the phishing page sends nothing: it reuses results already in the browser and keeps the same things as a pasted message.
 - **Nothing is stored on the server.** Investigations are saved in this browser only; see "Saved investigations" below.
 - **Exports are files you download.** They are built in the browser and sent nowhere. Import reads a file in the browser and makes no request.
-- **Pivots** send the one value being expanded to the one source asked, from the Spectrix API: abuse.ch (ThreatFox, URLhaus), stat.ripe.net, urlscan.io or otx.alienvault.com. Each key is sent only to its own provider and never appears in a response.
+- **Pivots** send the one value being expanded to the one source asked, from the Spectrix API: abuse.ch (ThreatFox, URLhaus), stat.ripe.net, urlscan.io, otx.alienvault.com or, for a deep pivot, www.virustotal.com. Each key is sent only to its own provider and never appears in a response.
 - **ATT&CK matching happens in the browser** against a list shipped with the app (`src/data/attack-groups.json`). Nothing is sent to MITRE.
 - **Active checks:** only the URL lookup contacts the target (it follows the redirect chain). Every other lookup queries third-party data about the indicator.
 
@@ -104,8 +128,8 @@ A source that fails, is not configured or is out of quota is always shown as a s
 | Evidence items per connection | 20, keeping the strongest |
 | Steps kept in the log | 500 |
 | Leaf neighbours drawn per entity and relation | 25. The rest fold into a "+N" node; click it to show them. The tables always list everything |
-| Results read per pivot | ThreatFox 50 IOCs, URLhaus 25, RIPEstat 25 prefixes, urlscan.io 50 scans, OTX 50 passive DNS rows and 10 pulse names |
-| Outbound requests per pivot call | at most 4 (ThreatFox, URLhaus and urlscan.io 1; RIPEstat and OTX 2) |
+| Results read per pivot | ThreatFox 50 IOCs, URLhaus 25, RIPEstat 25 prefixes, urlscan.io 50 scans, OTX 50 passive DNS rows and 10 pulse names, VirusTotal 40 resolutions or 40 files |
+| Outbound requests per pivot call | at most 4 (ThreatFox, URLhaus, urlscan.io and each VirusTotal relationship 1; RIPEstat and OTX 2) |
 | Certificates read per lookup | 30, with up to 50 names each |
 | Calls in flight | 3 |
 | Re-expand interval per source | 24 hours |
@@ -154,5 +178,5 @@ An entity that also appears in another saved investigation is a shared indicator
 
 - Colour shows the family: infrastructure (IP, domain, ASN, certificate), artifact (URL, file hash, e-mail address, message) or threat (malware family, actor, campaign). Shape and the glyph inside the node show the type.
 - Click a node for its attributes, tags, sources and the evidence behind each connection. Shift-click a second node to see the shortest chain of connections between the two.
-- Filters (relation, source, confidence, date range) only change what is shown.
+- Filters (relation, source, confidence, date range) only change what is shown. Dragging on the timeline sets the date range.
 - The Entities and Connections tables below the graph list the same data as text.
