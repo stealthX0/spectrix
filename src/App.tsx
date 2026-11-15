@@ -69,6 +69,7 @@ export function App() {
             { path: '/email', render: () => <EmailPage /> },
             { path: '/phishing', render: () => null }, // rendered by PersistentPhishingPage
             { path: '/investigate', render: () => <InvestigatePage /> },
+            { path: '/investigate/:id', render: (p) => <InvestigatePage id={p.id} /> },
             { path: '/file', render: () => <FilePage /> },
             { path: '/network', render: () => <NetworkPage /> },
             { path: '/utilities', render: () => <UtilitiesPage /> },

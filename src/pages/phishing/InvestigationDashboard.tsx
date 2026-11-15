@@ -21,6 +21,14 @@ import { identityFindings } from './SenderTab';
 import { KeyFindings, RiskByArea, ReasoningCard, areaStates, type AnalysisTab } from './OverviewParts';
 import type { SenderStage, LinkStage } from './hooks';
 import type { AttachmentStage } from './AttachmentPanel';
+import { navigate } from '../../lib/router';
+import { browserGraphStore, saveInvestigation } from '../../lib/graphStore';
+import { labelOf } from '../../../shared/phishing/sender';
+import { makeStep } from '../../../shared/graph/ids';
+import { mergeDelta } from '../../../shared/graph/merge';
+import { phishingToDeltas, type PhishingLookups } from '../../../shared/graph/normalize/phishing';
+import { emptyGraph, GRAPH_LIMITS } from '../../../shared/graph/types';
+import type { Graph, GraphStep, Investigation } from '../../../shared/graph/types';
 
 /* ─── colour maps ─── */
 const verdictTone: Record<VerdictLabel, Tone> = { malicious: 'bad', suspicious: 'warn', likely_legitimate: 'good', inconclusive: 'info', analysis_unavailable: 'neutral' };
@@ -97,6 +105,53 @@ export interface DashboardProps {
   initialTab?: AnalysisTab;
 }
 
+/* ─── hand-off to the investigation graph ─── */
+const LINK_STEP = 'Link lookups';
+
+/**
+ * The analysis as an investigation rooted at the message: the parse result plus every lookup payload the sender and
+ * attachment stages hold. A lookup that failed, returned nothing or was still running becomes a step, and so do the
+ * link checks, whose full payloads this page does not keep. Null when the message has no usable identity.
+ * Only indicators are read: no body text, header values or file bytes.
+ */
+export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'>, now: number, id: string): Investigation | null {
+  const { r, sender, att } = parts;
+  const at = new Date(now).toISOString();
+  const lookups: Required<PhishingLookups> = { ip: [], url: [], file: [], email: [] };
+  const extra: GraphStep[] = [];
+  const note = (label: string, status: GraphStep['status'], detail: string) => extra.push(makeStep({ id: `handoff|${label}`, label, source: label, status, detail, at }));
+
+  for (const slot of sender.slots) {
+    const kind = slot.req.check;
+    if (kind !== 'ip' && kind !== 'usercheck' && kind !== 'ipqs') continue; // the other checks have no graph normalizer
+    const data = slot.res?.data;
+    if (data?.check === 'ip') lookups.ip.push(data.value);
+    else if (data?.check === 'usercheck' || data?.check === 'ipqs') lookups.email.push(data.value);
+    else if (slot.state === 'running') note(labelOf(slot.req), 'skipped', 'Still running when the graph was opened. Expand the entity in the graph to query it.');
+    else note(labelOf(slot.req), 'failed', slot.error ?? 'The lookup returned no data.');
+  }
+  for (const res of att.results) {
+    if (res.data) lookups.file.push(res.data);
+    else note(`File reputation: ${res.request.hash}`, 'failed', 'The hash lookup returned no data.');
+  }
+  if (r.indicators.urls.length > 0) note(LINK_STEP, 'skipped', 'The link checks made on the phishing page are not copied into the graph. Expand a link in the graph to query its sources.');
+
+  let graph: Graph = emptyGraph();
+  const steps: GraphStep[] = [];
+  for (const delta of phishingToDeltas(r, lookups, { collectedAt: at })) {
+    const merged = mergeDelta(graph, delta, now);
+    graph = merged.graph;
+    steps.push(...merged.steps);
+  }
+  const message = Object.values(graph.entities).find((e) => e.type === 'message');
+  if (!message) return null;
+  for (const s of extra) s.entityId = message.id;
+  return {
+    schemaVersion: 1, id, title: message.label.slice(0, 200), seed: { kind: 'message', value: message.value },
+    createdAt: at, updatedAt: at, graph, steps: [...steps, ...extra].slice(-GRAPH_LIMITS.maxSteps), notes: '',
+  };
+}
+
 /* ═══════════════════════════════════════════════════════════
    Semicircle Risk Gauge
    ═══════════════════════════════════════════════════════════ */
@@ -155,6 +210,21 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
   /** Opens a tab and brings the Detailed Analysis section into view (used by the Key Findings cards and Risk by Area). */
   const openTab = (tab: AnalysisTab) => { setActiveTab(tab); detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   useEffect(() => { heading.current?.focus(); }, []);
+
+  /** "Open in graph": saves the analysis as an investigation on this device and shows it. */
+  const [graphState, setGraphState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const openInGraph = async () => {
+    setGraphState({ busy: true, error: null });
+    const now = Date.now();
+    const inv = handoffInvestigation({ r, sender, att }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+    const saved = inv !== null && await saveInvestigation(inv, { store: browserGraphStore });
+    if (!inv || !saved) {
+      setGraphState({ busy: false, error: inv ? 'The graph could not be saved on this device (saving is switched off or browser storage is unavailable).' : 'This message has nothing to graph.' });
+      return;
+    }
+    setGraphState({ busy: false, error: null });
+    navigate(`/investigate/${encodeURIComponent(inv.id)}`);
+  };
 
   /* ── derived data ── */
   const fx = r.forensics;
@@ -396,6 +466,12 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                 <Icon name="arrow" size={14} className="rotate-180" /> New Analysis
               </button>
             )}
+            <button type="button" onClick={() => void openInGraph()} disabled={graphState.busy}
+              title="Save the indicators and lookups of this message as an investigation graph on this device. Message text is not copied."
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-4 text-sm text-fg transition-colors hover:border-teal/50 disabled:opacity-60">
+              <Icon name="link" size={14} /> {graphState.busy ? 'Opening…' : 'Open in graph'}
+            </button>
+            {graphState.error && <span role="alert" className="text-xs text-rose">{graphState.error}</span>}
             <div className="ml-auto"><ExportBar report={report} /></div>
           </div>
 

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PageHeader, Card, Badge, DataTable, Empty, Spinner, type Tone } from '../components/ui';
 import { Icon } from '../components/icons';
-import { useQueryParam } from '../lib/router';
+import { navigate, useQueryParam } from '../lib/router';
+import { browserGraphStore, loadInvestigation } from '../lib/graphStore';
 import { MAX_LOCAL_BYTES, fmtBytes } from '../lib/fileApi';
 import { hashBytes } from '../../shared/fileAnalysis';
 import { confidenceLevel } from '../../shared/graph/confidence';
@@ -83,9 +84,14 @@ function StepList({ steps, graph }: { steps: GraphStep[]; graph: Graph }) {
   );
 }
 
-export default function InvestigatePage() {
+export default function InvestigatePage({ id }: { id?: string }) {
   const inv = useInvestigation();
-  const [q, setQ] = useQueryParam('q');
+  const [q, setQParam] = useQueryParam('q');
+  /** On /investigate/<id>, anything that starts or opens another investigation goes back to /investigate first. */
+  const setQ = (v: string | null, replace = false) => {
+    if (id === undefined) setQParam(v, replace);
+    else navigate(v ? `/investigate?q=${encodeURIComponent(v)}` : '/investigate', { replace });
+  };
   const [text, setText] = useState(q);
   const [fileError, setFileError] = useState<string | null>(null);
   const [hashing, setHashing] = useState(false);
@@ -147,6 +153,26 @@ export default function InvestigatePage() {
     clearView();
     inv.start(q);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // /investigate/<id> shows that saved investigation (the phishing page hands off this way). Nothing is queried.
+  useEffect(() => {
+    if (id === undefined) return;
+    let stale = false;
+    void loadInvestigation(id, browserGraphStore).then((found) => {
+      if (stale) return;
+      started.current = null;
+      setText('');
+      clearView();
+      if (found) {
+        setFileError(null);
+        inv.open(found);
+      } else {
+        inv.reset();
+        setFileError('That investigation is not saved on this device. Investigations are kept in this browser only.');
+      }
+    });
+    return () => { stale = true; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

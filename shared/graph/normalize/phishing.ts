@@ -2,9 +2,14 @@
 import { md5 } from '../../fileAnalysis';
 import type { ParseStageResult } from '../../phishing/parse';
 import type { TrustLevel } from '../../phishing/types';
+import type { EmailCheck, EmailReputation, FileReputation, IpLookup, UrlLookup } from '../../types';
 import { makeEdge, makeEntity, makeEvidence, makeStep } from '../ids';
 import { reliabilityOf, SRC } from '../sources';
 import type { Edge, Entity, GraphDelta, NormalizeCtx, Relation } from '../types';
+import { normalizeEmailAddress } from './email';
+import { normalizeFileReputation } from './file';
+import { normalizeIpLookup } from './ip';
+import { normalizeUrlLookup } from './url';
 
 const LABEL = 'Message parse';
 
@@ -43,4 +48,26 @@ export function normalizePhishingParse(data: ParseStageResult, ctx: NormalizeCtx
     if (a.hash) link('has_attachment', makeEntity('hash', a.hash, { attrs: { name: a.filename, size: a.size } }), 'derived', null);
   }
   return { entities: [...entities.values()], edges: [...edges.values()], steps: [step] };
+}
+
+/** Lookup payloads a phishing analysis already holds, by wire type. */
+export interface PhishingLookups {
+  ip?: IpLookup[];
+  url?: UrlLookup[];
+  file?: FileReputation[];
+  email?: (EmailCheck | EmailReputation)[];
+}
+
+/**
+ * A finished phishing analysis as graph deltas: the message first, then one delta per lookup payload, each built by the
+ * normalizer for its wire type. Merge them in order. Only indicators are read, as in `normalizePhishingParse`.
+ */
+export function phishingToDeltas(r: ParseStageResult, lookups: PhishingLookups, ctx: NormalizeCtx): GraphDelta[] {
+  return [
+    normalizePhishingParse(r, ctx),
+    ...(lookups.ip ?? []).map((d) => normalizeIpLookup(d, ctx)),
+    ...(lookups.url ?? []).map((d) => normalizeUrlLookup(d, ctx)),
+    ...(lookups.file ?? []).map((d) => normalizeFileReputation(d, ctx)),
+    ...(lookups.email ?? []).map((d) => normalizeEmailAddress(d, ctx)),
+  ];
 }
