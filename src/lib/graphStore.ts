@@ -264,3 +264,21 @@ export async function sharedIndex(store: GraphStore): Promise<Record<string, str
     return {};
   }
 }
+
+/* ---------------------------------------------------------------- hand-off */
+
+/** An investigation built on another page and about to be opened at `/investigate/<id>`. Memory only: gone on reload. */
+let handedOff: Investigation | null = null;
+
+/** Keeps `inv` for the Investigate page to pick up, so it opens even when saving is off or the store is unavailable. */
+export function handOffInvestigation(inv: Investigation): void {
+  handedOff = inv;
+}
+
+/** The investigation handed off under this id, once; null when there is none. */
+export function takeHandedOff(id: string): Investigation | null {
+  if (handedOff?.id !== id) return null;
+  const inv = handedOff;
+  handedOff = null;
+  return inv;
+}

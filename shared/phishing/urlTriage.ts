@@ -14,7 +14,7 @@
 import { analyzeUrlHeuristics, brandDomains, brandNames, isOfficialBrandHost, parseTargetUrl, type ParsedUrl } from '../url';
 import { registrableOf } from './domains';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
-import type { UrlSeverity, UrlSignal } from '../types';
+import type { UrlLookup, UrlSeverity, UrlSignal } from '../types';
 import type { CheckResult, Exactness, Finding, Reliability, Severity } from './types';
 import type { LinkSource } from './links';
 
@@ -115,6 +115,8 @@ export interface OpenPhishStatus {
 export interface UrlStageResult {
   ranked: RankedLink[];
   lookups: Record<string, LookupSummary>;
+  /** The complete `/api/url/lookup` response behind each summary, keyed like `lookups`. The investigation graph reads it on hand-off. */
+  lookupData?: Record<string, UrlLookup>;
   lookupErrors: Record<string, string>;
   openphish: OpenPhishStatus;
   claimedBrands: ClaimedBrand[];

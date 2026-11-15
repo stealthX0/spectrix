@@ -179,4 +179,50 @@ describe('handoffInvestigation', () => {
     for (const d of phishingToDeltas(parse(), { ip: [ipLookup], file: [fileRep], email: [emailCheck] }, ctx)) g = mergeDelta(g, d, NOW).graph;
     assert.deepEqual(inv.graph, g);
   });
+
+  describe('link lookups', () => {
+    const U = 'https://evil.example/pay';
+    const urlLookup = {
+      input: U, url: U, lookupUrl: U, verdict: 'malicious', score: 90, confidence: 'high', summary: MARKER, checked: 1, attempted: 2, signals: [{ title: MARKER }],
+      intel: { urlhaus: { listed: true, status: 'online', threat: 'malware_download', tags: [], dateAdded: null, reference: null, host: { listed: false, urlCount: 0, online: 0, blacklists: {} } }, safeBrowsing: null, cloudflareDns: null, virustotal: null, pulsedive: null, urlscan: null },
+      domain: { name: 'evil.example', ageDays: 3, registered: null, registrar: null, resolves: true, addresses: ['203.0.113.77'] },
+      trace: { performed: true, finalUrl: 'https://landing.example/login', hops: [
+        { url: U, status: 302, location: null, ip: '203.0.113.77', ms: 20, contentType: null, download: false },
+        { url: 'https://landing.example/login', status: 200, location: null, ip: null, ms: 20, contentType: null, download: false },
+      ] },
+      providers: [{ name: 'URLhaus (malware URLs)', ok: true, ms: 80 }],
+    };
+    const ranked = (urls: string[]) => urls.map((url) => ({ url }));
+    const linksOf = (stage: object | null) => ({ stage }) as never;
+    const build = (stage: object | null, urls = [U]) =>
+      handoffInvestigation({ r: parse({ indicators: { emails: [], domains: [], ips: [], urls, attachments: [] } }), sender: sender([]), att: att([]), links: linksOf(stage) }, NOW, 'g-links')!;
+
+    it('carries every full lookup: redirect chain, hosts and addresses', () => {
+      const g = build({ ranked: ranked([U]), lookups: {}, lookupData: { [U]: urlLookup }, lookupErrors: {} });
+      const e = (from: string, rel: Parameters<typeof edgeId>[1], to: string) => g.graph.edges[edgeId(from, rel, to)];
+      assert.ok(e(`url:${U}`, 'redirects_to', 'url:https://landing.example/login'));
+      assert.ok(e('domain:evil.example', 'resolves_to', 'ip:203.0.113.77'));
+      assert.ok(e(`url:${U}`, 'hosted_on', 'domain:evil.example'));
+      assert.equal(g.graph.entities[`url:${U}`].attrs.verdict, 'malicious');
+      assert.equal(g.steps.find((s) => s.label === 'URLhaus (malware URLs)')?.status, 'complete');
+      assert.equal(g.steps.find((s) => s.label === 'Link lookups'), undefined, 'nothing was left out');
+      assert.ok(!JSON.stringify(g).includes(MARKER));
+    });
+
+    it('names a failed lookup and counts the links that had none', () => {
+      const other = 'https://other.example/a';
+      const third = 'https://third.example/b';
+      const g = build({ ranked: ranked([U, other, third]), lookups: {}, lookupData: { [U]: urlLookup }, lookupErrors: { [other]: 'Upstream provider timed out.' } }, [U, other, third]);
+      const failed = g.steps.find((s) => s.label === `URL lookup: ${other}`);
+      assert.deepEqual([failed?.status, failed?.detail], ['failed', 'Upstream provider timed out.']);
+      const left = g.steps.find((s) => s.label === 'Link lookups');
+      assert.equal(left?.status, 'skipped');
+      assert.match(left?.detail ?? '', /^1 of 3 links had no full lookup/);
+    });
+
+    it('with no link stage at all, every link is reported as not looked up', () => {
+      const left = build(null).steps.find((s) => s.label === 'Link lookups');
+      assert.match(left?.detail ?? '', /^1 of 1 link had no full lookup/);
+    });
+  });
 });

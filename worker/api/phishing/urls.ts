@@ -73,6 +73,7 @@ export const onRequestPost = route(async (ctx) => {
   // Full lookups, one after another: they share the Worker's subrequest allowance and VirusTotal's per-minute budget.
   const picked = selectDeep(items, deep, maxDeep);
   const lookups: Record<string, LookupSummary> = {};
+  const lookupData: Record<string, UrlLookup> = {};
   const lookupErrors: Record<string, string> = {};
   const deepChecked: string[] = [];
   const started = Date.now();
@@ -89,13 +90,14 @@ export const onRequestPost = route(async (ctx) => {
       index && finalParsed ? matchFeed(index, finalParsed.lookupUrl) : null,
       finalParsed ? brandMismatchOf({ host: finalParsed.host, registrableDomain: finalParsed.registrableDomain ?? registrableOf(finalParsed.host) }, claimed) : null,
     );
+    lookupData[url] = r.data;
     deepChecked.push(url);
   }
   for (const it of items) if (lookups[it.url] || lookupErrors[it.url]) it.tier = 'deep';
 
   const ranked = items.map(({ parsed: _parsed, ...rest }) => rest);
   const result: UrlStageResult = assembleUrlStage({
-    ranked, lookups, lookupErrors, openphish, claimedBrands: claimed,
+    ranked, lookups, lookupData, lookupErrors, openphish, claimedBrands: claimed,
     deepCandidates: deepCandidatesOf(items), deepChecked, skipped, merged, truncated: false, maxDeep,
   });
   return ok(result);

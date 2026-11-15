@@ -148,6 +148,8 @@ describe('sender domain as a link: POST /api/phishing/urls', () => {
     assert.equal(d.ranked[0].tier, 'deep');
     assert.deepEqual(d.deepChecked, [SENDER], 'with one lookup allowed it goes to the sender domain, not the higher-scoring body link');
     assert.ok(d.lookups[SENDER].providers.length > 0, 'the same provider fan-out as any URL');
+    assert.deepEqual(Object.keys(d.lookupData ?? {}), [SENDER], 'the complete lookup is returned next to its summary');
+    assert.equal(d.lookupData![SENDER].lookupUrl, d.lookups[SENDER].url);
     assert.ok(mf.calls.some((c) => new URL(c).hostname === 'rdap.org'), 'domain age was looked up for the sender domain');
     const young = d.findings.find((f) => f.id === 'url_domain_young');
     assert.deepEqual(young?.indicator, { type: 'url', value: SENDER });
