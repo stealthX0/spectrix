@@ -62,4 +62,7 @@ export const PIVOT_SOURCES: PivotSource[] = [
   { id: 'ripestat', label: 'RIPEstat (ASN holder and prefixes)', types: ['asn'], costly: false, evidenceSource: SRC.ripestat },
   { id: 'otx', label: 'OTX (passive DNS and pulses)', types: ['ip', 'domain'], costly: false, evidenceSource: SRC.otxPdns },
   { id: 'urlscan', label: 'urlscan.io (past scans)', types: ['ip', 'domain'], costly: false, evidenceSource: SRC.urlscan },
+  // One VirusTotal relationship per call, on the small shared VirusTotal quota: deep expand only.
+  { id: 'vt-resolutions', label: 'VirusTotal (passive DNS)', types: ['ip', 'domain'], costly: true, evidenceSource: SRC.virustotal },
+  { id: 'vt-files', label: 'VirusTotal (communicating files)', types: ['ip', 'domain'], costly: true, evidenceSource: SRC.virustotal },
 ];

@@ -9,14 +9,15 @@ import { urlhausPivot, urlhausUnsupported } from '../../_lib/intel/urlhausPivot'
 import { ripestatAsn } from '../../_lib/intel/ripestat';
 import { urlscanHits } from '../../_lib/intel/urlscanPivot';
 import { OTX_REQUESTS, otxIndicator } from '../../_lib/intel/otx';
+import { vtRelation } from '../../_lib/intel/vtRelations';
 import type { Env } from '../../_lib/env';
 import type { ProviderStatus } from '../../../shared/types';
 import { makeEntity } from '../../../shared/graph/ids';
-import { otxDelta, ripestatDelta, threatfoxDelta, urlhausDelta, urlscanDelta, type PivotResult, type PivotRoot } from '../../../shared/graph/normalize/pivot';
+import { otxDelta, ripestatDelta, threatfoxDelta, urlhausDelta, urlscanDelta, vtFilesDelta, vtResolutionsDelta, type PivotResult, type PivotRoot, type VtFile, type VtResolution } from '../../../shared/graph/normalize/pivot';
 import { PIVOT_SOURCES } from '../../../shared/graph/sources';
 import { ENTITY_TYPES, type EntityType, type GraphDelta, type NormalizeCtx } from '../../../shared/graph/types';
 
-type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY' | 'OTX_API_KEY';
+type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY' | 'OTX_API_KEY' | 'VIRUSTOTAL_API_KEY';
 
 interface Runner {
   /** The key the source cannot run without. */
@@ -37,6 +38,8 @@ const RUNNERS: Record<string, Runner> = {
   ripestat: { run: async (_env, entity, ctx) => ripestatDelta(entity, await ripestatAsn(entity), ctx) },
   otx: { key: 'OTX_API_KEY', budget: 'otx', requests: OTX_REQUESTS, run: async (env, entity, ctx) => otxDelta(entity, await otxIndicator(env, entity), ctx) },
   urlscan: { key: 'URLSCAN_API_KEY', budget: 'urlscan', run: async (env, entity, ctx) => urlscanDelta(entity, await urlscanHits(env, entity), ctx) },
+  'vt-resolutions': { key: 'VIRUSTOTAL_API_KEY', budget: 'virustotal', run: async (env, entity, ctx) => vtResolutionsDelta(entity, await vtRelation<VtResolution>(env, entity, 'resolutions'), ctx) },
+  'vt-files': { key: 'VIRUSTOTAL_API_KEY', budget: 'virustotal', run: async (env, entity, ctx) => vtFilesDelta(entity, await vtRelation<VtFile>(env, entity, 'communicating_files'), ctx) },
 };
 
 const OK_TTL = 6 * 3600;

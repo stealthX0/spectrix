@@ -32,7 +32,7 @@ Plan: `docs/investigation-graph-implementation-plan.md`. Do the tasks in the ord
 
 - [x] T16. Timeline panel (Sonnet)
 - [x] T17. Phishing hand-off (Opus)
-- [ ] T18. VirusTotal relationships (Sonnet)
+- [x] T18. VirusTotal relationships (Sonnet)
 
 ## Tests written ahead
 

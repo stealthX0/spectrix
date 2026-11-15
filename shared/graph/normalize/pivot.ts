@@ -247,3 +247,82 @@ export function otxDelta(entity: PivotRoot, answer: OtxAnswer, ctx: NormalizeCtx
   if (delta.edges.length === 0 && pulses.length === 0) return EMPTY();
   return claims.length ? { ...delta, claims } : delta;
 }
+
+/* ------------------------------------------------------------------ VirusTotal relationships */
+
+/** One object of VirusTotal's `resolutions` relationship. `date` is in Unix seconds. */
+export interface VtResolution { attributes?: { date?: number | null; host_name?: string | null; ip_address?: string | null } | null }
+/** One object of VirusTotal's `communicating_files` relationship: a file seen contacting the domain or IP when it was run. */
+export interface VtFile {
+  id?: string | null;
+  attributes?: {
+    sha256?: string | null; meaningful_name?: string | null;
+    last_analysis_stats?: { malicious?: number | null; suspicious?: number | null; harmless?: number | null; undetected?: number | null } | null;
+    popular_threat_classification?: { suggested_threat_label?: string | null } | null;
+  } | null;
+}
+
+export const VT_MAX_ROWS = 40;
+const VT_TEXT_MAX = 120;
+
+/** Unix seconds → ISO; anything that is not a plausible time becomes null. */
+const unixDate = (raw: unknown): string | null => {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return null;
+  const d = new Date(raw * 1000);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
+/** Passive DNS → dated `resolves_to` (host → address). Rows that involve neither the domain nor the IP asked about are ignored. */
+export function vtResolutionsDelta(entity: PivotRoot, rows: VtResolution[], ctx: NormalizeCtx): GraphDelta {
+  const root = makeEntity(entity.type, entity.value);
+  if (!root) return EMPTY();
+  const c = collector(root, SRC.virustotal, ctx);
+  let read = 0;
+  for (const row of rows) {
+    if (read >= VT_MAX_ROWS) break;
+    const a = typeof row === 'object' && row !== null ? row.attributes : null;
+    if (typeof a !== 'object' || a === null) continue;
+    const host = typeof a.host_name === 'string' ? makeEntity('domain', a.host_name) : null;
+    const ip = typeof a.ip_address === 'string' ? makeEntity('ip', a.ip_address) : null;
+    if (!host || !ip || (host.id !== root.id && ip.id !== root.id)) continue;
+    read++;
+    const at = unixDate(a.date);
+    c.link(c.put(host), 'resolves_to', c.put(ip), { first: at, last: at });
+  }
+  const delta = c.delta();
+  return delta.edges.length ? delta : EMPTY();
+}
+
+/**
+ * Communicating files → `communicates_with` (file → the domain or IP). The detection count and threat label are
+ * attributes of the file: they rate the file, not the host, and no malware family is inferred from the label.
+ */
+export function vtFilesDelta(entity: PivotRoot, rows: VtFile[], ctx: NormalizeCtx): GraphDelta {
+  const root = makeEntity(entity.type, entity.value);
+  if (!root) return EMPTY();
+  const c = collector(root, SRC.virustotal, ctx);
+  let read = 0;
+  for (const row of rows) {
+    if (read >= VT_MAX_ROWS) break;
+    if (typeof row !== 'object' || row === null) continue;
+    const a = typeof row.attributes === 'object' && row.attributes !== null ? row.attributes : {};
+    const sha = typeof a.sha256 === 'string' ? a.sha256 : typeof row.id === 'string' ? row.id : '';
+    const stats = a.last_analysis_stats;
+    const count = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+    const malicious = count(stats?.malicious);
+    const engines = malicious + count(stats?.suspicious) + count(stats?.harmless) + count(stats?.undetected);
+    const label = clean(a.popular_threat_classification?.suggested_threat_label).slice(0, VT_TEXT_MAX);
+    const file = makeEntity('hash', sha, {
+      attrs: { name: clean(a.meaningful_name).slice(0, VT_TEXT_MAX) || null, vtMalicious: stats ? malicious : null, vtThreatLabel: label || null },
+    });
+    // Only a SHA-256 names the file the same way everywhere else in the graph.
+    if (!file || file.value.length !== 64) continue;
+    read++;
+    c.link(c.put(file), 'communicates_with', root.id, {
+      detail: stats && engines > 0 ? `${malicious} of ${engines} engines flag the file` : null,
+      link: `https://www.virustotal.com/gui/file/${file.value}`,
+    });
+  }
+  const delta = c.delta();
+  return delta.edges.length ? delta : EMPTY();
+}
