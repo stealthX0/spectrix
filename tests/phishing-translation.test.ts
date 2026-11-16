@@ -338,7 +338,7 @@ test('Azure refused (HTTP 403) -> Workers AI translates, and the Azure failure s
   } finally { az.restore(); }
 });
 
-test('Azure character budget: a message over the daily budget never reaches Azure and falls to Workers AI', async () => {
+test('Azure: no daily cap by default; an optional AZURETRANSLATOR_DAILY cap sends the rest to Workers AI', async () => {
   resetRateLimitMemory();
   const az = azureMock();
   try {
@@ -348,16 +348,14 @@ test('Azure character budget: a message over the daily budget never reaches Azur
     assert.equal(r.content.analysis.language?.engine, 'workers-ai');
     assert.match(r.content.analysis.language?.attempts?.[0].detail ?? '', /Daily characters budget reached/);
   } finally { az.restore(); }
-  // the default budget stays inside the free 2,000,000 characters a month
+  // no cap of the tool's own by default: Azure's monthly allowance is the only limit
   resetRateLimitMemory();
   const az2 = azureMock();
   try {
     const t = azureTranslator({ AZURE_TRANSLATOR_KEY: AZ_KEY } as never);
     const piece = 'x'.repeat(20_000);
-    const outs = [];
-    for (let i = 0; i < 4; i++) outs.push((await quiet(() => t.translate!([piece], 'fr'))).v);
-    assert.equal(az2.seen.length, 3, '3 x 20,000 fit in 64,000 a day, the 4th does not');
-    assert.match((outs[3] as { error: string }).error, /budget/);
+    for (let i = 0; i < 10; i++) assert.ok(!('error' in ((await quiet(() => t.translate!([piece], 'fr'))).v as object)));
+    assert.equal(az2.seen.length, 10, '200,000 characters in a day all go to Azure');
   } finally { az2.restore(); }
 });
 

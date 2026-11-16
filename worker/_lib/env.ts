@@ -40,7 +40,7 @@ export interface Env {
   AZURE_TRANSLATOR_REGION?: string;
   /** Azure Translator endpoint: the global one by default, or a geography endpoint (api-eur / api-nam / api-apc.cognitive.microsofttranslator.com) to keep processing in one area. */
   AZURE_TRANSLATOR_ENDPOINT?: string;
-  /** Daily character cap on Azure Translator (default 64,000, which keeps a month under the free 2,000,000). */
+  /** Optional daily character cap on Azure Translator. No cap by default: Azure's free 2,000,000 characters a month is the limit. */
   AZURETRANSLATOR_DAILY?: string;
   /** Workers AI binding ([ai] in wrangler.toml): second choice for machine translation, inside the free daily allowance. */
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };

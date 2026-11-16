@@ -110,9 +110,10 @@ function mainLanguage(texts: string[], detected: string[]): string | undefined {
 }
 
 /**
- * Azure Translator, the first server translator. Draws on the `azuretranslator` character budget (64,000 a day by default,
- * so the free 2,000,000 a month is never exceeded) before every call; a refused budget, a rejected key or a timeout returns
- * `{ error }` and Workers AI is tried next. Unconfigured (no key, or an endpoint that is not Azure's) is reported, not hidden.
+ * Azure Translator, the first server translator. No cap of the tool's own: Azure's free 2,000,000 characters a month is the
+ * limit (once spent Azure refuses with HTTP 403, never bills). It still draws on the `azuretranslator` character budget, which
+ * is unlimited unless AZURETRANSLATOR_DAILY is set. A refused budget, a rejected key or a timeout returns `{ error }` and
+ * Workers AI is tried next. Unconfigured (no key, or an endpoint that is not Azure's) is reported, not hidden.
  */
 export function azureTranslator(env: Env): ServerTranslator {
   const base = { engine: 'azure' as const, name: 'Azure Translator', detects: true };
