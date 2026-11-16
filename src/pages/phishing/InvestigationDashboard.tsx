@@ -379,9 +379,9 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           </div>
 
           {/* ── DETAILED ANALYSIS ── */}
-          {/* Sized to the active tab: Overview needs room for the gauge + classification + 960px reasoning card; the detail
-              tabs keep a readable 1180px column, so the box shrinks to that instead of leaving empty space on the right. */}
-          <section ref={detail} className={`${activeTab === 'overview' ? 'max-w-[1620px]' : 'max-w-[1222px]'} scroll-mt-4 rounded-xl border border-line/70 bg-[#0c1529] px-5 pb-5 pt-4`}>
+          {/* Every tab fits a readable 1180px column (Overview is drawn at 70% scale, so its 600px + 960px columns fit too),
+              so the box shrinks to that instead of leaving empty space on the right. */}
+          <section ref={detail} className={`max-w-[1222px] scroll-mt-4 rounded-xl border border-line/70 bg-[#0c1529] px-5 pb-5 pt-4`}>
             <h3 className="text-lg font-bold text-fg">Detailed Analysis</h3>
             {/* Tab bar */}
             <div className="mb-5 mt-2 flex gap-2 no-scrollbar overflow-x-auto overflow-y-hidden border-b border-line/50" role="tablist">
@@ -403,7 +403,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
             {/* Tab content */}
             <div className="ph-db-detail-content">
               {activeTab === 'overview' && (
-                <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,600px)_minmax(0,960px)]">
+                // ph-overview-compact draws the whole Overview (boxes and text) at 70% size; the other tabs are unchanged.
+                <div className="ph-overview-compact grid items-start gap-6 xl:grid-cols-[minmax(0,600px)_minmax(0,960px)]">
                   <div className="space-y-5">
                     <div className="grid items-center gap-6 sm:grid-cols-[240px_minmax(0,1fr)]">
                       {/* Risk gauge */}

@@ -45,6 +45,12 @@ body.ph-fullpage > div > .border-b.sm\:hidden {
   min-height: 0;
 }
 
+/* Detailed Analysis > Overview only: draw the gauge, classification, Risk by Area and Reasoning boxes and their
+   text at 70% of their normal size. zoom (unlike transform: scale) also shrinks the space they take in the layout. */
+.ph-overview-compact {
+  zoom: 0.7;
+}
+
 /* Findings list: constrained scroll */
 .ph-db-findings {
   max-height: 40vh;
