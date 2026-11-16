@@ -34,7 +34,9 @@ IPQS_RELAY_URL = "https://soc-osint-ipqs-vercel.vercel.app/api/ipqs"
 [observability]
 enabled = true
 head_sampling_rate = 1
-redact_query_string = false
+# Lookups carry the indicator in the query string (?email=, ?q=<url>, ?q=<ip>). Redacting it keeps addresses, links and
+# IPs out of the logs and traces if they are ever switched back on; the path, status and timing are still recorded.
+redact_query_string = true
 
 # Logs, traces and issue detection are switched off in the Cloudflare dashboard; keep this in sync so a deploy
 # does not turn them back on.
