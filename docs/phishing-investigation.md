@@ -204,7 +204,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `sender_address_misspelt_domain` | 6 | address reputation | The sender address domain looks like a misspelling of a well-known domain. |
 | `sender_address_free_subdomain` | 2 | address reputation | The sender address is on a free or dynamic-DNS subdomain. |
 | `sender_address_recent_abuse` | 8 | address reputation | IPQualityScore saw verified abuse from the sender address in the past few days. |
-| `sender_address_fraud_score` | medium 6, low 3 | address reputation | The sender address has an IPQualityScore fraud score of 75 or more (medium at 90+). |
+| `sender_address_fraud_score` | medium 6, low 3 | address reputation | The sender address has an IPQualityScore fraud score of 80 or more (medium at 90+). Shown but not counted when the message is authenticated for the address's domain or the address is an automated / spam-trap mailbox. |
 | `sender_address_mailbox_missing` | 4 | address reputation | The sender mailbox does not exist according to its mail server (IPQualityScore). |
 | `sender_address_risky_tld` | 2 | address reputation | The sender address uses a top-level domain often tied to abuse (IPQualityScore). |
 
