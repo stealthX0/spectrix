@@ -13,7 +13,7 @@ export interface ReasoningPoint { text: string; severity: Severity; dimension: D
 export interface ReasoningSummary {
   /** One sentence: the outcome and the evidence behind it. */
   summary: string;
-  /** The strongest findings, most important first (at most `maxPoints`). */
+  /** The strongest findings, most severe first (at most `maxPoints`). */
   points: ReasoningPoint[];
   /** What the evidence does not establish, or the main mitigating fact. */
   caveat: string | null;
@@ -27,6 +27,8 @@ const AREA: Record<Dimension, string> = {
   content: 'message content',
 };
 
+const SEV_ORDER: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** "Sender domain: Hostname uses …" -> "Hostname uses …"; trims a trailing full stop. */
@@ -39,7 +41,8 @@ export function summarizeReasoning(v: Verdict, maxPoints = 7): ReasoningSummary 
   const reasons = v.reasons;
   const areas = [...new Set(reasons.map((r) => r.dimension))].map((d) => AREA[d]);
   const strong = reasons.filter((r) => r.severity === 'critical' || r.severity === 'high').length;
-  const points = reasons.slice(0, maxPoints).map((r) => ({ text: tidy(r.title), severity: r.severity, dimension: r.dimension }));
+  // Most severe first (critical > high > medium > low > info); the sort is stable, so the engine's order holds within a level.
+  const points = [...reasons].sort((x, y) => SEV_ORDER[x.severity] - SEV_ORDER[y.severity]).slice(0, maxPoints).map((r) => ({ text: tidy(r.title), severity: r.severity, dimension: r.dimension }));
   const n = reasons.length;
   const indicators = `${n} warning sign${n === 1 ? '' : 's'}`;
 

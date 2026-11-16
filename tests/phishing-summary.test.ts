@@ -33,6 +33,8 @@ describe('reasoning summary', () => {
       const word = { malicious: 'Malicious', suspicious: 'Suspicious', likely_legitimate: 'Likely legitimate', inconclusive: 'Inconclusive', analysis_unavailable: '' }[v.label];
       assert.ok(x.summary.startsWith(word), `${s.id}: ${x.summary}`);
       for (const p of x.points) assert.ok(!v.reasons.some((r) => r.detail && p.text.includes(r.detail)), `${s.id}: a point repeats a long detail`);
+      const rank = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+      for (let i = 1; i < x.points.length; i++) assert.ok(rank[x.points[i - 1].severity] <= rank[x.points[i].severity], `${s.id}: key evidence is not in severity order`);
       if (v.label === 'malicious') assert.ok(!/In its favour/.test(x.caveat ?? ''), `${s.id}: no "in its favour" next to Malicious`);
     }
   });
