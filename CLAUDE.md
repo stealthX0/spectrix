@@ -13,13 +13,10 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 - The plan is `docs/investigation-graph-implementation-plan.md`. Read section 0 plus your own task card, not the whole plan.
 - Section 0 names, signatures and file paths are exact. If your card and section 0 disagree, section 0 wins: stop and report.
 - Follow the task order in section 0. Check `docs/graph-progress.md` for what is already done.
-- One commit per task. Tick your task's box in `docs/graph-progress.md` in the same commit.
-- The tests for T1–T10 already exist in `tests/graph-*.test.ts`. Make them pass without editing them. If a test contradicts the plan, stop and report.
+
 
 ## Rules
 
-- Extend only; touch only files in your task card; stop and ask if the plan and code disagree or you need another file.
-- No new dependencies (the plan allows `cytoscape` in T7 only).
 - `shared/graph/` is pure: no DOM, no network, no `Date.now()` (take `now` or `ctx.collectedAt`), no imports from `src/` or `worker/`.
 - Never store or export email bodies, raw headers or file bytes.
 - A failed, skipped or unconfigured source is always a visible step, never an empty clean result.

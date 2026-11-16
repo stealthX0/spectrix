@@ -22,15 +22,11 @@ Give each agent section 0 plus its own task card. Section 0 is the contract: nam
 
 ### Rules
 
-- Extend only. Do not remove or rename any field of an existing endpoint response or any existing exported type. Adding optional fields is allowed only if the task card says so.
-- No new dependencies, except `cytoscape` in T7 (it ships its own types; do not add `@types/cytoscape`).
 - Shared code in `shared/graph/` is pure: no DOM, no network, no `Date.now()` (take `now: number` or `ctx.collectedAt`). It is compiled by both tsconfigs (browser and worker), so it must not import from `src/` or `worker/`.
 - A failed, skipped or unconfigured source is always a visible `GraphStep`, never an empty clean result.
 - Never store or export email bodies, raw headers or file bytes.
 - Finish every task with `npm run typecheck` passing and `npm test` showing no failures other than `tests/graph-*.test.ts` files that belong to tasks not yet ticked in `docs/graph-progress.md` (they fail on a missing import until their task is done). Your own task's test file must pass in full.
-- One commit per task; tick the task's box in `docs/graph-progress.md` in that commit.
 - Tests go in `tests/graph-<topic>.test.ts`, `node:test` style (run by `tsx`). `tests/` is not type-checked. Worker tests (T11 onward) use `mockFetch`, `jsonRes` and `ctxFor` from `tests/helpers.ts`; the pure tests (T1–T10) need no helpers.
-- The test files for T1–T10 already exist. Make them pass without editing them; if a test contradicts this plan, stop and report.
 - Ids are opaque. Never split an entity id or edge id to recover its parts; use the object's fields.
 - Any value that `entityId` rejects is skipped silently (no entity, no edge, no error).
 
