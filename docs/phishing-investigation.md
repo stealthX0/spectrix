@@ -141,6 +141,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `auth_conflict` | 6 | none | The authentication evidence contradicts itself (headers altered, or receiver policy differs). |
 | `arc_chain_failed` | 6 | auth failure | The ARC chain was reported as failed after forwarding. |
 | `multiple_from_headers` | 20 | none | The message has more than one From header, a known spoofing trick. |
+| `self_addressed_unauthenticated` | high 18, medium 10 | auth failure | The From address is also the recipient and nothing authenticates it for the From domain (the victim's own address forged, typical of extortion scams). |
 | `from_missing` | 3 | none | No usable From address. |
 | `reply_to_mismatch` | medium 10, low 3 | none | Replies are routed to a different organisation (or a free mailbox) than the sender. |
 | `return_path_mismatch` | low 2, info 0 | none | The Return-Path domain differs from the From domain (normal for mailing services). |

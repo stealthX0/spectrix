@@ -202,6 +202,31 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     F({ id: 'auth_missing', dimension: 'authentication', severity: 'info', title: 'No authentication results in these headers', detail: 'There is no Authentication-Results or Received-SPF header, so SPF / DKIM / DMARC outcomes cannot be read. Paste the complete headers from the receiving mailbox.' });
   }
 
+  /* ---- sent "from" the recipient's own address ---- */
+  // Extortion and fake "your account" mail forges the victim's own address as the sender ("I sent this from your account").
+  // Genuine notes-to-self are authenticated for the From domain, so the finding only applies when nothing ties the message
+  // to that domain: no DMARC pass and no aligned SPF or DKIM pass. Internal Microsoft 365 mail is exempt (authentication
+  // does not apply there). A forger gains nothing by writing "none" into Authentication-Results, so an unverified header
+  // reporting no pass still counts.
+  const fromAddr = from?.address?.toLowerCase() ?? null;
+  if (fromAddr && !internal) {
+    const recipientHeaders = ['to', 'cc', 'delivered-to', 'x-original-to', 'envelope-to'];
+    const hit = recipientHeaders.map((h) => [h, all(pairs, h).find((v) => parseAddressList(v).some((a) => a.address?.toLowerCase() === fromAddr))] as const).find(([, v]) => v !== undefined);
+    const alignedPass = auth.dmarc?.result === 'pass' || auth.alignment.dkimAligned === true || auth.alignment.spfAligned === true;
+    if (hit && !alignedPass) {
+      const noAuth = auth.source === 'none';
+      const name = hit[0].replace(/(^|-)([a-z])/g, (_m, d: string, c: string) => d + c.toUpperCase());
+      F({
+        id: 'self_addressed_unauthenticated', dimension: 'authentication', severity: noAuth ? 'medium' : 'high',
+        title: 'Sent "from" the recipient\'s own address, without authentication',
+        detail: `The From address (${fromAddr}) is also the recipient (${name}), and ${noAuth ? 'the headers carry no authentication results to show the From domain sent it' : 'neither DMARC nor an aligned SPF or DKIM check passed for the From domain'}. Forging the victim's own address is a standard trick of extortion and fake account-alert scams ("I have access to your mailbox"); it proves nothing about access to the account. A genuine message to yourself is normally authenticated by your own domain.`,
+        exactness: 'exact', trust: 'derived', reliability: noAuth ? 'medium' : 'high',
+        evidence: [`From: ${cap(fromHeaders[0])}`, `${name}: ${cap(hit[1]!)}`, ...(noAuth ? [] : [`dmarc=${auth.dmarc?.result ?? 'none reported'}${auth.dmarc?.policy ? ` p=${auth.dmarc.policy}` : ''}`, `dkim=${auth.dkim.map((d) => d.result).join(',') || 'none reported'}`, `spf=${auth.spf?.result ?? 'none reported'}`])],
+        indicator: { type: 'email', value: fromAddr },
+      });
+    }
+  }
+
   /* ---- delivery path ---- */
   if (trust.untrustedHops > 0) F({ id: 'untrusted_received_hops', dimension: 'infrastructure', severity: 'info', title: `${trust.untrustedHops} Received header(s) precede the trusted boundary`, detail: 'Hops older than the point where the receiving organisation accepted the message can be forged by the sender; only the trusted connection is used as the sending infrastructure.' });
   if (xo) F({ id: 'x_originating_ip_present', dimension: 'infrastructure', severity: 'info', title: 'X-Originating-IP present', detail: 'Some webmail systems record the user\'s IP here. It is an unverified clue.', indicator: { type: 'ip', value: xo }, trust: 'unverified', reliability: 'low' });

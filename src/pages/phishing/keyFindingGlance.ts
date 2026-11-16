@@ -62,6 +62,7 @@ const BY_FINDING: [string, string, string?, boolean?][] = [
   ['dkim_fail', 'Sender Not Verified'],
   ['dmarc_fail', 'Sender Not Verified'],
   ['auth_missing', 'Sender Not Verified'],
+  ['self_addressed_unauthenticated', 'Forged Own Address'],
   ['multiple_from_headers', 'Forged Headers'],
   ['from_missing', 'Forged Headers'],
   ['reply_to_mismatch', 'Replies Go Elsewhere'],

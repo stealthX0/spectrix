@@ -71,6 +71,7 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   auth_conflict: 'The authentication evidence contradicts itself (headers altered, or receiver policy differs).',
   arc_chain_failed: 'The ARC chain was reported as failed after forwarding.',
   multiple_from_headers: 'The message has more than one From header, a known spoofing trick.',
+  self_addressed_unauthenticated: 'The From address is also the recipient and nothing authenticates it for the From domain (the victim\'s own address forged, typical of extortion scams).',
   from_missing: 'No usable From address.',
   reply_to_mismatch: 'Replies are routed to a different organisation (or a free mailbox) than the sender.',
   return_path_mismatch: 'The Return-Path domain differs from the From domain (normal for mailing services).',
