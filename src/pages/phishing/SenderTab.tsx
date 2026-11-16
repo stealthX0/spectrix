@@ -34,7 +34,7 @@ function IpqsCard({ v }: { v: EmailReputation }) {
           <span className="font-semibold tabular-nums text-fg">{score === null ? 'n/a' : <>{score}<span className="text-xs font-normal text-faint"> / 100</span></>}</span>
         </div>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#1b2844]" aria-hidden><div className={`h-full rounded-full ${bar}`} style={{ width: `${score ?? 0}%` }} /></div>
-        <p className="mt-1 text-[11px] text-faint">75+ suspicious · 90+ risky (IPQS guidance)</p>
+        <p className="mt-1 text-[11px] text-faint">{IPQS_SUSPICIOUS}+ suspicious · {IPQS_RISKY}+ risky (IPQS guidance)</p>
       </div>
       <Metric k="Mailbox" v={exists} />
       <Metric k="Mail server check" v={v.smtpScore !== null ? SMTP[v.smtpScore] ?? String(v.smtpScore) : 'unknown'} />

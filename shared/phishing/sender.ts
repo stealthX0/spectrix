@@ -30,7 +30,8 @@ export type SenderCheckRequest =
   | { check: 'auth'; domain: string; role: 'from' | 'return_path'; reportedDmarc: string | null }
   | { check: 'spf'; domain: string; ip: string; reported: string | null; trust: TrustLevel }
   | { check: 'usercheck'; email: string; roles: EmailRole[] }
-  | { check: 'ipqs'; email: string; roles: EmailRole[] };
+  /** authenticated: the address is the From address and DMARC, or an SPF / DKIM check aligned with its domain, passed. */
+  | { check: 'ipqs'; email: string; roles: EmailRole[]; authenticated?: true };
 
 export type SenderCheckData =
   | { check: 'ip'; value: IpLookup }
@@ -122,13 +123,15 @@ export function planSenderChecks(r: ParseStageResult): SenderPlan {
   const addrs: { email: string; roles: EmailRole[] }[] = r.indicators.emails.filter((e) => e.roles.some((x) => x === 'from' || x === 'reply_to' || x === 'supplied')).slice(0, 2).map((e) => ({ email: e.address, roles: e.roles }));
   // A sender address the headers show to be the recipient's own, forged, describes the victim's mailbox, not the attacker:
   // a clean score would read as false reassurance, so it is not looked up (and no quota is spent on it).
+  const al = fx?.authentication;
+  const fromAuthenticated = !!al && (al.dmarc?.result === 'pass' || al.alignment.dkimAligned === true || al.alignment.spfAligned === true);
   const forged = new Set((fx?.findings ?? []).filter((f) => f.id === 'self_addressed_unauthenticated' && f.indicator).map((f) => f.indicator!.value.toLowerCase()));
   if (!addrs.length) skipped.push(check('sender.ipqs', 'sender', 'Sender address reputation (IPQualityScore, UserCheck fallback)', 'not_applicable', null, 'No sender address available.'));
   else for (const a of addrs) {
     if (forged.has(a.email.toLowerCase())) {
       const req = { check: 'ipqs' as const, email: a.email, roles: a.roles };
       skipped.push(check(idOf(req), 'sender', labelOf(req), 'not_applicable', null, 'This is the recipient\'s own address, forged as the sender: its reputation describes the victim\'s mailbox, not whoever sent the message, so it was not looked up.'));
-    } else requests.push({ check: 'ipqs', email: a.email, roles: a.roles });
+    } else requests.push({ check: 'ipqs', email: a.email, roles: a.roles, ...(fromAuthenticated && a.roles.includes('from') ? { authenticated: true as const } : {}) });
   }
 
   return { requests, skipped };
@@ -255,8 +258,11 @@ export function convertUserCheck(req: Extract<SenderCheckRequest, { check: 'user
 }
 
 
-/** IPQS fraud score at or above which an address counts as suspicious / risky (IPQS's own guidance: 75+ suspicious, 90+ risky). */
-export const IPQS_SUSPICIOUS = 75;
+/**
+ * IPQS fraud score at or above which an address counts as suspicious / risky. IPQS's documentation calls 75+ "suspicious, but
+ * not necessarily fraudulent" and, for user-quality scoring, 80+ suspicious and 90+ risky; 80 keeps borderline scores out.
+ */
+export const IPQS_SUSPICIOUS = 80;
 export const IPQS_RISKY = 90;
 
 /**
@@ -264,6 +270,9 @@ export const IPQS_RISKY = 90;
  * clean one, so nothing here is strong on its own. Breach exposure (`leaked`) is shown but never scored: a large share of
  * genuine addresses have been in a breach.
  */
+/** Local parts of automated sending mailboxes, which never register or buy anything and so look like poor "users" to IPQS. */
+const AUTOMATED_LOCAL = /^(?:no[-_.]?reply|do[-_.]?not[-_.]?reply|notifications?|notify|alerts?|mailer[-_.]?daemon|bounces?|postmaster)(?:[-_.+].*)?$/i;
+
 export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>, r: EmailReputation): { findings: Finding[]; check: CheckResult } {
   const exact = req.roles.includes('from') || req.roles.includes('supplied');
   const base = { dimension: 'infrastructure' as const, exactness: exact ? ('exact' as const) : ('related' as const), indicator: { type: 'email' as const, value: r.email }, source: 'IPQualityScore', reliability: 'medium' as const };
@@ -271,7 +280,16 @@ export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>,
   if (r.recentAbuse) f.push(F({ ...base, id: 'sender_address_recent_abuse', severity: 'medium', title: 'The sender address was involved in verified abuse in the past few days', detail: `IPQualityScore has seen confirmed abuse (such as fake sign-ups or chargebacks) from ${r.email} recently. It describes the address, which a phishing message may be spoofing.` }));
   if (r.fraudScore !== null && r.fraudScore >= IPQS_SUSPICIOUS) {
     const risky = r.fraudScore >= IPQS_RISKY;
-    f.push(F({ ...base, id: 'sender_address_fraud_score', severity: risky ? 'medium' : 'low', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100)`, detail: `IPQualityScore rates addresses from 0 to 100 on reputation and recent behaviour; it treats 75 and above as suspicious and 90 and above as risky.` }));
+    // The fraud score rates the address as a would-be USER (sign-ups, purchases), not as a sender of mail. It says nothing
+    // useful when the message is proven to come from the address's domain, or when the address is an automated mailbox
+    // (no-reply, or one IPQS lists as a spam trap): such addresses never "behave" like users, so their score runs high.
+    // Those cases are shown for information and not scored; recent_abuse above still counts.
+    const local = r.email.slice(0, r.email.lastIndexOf('@'));
+    const automated = AUTOMATED_LOCAL.test(local) ? `${local}@ is an automated sending address` : r.honeypot || r.spamTrapScore === 'high' ? 'IPQualityScore lists the address as a spam trap, a deliverability flag for bulk senders' : null;
+    const why = req.authenticated ? 'The message is authenticated for this address\'s domain (DMARC, or an aligned SPF / DKIM pass), so it really comes from that domain' : automated;
+    const scale = `IPQualityScore rates addresses from 0 to 100 as prospective users (sign-ups, purchases); it treats ${IPQS_SUSPICIOUS} and above as suspicious and ${IPQS_RISKY} and above as risky.`;
+    if (why) f.push(F({ ...base, id: 'sender_address_fraud_score', severity: 'info', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100), not counted`, detail: `${scale} ${why}${req.authenticated && automated ? `, and ${automated}` : ''}: the score describes how the address looks as a user, not whether this message is malicious, so it is not counted.` }));
+    else f.push(F({ ...base, id: 'sender_address_fraud_score', severity: risky ? 'medium' : 'low', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100)`, detail: scale }));
   }
   if (r.valid === false && r.dnsValid !== false) f.push(F({ ...base, id: 'sender_address_mailbox_missing', severity: 'low', title: 'The sender mailbox does not exist', detail: `The mail server for ${r.domain} reports that ${r.email} is not a real mailbox, so replies would bounce. Phishing often uses invented or spoofed addresses that cannot receive mail.` }));
   if (r.disposable) f.push(F({ ...base, id: 'sender_address_disposable', severity: 'low', title: 'Sender uses a disposable address', detail: 'Throwaway mailboxes are used to avoid accountability.' }));

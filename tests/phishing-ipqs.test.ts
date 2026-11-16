@@ -3,7 +3,8 @@ import { describe, it, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker/index';
 import { cleanKey, ipqsAttempts, keyHint, keySha, mapIpqs } from '../worker/api/email/ipqs';
-import { convertIpqs, labelOf, idOf } from '../shared/phishing/sender';
+import { convertIpqs, labelOf, idOf, planSenderChecks } from '../shared/phishing/sender';
+import { parseSubmission } from '../shared/phishing/parse';
 import { computeVerdict } from '../shared/phishing/verdict';
 import { groupOf, POINTS } from '../shared/phishing/verdictRules';
 import type { EmailReputation } from '../shared/types';
@@ -83,10 +84,26 @@ describe('IPQS findings', () => {
     assert.match(c.check.result ?? '', /fraud score 10 · mailbox exists/);
     assert.equal(c.check.id, idOf(req)); assert.equal(c.check.label, labelOf(req));
   });
-  it('fraud score: nothing below 75, low from 75, medium from 90', () => {
-    assert.equal(convertIpqs(req, rep({ fraudScore: 74 })).findings.length, 0);
+  it('fraud score: nothing below 80, low from 80, medium from 90', () => {
+    assert.equal(convertIpqs(req, rep({ fraudScore: 79 })).findings.length, 0);
     assert.equal(convertIpqs(req, rep({ fraudScore: 80 })).findings[0].severity, 'low');
     assert.equal(convertIpqs(req, rep({ fraudScore: 95 })).findings[0].severity, 'medium');
+  });
+  it('the fraud score is shown but not counted for an authenticated sender, a no-reply address or a spam trap', () => {
+    const counted = (f: { severity: string }[]) => f.filter((x) => x.severity !== 'info').length;
+    const auth = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95 })).findings;
+    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'info'); assert.match(auth[0].detail, /authenticated/);
+    for (const email of ['noreply@po.vendor.example', 'no-reply@vendor.example', 'DoNotReply@vendor.example', 'notifications+abc@vendor.example', 'bounces-123@vendor.example']) {
+      assert.equal(counted(convertIpqs({ ...req, email }, rep({ email, fraudScore: 82 })).findings), 0, email);
+    }
+    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, honeypot: true })).findings), 0);
+    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, spamTrapScore: 'high' })).findings), 0);
+    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, spamTrapScore: 'low' })).findings), 1, 'a low spam-trap score does not discount it');
+    assert.equal(counted(convertIpqs(req, rep({ email: 'replynow@evil.example', fraudScore: 82 })).findings), 1, 'only automated local parts are discounted');
+  });
+  it('recent abuse still counts for an authenticated sender', () => {
+    const f = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95, recentAbuse: true })).findings;
+    assert.equal(f.find((x) => x.id === 'sender_address_recent_abuse')?.severity, 'medium');
   });
   it('flags recent abuse, missing mailboxes, typos and risky TLDs', () => {
     const ids = convertIpqs(req, rep({ recentAbuse: true, valid: false, suggestedDomain: 'paypal.com', riskyTld: true, disposable: true })).findings.map((f) => f.id).sort();
@@ -130,6 +147,14 @@ describe('POST /api/phishing/sender with check "ipqs"', () => {
     assert.match(call!, /\/api\/json\/email\/k123\/a@evil\.example\?/, 'a plain @, as a browser sends it');
     assert.equal(m.calls.filter((c) => c.includes('ipqualityscore')).length, 1, 'one request when the first form works');
     assert.ok(!JSON.stringify(json).includes('k123'), 'the key is not in the response');
+  });
+
+  it('passes the authenticated flag through, so the fraud score is shown but not counted', async () => {
+    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 92 }) : undefined)]);
+    restore = m.restore;
+    const sev = async (body: Record<string, unknown>) => (await post('/api/phishing/sender', body, { IPQS_API_KEY: 'k123' })).json.data.findings.find((f: { id: string }) => f.id === 'sender_address_fraud_score')?.severity;
+    assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'info');
+    assert.equal(await sev({ check: 'ipqs', email: 'b@evil.example', roles: ['from'], authenticated: 'yes' }), 'medium', 'only a literal true is accepted');
   });
 
   it('reports an IPQS "success: false" answer as a failed check without leaking the key (no UserCheck configured)', async () => {
@@ -379,5 +404,19 @@ describe('fallback reason visibility', () => {
       assert.match(json.data.checks[0].label, /UserCheck fallback/);
       assert.match(json.data.checks[0].detail, /EID: 61771.*request_id: Rq1/);
     } finally { warn.mock.restore(); }
+  });
+});
+
+describe('IPQS request planning', () => {
+  const headers = (ar: string) => ['Received: from relay.vendor.example (relay.vendor.example [198.51.100.7]) by mx.receiver.example with ESMTPS id x; Wed, 11 Nov 2026 12:56:54 +0000', `Authentication-Results: mx.receiver.example; ${ar}`, 'From: Vendor <noreply@po.vendor.example>', 'Reply-To: help@other.example', 'To: you@corp.example', 'Subject: Notice', 'Date: Wed, 11 Nov 2026 12:56:54 +0000'].join('\n');
+  it('marks the From address authenticated when DMARC passes, never the Reply-To', async () => {
+    const plan = planSenderChecks(await parseSubmission({ headers: headers('spf=pass smtp.mailfrom=vendor.example; dkim=pass header.d=vendor.example; dmarc=pass header.from=po.vendor.example') }));
+    const ipqs = plan.requests.filter((q) => q.check === 'ipqs');
+    assert.equal(ipqs.find((q) => q.email === 'noreply@po.vendor.example')?.authenticated, true);
+    assert.equal(ipqs.find((q) => q.email === 'help@other.example')?.authenticated, undefined);
+  });
+  it('does not mark it when nothing aligned passed', async () => {
+    const plan = planSenderChecks(await parseSubmission({ headers: headers('spf=softfail smtp.mailfrom=vendor.example; dkim=none; dmarc=fail header.from=po.vendor.example') }));
+    assert.equal(plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example')?.authenticated, undefined);
   });
 });

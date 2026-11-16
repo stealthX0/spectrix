@@ -33,7 +33,9 @@ function validate(raw: unknown): SenderCheckRequest {
     case 'ipqs': {
       const e = parseEmail(s('email'));
       if (!e) throw badInput('A valid "email" is required.');
-      return { check: r.check, email: `${e.local}@${e.domain}`.toLowerCase(), roles: Array.isArray(r.roles) ? (r.roles as unknown[]).filter((x): x is EmailRole => (EMAIL_ROLES as unknown[]).includes(x)) : [] };
+      const roles = Array.isArray(r.roles) ? (r.roles as unknown[]).filter((x): x is EmailRole => (EMAIL_ROLES as unknown[]).includes(x)) : [];
+      const email = `${e.local}@${e.domain}`.toLowerCase();
+      return r.check === 'ipqs' ? { check: 'ipqs', email, roles, ...(r.authenticated === true ? { authenticated: true as const } : {}) } : { check: 'usercheck', email, roles };
     }
     default: throw badInput('"check" must be one of: ip, domain, auth, spf, usercheck, ipqs.');
   }
