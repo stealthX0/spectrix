@@ -36,16 +36,21 @@ enabled = true
 head_sampling_rate = 1
 redact_query_string = false
 
+# Logs, traces and issue detection are switched off in the Cloudflare dashboard; keep this in sync so a deploy
+# does not turn them back on.
 [observability.logs]
-enabled = true
+enabled = false
 head_sampling_rate = 1
 invocation_logs = true
 persist = true
 
 [observability.traces]
-enabled = true
+enabled = false
 head_sampling_rate = 1
 persist = true
+
+[observability.issue_detection]
+enabled = false
 
 # Optional secrets (never commit). Each provider is skipped, and shown as such in the UI, when its key is absent:
 #   npx wrangler secret put IPAPI_IS_API_KEY     # ipapi.is (primary IP provider works without it; a key raises the quota)
