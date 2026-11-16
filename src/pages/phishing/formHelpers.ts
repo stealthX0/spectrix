@@ -4,6 +4,15 @@ import { EMAIL_FILE_MAX_BYTES, checkEmailFile } from '../../lib/emailFile';
 export interface FormFields { headers: string; subject: string; body: string; email: string; displayName: string; domain: string; ip: string; urls: string; attachments: string }
 export const EMPTY_FORM: FormFields = { headers: '', subject: '', body: '', email: '', displayName: '', domain: '', ip: '', urls: '', attachments: '' };
 
+/**
+ * Per-investigation opt-ins for checks that reach outside the reputation sources. Both start off for every new analysis.
+ * visitLinks: full link lookups also request the link from Cloudflare's network (redirect trace). Off: passive lookups only.
+ * uploadFiles: attached files and files extracted from an email file are uploaded to VirusTotal for a fresh scan, which
+ * shares them with VirusTotal's subscribers. Off: only their hashes are looked up.
+ */
+export interface ScanChoices { visitLinks: boolean; uploadFiles: boolean }
+export const NO_ACTIVE_SCANS: ScanChoices = { visitLinks: false, uploadFiles: false };
+
 const HASH = /^[a-f0-9]{32}$|^[a-f0-9]{40}$|^[a-f0-9]{64}$/i;
 export function parseAttachmentLines(text: string): { name?: string; hash?: string }[] {
   return text.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {

@@ -10,12 +10,15 @@ import { useAttachmentStage, type AttachmentStage } from './AttachmentPanel';
 import { allCheckRows, buildPipeline } from './model';
 import { useLinkStage, useSenderStage, type LinkStage, type SenderStage } from './hooks';
 import { InvestigationDashboard } from './InvestigationDashboard';
+import { NO_ACTIVE_SCANS, type ScanChoices } from './formHelpers';
 
 export interface ResultsShellProps {
   r: ParseStageResult;
   input: PhishingInput;
   /** Files attached in the form: inspected in the browser and looked up by hash as part of the analysis. */
   files?: File[];
+  /** Opt-ins chosen on the form for this investigation (link visits, VirusTotal uploads). Both off when absent. */
+  scan?: ScanChoices;
   /** When the analyst pressed Analyse (epoch ms), for the analysis time. */
   startedAt: number;
   historyEnabled?: boolean;
@@ -31,10 +34,10 @@ export interface ResultsShellProps {
  * scored or shown until every one of them has finished: while lookups are outstanding only a progress list is rendered,
  * so no provisional verdict, score or confidence is ever displayed. The finished report is the six-tab view below.
  */
-export function ResultsShell({ r, input, files = [], startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
+export function ResultsShell({ r, input, files = [], scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
   const sender = useSenderStage(r);
-  const att = useAttachmentStage(r, files);
-  const links = useLinkStage(r, input);
+  const att = useAttachmentStage(r, files, scan.uploadFiles);
+  const links = useLinkStage(r, input, scan.visitLinks);
   const ready = sender.settled && links.settled && att.settled;
   const firedReady = useRef(false);
   useEffect(() => {

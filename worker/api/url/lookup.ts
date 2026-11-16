@@ -350,10 +350,15 @@ async function gather(env: Env, p: ParsedUrl, suffix = ''): Promise<Gathered> {
 
 /* ------------------------------------------------------------------ endpoint */
 
+/** Why the redirect trace did not run in a passive lookup (shown as a skipped step, never as a clean result). */
+export const PASSIVE_TRACE_REASON = 'Passive scan: the link was not visited, so redirects and the final destination were not checked.';
+
 /**
- * GET /api/url/lookup?q=<url>
- * Always an active scan: besides the intelligence sources, the URL is requested (headers only, redirects followed,
+ * GET /api/url/lookup?q=<url>[&active=0]
+ * Active by default: besides the intelligence sources, the URL is requested (headers only, redirects followed,
  * private addresses refused at every hop) so the real destination can be checked too.
+ * active=0 is a passive lookup: only the intelligence sources, DNS and RDAP are asked; the link itself is never requested,
+ * so a recipient-specific or one-time link is not triggered and the sender sees nothing.
  */
 export const onRequestGet = route(async (ctx) => {
   const reqUrl = new URL(ctx.request.url);
@@ -361,10 +366,11 @@ export const onRequestGet = route(async (ctx) => {
   if (!parsed.ok) throw badInput(parsed.error);
   const p = parsed.value;
   const env = ctx.env;
+  const active = param(reqUrl, 'active', 8) !== '0';
 
   // The cache key records which keyed providers are configured, so enabling one is not hidden behind stale entries.
   const cfg = [env.ABUSECH_AUTH_KEY, env.GOOGLE_SAFE_BROWSING_API_KEY, env.VIRUSTOTAL_API_KEY, env.PULSEDIVE_API_KEY, env.URLSCAN_API_KEY].map((k) => (k ? 1 : 0)).join('');
-  const { value, hit } = await cached(ctx, `url:${await sha256Hex(p.lookupUrl)}:active:${cfg}`, async () => {
+  const { value, hit } = await cached(ctx, `url:${await sha256Hex(p.lookupUrl)}:${active ? 'active' : 'passive'}:${cfg}`, async () => {
     const heur = analyzeUrlHeuristics(p);
     const main = await gather(env, p);
     const signals: UrlSignal[] = [...heur, ...main.signals];
@@ -374,6 +380,9 @@ export const onRequestGet = route(async (ctx) => {
     const ext = externalCandidate(p);
     if (!ext.ok) {
       traceOut = { performed: false, hops: [], finalUrl: null, error: ext.why };
+    } else if (!active) {
+      skipped(providers, N.trace, PASSIVE_TRACE_REASON);
+      traceOut = { performed: false, hops: [], finalUrl: null, error: PASSIVE_TRACE_REASON };
     } else {
       const t0 = Date.now();
       const tr = await traceUrl(p.lookupUrl);

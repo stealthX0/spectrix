@@ -45,7 +45,8 @@ function summarise(l: UrlLookup, cached: boolean, ms: number, finalOp: LookupSum
  *    /api/url/lookup endpoint, called in-process so its caching, SSRF guard and provider quota budgets all apply.
  *    Callers fetch the next batch with another request naming them in `deep`: each request is its own Worker invocation
  *    with its own subrequest allowance, which is why this is not one giant fan-out.
- * Active scan: full lookups request the link (headers only) from Cloudflare's network, exactly like the URL Intelligence page.
+ * `active: true` (opt-in, chosen per investigation): full lookups also request the link (headers only) from Cloudflare's
+ * network, exactly like the URL Intelligence page. Otherwise the lookups are passive and the links are never visited.
  */
 export const onRequestPost = route(async (ctx) => {
   const text = await readTextLimited(ctx.request, 600_000);
@@ -53,7 +54,7 @@ export const onRequestPost = route(async (ctx) => {
   try { json = JSON.parse(text); } catch { throw badInput('Request body must be JSON.'); }
   const v = validateUrlRequest(json);
   if (!v.ok) throw badInput(v.error);
-  const { links, context, deep, maxDeep } = v.value;
+  const { links, context, deep, maxDeep, active } = v.value;
 
   const { items, skipped, claimed, merged } = triageLinks(links, context);
   if (!items.length) throw badInput('None of the links is a valid http(s) URL.');
@@ -80,7 +81,7 @@ export const onRequestPost = route(async (ctx) => {
   for (const url of picked) {
     if (Date.now() - started > DEEP_TIME_BUDGET_MS) break;
     const t0 = Date.now();
-    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { params: { q: url } });
+    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { params: { q: url, active: active ? 1 : 0 } });
     if (!r.ok) { lookupErrors[url] = r.message; deepChecked.push(url); continue; }
     const finalUrl = r.data.trace?.finalUrl && r.data.trace.finalUrl !== r.data.lookupUrl ? r.data.trace.finalUrl : null;
     const fp = finalUrl ? parseTargetUrl(finalUrl) : null;
@@ -98,7 +99,7 @@ export const onRequestPost = route(async (ctx) => {
   const ranked = items.map(({ parsed: _parsed, ...rest }) => rest);
   const result: UrlStageResult = assembleUrlStage({
     ranked, lookups, lookupData, lookupErrors, openphish, claimedBrands: claimed,
-    deepCandidates: deepCandidatesOf(items), deepChecked, skipped, merged, truncated: false, maxDeep,
+    deepCandidates: deepCandidatesOf(items), deepChecked, skipped, merged, truncated: false, maxDeep, active,
   });
   return ok(result);
 });

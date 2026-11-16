@@ -4,7 +4,7 @@ import { Icon } from '../../components/icons';
 import { Section, field, label } from './common';
 import { fmtBytes, MAX_LOCAL_BYTES } from '../../lib/fileApi';
 import { EMAIL_FILE_ACCEPT, parseEmailFile } from '../../lib/emailFile';
-import { EMPTY_FORM, EXAMPLE_FORM, MAX_ATTACHED_FILES, addAttachedFiles, checkEmlFile, emlLoadedMessage, fmtKB, looksLikeBody, measureForm, type FormFields } from './formHelpers';
+import { EMPTY_FORM, EXAMPLE_FORM, MAX_ATTACHED_FILES, addAttachedFiles, checkEmlFile, emlLoadedMessage, fmtKB, looksLikeBody, measureForm, NO_ACTIVE_SCANS, type FormFields, type ScanChoices } from './formHelpers';
 
 export interface InputFormProps {
   f: FormFields;
@@ -12,12 +12,15 @@ export interface InputFormProps {
   /** Files attached in the attachments box. They are hashed and inspected in the browser when Analyse is pressed. */
   files: File[];
   setFiles: (fn: (p: File[]) => File[]) => void;
+  /** Per-investigation opt-ins: visit the links (active scan) and upload the files to VirusTotal. Both start unticked. */
+  scan: ScanChoices;
+  setScan: (fn: (p: ScanChoices) => ScanChoices) => void;
   onSubmit: () => void;
   busy: boolean;
 }
 
 /** The guided two-section form: example loader, email file drop (.eml / .msg / .mbox), size indicator and attachment picker. */
-export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFormProps) {
+export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, busy }: InputFormProps) {
   const [emlMsg, setEmlMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -64,7 +67,7 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
       onDragOver={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => { setF(() => EXAMPLE_FORM); setFiles(() => []); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 px-3 text-xs text-fg hover:border-teal/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Load example</button>
+        <button type="button" onClick={() => { setF(() => EXAMPLE_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 px-3 text-xs text-fg hover:border-teal/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Load example</button>
         <span className="text-xs text-faint">A clearly fake training message (reserved example domains and documentation IPs). Nothing in it is real.</span>
       </div>
 
@@ -92,7 +95,14 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
 
       <Section n={2} title="Links and attachments">
         <div className="grid gap-3 md:grid-cols-2">
-          <div><label htmlFor="ph-u" className={label}>URLs found in the email (one per line)</label><textarea id="ph-u" value={f.urls} onChange={set('urls')} rows={4} spellCheck={false} placeholder={'Links in the body are extracted automatically.\nDefanged URLs (hxxps://evil[.]com) are accepted.'} className={`${field} resize-y font-mono text-xs`} /></div>
+          <div><label htmlFor="ph-u" className={label}>URLs found in the email (one per line)</label><textarea id="ph-u" value={f.urls} onChange={set('urls')} rows={4} spellCheck={false} placeholder={'Links in the body are extracted automatically.\nDefanged URLs (hxxps://evil[.]com) are accepted.'} aria-describedby="ph-u-scan-help" className={`${field} resize-y font-mono text-xs`} />
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-fg">
+              <input type="checkbox" checked={scan.visitLinks} onChange={(e) => { const visitLinks = e.target.checked; setScan((p) => ({ ...p, visitLinks })); }} className="mt-0.5 accent-teal" />
+              <span>Visit the links (active scan)
+                <span id="ph-u-scan-help" className="block text-muted">Applies to every link in this email: typed here, in the body, or from a loaded email file. Ticked: Cloudflare opens each investigated link (headers only) to follow redirects and check where it really leads. The sender can see that the link was opened, and one-time links (password resets, unsubscribe) may be used up. Not ticked: passive scan; the links are only checked against reputation sources and never opened.</span>
+              </span>
+            </label>
+          </div>
           <div><label htmlFor="ph-a" className={label}>Attachment filenames or hashes (one per line)</label><textarea id="ph-a" value={f.attachments} onChange={set('attachments')} rows={4} spellCheck={false} placeholder={'invoice_4491.pdf\nreport.xlsm  <sha256>\n<md5 / sha1 / sha256>'} aria-describedby="ph-a-help" className={`${field} resize-y font-mono text-xs`} />
             <div id="ph-a-help" className="mt-1.5 space-y-1.5 text-xs text-muted">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -113,14 +123,20 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
               )}
               {attachErr.length > 0 && <p role="alert" className="text-amber">{attachErr.join(' ')}</p>}
             </div>
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-fg">
+              <input type="checkbox" checked={scan.uploadFiles} onChange={(e) => { const uploadFiles = e.target.checked; setScan((p) => ({ ...p, uploadFiles })); }} className="mt-0.5 accent-teal" />
+              <span>Upload the files to VirusTotal (full scan)
+                <span className="block text-muted">Applies to files attached here and files extracted from a loaded email file. Ticked: each file is uploaded to VirusTotal for a fresh multi-engine scan. <strong className="text-amber">Uploaded files are shared with VirusTotal&rsquo;s security partners and can be downloaded by its subscribers. Never upload internal or confidential documents.</strong> Not ticked: files are inspected in this browser and only their hashes are sent (VirusTotal, MalwareBazaar, CIRCL, Hybrid Analysis); the files never leave this device.</span>
+              </span>
+            </label>
           </div>
         </div>
       </Section>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={onSubmit} disabled={empty || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-5 text-sm font-semibold text-[#04202a] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyse email</button>
-        <button type="button" onClick={() => { setF(() => EMPTY_FORM); setFiles(() => []); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="text-sm text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Clear</button>
-        <span className="text-xs text-faint">Analyse runs every lookup (sender IP, domains and address, links, file hashes and VirusTotal file scans) and shows the verdict only when all of them have finished. Attachments are uploaded to VirusTotal; the message text is not shared with any third party. Saved history is controlled in the History panel.</span>
+        <button type="button" onClick={() => { setF(() => EMPTY_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="text-sm text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Clear</button>
+        <span className="text-xs text-faint">Analyse runs every lookup (sender IP, domains and address, links and file hashes) and shows the verdict only when all of them have finished. Links are opened and files uploaded to VirusTotal only if you ticked those boxes above; the message text is not shared with any third party. Saved history is controlled in the History panel.</span>
       </div>
     </div>
   );

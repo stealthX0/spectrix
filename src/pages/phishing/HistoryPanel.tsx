@@ -27,7 +27,7 @@ export function HistoryPanel({ enabled, setEnabled, version, onChange }: { enabl
         <label className="flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 accent-teal" />
           <span>Save investigations on this device
-            <span className="block text-xs text-faint">Stores only the exported report (verdict, findings, defanged indicators) in this browser, for the last 20 investigations. The pasted headers, body and attachments are never stored, and nothing is sent anywhere.</span>
+            <span className="block text-xs text-faint">Stores only the exported report (verdict, findings, defanged indicators) in this browser, for the last 20 investigations. The pasted headers, body and attachments are never stored, and nothing is sent anywhere. Off by default: the history is not encrypted, so leave it off on a shared or unmanaged computer.</span>
           </span>
         </label>
         {entries.length === 0 ? <Empty>No saved investigations yet.</Empty> : (

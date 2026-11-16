@@ -233,7 +233,7 @@ function UploadPanel({ file, rep }: { file: File; rep: FileReputation }) {
         <div className="space-y-3">
           <p className="text-sm text-muted">VirusTotal has never seen this file. You can upload it for a fresh multi-engine scan (up to 32 MB).</p>
           <div className="rounded-lg border border-amber/30 bg-amber/10 p-3 text-sm text-amber">
-            <b>Privacy warning.</b> Uploaded files are shared with VirusTotal and its security partners and may be visible to other VirusTotal users. Never upload files containing personal, confidential or customer data.
+            <b>Privacy warning.</b> Uploaded files are shared with VirusTotal and its security partners and may be visible to other VirusTotal users. Never upload internal documents, or files containing personal, confidential or customer data.
           </div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" /> I understand, and I want to upload <span className="font-mono break-all">{file.name}</span> ({fmtBytes(file.size)}).</label>
           <button onClick={start} disabled={!consent || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="bolt" size={15} /> {busy ? 'Uploading…' : 'Upload and scan'}</button>

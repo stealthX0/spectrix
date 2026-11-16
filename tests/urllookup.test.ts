@@ -285,7 +285,7 @@ describe('/api/url/lookup: resilience and budgets', () => {
   });
 });
 
-describe('/api/url/lookup: redirect trace (always on, SSRF-safe)', () => {
+describe('/api/url/lookup: redirect trace (on unless active=0, SSRF-safe)', () => {
   const hop = (host: string, status: number, location?: string, extra: Record<string, string> = {}): Handler =>
     on(host, () => new Response(null, { status, headers: { ...(location ? { location } : {}), ...extra } }));
 
@@ -299,6 +299,17 @@ describe('/api/url/lookup: redirect trace (always on, SSRF-safe)', () => {
       assert.ok(d.providers.some((p) => p.name === 'Redirect trace'));
       mf.restore();
     }
+  });
+
+  it('active=0 is passive: the link is never requested, and the skipped trace is a visible step', async () => {
+    mf = mockFetch(world({ extra: [hop('short-link.net', 302, 'https://evil-site.net/payload.exe'), hop('evil-site.net', 200)] }));
+    const d = (await call(q('http://short-link.net/abc', '&active=0'), { ...ALL })).body.data;
+    assert.ok(!mf.calls.some((c) => c.startsWith('http://short-link.net') || c.startsWith('https://evil-site.net')), 'neither the link nor a destination is requested');
+    assert.equal(d.trace?.performed, false);
+    assert.match(d.trace?.error ?? '', /^Passive scan/);
+    const tr = d.providers.find((p) => p.name === 'Redirect trace');
+    assert.equal(tr?.skipped, true);
+    assert.ok(d.providers.some((p) => p.name === 'URLhaus (malware URLs)' && p.ok), 'reputation sources still run');
   });
 
   it('never traces private or internal targets, even though the scan is always active', async () => {

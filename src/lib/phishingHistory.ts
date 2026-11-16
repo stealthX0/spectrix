@@ -12,6 +12,11 @@ import type { VerdictLabel } from '../../shared/phishing/verdict';
 
 export const HISTORY_KEY = 'spectrix.phishing.history.v1';
 export const HISTORY_ENABLED_KEY = 'spectrix.phishing.history.enabled';
+/**
+ * Saving is off until the analyst switches it on in this browser. A web page cannot tell whether a computer is shared, and
+ * the history is stored unencrypted, so it is never written by default. The analyst's choice is remembered per browser.
+ */
+export const HISTORY_ENABLED_DEFAULT = false;
 export const HISTORY_MAX = 20;
 
 export interface HistoryEntry { id: string; savedAt: string; report: Report }

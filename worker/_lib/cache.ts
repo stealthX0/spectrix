@@ -9,6 +9,12 @@
  */
 export const CACHE_VERSION = 'v3';
 
+/**
+ * TTL for results keyed by an e-mail address (IPQS, UserCheck). The edge cache is shared by every user of the deployment,
+ * so these entries are kept short and their keys hold a SHA-256 of the address, never the address itself.
+ */
+export const EMAIL_CACHE_TTL_S = 3600;
+
 export interface CacheCtx { waitUntil(p: Promise<unknown>): void }
 
 export interface Cacheable<T> { value: T; /** seconds; 0 disables caching of this result */ ttl: number }

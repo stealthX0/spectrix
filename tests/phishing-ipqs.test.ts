@@ -392,7 +392,8 @@ describe('fallback reason visibility', () => {
       assert.ok(!/IPQualityScore|EID|request_id|Fb9q/.test(JSON.stringify(json)), 'nothing about IPQS reaches the dashboard');
       assert.ok(json.data.findings.some((f: { id: string }) => f.id === 'sender_address_disposable'));
       const logged = warn.mock.calls.map((x) => String(x.arguments[0])).join('\n');
-      assert.match(logged, /\[ipqs-fallback\] a@evil\.example: IPQualityScore failed: Invalid or unauthorized key.*request_id: Rq1/);
+      assert.match(logged, /\[ipqs-fallback\] IPQualityScore failed: Invalid or unauthorized key.*request_id: Rq1/);
+      assert.ok(!logged.includes('a@evil.example') && !logged.includes('evil.example'), 'the address under investigation is never logged');
     } finally { warn.mock.restore(); }
   });
 

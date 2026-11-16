@@ -37,6 +37,14 @@ describe('validateUrlRequest', () => {
     const r = validateUrlRequest({ links: [{ url: 'https://a.example/' }] });
     assert.ok(r.ok && r.value.maxDeep === 2);
   });
+  it('is passive unless active is exactly true', () => {
+    for (const active of [undefined, false, 'true', 1]) {
+      const r = validateUrlRequest({ links: [{ url: 'https://a.example/' }], active });
+      assert.ok(r.ok && r.value.active === false, String(active));
+    }
+    const r = validateUrlRequest({ links: [{ url: 'https://a.example/' }], active: true });
+    assert.ok(r.ok && r.value.active === true);
+  });
 });
 
 /* ------------------------------------------------------------------ normalise / dedupe */
@@ -359,6 +367,25 @@ describe('POST /api/phishing/urls', () => {
     assert.ok(d.checks.some((c) => c.id === 'urls.heuristic_only'));
     assert.ok(d.limits.some((l) => /full lookup/.test(l)));
     assert.deepEqual(d.deepCandidates.slice(0, 1), ['https://evil-site.net/login.php']);
+  });
+
+  it('is passive by default: the full lookup never opens the link, and the report says so', async () => {
+    mf = mockFetch(world());
+    const d = (await post({ links: [{ url: 'https://evil-site.net/login.php' }], maxDeep: 1 })).json.data!;
+    assert.deepEqual(d.deepChecked, ['https://evil-site.net/login.php']);
+    assert.equal(d.active, false);
+    assert.ok(!mf.calls.some((c) => c.startsWith('https://evil-site.net')), 'the link itself is never requested');
+    assert.ok(d.lookups['https://evil-site.net/login.php'].providers.some((p) => p.name === 'Redirect trace' && p.skipped));
+    assert.ok(d.limits.some((l) => /^Passive scan/.test(l)));
+    assert.ok(d.ranked[0].openphish?.exact, 'reputation checks still run');
+  });
+
+  it('active: true opens the link (headers only) to trace it', async () => {
+    mf = mockFetch(world());
+    const d = (await post({ links: [{ url: 'https://evil-site.net/login.php' }], maxDeep: 1, active: true })).json.data!;
+    assert.equal(d.active, true);
+    assert.ok(mf.calls.some((c) => c.startsWith('https://evil-site.net/login.php')), 'the link is requested');
+    assert.ok(!d.limits.some((l) => /^Passive scan/.test(l)));
   });
 
   it('lets the caller name the links for a later batch, and ignores links that are not in the list', async () => {

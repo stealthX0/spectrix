@@ -50,7 +50,8 @@ export interface TriageContext {
   text?: string;
 }
 
-export interface UrlStageRequest { links: LinkInput[]; context: TriageContext; deep: string[]; maxDeep: number }
+/** `active`: full lookups may visit the links (redirect trace). False, or absent, is a passive scan: reputation sources only. */
+export interface UrlStageRequest { links: LinkInput[]; context: TriageContext; deep: string[]; maxDeep: number; active: boolean }
 
 export interface ClaimedBrand { brand: string; basis: string; confidence: 'high' | 'medium' }
 
@@ -130,6 +131,8 @@ export interface UrlStageResult {
   limits: string[];
   findings: Finding[];
   checks: CheckResult[];
+  /** Whether the full lookups visited the links (active) or only asked reputation sources (passive). Absent in older saved results. */
+  active?: boolean;
 }
 
 /* ------------------------------------------------------------- validation */
@@ -168,7 +171,8 @@ export function validateUrlRequest(raw: unknown): { ok: true; value: UrlStageReq
   if (!Number.isFinite(maxDeepRaw) || maxDeepRaw < 0) return { ok: false, error: '"maxDeep" must be a number from 0 to ' + DEEP_HARD_CAP + '.' };
   const maxDeep = Math.min(DEEP_HARD_CAP, Math.floor(maxDeepRaw));
   const deep = strList(r.deep, DEEP_HARD_CAP, 2048);
-  return { ok: true, value: { links, context, deep, maxDeep } };
+  // Opt-in: only an explicit true lets the lookups visit the links.
+  return { ok: true, value: { links, context, deep, maxDeep, active: r.active === true } };
 }
 
 /* ------------------------------------------------------ normalise / dedupe */
@@ -520,6 +524,7 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
   if (pending.length) limits.push(`${pending.length} ranked link${pending.length === 1 ? '' : 's'} still ${pending.length === 1 ? 'has' : 'have'} no full lookup (only local heuristics and the OpenPhish feed). Each full lookup makes many outbound requests and VirusTotal\u2019s free tier allows about 4 per minute, so they are run in small batches.`);
   if (base.truncated) limits.push('The message has more links than can be investigated at once; the extra ones were ignored.');
   if (base.skipped.length) limits.push(`${base.skipped.length} link${base.skipped.length === 1 ? ' was' : 's were'} not valid web URLs and could not be investigated.`);
+  if (base.active === false && Object.keys(base.lookups).length) limits.push('Passive scan: the links were not visited, so redirects and final destinations were not checked. Only reputation sources, DNS and domain age were used. Tick "Visit the links (active scan)" before Analyse to follow them.');
   if (!claimed.length) limits.push('No claimed organisation could be identified, so destination-versus-brand checks were not applied.');
 
   return { ...base, findings: sortFindings(dedupeFindings(findings)), checks: buildUrlChecks({ ranked, lookups, lookupErrors, openphish, deepCandidates: base.deepCandidates, skipped: base.skipped.length, merged: base.merged, maxDeep }), limits };

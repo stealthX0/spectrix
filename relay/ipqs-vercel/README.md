@@ -12,7 +12,7 @@ Spectrix Worker ──POST {email} + x-relay-secret──▶ this relay (Vercel)
 - The IPQS key lives only here. The Worker sends just the address and a shared secret.
 - Requests without the right `x-relay-secret` get 401. Only `POST /api/ipqs` with `{"email": "…"}` is accepted.
 - The address travels in the POST body, so it is not in URLs or access logs. Nothing is stored.
-- Spectrix's 35-a-day cap, 6-hour cache and UserCheck fallback still apply (they run in the Worker).
+- Spectrix's 35-a-day cap, 1-hour cache (keyed by a SHA-256 of the address) and UserCheck fallback still apply (they run in the Worker).
 
 ## Set up (about 10 minutes)
 

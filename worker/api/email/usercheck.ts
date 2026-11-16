@@ -1,7 +1,8 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { param } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
+import { EMAIL_CACHE_TTL_S, cached } from '../../_lib/cache';
+import { sha256Hex } from '../../_lib/providers';
 import { fetchJson } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { parseEmail } from '../../../shared/domain';
@@ -44,7 +45,7 @@ export const onRequestGet = route(async (ctx) => {
   const key = env.USERCHECK_API_KEY;
   if (!key) throw new ApiError(503, 'NOT_CONFIGURED', 'UserCheck is not configured (USERCHECK_API_KEY is not set).');
 
-  const { value, hit } = await cached(ctx, `usercheck:${email}`, async () => {
+  const { value, hit } = await cached(ctx, `usercheck:${await sha256Hex(email)}`, async () => {
     const b = await takeProviderBudget(env, 'usercheck');
     if (!b.ok) throw new ApiError(429, 'PROVIDER_BUDGET', `UserCheck budget reached: ${b.why}.`);
     const t0 = Date.now();
@@ -60,7 +61,7 @@ export const onRequestGet = route(async (ctx) => {
       spf: str(r.spf), dmarc: str(r.dmarc),
       providers: [{ name: 'UserCheck.com', ok: true, ms: Date.now() - t0 }],
     };
-    return { value: out, ttl: 6 * 3600 };
+    return { value: out, ttl: EMAIL_CACHE_TTL_S };
   });
   return ok(value, { cached: hit });
 });

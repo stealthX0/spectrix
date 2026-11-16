@@ -95,8 +95,10 @@ export interface LinkStage {
 /**
  * The link investigation. It runs once automatically after parsing (the sender domain first, then the next-ranked links, up to MAX_FULL_LOOKUPS, one full lookup per request), and the analyst can
  * re-run it or deep-check further links afterwards. One full lookup per request.
+ * `visitLinks` is the analyst's opt-in for this investigation: only then do the full lookups request the links themselves
+ * (redirect trace). Otherwise every lookup, including re-runs, is passive.
  */
-export function useLinkStage(r: ParseStageResult, input: PhishingInput): LinkStage {
+export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLinks = false): LinkStage {
   const [stage, setStage] = useState<UrlStageResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +118,7 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput): LinkSta
     },
     // One full lookup per request: each lookup fans out into many outbound calls, and every request is its own Worker invocation with its own allowance.
     ...(deep ? { deep, maxDeep: deep.length } : { maxDeep: 1 }),
+    active: visitLinks,
   });
 
   const call = async (deep?: string[]): Promise<UrlStageResult | null> => {

@@ -44,6 +44,8 @@ const sleep = (ms: number, alive: () => boolean) => new Promise<void>((res) => {
   const tick = () => (!alive() || Date.now() >= end ? res() : setTimeout(tick, Math.min(1000, end - Date.now())));
   tick();
 });
+/** Why a file got no VirusTotal scan when the upload was not consented to (kept under the 200-character check detail). */
+export const NOT_UPLOADED = 'Not uploaded: the VirusTotal upload was not selected for this investigation. Only the hash was looked up, so the file was not shared.';
 const isQuota = (e: unknown) => e instanceof ApiClientError && (e.status === 429 || e.code === 'PROVIDER_BUDGET' || e.code === 'RATE_LIMITED');
 const isNotConfigured = (e: unknown) => e instanceof ApiClientError && (e.code === 'NOT_CONFIGURED' || e.status === 503);
 
@@ -85,7 +87,12 @@ function providerBadge(c: CheckResult): ReactNode {
   return <Badge key={c.id} tone={tone} title={c.detail}>{name}: {c.status === 'complete' ? c.result : c.status === 'not_applicable' ? 'n/a' : c.status}</Badge>;
 }
 
-export function useAttachmentStage(r: ParseStageResult, files: File[] = []): AttachmentStage {
+/**
+ * `uploadFiles` is the analyst's consent for this investigation: only then are the attached files (and the files extracted
+ * from an email file) uploaded to VirusTotal, which shares them with its subscribers. Without it each file is inspected in
+ * the browser and only its hash leaves the device; the scan is shown as a skipped step.
+ */
+export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uploadFiles = false): AttachmentStage {
   const [locals, setLocals] = useState<LocalFile[]>([]);
   const [rep, setRep] = useState<Record<number, RepState>>({});
   const [scans, setScans] = useState<Record<number, ScanState>>({});
@@ -229,9 +236,12 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = []): Att
         const res = await Promise.all(batch.map(lookup));
         batch.forEach((t, k) => { known[t.index] = res[k]; });
       }
-      // Every attached / extracted file is also uploaded for a fresh multi-engine scan before the verdict is computed,
-      // unless VirusTotal already has a recent report for that exact file.
-      if (live && added.length) await activeScan(added, () => live, known);
+      // With the analyst's consent, every attached / extracted file is also uploaded for a fresh multi-engine scan before the
+      // verdict is computed, unless VirusTotal already has a recent report for that exact file. Without it nothing is uploaded.
+      if (live && added.length) {
+        if (uploadFiles) await activeScan(added, () => live, known);
+        else setScans((p) => ({ ...p, ...Object.fromEntries(added.map((l) => [l.index, { status: 'final', outcome: { status: 'skipped', reason: NOT_UPLOADED } } satisfies ScanState])) }));
+      }
       if (live) setSettled(true);
     })();
     return () => { live = false; };
@@ -251,7 +261,7 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = []): Att
             {anyLoading && <Spinner label="Looking up hashes" />}
             {!hashed && <span className="text-xs text-muted">No hashes yet: paste one in the attachments box or drop the file here.</span>}
           </div>
-          <p className="mt-2 text-xs text-muted">Each file’s hash is looked up at VirusTotal, MalwareBazaar, CIRCL hashlookup and Hybrid Analysis. Files you attach (or that were extracted from an email file) are also uploaded to VirusTotal for a fresh multi-engine scan; uploaded files are shared with VirusTotal and its security partners.</p>
+          <p className="mt-2 text-xs text-muted">Each file’s hash is looked up at VirusTotal, MalwareBazaar, CIRCL hashlookup and Hybrid Analysis. {uploadFiles ? 'Files you attached (or that were extracted from an email file) were also uploaded to VirusTotal for a fresh multi-engine scan, as selected on the form; uploaded files are shared with VirusTotal and its security partners.' : 'Files were not uploaded anywhere (the VirusTotal upload was not selected): they were inspected in this browser and only their hashes were sent.'}</p>
         </div>
       )}
 
