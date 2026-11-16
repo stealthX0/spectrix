@@ -37,6 +37,9 @@ export function areaStates(verdict: Verdict, findings: Finding[]): AreaState[] {
 const glanceIcon: Record<Dimension, IconName> = { authentication: 'mail', infrastructure: 'globe', url: 'link', attachment: 'file', content: 'warn' };
 const glanceColor: Record<Tone, string> = { bad: 'text-[#ef4444]', warn: 'text-[#facc15]', good: 'text-green', info: 'text-sky', accent: 'text-teal', neutral: 'text-muted' };
 
+/** Wide screens: every card on one row (at most five areas). Literal class names so Tailwind generates them. */
+const oneRow: Record<number, string> = { 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' };
+
 /**
  * One card per area that has findings or was assessed, strongest first: a big icon coloured by the area's risk, a short
  * plain-language headline and one summary line. The technical detail lives in the tab each card opens.
@@ -46,17 +49,17 @@ export function KeyFindings({ areas, checks = [], malicious = false, onOpen }: {
     .sort((a, b) => (b.active ? b.score : -1) - (a.active ? a.score : -1) || b.findings.length - a.findings.length);
   if (!shown.length) return <p className="text-sm text-muted">No area could be assessed. Paste the raw headers or the message body for a fuller analysis.</p>;
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
+    <div className={`grid gap-2.5 sm:grid-cols-2 ${oneRow[shown.length] ?? ''}`}>
       {shown.map((a) => {
         const g = glance(a.dim, a.tone, a.active, a.findings, checks, malicious);
         const quiet = a.tone === 'neutral';
         return (
           <button key={a.dim} type="button" onClick={() => onOpen(AREA_TAB[a.dim])} title={`Open ${AREA_LABEL[a.dim]} details`}
-            className={`flex items-start gap-4 rounded-xl border border-line/60 bg-[#0f1a31] px-5 py-4 text-left transition-colors hover:border-line2 hover:bg-[#13203b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky ${quiet ? 'opacity-75' : ''}`}>
-            <span className={`mt-0.5 shrink-0 ${glanceColor[a.tone]}`}><Icon name={a.dim === 'content' && (quiet || a.tone === 'good') ? 'eye' : glanceIcon[a.dim]} size={30} strokeWidth={1.8} /></span>
+            className={`flex min-w-0 items-start gap-2.5 rounded-xl border border-line/60 bg-[#0f1a31] px-3.5 py-3 text-left transition-colors hover:border-line2 hover:bg-[#13203b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky ${quiet ? 'opacity-75' : ''}`}>
+            <span className={`mt-0.5 shrink-0 ${glanceColor[a.tone]}`}><Icon name={a.dim === 'content' && (quiet || a.tone === 'good') ? 'eye' : glanceIcon[a.dim]} size={22} strokeWidth={1.8} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold leading-snug text-fg">{g.headline}</span>
-              <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-fg/75">{g.summary}</span>
+              <span className="block text-sm font-bold leading-snug text-fg">{g.headline}</span>
+              <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-fg/75">{g.summary}</span>
             </span>
           </button>
         );
