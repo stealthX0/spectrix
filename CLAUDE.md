@@ -6,14 +6,7 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 - Typecheck: `npm run typecheck` (browser and worker tsconfigs)
 - Tests: `npm test` (all), or `npx tsx --test tests/<file>.test.ts` (one file)
-- Finish every task with typecheck passing and no test failures except `tests/graph-*.test.ts` files for tasks not yet ticked in `docs/graph-progress.md`.
-
-## Investigation graph work
-
-- The plan is `docs/investigation-graph-implementation-plan.md`. Read section 0 plus your own task card, not the whole plan.
-- Section 0 names, signatures and file paths are exact. If your card and section 0 disagree, section 0 wins: stop and report.
-- Follow the task order in section 0. Check `docs/graph-progress.md` for what is already done.
-
+- Finish every task with typecheck passing and no test failures 
 
 ## Rules
 
