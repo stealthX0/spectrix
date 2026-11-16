@@ -92,7 +92,8 @@ export function FindingDetails({ f }: { f: Finding }) {
  * always a clean rectangle.
  */
 export const findingsLayout = (n: number) =>
-  n <= 2 ? 'grid gap-3' : 'grid gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2';
+  // items-start: each card keeps its own height instead of stretching to the tallest card in its row.
+  n <= 2 ? 'grid gap-3' : 'grid items-start gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 export function TabFindings({ id, title, findings, empty }: { id: string; title: string; findings: Finding[]; empty?: ReactNode }) {
   if (!findings.length && !empty) return null;
