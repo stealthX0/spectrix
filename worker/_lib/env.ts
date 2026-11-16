@@ -34,9 +34,17 @@ export interface Env {
   IPQS_FALLBACK_DETAILS?: string;
   /** Daily cap on IPQS lookups (default 35). Once spent, sender address checks fall back to UserCheck for the rest of the day. */
   IPQS_DAILY?: string;
-  /** Workers AI binding ([ai] in wrangler.toml): machine translation of non-English e-mails, inside the free daily allowance. */
+  /** Azure Translator key (secret; free F0 tier: 2,000,000 characters a month): first choice for translating non-English e-mails. Without it Workers AI is used. */
+  AZURE_TRANSLATOR_KEY?: string;
+  /** Azure region of the Translator resource (e.g. "westeurope"); required unless the resource is global. */
+  AZURE_TRANSLATOR_REGION?: string;
+  /** Azure Translator endpoint: the global one by default, or a geography endpoint (api-eur / api-nam / api-apc.cognitive.microsofttranslator.com) to keep processing in one area. */
+  AZURE_TRANSLATOR_ENDPOINT?: string;
+  /** Daily character cap on Azure Translator (default 64,000, which keeps a month under the free 2,000,000). */
+  AZURETRANSLATOR_DAILY?: string;
+  /** Workers AI binding ([ai] in wrangler.toml): second choice for machine translation, inside the free daily allowance. */
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
-  /** "false" switches translation off. There is no daily cap: Cloudflare's own allowance limits it. */
+  /** "false" switches server translation (Azure and Workers AI) off. Workers AI has no cap of the tool's own: Cloudflare's allowance limits it. */
   TRANSLATE_CONTENT?: string;
   /** URL intelligence sources (all optional) */
   /** abuse.ch Auth-Key (free, https://auth.abuse.ch): one key serves URLhaus (URL Intelligence) and MalwareBazaar (File Analysis). */

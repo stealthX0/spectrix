@@ -24,14 +24,14 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
   const [historyOn, setHistoryOn] = useStored<boolean>(HISTORY_ENABLED_KEY, HISTORY_ENABLED_DEFAULT);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [submitted, setSubmitted] = useState<{ id: number; input: PhishingInput; files: File[]; scan: ScanChoices; at: number; history: boolean } | null>(null);
-  /** Progress label while the browser translates (the Cloudflare translation was unavailable). */
+  /** Progress label while the browser translates (the server translators were unavailable). */
   const [translating, setTranslating] = useState<string | null>(null);
   /** The analyst chose to continue without the in-browser translation. */
   const [skipTranslate, setSkipTranslate] = useState(false);
 
   /*
-   * Parse. When the wording is not English and Cloudflare could not translate it (free allowance used up, model error, or
-   * a language it does not cover), the server returns `translationRequest`; this browser's built-in on-device translator
+   * Parse. When the wording is not English and neither server translator (Azure Translator, then Cloudflare Workers AI)
+   * could translate it (budgets used up, errors, or a language they do not cover), the server returns `translationRequest`; this browser's built-in on-device translator
    * (Chrome 138+ / Edge 148+) then translates those pieces and the parse is repeated with them. A language pack that is
    * not on the device yet needs a click to download, so in that case the analyst is asked first (TranslatePrompt).
    */
@@ -40,12 +40,12 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
       (await api<ParseStageResult>('/api/phishing/parse', { method: 'POST', body: browserTranslation ? { ...input, browserTranslation } : input, signal })).data;
     const translatedNote = (r: ParseStageResult): ParseStageResult => r.translationRequest
       ? { ...r, browserFallback: { status: 'failed', detail: 'The browser translation could not be matched to the message, so the wording was not translated.' } }
-      : { ...r, browserFallback: { status: 'translated', detail: `Translated on this device by ${browserLabel()}'s built-in translator because the Cloudflare translation was unavailable.` } };
+      : { ...r, browserFallback: { status: 'translated', detail: `Translated on this device by ${browserLabel()}'s built-in translator because the server translators (Azure Translator, Cloudflare Workers AI) were unavailable.` } };
     if (pre) return translatedNote(await parse(pre));
     const first = await parse();
     const req = first.translationRequest;
     if (!req) return first;
-    if (!hasBrowserTranslator()) return { ...first, browserFallback: { status: 'unsupported_browser', detail: 'The Cloudflare translation was unavailable, and this browser has no built-in translator (Chrome 138+ or Microsoft Edge 148+ on a desktop can translate on the device).' } };
+    if (!hasBrowserTranslator()) return { ...first, browserFallback: { status: 'unsupported_browser', detail: 'The server translators (Azure Translator, Cloudflare Workers AI) were unavailable, and this browser has no built-in translator (Chrome 138+ or Microsoft Edge 148+ on a desktop can translate on the device).' } };
     setTranslating(`Translating the ${req.languageName} wording in this browser`);
     try {
       const t = await translateInBrowser(req, { allowDownload: false, signal, onProgress: (x) => setTranslating(`Downloading the language pack (${Math.round(x * 100)}%)`) });

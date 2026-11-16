@@ -4,7 +4,7 @@ import type { TranslationRequest } from '../../../shared/phishing/language';
 import { browserLabel } from '../../lib/browserTranslate';
 
 /**
- * Shown before the dashboard when the wording is not English, the Cloudflare translation was unavailable, and this
+ * Shown before the dashboard when the wording is not English, the server translators (Azure, Cloudflare) were unavailable, and this
  * browser can translate it on the device only after a one-time language-pack download (which needs a click). Asking here,
  * before the sender / link / attachment lookups start, means accepting does not spend those lookups twice.
  */
@@ -28,7 +28,7 @@ export function TranslatePrompt({ request, detail, onTranslate, onSkip }: {
     <div className="mx-auto max-w-xl py-12">
       <Card title={`This message is in ${request.languageName}`}>
         <div className="space-y-3 text-sm">
-          <p>The wording rules read English, and the free Cloudflare translation is not available for this message (its daily allowance may be used up, or it does not cover the language).</p>
+          <p>The wording rules read English, and neither server translator (Azure Translator, Cloudflare Workers AI) could translate this message (their free allowances may be used up, or they do not cover the language).</p>
           <p>{detail} The language pack is roughly 50–100 MB, downloaded once and reused afterwards. The translation runs on this computer, so the e-mail text does not leave it.</p>
           {progress !== null && <p className="text-xs text-muted">Downloading… {Math.round(progress * 100)}%</p>}
           {error && <p className="rounded-lg border border-amber/30 bg-amber/10 p-2 text-amber">{error}</p>}

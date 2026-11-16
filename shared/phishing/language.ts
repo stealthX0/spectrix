@@ -1,10 +1,11 @@
 /**
  * Language detection and machine translation for the wording rules (which are written for English).
  *
- * Detection is local and free (franc-min, trigram statistics; no network). Translation is done by a Translator the caller
- * supplies: the Worker passes one backed by Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`), limited only by Cloudflare's
- * own free daily allowance (see worker/_lib/translate.ts). Tests pass a fake. Without a translator the message is simply reported
- * as "language not analysed", as before.
+ * Detection is local and free (franc-min, trigram statistics; no network). Translation is done by the server translators
+ * the caller supplies, tried in order: the Worker passes Azure Translator (free F0 tier) first and Cloudflare Workers AI
+ * (`@cf/meta/m2m100-1.2b`) second (see worker/_lib/translate.ts). When neither can translate, the browser's built-in
+ * translator is the third option. Tests pass fakes. Without any translation the message is reported as "language not
+ * analysed", never as clean.
  */
 import { franc } from 'franc-min';
 
@@ -28,7 +29,7 @@ export interface DetectedLanguage {
   /** ISO 639-1 (or 639-3 when there is no 2-letter code), or null when the language is unknown / the text too short. */
   code: string | null;
   name: string;
-  /** Can the translation model take this language? */
+  /** A language with a known code (every server translator takes it). Others need a translator that detects the language itself. */
   translatable: boolean;
 }
 
@@ -53,8 +54,37 @@ export function detectLanguage(text: string): DetectedLanguage {
   return { code: hit[0], name: hit[1], translatable: true };
 }
 
-/** Translates each text from `source` into English; null when translation is unavailable (budget spent, error). */
-export type Translator = (texts: string[], source: string) => Promise<string[] | null>;
+/**
+ * What a translator returns: the English texts (in order), optionally with the language it detected; `{ error }` saying
+ * why it could not translate (budget spent, key rejected, timeout); or null when it failed without a reason.
+ */
+export type TranslatorOutput = string[] | { out: string[]; detected?: string } | { error: string } | null;
+
+/** Translates each text from `source` into English. `source` is null when only the translator itself can tell the language. */
+export type Translator = (texts: string[], source: string | null) => Promise<TranslatorOutput>;
+
+/** Which engine produced a translation. */
+export type TranslationEngine = 'azure' | 'workers-ai' | 'browser';
+
+/** One server-side translation engine in the order the Worker tries them. */
+export interface ServerTranslator {
+  engine: Exclude<TranslationEngine, 'browser'>;
+  /** Shown to the analyst, e.g. "Azure Translator". */
+  name: string;
+  /** Can it take text whose language has no known code (it detects the language itself)? */
+  detects: boolean;
+  /** Missing when the engine is not configured; `off` then says why, so the step is still visible. */
+  translate?: Translator;
+  off?: string;
+}
+
+/** How one server translator fared on this message (every engine tried or skipped is listed). */
+export interface TranslationAttempt {
+  engine: Exclude<TranslationEngine, 'browser'>;
+  name: string;
+  outcome: 'translated' | 'failed' | 'skipped';
+  detail: string;
+}
 
 /** Text sent for translation: all of what the wording rules read (the parse stops at this many characters for every message). */
 export const TRANSLATE_MAX_CHARS = 20_000;
@@ -87,16 +117,13 @@ export function chunkText(text: string, max = CHUNK): string[] {
   return out;
 }
 
-/** Which engine produced a translation. */
-export type TranslationEngine = 'workers-ai' | 'browser';
-
 /**
- * The exact pieces the server wanted translated, returned when it could not translate them (Workers AI budget spent,
- * model error, binding off, or a language m2m100 does not cover). The browser can translate them with its built-in
- * on-device Translator API (Chrome 138+, Edge 148+) and send them back as a PretranslatedText.
+ * The exact pieces the server wanted translated, returned when no server translator could translate them (Azure and
+ * Workers AI budgets spent, errors, not configured, or a language they do not cover). The browser can translate them
+ * with its built-in on-device Translator API (Chrome 138+, Edge 148+) and send them back as a PretranslatedText.
  */
 export interface TranslationRequest {
-  /** BCP 47 code of the source language, or null when the browser should detect it (language m2m100 does not know). */
+  /** BCP 47 code of the source language, or null when the browser should detect it (language with no known code). */
   source: string | null;
   languageName: string;
   pieces: string[];
@@ -140,40 +167,68 @@ export interface TranslationResult {
   detail: string;
   /** Set when status is 'unavailable' or 'unsupported': what the browser could translate instead. */
   request?: TranslationRequest;
+  /** Every server translator tried or skipped, in order (empty when no translation was needed or the browser's was used). */
+  attempts: TranslationAttempt[];
 }
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+/** Normalises a translator's output to the English texts, the detected language, or why it failed. */
+function readOutput(r: TranslatorOutput, n: number): { out: string[]; detected?: string } | { error: string } {
+  if (!r) return { error: 'translation failed' };
+  if (!Array.isArray(r) && 'error' in r) return { error: r.error };
+  const v = Array.isArray(r) ? { out: r } : r;
+  if (v.out.length !== n || v.out.every((x) => typeof x !== 'string' || !x.trim())) return { error: 'returned no usable text' };
+  return v;
+}
+
 /**
  * Detects the language of subject + body and, when it is not English, translates both: with `pretranslated` when the
- * browser already did it for exactly these pieces, otherwise with `translate` (Workers AI).
+ * browser already did it for exactly these pieces, otherwise with each server translator in turn (Azure Translator,
+ * then Cloudflare Workers AI) until one succeeds.
  */
-export async function translateForAnalysis(subject: string | null, text: string, translate?: Translator, pretranslated?: PretranslatedText | null): Promise<TranslationResult> {
+export async function translateForAnalysis(subject: string | null, text: string, translators: ServerTranslator[] = [], pretranslated?: PretranslatedText | null): Promise<TranslationResult> {
   const language = detectLanguage(`${subject ?? ''}\n${text}`);
-  const same = { language, subject, text, partial: false };
+  const same = { language, subject, text, partial: false, attempts: [] as TranslationAttempt[] };
   if (!language.code || language.code === 'en') return { ...same, status: 'not_needed', detail: language.code ? 'The message is in English.' : 'Too little text to tell the language.' };
   const max = TRANSLATE_MAX_CHARS;
   const hasSubject = !!subject?.trim();
   const pieces = [...(hasSubject ? [subject!.trim()] : []), ...chunkText(text.slice(0, max), DENSE.has(language.code) ? DENSE_CHUNK : CHUNK)];
   const partial = text.length > max;
-  const done = (out: string[], engine: TranslationEngine, lang: DetectedLanguage, how: string): TranslationResult => ({
-    language: lang, status: 'translated', engine, partial,
-    subject: hasSubject ? out[0] : subject, text: out.slice(hasSubject ? 1 : 0).join('\n'),
-    detail: `Machine-translated from ${lang.name} to English ${how} before the wording rules ran${partial ? ` (first ${max.toLocaleString('en')} characters)` : ''}. Quoted evidence is from the translation.`,
-  });
-  const usable = (out: string[] | null | undefined): out is string[] => !!out && out.length === pieces.length && !out.every((x) => !x?.trim());
+  const attempts: TranslationAttempt[] = [];
+  const notUsed = () => attempts.filter((a) => a.outcome !== 'translated').map((a) => `${a.name}: ${a.detail}`);
+  const done = (out: string[], engine: TranslationEngine, lang: DetectedLanguage, how: string): TranslationResult => {
+    const skippedOnes = notUsed();
+    return {
+      language: lang, status: 'translated', engine, partial, attempts,
+      subject: hasSubject ? out[0] : subject, text: out.slice(hasSubject ? 1 : 0).join('\n'),
+      detail: `Machine-translated from ${lang.name} to English ${how} before the wording rules ran${partial ? ` (first ${max.toLocaleString('en')} characters)` : ''}. Quoted evidence is from the translation.${skippedOnes.length ? ` Not used: ${skippedOnes.join('; ')}.` : ''}`,
+    };
+  };
 
-  // 1. The browser translated exactly these pieces (sent back after the server could not translate them).
-  if (pretranslated && sameList(pretranslated.pieces, pieces) && usable(pretranslated.out)) {
+  // The browser translated exactly these pieces (sent back after no server translator could).
+  if (pretranslated && sameList(pretranslated.pieces, pieces) && !('error' in readOutput(pretranslated.out, pieces.length))) {
     const lang = language.translatable ? language : { code: pretranslated.source, name: languageName(pretranslated.source), translatable: true };
-    return done(pretranslated.out, 'browser', lang, 'in your browser (its built-in on-device translator; the Cloudflare translation was unavailable)');
+    return { ...done(pretranslated.out, 'browser', lang, 'in your browser (its built-in on-device translator; the server translators were unavailable)'), attempts: [] };
   }
+
+  // Server translators in order: Azure Translator, then Cloudflare Workers AI.
+  for (const t of translators) {
+    const base = { engine: t.engine, name: t.name };
+    if (!t.translate) { attempts.push({ ...base, outcome: 'skipped', detail: t.off ?? 'not configured' }); continue; }
+    if (!language.translatable && !t.detects) { attempts.push({ ...base, outcome: 'skipped', detail: `does not cover ${language.name}` }); continue; }
+    let r: ReturnType<typeof readOutput>;
+    try { r = readOutput(await t.translate(pieces, language.translatable ? language.code : null), pieces.length); } catch (e) { r = { error: e instanceof Error ? e.message : 'translation failed' }; }
+    if ('error' in r) { attempts.push({ ...base, outcome: 'failed', detail: r.error }); continue; }
+    attempts.push({ ...base, outcome: 'translated', detail: 'translated' });
+    const lang = language.translatable ? language : r.detected ? { code: r.detected, name: languageName(r.detected), translatable: true } : language;
+    return done(r.out, t.engine, lang, `by ${t.name}`);
+  }
+
   const request: TranslationRequest = { source: language.translatable ? language.code : null, languageName: language.name, pieces, partial };
-  if (!language.translatable) return { ...same, status: 'unsupported', request, detail: `The message appears to be in ${language.name}, which the Cloudflare translation model does not cover.` };
-  if (!translate) return { ...same, status: 'unavailable', request, detail: `The message appears to be in ${language.name}; machine translation is not available here.` };
-  // 2. Cloudflare Workers AI (free daily allowance).
-  let out: string[] | null = null;
-  try { out = await translate(pieces, language.code); } catch { out = null; }
-  if (!usable(out)) return { ...same, status: 'unavailable', request, detail: `The message appears to be in ${language.name}, but machine translation failed or its free daily allowance is used up.` };
-  return done(out, 'workers-ai', language, '(Cloudflare Workers AI)');
+  const why = notUsed();
+  const tried = attempts.some((a) => a.outcome === 'failed');
+  if (!language.translatable && !tried) return { ...same, attempts, status: 'unsupported', request, detail: `The message appears to be in ${language.name}, which the server translators do not cover${why.length ? ` (${why.join('; ')})` : ''}.` };
+  if (!translators.length) return { ...same, attempts, status: 'unavailable', request, detail: `The message appears to be in ${language.name}; machine translation is not available here.` };
+  return { ...same, attempts, status: 'unavailable', request, detail: `The message appears to be in ${language.name}, but no server translator could translate it (${why.join('; ')}).` };
 }

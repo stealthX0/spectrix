@@ -89,7 +89,7 @@ export function resetRateLimitMemory(): void {
  * Defaults match the free tiers; raise them for paid keys with <PROVIDER>_RPM / <PROVIDER>_DAILY vars.
  * Without a RATE_LIMIT KV binding the counters are per-isolate, so they are best-effort.
  */
-const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number }> = {
+const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: string }> = {
   virustotal: { rpm: 4, daily: 450 }, // free tier: 4/min, 500/day
   abuseipdb: { daily: 900 }, // free tier: 1000/day
   pulsedive: {},
@@ -102,10 +102,14 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number }> = {
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL
   threatfox: { daily: 500 }, // graph pivots; daily only, so each call costs a single KV write
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
+  // Azure Translator free tier (F0): 2,000,000 characters a month. Counted in characters (pass the size as `cost`);
+  // 64,000 a day keeps even a 31-day month under 2,000,000. Raise with AZURETRANSLATOR_DAILY on a paid tier.
+  azuretranslator: { daily: 64_000, unit: 'characters' },
   observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
 };
 
-export async function takeProviderBudget(env: Env, provider: string, now = Date.now()): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
+/** `cost` is what this call draws: 1 request by default, or e.g. the characters sent for a character-budgeted provider. */
+export async function takeProviderBudget(env: Env, provider: string, now = Date.now(), cost = 1): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
   const base = PROVIDER_BUDGETS[provider] ?? {};
   const vars = env as unknown as Record<string, string | undefined>;
   const override = (suffix: string): number | undefined => {
@@ -114,14 +118,15 @@ export async function takeProviderBudget(env: Env, provider: string, now = Date.
   };
   const rpm = override('RPM') ?? base.rpm;
   const daily = override('DAILY') ?? base.daily;
+  const unit = base.unit ?? 'request';
 
   if (rpm) {
-    const r = await rateLimit(env, `pb:${provider}:min`, 1, now, { limit: rpm, windowSeconds: 60 });
+    const r = await rateLimit(env, `pb:${provider}:min`, cost, now, { limit: rpm, windowSeconds: 60 });
     if (!r.allowed) return { ok: false, why: `Request budget reached (${rpm}/min); retry in ${r.resetSeconds}s`, retryAfter: Math.max(1, r.resetSeconds) };
   }
   if (daily) {
-    const r = await rateLimit(env, `pb:${provider}:day`, 1, now, { limit: daily, windowSeconds: 86_400 });
-    if (!r.allowed) return { ok: false, why: `Daily request budget reached (${daily}/day); resets at 00:00 UTC` };
+    const r = await rateLimit(env, `pb:${provider}:day`, cost, now, { limit: daily, windowSeconds: 86_400 });
+    if (!r.allowed) return { ok: false, why: unit === 'request' ? `Daily request budget reached (${daily}/day); resets at 00:00 UTC` : `Daily ${unit} budget reached (${r.remaining.toLocaleString('en')} of ${daily.toLocaleString('en')} left, ${cost.toLocaleString('en')} needed); resets at 00:00 UTC` };
   }
   return { ok: true };
 }
