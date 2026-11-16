@@ -47,16 +47,17 @@ body.ph-fullpage > div > .border-b.sm\:hidden {
 
 /* Detailed Analysis > Overview only: draw the gauge, classification, Risk by Area and Reasoning boxes at 85% of their
    normal size. zoom (unlike transform: scale) also shrinks the space they take in the layout. The text sizes used there
-   are divided by the same factor, so text keeps its normal size inside the smaller boxes. */
+   are multiplied by --ph-ov-text (90% / 85%), so text renders at 90% of its normal size inside the 85% boxes. */
 .ph-overview-compact {
   zoom: 0.85;
-  --text-xs: calc(0.75rem / 0.85);
-  --text-sm: calc(0.875rem / 0.85);
-  --text-base: calc(1rem / 0.85);
+  --ph-ov-text: calc(0.9 / 0.85);
+  --text-xs: calc(0.75rem * var(--ph-ov-text));
+  --text-sm: calc(0.875rem * var(--ph-ov-text));
+  --text-base: calc(1rem * var(--ph-ov-text));
 }
-.ph-overview-compact .text-\[11px\] { font-size: calc(11px / 0.85); }
-.ph-overview-compact .text-\[13px\] { font-size: calc(13px / 0.85); }
-.ph-overview-compact .text-\[15px\] { font-size: calc(15px / 0.85); }
+.ph-overview-compact .text-\[11px\] { font-size: calc(11px * var(--ph-ov-text)); }
+.ph-overview-compact .text-\[13px\] { font-size: calc(13px * var(--ph-ov-text)); }
+.ph-overview-compact .text-\[15px\] { font-size: calc(15px * var(--ph-ov-text)); }
 
 /* Findings list: constrained scroll */
 .ph-db-findings {
