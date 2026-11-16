@@ -13,7 +13,7 @@ import { normalizeHostname, parseEmail } from '../domain';
 import { classifyIP, normalizeIP } from '../ip';
 import { parseAddressList, parseMailbox, decodeMimeWords, type Mailbox } from './addresses';
 import { assessAuthentication, type AuthAssessment } from './auth';
-import { isFreeMail, sameOrg } from './domains';
+import { isFreeMail, orgKey, sameOrg } from './domains';
 import { check, makeFinding } from './findings';
 import { determineTrust, type TrustBoundary, type TrustedHop } from './trust';
 import type { CheckResult, DomainIndicator, DomainRole, EmailIndicator, EmailRole, Finding, IpIndicator, IpRole, SuppliedSender, TrustLevel } from './types';
@@ -85,6 +85,56 @@ const all = (p: [string, string][], name: string) => p.filter(([n]) => n.toLower
 const cap = (s: string | null, n = 300) => (s && s.length > n ? `${s.slice(0, n)}…` : s);
 
 const trustFor = (t: TrustLevel): { trust: TrustLevel; reliability: 'medium' | 'low' } => ({ trust: t, reliability: t === 'receiver_reported' ? 'medium' : 'low' });
+
+const headerName = (h: string) => h.replace(/(^|-)([a-z])/g, (_m, d: string, c: string) => d + c.toUpperCase());
+
+/** Microsoft 365 spam-filter categories (X-Forefront-Antispam-Report CAT). */
+const MS_PHISH_CATS: Record<string, string> = { PHSH: 'phishing', HPHSH: 'high-confidence phishing', HPHISH: 'high-confidence phishing', MALW: 'malware', AMP: 'malware', SAP: 'malware (Safe Attachments)', FTBP: 'blocked file type' };
+const MS_SPOOF_CATS: Record<string, string> = { SPOOF: 'spoofing', DIMP: 'domain impersonation', UIMP: 'user impersonation', GIMP: 'mailbox-intelligence impersonation' };
+
+export interface MicrosoftVerdict {
+  cip: string | null;
+  phish: string | null;
+  spoof: { strong: boolean; text: string } | null;
+  spam: { high: boolean; junk: boolean; text: string } | null;
+  external: boolean;
+  externalEvidence: string[];
+  evidence: string[];
+}
+
+/** Reads the verdict Exchange Online wrote into the headers. Call only when the trusted receiver is Microsoft. */
+export function microsoftVerdict(pairs: [string, string][], auth: AuthAssessment): MicrosoftVerdict | null {
+  const fx = first(pairs, 'x-forefront-antispam-report');
+  const kv = new Map((fx ?? '').split(';').map((p) => p.trim()).filter(Boolean).map((p) => { const i = p.indexOf(':'); return [p.slice(0, i).trim().toUpperCase(), p.slice(i + 1).trim()] as [string, string]; }).filter(([k]) => k));
+  const sclRaw = first(pairs, 'x-ms-exchange-organization-scl') ?? kv.get('SCL') ?? null;
+  const scl = sclRaw !== null && /^-?\d+$/.test(sclRaw.trim()) ? Number(sclRaw.trim()) : null;
+  const sfv = kv.get('SFV')?.toUpperCase() ?? null;
+  const cat = kv.get('CAT')?.toUpperCase() ?? null;
+  const delivery = first(pairs, 'x-microsoft-antispam-mailbox-delivery') ?? '';
+  const junk = /\bRF:\s*JunkEmail\b/i.test(delivery) || /\bdest:\s*J\b/.test(delivery);
+  const compauth = auth.other.find((o) => o.method === 'compauth') ?? null;
+  const authAs = first(pairs, 'x-ms-exchange-organization-authas')?.trim() ?? null;
+  const entity = first(pairs, 'x-ms-exchange-crosstenant-fromentityheader')?.trim() ?? null;
+  if (!fx && scl === null && !delivery && !compauth && !authAs && !entity) return null;
+
+  const cipRaw = kv.get('CIP') ? normalizeIP(kv.get('CIP')!) : null;
+  const cip = cipRaw && classifyIP(cipRaw)?.public ? cipRaw : null;
+  const evidence = [
+    ...(fx ? [`X-Forefront-Antispam-Report: ${[cip ? `CIP:${cip}` : null, sfv ? `SFV:${sfv}` : null, cat ? `CAT:${cat}` : null, kv.get('SCL') ? `SCL:${kv.get('SCL')}` : null, kv.has('PTR') ? `PTR:${kv.get('PTR') || '(none)'}` : null].filter(Boolean).join(';')}`] : []),
+    ...(compauth ? [`compauth=${compauth.result}${compauth.detail.match(/reason=\w+/i) ? ` ${compauth.detail.match(/reason=\w+/i)![0]}` : ''}`] : []),
+    ...(delivery ? [`X-Microsoft-Antispam-Mailbox-Delivery: ${[delivery.match(/dest:\s*\w+/i)?.[0], delivery.match(/RF:\s*\w+/i)?.[0]].filter(Boolean).join(';')}`] : []),
+  ];
+
+  const phish = cat && MS_PHISH_CATS[cat] ? MS_PHISH_CATS[cat] : sfv === 'PHSH' ? 'phishing' : null;
+  const ca = compauth?.result.toLowerCase() ?? null;
+  const spoof = cat && MS_SPOOF_CATS[cat] ? { strong: true, text: `Microsoft 365 put the message in the ${MS_SPOOF_CATS[cat]} category (CAT:${cat}).` }
+    : ca === 'fail' ? { strong: true, text: 'Microsoft 365 composite authentication failed (compauth=fail).' }
+    : ca === 'softfail' ? { strong: false, text: 'Microsoft 365 composite authentication soft-failed (compauth=softfail).' } : null;
+  const spamSignals = [sfv === 'SPM' ? 'spam filter verdict SFV:SPM' : null, cat === 'SPM' || cat === 'HSPM' ? `category CAT:${cat}` : null, scl !== null && scl >= 5 ? `spam confidence level ${scl}` : null, junk ? 'routed to Junk Email' : null].filter((x): x is string => !!x);
+  const spam = spamSignals.length ? { high: cat === 'HSPM' || (scl !== null && scl >= 9), junk, text: `Microsoft 365 reported: ${spamSignals.join(', ')}.` } : null;
+  const externalEvidence = [authAs?.toLowerCase() === 'anonymous' ? `X-MS-Exchange-Organization-AuthAs: ${authAs}` : null, entity?.toLowerCase() === 'internet' ? `X-MS-Exchange-CrossTenant-FromEntityHeader: ${entity}` : null].filter((x): x is string => !!x);
+  return { cip, phish, spoof, spam, external: externalEvidence.length > 0, externalEvidence, evidence };
+}
 
 export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}): HeaderForensics {
   const base = analyzeHeaders(raw);
@@ -202,28 +252,64 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     F({ id: 'auth_missing', dimension: 'authentication', severity: 'info', title: 'No authentication results in these headers', detail: 'There is no Authentication-Results or Received-SPF header, so SPF / DKIM / DMARC outcomes cannot be read. Paste the complete headers from the receiving mailbox.' });
   }
 
-  /* ---- sent "from" the recipient's own address ---- */
-  // Extortion and fake "your account" mail forges the victim's own address as the sender ("I sent this from your account").
-  // Genuine notes-to-self are authenticated for the From domain, so the finding only applies when nothing ties the message
-  // to that domain: no DMARC pass and no aligned SPF or DKIM pass. Internal Microsoft 365 mail is exempt (authentication
-  // does not apply there). A forger gains nothing by writing "none" into Authentication-Results, so an unverified header
-  // reporting no pass still counts.
+  /* ---- Microsoft 365 / Exchange Online receiver headers ---- */
+  // Exchange Online strips these headers from incoming mail and writes its own, but a pasted header block can contain
+  // anything, so they are only read when the trusted receiver is Microsoft. They only ever ADD risk: a forged "clean"
+  // verdict cannot lower it.
+  const msReceiver = !internal && hops.some((h) => h.trust === 'trusted' && orgKey(h.byOrg) === 'microsoft');
+  const ms = msReceiver ? microsoftVerdict(pairs, auth) : null;
+  if (ms?.cip && trust.connectingIpSource !== 'trusted_received') {
+    trust.connectingIp = ms.cip;
+    trust.connectingIpSource = 'receiver_header';
+    if (trust.confidence === 'low') trust.confidence = 'medium';
+    trust.notes.push('The connecting IP is taken from X-Forefront-Antispam-Report (CIP), which Microsoft 365 writes when it accepts a message.');
+  }
+  if (ms) {
+    const ev = ms.evidence;
+    if (ms.phish) F({ id: 'receiver_verdict_phish', dimension: 'infrastructure', severity: 'high', title: `Microsoft 365 classified this message as ${ms.phish}`, detail: `The receiving server's own filter put the message in the ${ms.phish} category. It sees signals Spectrix cannot (sender history across all its customers, attachment detonation), so this is strong evidence, though filters do make mistakes.`, exactness: 'exact', trust: 'receiver_reported', reliability: 'medium', evidence: ev });
+    if (ms.spoof) F({ id: 'receiver_verdict_spoof', dimension: 'authentication', severity: ms.spoof.strong ? 'medium' : 'low', title: 'Microsoft 365 judged the sender to be spoofed', detail: `${ms.spoof.text} Microsoft's composite authentication also weighs sender history and infrastructure, so it can flag a forged sender even when the domain publishes no DMARC policy.`, exactness: 'exact', trust: 'receiver_reported', reliability: 'medium', evidence: ev });
+    if (ms.spam && !ms.phish) F({ id: 'receiver_verdict_spam', dimension: 'infrastructure', severity: ms.spam.high ? 'medium' : 'low', title: ms.spam.junk ? 'Microsoft 365 delivered this message to the Junk folder' : 'Microsoft 365 classified this message as spam', detail: `${ms.spam.text} Spam filtering is not a phishing verdict (marketing mail is often junked), so this is supporting evidence only.`, exactness: 'exact', trust: 'receiver_reported', reliability: 'medium', evidence: ev });
+  }
+  const external = !!ms?.external;
+
+  /* ---- the recipient's own address or domain as the sender ---- */
+  // Extortion, fake account-alert and CEO-fraud mail forges the victim's own address ("I sent this from your account") or
+  // a colleague at the victim's own domain. Genuine mail from your own address or domain is authenticated for it, so these
+  // findings only apply when nothing ties the message to the From domain: no DMARC pass and no aligned SPF or DKIM pass.
+  // Internal Microsoft 365 mail is exempt (authentication does not apply there). A forger gains nothing by writing "none"
+  // into Authentication-Results, so an unverified header reporting no pass still counts.
   const fromAddr = from?.address?.toLowerCase() ?? null;
-  if (fromAddr && !internal) {
-    const recipientHeaders = ['to', 'cc', 'delivered-to', 'x-original-to', 'envelope-to'];
-    const hit = recipientHeaders.map((h) => [h, all(pairs, h).find((v) => parseAddressList(v).some((a) => a.address?.toLowerCase() === fromAddr))] as const).find(([, v]) => v !== undefined);
-    const alignedPass = auth.dmarc?.result === 'pass' || auth.alignment.dkimAligned === true || auth.alignment.spfAligned === true;
-    if (hit && !alignedPass) {
-      const noAuth = auth.source === 'none';
-      const name = hit[0].replace(/(^|-)([a-z])/g, (_m, d: string, c: string) => d + c.toUpperCase());
+  const alignedPass = auth.dmarc?.result === 'pass' || auth.alignment.dkimAligned === true || auth.alignment.spfAligned === true;
+  if (fromAddr && fromDomain && !internal && !alignedPass) {
+    const noAuth = auth.source === 'none';
+    const recipients = ['delivered-to', 'x-original-to', 'envelope-to', 'to', 'cc'].flatMap((h) => all(pairs, h).flatMap((v) => parseAddressList(v).filter((a) => a.address).map((a) => ({ header: headerName(h), raw: v, address: a.address!.toLowerCase(), domain: a.domain }))));
+    const self = recipients.find((r) => r.address === fromAddr);
+    const authEvidence = noAuth ? [] : [`dmarc=${auth.dmarc?.result ?? 'none reported'}${auth.dmarc?.policy ? ` p=${auth.dmarc.policy}` : ''}`, `dkim=${auth.dkim.map((d) => d.result).join(',') || 'none reported'}`, `spf=${auth.spf?.result ?? 'none reported'}`];
+    const externalEvidence = external ? ms!.externalEvidence : [];
+    const why = noAuth ? 'the headers carry no authentication results to show the From domain sent it' : 'neither DMARC nor an aligned SPF or DKIM check passed for the From domain';
+    if (self) {
       F({
-        id: 'self_addressed_unauthenticated', dimension: 'authentication', severity: noAuth ? 'medium' : 'high',
+        id: 'self_addressed_unauthenticated', dimension: 'authentication', severity: noAuth && !external ? 'medium' : 'high',
         title: 'Sent "from" the recipient\'s own address, without authentication',
-        detail: `The From address (${fromAddr}) is also the recipient (${name}), and ${noAuth ? 'the headers carry no authentication results to show the From domain sent it' : 'neither DMARC nor an aligned SPF or DKIM check passed for the From domain'}. Forging the victim's own address is a standard trick of extortion and fake account-alert scams ("I have access to your mailbox"); it proves nothing about access to the account. A genuine message to yourself is normally authenticated by your own domain.`,
-        exactness: 'exact', trust: 'derived', reliability: noAuth ? 'medium' : 'high',
-        evidence: [`From: ${cap(fromHeaders[0])}`, `${name}: ${cap(hit[1]!)}`, ...(noAuth ? [] : [`dmarc=${auth.dmarc?.result ?? 'none reported'}${auth.dmarc?.policy ? ` p=${auth.dmarc.policy}` : ''}`, `dkim=${auth.dkim.map((d) => d.result).join(',') || 'none reported'}`, `spf=${auth.spf?.result ?? 'none reported'}`])],
+        detail: `The From address (${fromAddr}) is also the recipient (${self.header}), and ${why}.${external ? ' Microsoft 365 recorded it as arriving anonymously from the internet, not from the mailbox itself.' : ''} Forging the victim's own address is a standard trick of extortion and fake account-alert scams ("I have access to your mailbox"); it proves nothing about access to the account. A genuine message to yourself is normally authenticated by your own domain.`,
+        exactness: 'exact', trust: 'derived', reliability: noAuth && !external ? 'medium' : 'high',
+        evidence: [`From: ${cap(fromHeaders[0])}`, `${self.header}: ${cap(self.raw)}`, ...authEvidence, ...externalEvidence],
         indicator: { type: 'email', value: fromAddr },
       });
+    } else {
+      // Same organisation, different mailbox. Consumer mail domains are excluded (two strangers can both use gmail.com),
+      // as is list mail; without authentication results it needs the receiver's own word that it came from outside.
+      const colleague = recipients.find((r) => r.domain && sameOrg(r.domain, fromDomain));
+      if (colleague && !isFreeMail(fromDomain) && !first(pairs, 'list-id') && (!noAuth || external)) {
+        F({
+          id: 'own_domain_unauthenticated', dimension: 'authentication', severity: external ? 'high' : 'medium',
+          title: 'Sent "from" the recipient\'s own organisation, without authentication',
+          detail: `The sender (${fromAddr}) uses the recipient's own domain (${colleague.address}), but ${why}.${external ? ' Microsoft 365 recorded it as arriving anonymously from the internet, not from inside the organisation.' : ''} Mail from a colleague or an internal system is normally authenticated by the organisation's own domain; a forged internal sender is typical of CEO-fraud, fake IT-helpdesk and invoice scams. A third-party service sending as your domain without SPF or DKIM set up looks the same, so confirm with the named sender.`,
+          exactness: 'exact', trust: 'derived', reliability: external ? 'high' : 'medium',
+          evidence: [`From: ${cap(fromHeaders[0])}`, `${colleague.header}: ${cap(colleague.raw)}`, ...authEvidence, ...externalEvidence],
+          indicator: { type: 'email', value: fromAddr },
+        });
+      }
     }
   }
 
@@ -282,7 +368,7 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     const cur = ipRoles.get(n);
     if (!cur || rank[role] < rank[cur.role]) ipRoles.set(n, { ip: n, role, trust: trustL, hop, ...(note ? { note } : {}) });
   };
-  addIp(trust.connectingIp, trust.connectingIpSource === 'x_originating_ip' ? 'x_originating' : 'connecting', trust.connectingIpSource === 'trusted_received' ? 'receiver_reported' : 'unverified', trust.boundaryHop, trust.connectingIpSource === 'trusted_received' ? 'IP that connected to the receiving server' : undefined);
+  addIp(trust.connectingIp, trust.connectingIpSource === 'x_originating_ip' ? 'x_originating' : 'connecting', trust.connectingIpSource === 'trusted_received' || trust.connectingIpSource === 'receiver_header' ? 'receiver_reported' : 'unverified', trust.boundaryHop, trust.connectingIpSource === 'trusted_received' ? 'IP that connected to the receiving server' : trust.connectingIpSource === 'receiver_header' ? 'IP that connected to Microsoft 365 (X-Forefront-Antispam-Report CIP)' : undefined);
   addIp(trust.claimedOriginIp, 'claimed_origin', 'unverified', null, 'Named only in untrusted Received headers');
   addIp(xo && trust.connectingIp !== xo ? xo : null, 'x_originating', 'unverified', null);
   addIp(suppliedIp, 'supplied', 'unverified', null, 'Entered by the analyst');
@@ -325,6 +411,9 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
   checks.push(auth.dmarc ? check('auth.dmarc', 'authentication', 'DMARC', 'complete', `${auth.dmarc.result} (${label(auth.dmarc.trust)})`) : check('auth.dmarc', 'authentication', 'DMARC', 'skipped', null, 'No DMARC result in the supplied headers.'));
   }
   checks.push(auth.arc.present ? check('auth.arc', 'authentication', 'ARC', 'complete', `${auth.arc.instances} hop(s), newest chain ${auth.arc.newestChainValidation ?? 'unknown'}`) : check('auth.arc', 'authentication', 'ARC', 'not_applicable', null, 'No ARC headers: the message was not forwarded through an ARC-aware system.'));
+  checks.push(ms
+    ? check('headers.receiver_verdict', 'headers', 'Receiving server verdict (Microsoft 365)', 'complete', [ms.phish ? `classified as ${ms.phish}` : null, ms.spoof ? 'sender judged spoofed' : null, ms.spam ? (ms.spam.junk ? 'delivered to Junk' : 'marked as spam') : null, ms.external ? 'arrived from the internet' : null].filter(Boolean).join(' · ') || 'no spam, spoof or phishing verdict')
+    : check('headers.receiver_verdict', 'headers', 'Receiving server verdict', 'not_applicable', null, internal ? 'Internal Microsoft 365 message: no inbound filter verdict.' : 'Only Microsoft 365 / Exchange Online filter headers are read, and only when Microsoft is the trusted receiver; none were found.'));
   checks.push(discrepancies.length ? check('headers.supplied', 'headers', 'Supplied values vs headers', 'complete', `${discrepancies.filter((d) => d.kind === 'match').length} of ${discrepancies.length} match`) : check('headers.supplied', 'headers', 'Supplied values vs headers', 'not_applicable', null, 'No sender details were entered.'));
 
   if (pairs.length) {

@@ -142,6 +142,10 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `arc_chain_failed` | 6 | auth failure | The ARC chain was reported as failed after forwarding. |
 | `multiple_from_headers` | 20 | none | The message has more than one From header, a known spoofing trick. |
 | `self_addressed_unauthenticated` | high 18, medium 10 | auth failure | The From address is also the recipient and nothing authenticates it for the From domain (the victim's own address forged, typical of extortion scams). |
+| `own_domain_unauthenticated` | high 16, medium 10 | auth failure | The sender uses the recipient's own domain (a different mailbox) and nothing authenticates it for that domain (a forged colleague or internal system). |
+| `receiver_verdict_spoof` | medium 12, low 4 | auth failure | Microsoft 365 judged the sender spoofed (compauth=fail or a spoof / impersonation category). |
+| `receiver_verdict_phish` | 20 | receiver verdict | Microsoft 365 classified the message as phishing or malware. |
+| `receiver_verdict_spam` | medium 8, low 4 | receiver verdict | Microsoft 365 classified the message as spam or delivered it to Junk (supporting evidence only). |
 | `from_missing` | 3 | none | No usable From address. |
 | `reply_to_mismatch` | medium 10, low 3 | none | Replies are routed to a different organisation (or a free mailbox) than the sender. |
 | `return_path_mismatch` | low 2, info 0 | none | The Return-Path domain differs from the From domain (normal for mailing services). |

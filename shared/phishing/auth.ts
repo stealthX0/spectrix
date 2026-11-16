@@ -7,7 +7,7 @@
  */
 import { parseAuthResults, type AuthResult } from '../headers';
 import { normalizeDomain } from '../domain';
-import { registrableOf } from './domains';
+import { orgKey, registrableOf } from './domains';
 import type { TrustBoundary } from './trust';
 import type { TrustLevel } from './types';
 
@@ -100,7 +100,7 @@ export function assessAuthentication(pairs: [string, string][], trust: TrustBoun
   const parsedHeaders = arValues.map((v, i) => {
     const p = parseAuthResults([v]);
     // The newest header (first in the file) is the one the receiving server prepended; older ones came from upstream systems or the sender.
-    const fromReceiver = i === 0 && (p.authservId === null ? receiverKnown : !!trust.receiverOrg && registrableOf(p.authservId) === trust.receiverOrg);
+    const fromReceiver = i === 0 && (p.authservId === null ? receiverKnown : !!trust.receiverOrg && orgKey(registrableOf(p.authservId)) === orgKey(trust.receiverOrg));
     return { index: i + 1, authservId: p.authservId, results: p.results, trust: (fromReceiver ? 'receiver_reported' : 'unverified') as TrustLevel };
   });
   const primary = parsedHeaders.find((h) => h.trust === 'receiver_reported') ?? parsedHeaders[0] ?? null;

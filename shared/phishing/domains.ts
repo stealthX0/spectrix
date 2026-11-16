@@ -17,6 +17,18 @@ export function sameOrg(a: string | null | undefined, b: string | null | undefin
   return !!x && !!y && x === y;
 }
 
+/**
+ * Large mail platforms that run one mail system under several registrable domains. Microsoft 365 / Exchange Online relays a
+ * message through *.protection.outlook.com, *.outlook.office365.com and *.prod.outlook.com and signs its results as
+ * mx.microsoft.com; treating those as separate organisations broke the trust boundary inside Microsoft's own network.
+ */
+const MAIL_PLATFORM_ORGS: Record<string, string> = {
+  'outlook.com': 'microsoft', 'office365.com': 'microsoft', 'microsoft.com': 'microsoft', 'exchangelabs.com': 'microsoft',
+};
+
+/** Organisation key for trust decisions: the platform for the domains of one mail platform, else the registrable domain. */
+export const orgKey = (registrable: string | null | undefined): string | null => (registrable ? MAIL_PLATFORM_ORGS[registrable] ?? registrable : null);
+
 /** Consumer mailbox providers: a Reply-To / From here says nothing about the organisation a message claims to be from. */
 export const FREE_MAIL = new Set([
   'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com', 'icloud.com', 'me.com',

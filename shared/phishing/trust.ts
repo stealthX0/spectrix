@@ -7,7 +7,7 @@
  */
 import { type Hop } from '../headers';
 import { classifyIP, parseIP } from '../ip';
-import { GATEWAY_ORGS, registrableOf } from './domains';
+import { GATEWAY_ORGS, orgKey, registrableOf } from './domains';
 
 export interface TrustedHop extends Hop {
   trust: 'trusted' | 'untrusted';
@@ -27,7 +27,8 @@ export interface TrustBoundary {
   /** Chronological index of the oldest trusted hop (the one that accepted the message from outside). */
   boundaryHop: number | null;
   connectingIp: string | null;
-  connectingIpSource: 'trusted_received' | 'x_originating_ip' | 'untrusted_received' | 'none';
+  /** receiver_header: X-Forefront-Antispam-Report CIP, written by Microsoft 365 when it accepted the message. */
+  connectingIpSource: 'trusted_received' | 'receiver_header' | 'x_originating_ip' | 'untrusted_received' | 'none';
   /** Oldest public IP in the untrusted part of the chain: a claim by whoever wrote those headers. */
   claimedOriginIp: string | null;
   gateways: string[];
@@ -36,12 +37,13 @@ export interface TrustBoundary {
 }
 
 const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g;
-const IPV6 = /\[(?:IPv6:)?([0-9a-f:]{3,39})\]/gi;
+// Bracketed ([IPv6:2001:db8::1]) or, as Microsoft writes it, in parentheses after the host name ((2001:db8::1)).
+const IPV6 = /\[(?:IPv6:)?([0-9a-f:]{3,39})\]|\(\s*([0-9a-f:]{3,39})\s*\)/gi;
 
 function ipsIn(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(IPV4)) if (parseIP(m[0])) out.add(m[0]);
-  for (const m of text.matchAll(IPV6)) if (parseIP(m[1])) out.add(m[1]);
+  for (const m of text.matchAll(IPV6)) { const c = m[1] ?? m[2]; if (c?.includes(':') && parseIP(c)) out.add(c); }
   return [...out];
 }
 
@@ -77,10 +79,10 @@ export function determineTrust(hops: Hop[], topAuthservId: string | null, xOrigi
   const anchor = [...view].reverse().find((h) => h.byOrg) ?? null;
   const receiverOrg = anchor?.byOrg ?? null;
   const trustedOrgs = new Set<string>();
-  if (receiverOrg) trustedOrgs.add(receiverOrg);
+  if (receiverOrg) trustedOrgs.add(orgKey(receiverOrg)!);
   let basis: TrustBoundary['basis'] = 'newest_hop';
   if (authOrg) {
-    if (view.some((h) => h.byOrg === authOrg)) { trustedOrgs.add(authOrg); basis = 'authserv_id'; }
+    if (view.some((h) => orgKey(h.byOrg) === orgKey(authOrg))) { trustedOrgs.add(orgKey(authOrg)!); basis = 'authserv_id'; }
     else notes.push(`The Authentication-Results authserv-id (${topAuthservId}) does not match any Received hop; the newest hop was assumed to be the receiver.`);
   } else if (topAuthservId === null) {
     notes.push('No authserv-id in Authentication-Results: the newest Received hop was assumed to be the receiver.');
@@ -91,7 +93,7 @@ export function determineTrust(hops: Hop[], topAuthservId: string | null, xOrigi
     const h = view[i];
     const org = h.byOrg;
     if (!org && anchor && h.index > anchor.index) { h.trust = 'trusted'; continue; } // unnamed internal hop inside the receiver
-    if (org && trustedOrgs.has(org)) { h.trust = 'trusted'; continue; }
+    if (org && trustedOrgs.has(orgKey(org)!)) { h.trust = 'trusted'; continue; }
     // A mail gateway directly in front of the trusted receiver is part of the recipient's delivery path.
     if (org && GATEWAY_ORGS.has(org) && i < view.length - 1 && view[i + 1].trust === 'trusted') { h.trust = 'trusted'; gateways.push(org); continue; }
     break;

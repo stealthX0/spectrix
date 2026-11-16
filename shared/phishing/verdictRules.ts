@@ -101,6 +101,10 @@ export const POINTS: Record<string, Spec> = {
   arc_chain_failed: 6,
   multiple_from_headers: 20,
   self_addressed_unauthenticated: by({ high: 18, medium: 10 }), // above strongSingle on its own: a forged own-address sender needs no wording to be suspicious
+  own_domain_unauthenticated: by({ high: 16, medium: 10 }), // high only when Microsoft 365 confirms it arrived from the internet
+  receiver_verdict_spoof: by({ medium: 12, low: 4 }),
+  receiver_verdict_phish: 20,
+  receiver_verdict_spam: by({ medium: 8, low: 4 }), // spam is not phishing: supporting evidence only
   from_missing: 3,
   reply_to_mismatch: by({ medium: 10, low: 3 }), // doc: +10
   return_path_mismatch: by({ low: 2, info: 0 }),
@@ -205,7 +209,7 @@ const SENDER_IMPERSONATION = new Set([
   'sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'sender_domain_differs_from_claimed_org',
   'display_name_brand_spoof', 'content_brand_impersonation', 'sender_domain_credential_words',
 ]);
-const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
+const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
 const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detections', 'sender_ip_pulsedive', 'sender_ip_known_abuser', 'sender_ip_tor', 'sender_ip_anonymizer', 'sender_ip_compromised']);
 const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_fraud_score', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
 const URL_REPUTATION = new Set(['url_listed_phishing', 'url_listed_malware', 'url_engine_detections', 'url_engine_suspicious', 'url_scan_malicious', 'url_host_scan_malicious', 'url_threat_intel_rating', 'url_dns_blocked', 'url_host_listed', 'url_blocklisted_host']);
@@ -229,6 +233,7 @@ export function groupOf(f: Finding): string | null {
   if (LINK_IMPERSONATION.has(id)) return `link_impersonation:${at}`;
   if (id.startsWith('url_')) return `url_hygiene:${f.id.startsWith('url_final_') ? 'final:' : ''}${at}`;
   if (id.startsWith('attachment_')) return `attachment:${at}`;
+  if (id === 'receiver_verdict_phish' || id === 'receiver_verdict_spam') return 'receiver_verdict';
   if (LURE_WORDING.has(id)) return 'lure_wording';
   if (PAYMENT_REQUEST.has(id)) return 'payment_request';
   return null;

@@ -120,8 +120,16 @@ export function planSenderChecks(r: ParseStageResult): SenderPlan {
   // (daily cap spent, quota / API error, or no IPQS key), so each address costs one IPQS lookup or one UserCheck lookup.
   // The address is sent to whichever service answers; IPQS also probes the address's mail server.
   const addrs: { email: string; roles: EmailRole[] }[] = r.indicators.emails.filter((e) => e.roles.some((x) => x === 'from' || x === 'reply_to' || x === 'supplied')).slice(0, 2).map((e) => ({ email: e.address, roles: e.roles }));
+  // A sender address the headers show to be the recipient's own, forged, describes the victim's mailbox, not the attacker:
+  // a clean score would read as false reassurance, so it is not looked up (and no quota is spent on it).
+  const forged = new Set((fx?.findings ?? []).filter((f) => f.id === 'self_addressed_unauthenticated' && f.indicator).map((f) => f.indicator!.value.toLowerCase()));
   if (!addrs.length) skipped.push(check('sender.ipqs', 'sender', 'Sender address reputation (IPQualityScore, UserCheck fallback)', 'not_applicable', null, 'No sender address available.'));
-  else for (const a of addrs) requests.push({ check: 'ipqs', email: a.email, roles: a.roles });
+  else for (const a of addrs) {
+    if (forged.has(a.email.toLowerCase())) {
+      const req = { check: 'ipqs' as const, email: a.email, roles: a.roles };
+      skipped.push(check(idOf(req), 'sender', labelOf(req), 'not_applicable', null, 'This is the recipient\'s own address, forged as the sender: its reputation describes the victim\'s mailbox, not whoever sent the message, so it was not looked up.'));
+    } else requests.push({ check: 'ipqs', email: a.email, roles: a.roles });
+  }
 
   return { requests, skipped };
 }

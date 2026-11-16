@@ -72,8 +72,8 @@ function parseReceived(value: string, index: number): Hop {
   })();
   const grab = (kw: string) => body.match(new RegExp(`\\b${kw}\\s+([^\\s;(]+)`, 'i'))?.[1] ?? null;
   const ips = new Set<string>();
-  for (const m of body.matchAll(/\[?((?:\d{1,3}\.){3}\d{1,3})\]?|\[(?:IPv6:)?([0-9a-f:]{3,39})\]/gi)) {
-    const cand = m[1] ?? m[2];
+  for (const m of body.matchAll(/\[?((?:\d{1,3}\.){3}\d{1,3})\]?|\[(?:IPv6:)?([0-9a-f:]{3,39})\]|\(\s*([0-9a-f]{0,4}:[0-9a-f:]{2,38})\s*\)/gi)) {
+    const cand = m[1] ?? m[2] ?? m[3];
     if (cand && parseIP(cand)) ips.add(cand);
   }
   const ts = Date.parse(datePart.replace(/\([^)]*\)/g, '').trim());
