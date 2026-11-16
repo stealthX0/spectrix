@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card, Badge, type Tone } from '../../components/ui';
 import { dimensionLabel } from '../../../shared/phishing/findings';
+import { balanceColumns } from '../../lib/columns';
 import type { CheckResult, Finding, Severity, TrustLevel } from '../../../shared/phishing/types';
 
 export const sevTone: Record<Severity, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
@@ -83,17 +84,33 @@ export function FindingDetails({ f }: { f: Finding }) {
 
 
 /**
- * The findings that belong to one analysis tab, most severe first, in a two-column grid on wide screens.
- * Renders `empty` (or nothing) when there are none.
+ * Rough rendered height of a finding card, in text lines at the two-column width. Only used to balance the columns,
+ * so it needs to be proportional, not exact.
  */
+export const estimateFindingHeight = (f: Finding): number =>
+  3 + Math.ceil(f.title.length / 55) + Math.ceil(f.detail.length / 85)
+  + (f.evidence ?? []).filter(Boolean).reduce((h, e) => h + 0.4 + Math.ceil(e.length / 75), 0);
+
 /**
- * One or two findings: stacked at full width (side by side, boxes of different heights leave a hole next to the short one).
- * Three or more: a two-column grid whose rows share one height, with an odd last box spanning both columns, so the block is
- * always a clean rectangle.
+ * The findings that belong to one analysis tab, most severe first. Small screens and one or two findings: one full-width
+ * list. Wide screens with three or more: two balanced columns (see balanceColumns).
  */
-export const findingsLayout = (n: number) =>
-  // items-start: each card keeps its own height instead of stretching to the tallest card in its row.
-  n <= 2 ? 'grid gap-3' : 'grid items-start gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2';
+function FindingsColumns({ findings }: { findings: Finding[] }) {
+  const key = (f: Finding, i: number) => `${f.id}${f.indicator?.value ?? ''}${i}`;
+  const single = <ul className="grid gap-3">{findings.map((f, i) => <FindingRow key={key(f, i)} f={f} />)}</ul>;
+  if (findings.length <= 2) return single;
+  const indexed = findings.map((f, i) => ({ f, i }));
+  const cols = balanceColumns(indexed, ({ f }) => estimateFindingHeight(f));
+  // Only one of the two layouts is displayed at a time; display:none also keeps the hidden one out of the accessibility tree.
+  return (
+    <>
+      <div className="lg:hidden">{single}</div>
+      <div className="hidden items-start gap-3 lg:grid lg:grid-cols-2">
+        {cols.map((col, c) => <ul key={c} className="grid gap-3">{col.map(({ f, i }) => <FindingRow key={key(f, i)} f={f} />)}</ul>)}
+      </div>
+    </>
+  );
+}
 
 export function TabFindings({ id, title, findings, empty }: { id: string; title: string; findings: Finding[]; empty?: ReactNode }) {
   if (!findings.length && !empty) return null;
@@ -103,7 +120,7 @@ export function TabFindings({ id, title, findings, empty }: { id: string; title:
       <h3 id={id} className="mb-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted">
         {title}{findings.length > 0 && <span className="ml-1.5 font-normal normal-case tracking-normal text-faint">({findings.length})</span>}
       </h3>
-      {sorted.length ? <ul className={findingsLayout(sorted.length)}>{sorted.map((f, i) => <FindingRow key={`${f.id}${f.indicator?.value ?? ''}${i}`} f={f} />)}</ul> : <p className="text-sm text-muted">{empty}</p>}
+      {sorted.length ? <FindingsColumns findings={sorted} /> : <p className="text-sm text-muted">{empty}</p>}
     </section>
   );
 }
