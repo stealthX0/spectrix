@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Badge } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { Section, field, label } from './common';
-import { fmtBytes, MAX_LOCAL_BYTES, MAX_UPLOAD_BYTES } from '../../lib/fileApi';
+import { fmtBytes, MAX_LOCAL_BYTES } from '../../lib/fileApi';
 import { EMAIL_FILE_ACCEPT, parseEmailFile } from '../../lib/emailFile';
 import { EMPTY_FORM, EXAMPLE_FORM, MAX_ATTACHED_FILES, addAttachedFiles, checkEmlFile, emlLoadedMessage, fmtKB, looksLikeBody, measureForm, type FormFields } from './formHelpers';
 
@@ -71,7 +71,7 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
       <Section n={1} title="Email information" hint="Headers are the most valuable input: they reveal the real sending server and the authentication results. Spectrix extracts indicators automatically.">
         <div>
           <label htmlFor="ph-h" className={label}>Raw email headers <Badge tone="accent">recommended</Badge></label>
-          <textarea id="ph-h" value={f.headers} onChange={set('headers')} rows={8} spellCheck={false} aria-describedby="ph-h-help" placeholder={'Paste the full headers ("Show original" in Gmail, "View message source" in Outlook / Thunderbird, or the Internet headers in Outlook properties)… or drop an email file (.eml, .msg or .mbox) anywhere on this form.'} className={`${field} resize-y font-mono text-xs`} />
+          <textarea id="ph-h" value={f.headers} onChange={set('headers')} rows={5} spellCheck={false} aria-describedby="ph-h-help" placeholder={'Paste the full headers ("Show original" in Gmail, "View message source" in Outlook / Thunderbird, or the Internet headers in Outlook properties)… or drop an email file (.eml, .msg or .mbox) anywhere on this form.'} className={`${field} resize-y font-mono text-xs`} />
           <div id="ph-h-help" className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             <button type="button" onClick={() => fileRef.current?.click()} className="text-teal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Choose an email file</button>
             <input ref={fileRef} type="file" accept={EMAIL_FILE_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Choose an email file" onChange={(e: ChangeEvent<HTMLInputElement>) => { void loadFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -83,7 +83,7 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
         <div className="grid gap-3 md:grid-cols-2">
           <div><label htmlFor="ph-s" className={label}>Subject <span className="text-faint">(optional)</span></label><input id="ph-s" value={f.subject} onChange={set('subject')} className={field} placeholder="Taken from the headers when available" /></div>
         </div>
-        <div><label htmlFor="ph-b" className={label}>Email body (optional)</label><textarea id="ph-b" value={f.body} onChange={set('body')} rows={6} spellCheck={false} placeholder="Paste the message body: plain text, HTML source, or the MIME body of an email. Filled in automatically when an email file is loaded. Links are extracted automatically." className={`${field} resize-y font-mono text-xs`} /></div>
+        <div><label htmlFor="ph-b" className={label}>Email body (optional)</label><textarea id="ph-b" value={f.body} onChange={set('body')} rows={4} spellCheck={false} placeholder="Paste the message body: plain text, HTML source, or the MIME body of an email. Filled in automatically when an email file is loaded. Links are extracted automatically." className={`${field} resize-y font-mono text-xs`} /></div>
         <p role="status" aria-live="polite" className={`text-xs ${size.level === 'over' ? 'text-red' : size.level === 'warn' ? 'text-amber' : 'text-faint'}`}>
           {size.level === 'over' ? '✕ Over the size limit: ' : size.level === 'warn' ? '! Close to the size limit: ' : 'Size: '}
           {fmtKB(size.requestBytes)} of {fmtKB(size.requestLimit)} used ({fmtKB(size.remaining)} left); headers {fmtKB(size.headerBytes)} of {fmtKB(size.headerLimit)}.
@@ -98,7 +98,6 @@ export function InputForm({ f, setF, files, setFiles, onSubmit, busy }: InputFor
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <button type="button" onClick={() => attachRef.current?.click()} disabled={files.length >= MAX_ATTACHED_FILES} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 px-3 text-xs text-fg hover:border-teal/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal disabled:opacity-50"><Icon name="file" size={13} /> Attach file</button>
                 <input ref={attachRef} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Attach a file to analyse" onChange={(e: ChangeEvent<HTMLInputElement>) => { attach(e.target.files); e.target.value = ''; }} />
-                <span>When you press Analyse, every attached file (and every attachment extracted from an email file) is inspected, looked up by hash, and uploaded to VirusTotal for an active scan (up to {fmtBytes(MAX_UPLOAD_BYTES)} each). Uploaded files are shared with VirusTotal and its security partners: do not attach files containing personal or confidential data. Never open a file to check it.</span>
               </div>
               {files.length > 0 && (
                 <ul className="space-y-1" aria-label="Attached files">
