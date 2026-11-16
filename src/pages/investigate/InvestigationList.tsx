@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Empty, fmtDate } from '../../components/ui';
 import { useStored } from '../../lib/storage';
 import {
-  GRAPH_SAVE_ENABLED_KEY, browserGraphStore, clearInvestigations, deleteInvestigation, listInvestigations, loadInvestigation, sharedIndex,
+  GRAPH_SAVE_ENABLED_DEFAULT, GRAPH_SAVE_ENABLED_KEY, browserGraphStore, clearInvestigations, deleteInvestigation, listInvestigations, loadInvestigation, sharedIndex,
   type InvestigationSummary,
 } from '../../lib/graphStore';
 import type { Investigation } from '../../../shared/graph/types';
@@ -28,7 +28,7 @@ export const EMPTY_SAVED_INDEX: SavedIndex = { index: {}, titles: {}, open: () =
 export function InvestigationList({ version, currentId, onOpen, onIndex }: {
   version: number; currentId: string | null; onOpen: (inv: Investigation) => void; onIndex: (saved: SavedIndex) => void;
 }) {
-  const [enabled, setEnabled] = useStored<boolean>(GRAPH_SAVE_ENABLED_KEY, true);
+  const [enabled, setEnabled] = useStored<boolean>(GRAPH_SAVE_ENABLED_KEY, GRAPH_SAVE_ENABLED_DEFAULT);
   const [rows, setRows] = useState<InvestigationSummary[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -88,7 +88,7 @@ export function InvestigationList({ version, currentId, onOpen, onIndex }: {
         <label className="flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 accent-teal" />
           <span>Save investigations on this device
-            <span className="block text-xs text-faint">Stores the graph (entities, connections, evidence) and the list of sources queried in this browser, after each lookup. A pasted message, raw headers and file contents are never stored, and nothing is sent anywhere. Switching this off stops new saves; it does not delete what is already saved.</span>
+            <span className="block text-xs text-faint">Stores the graph (entities, connections, evidence) and the list of sources queried in this browser, after each lookup. A pasted message, raw headers and file contents are never stored, and nothing is sent anywhere. Switching this off stops new saves; it does not delete what is already saved. Off by default: the store is not encrypted, so leave it off on a shared or unmanaged computer.</span>
           </span>
         </label>
         {rows.length === 0 ? <Empty>No saved investigations yet.</Empty> : (

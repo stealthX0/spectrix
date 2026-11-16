@@ -139,7 +139,7 @@ A source that fails, is not configured or is out of quota is always shown as a s
 
 ## Saved investigations
 
-With "Save investigations on this device" on (the default), the investigation on screen is written to this browser's IndexedDB after every lookup. It is never sent anywhere, and no server-side storage is used.
+With "Save investigations on this device" switched on (it is off by default: the store is not encrypted, and a web page cannot tell whether a computer is shared), the investigation on screen is written to this browser's IndexedDB after every lookup. It is never sent anywhere, and no server-side storage is used.
 
 - **Where:** database `spectrix-graph`, with two stores: `investigations` (one record per investigation) and `entityIndex` (entity id to the investigations that contain it). The switch itself is the localStorage key `spectrix.graph.save.enabled`.
 - **What is stored:** the seed, a title, the entities with their attributes and tags, the connections with their evidence, the log of sources queried, and timestamps. For a pasted message the seed is the message digest, never the pasted text. An e-mail body, raw headers and file bytes are never stored.

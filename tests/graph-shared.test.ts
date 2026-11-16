@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEntity } from '../shared/graph/ids';
 import { sharedEntities } from '../shared/graph/query';
-import { memoryGraphStore, saveInvestigation, deleteInvestigation, sharedIndex } from '../src/lib/graphStore';
+import { GRAPH_SAVE_ENABLED_KEY, memoryGraphStore, saveInvestigation, deleteInvestigation, sharedIndex } from '../src/lib/graphStore';
 
 const AT = '2026-06-01T00:00:00.000Z';
 const dom = makeEntity('domain', 'example.com')!;
@@ -15,7 +15,8 @@ const graphOf = (entities: { id: string }[]) => ({ entities: Object.fromEntries(
 const inv = (id: string, entities: { id: string }[]) => ({
   schemaVersion: 1 as const, id, title: id, seed: { kind: 'domain' as const, value: 'example.com' }, createdAt: AT, updatedAt: AT, graph: graphOf(entities), steps: [], notes: '',
 }) as never;
-const flags = { read: <T,>(_k: string, fallback: T): T => fallback, write: () => {} };
+// Saving switched on (it is off by default).
+const flags = { read: <T,>(k: string, fallback: T): T => (k === GRAPH_SAVE_ENABLED_KEY ? (true as T) : fallback), write: () => {} };
 
 describe('sharedEntities', () => {
   it('lists the other investigations per entity', () => {

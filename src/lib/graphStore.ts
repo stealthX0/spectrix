@@ -206,11 +206,16 @@ export const browserGraphStore: GraphStore = indexedDbGraphStore();
 /* ---------------------------------------------------------------- wrappers */
 
 export const GRAPH_SAVE_ENABLED_KEY = 'spectrix.graph.save.enabled';
+/**
+ * Saving is off until the analyst switches it on in this browser: the store is not encrypted and a web page cannot tell
+ * whether a computer is shared. The choice is remembered per browser. With saving off the graph still works in memory.
+ */
+export const GRAPH_SAVE_ENABLED_DEFAULT = false;
 
 /** False when saving is switched off or the store failed; nothing is written in either case. */
 export async function saveInvestigation(inv: Investigation, opts: { store: GraphStore; flags?: HistoryStore }): Promise<boolean> {
   try {
-    if ((opts.flags ?? browserStore).read<boolean>(GRAPH_SAVE_ENABLED_KEY, true) === false) return false;
+    if ((opts.flags ?? browserStore).read<boolean>(GRAPH_SAVE_ENABLED_KEY, GRAPH_SAVE_ENABLED_DEFAULT) !== true) return false;
     await opts.store.put(inv);
     return true;
   } catch {

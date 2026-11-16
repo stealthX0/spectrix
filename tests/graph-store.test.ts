@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEntity, makeEvidence, makeEdge } from '../shared/graph/ids';
 import {
-  memoryGraphStore, GRAPH_SAVE_ENABLED_KEY, saveInvestigation, loadInvestigation, listInvestigations,
+  memoryGraphStore, GRAPH_SAVE_ENABLED_DEFAULT, GRAPH_SAVE_ENABLED_KEY, saveInvestigation, loadInvestigation, listInvestigations,
   deleteInvestigation, clearInvestigations, sharedIndex,
 } from '../src/lib/graphStore';
 
@@ -25,7 +25,8 @@ const flagsOf = (values: Record<string, unknown> = {}) => ({
   read: <T,>(key: string, fallback: T): T => (key in values ? (values[key] as T) : fallback),
   write: (key: string, value: unknown) => void (values[key] = value),
 });
-const on = () => flagsOf();
+const on = () => flagsOf({ [GRAPH_SAVE_ENABLED_KEY]: true });
+const unset = () => flagsOf();
 const off = () => flagsOf({ [GRAPH_SAVE_ENABLED_KEY]: false });
 
 describe('memory store through the wrappers', () => {
@@ -108,7 +109,7 @@ describe('memory store through the wrappers', () => {
 });
 
 describe('the save switch', () => {
-  it('is on by default', async () => {
+  it('saves when switched on', async () => {
     const store = memoryGraphStore();
     assert.equal(await saveInvestigation(inv('a', [dom]), { store, flags: on() }), true);
     assert.equal((await store.list()).length, 1);
@@ -124,6 +125,13 @@ describe('the save switch', () => {
 
   it('uses the agreed storage key', () => {
     assert.equal(GRAPH_SAVE_ENABLED_KEY, 'spectrix.graph.save.enabled');
+  });
+
+  it('saves nothing until saving is switched on (off by default)', async () => {
+    assert.equal(GRAPH_SAVE_ENABLED_DEFAULT, false);
+    const store = memoryGraphStore();
+    assert.equal(await saveInvestigation(inv('a', [dom]), { store, flags: unset() }), false);
+    assert.deepEqual(await store.list(), []);
   });
 });
 
