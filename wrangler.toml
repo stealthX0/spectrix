@@ -30,6 +30,8 @@ binding = "AI"
 RATE_LIMIT_PER_MIN = "120"
 # IPQS calls go through the Vercel relay (relay/ipqs-vercel); the shared secret is the IPQS_RELAY_SECRET secret.
 IPQS_RELAY_URL = "https://soc-osint-ipqs-vercel.vercel.app/api/ipqs"
+AZURE_TRANSLATOR_REGION = "global"
+AZURE_TRANSLATOR_ENDPOINT = "https://api-eur.cognitive.microsofttranslator.com"
 # Azure Translator (free F0 tier): the region of the Translator resource, and optionally a geography endpoint to keep
 # processing in one area (api-eur / api-nam / api-apc.cognitive.microsofttranslator.com; the global endpoint by default).
 # AZURE_TRANSLATOR_REGION = "westeurope"
