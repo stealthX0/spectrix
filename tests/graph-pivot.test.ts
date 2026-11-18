@@ -1,8 +1,8 @@
 /** T11: pivot endpoint with ThreatFox (worker/api/graph/pivot.ts, shared/graph/normalize/pivot.ts). */
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch, type Handler } from './helpers';
-import { onRequestGet as pivot } from '../worker/api/graph/pivot';
+import { ctxFor, postCtx, jsonRes, mockFetch, type Handler } from './helpers';
+import { onRequestPost as pivot } from '../worker/api/graph/pivot';
 import { callInternal } from '../worker/_lib/internal';
 import { costFor, resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { resolve } from '../worker/routes';
@@ -14,7 +14,7 @@ import { PIVOT_SOURCES, SRC } from '../shared/graph/sources';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (query: Record<string, string>, env: Record<string, unknown> = {}) => {
-  const res = await (pivot as unknown as Fn)(ctxFor(`/api/graph/pivot?${new URLSearchParams(query)}`, { env }));
+  const res = await (pivot as unknown as Fn)(postCtx(`/api/graph/pivot?${new URLSearchParams(query)}`, { env }));
   const text = await res.text();
   return { status: res.status, text, body: JSON.parse(text) as { ok: boolean; data: PivotResult; error?: { code: string; message: string } } };
 };
@@ -33,10 +33,10 @@ afterEach(() => mf?.restore());
 
 describe('pivot endpoint', () => {
   it('is routed, costs 2 and cannot be reached through callInternal', async () => {
-    assert.ok(resolve('GET', '/api/graph/pivot').handler);
+    assert.ok(resolve('POST', '/api/graph/pivot').handler);
     assert.equal(costFor('/api/graph/pivot'), 2);
     const ctx = { request: new Request('https://app.test/api/phishing/urls'), env: {} as never, waitUntil: () => {} };
-    const r = await callInternal(ctx, '/api/graph/pivot', { params: { source: 'threatfox', type: 'domain', value: 'evil.example' } });
+    const r = await callInternal(ctx, '/api/graph/pivot', { body: { source: 'threatfox', type: 'domain', value: 'evil.example' } });
     assert.equal(r.ok, false);
     if (!r.ok) assert.equal(r.code, 'BAD_REQUEST');
   });
@@ -149,8 +149,9 @@ describe('pivot plumbing', () => {
       assert.deepEqual(steps(type, raw).map((s) => s.sourceId), want, type);
     }
     const s = steps('domain', 'evil.example').find((x) => x.sourceId === 'threatfox')!;
-    assert.deepEqual([s.id, s.path, s.method, s.active, s.costly], ['threatfox:domain:evil.example', '/api/graph/pivot', 'GET', false, false]);
-    assert.deepEqual(s.params, { source: 'threatfox', type: 'domain', value: 'evil.example' });
+    assert.deepEqual([s.id, s.path, s.method, s.active, s.costly], ['threatfox:domain:evil.example', '/api/graph/pivot', 'POST', false, false]);
+    assert.equal(s.params, undefined);
+    assert.deepEqual(s.body, { source: 'threatfox', type: 'domain', value: 'evil.example' });
     assert.ok(!steps('domain', 'evil.example', { threatfox: new Date(now - 3_600_000).toISOString() }).some((x) => x.sourceId === 'threatfox'));
   });
 });

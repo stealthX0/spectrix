@@ -1,7 +1,7 @@
 import { ok, route } from '../../_lib/respond';
 import { dmyUtc } from '../../../shared/dates';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { cached } from '../../_lib/cache';
 import { USER_AGENT, fetchJson } from '../../_lib/safeFetch';
 import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
@@ -354,14 +354,14 @@ async function gather(env: Env, p: ParsedUrl, suffix = ''): Promise<Gathered> {
 export const PASSIVE_TRACE_REASON = 'Passive scan: the link was not visited, so redirects and the final destination were not checked.';
 
 /**
- * GET /api/url/lookup?q=<url>[&active=0]
+ * POST /api/url/lookup with a JSON body { q: <url>, active?: 0 }. The URL travels in the body, not the query string.
  * Active by default: besides the intelligence sources, the URL is requested (headers only, redirects followed,
  * private addresses refused at every hop) so the real destination can be checked too.
  * active=0 is a passive lookup: only the intelligence sources, DNS and RDAP are asked; the link itself is never requested,
  * so a recipient-specific or one-time link is not triggered and the sender sees nothing.
  */
-export const onRequestGet = route(async (ctx) => {
-  const reqUrl = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const reqUrl = await bodyParams(ctx.request);
   const parsed = parseTargetUrl(param(reqUrl, 'q', MAX_URL_LENGTH + 64));
   if (!parsed.ok) throw badInput(parsed.error);
   const p = parsed.value;

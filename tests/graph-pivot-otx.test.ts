@@ -1,8 +1,8 @@
 /** T15: OTX pivot (passive DNS and pulses). */
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch, type Handler } from './helpers';
-import { onRequestGet as pivot } from '../worker/api/graph/pivot';
+import { ctxFor, postCtx, jsonRes, mockFetch, type Handler } from './helpers';
+import { onRequestPost as pivot } from '../worker/api/graph/pivot';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { applyAttribution } from '../shared/graph/attribution';
 import { mergeDelta } from '../shared/graph/merge';
@@ -15,7 +15,7 @@ import { emptyGraph } from '../shared/graph/types';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (type: string, value: string, env: Record<string, unknown> = {}) => {
-  const res = await (pivot as unknown as Fn)(ctxFor(`/api/graph/pivot?${new URLSearchParams({ source: 'otx', type, value })}`, { env }));
+  const res = await (pivot as unknown as Fn)(postCtx(`/api/graph/pivot?${new URLSearchParams({ source: 'otx', type, value })}`, { env }));
   const text = await res.text();
   return { status: res.status, text, data: (JSON.parse(text) as { data: PivotResult }).data };
 };

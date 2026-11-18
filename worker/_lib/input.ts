@@ -39,6 +39,27 @@ export function intParam(url: URL, name: string, def: number, min: number, max: 
   return n;
 }
 
+/** Largest JSON body accepted by the lookup endpoints that take their parameters in the body. */
+export const PARAMS_BODY_MAX_BYTES = 8_192;
+
+/**
+ * Reads the parameters of a lookup that is sent as POST with a JSON object body, and returns them in a URL's
+ * searchParams so `param` and `intParam` work on them unchanged. Used by the endpoints whose input is an e-mail address
+ * or a URL: in a POST body it stays out of the request URL, and so out of access logs, traces and proxy logs.
+ * The request's own query string is ignored. Only string, number and boolean fields are taken.
+ */
+export async function bodyParams(request: Request, maxBytes = PARAMS_BODY_MAX_BYTES): Promise<URL> {
+  const text = await readTextLimited(request, maxBytes);
+  let raw: unknown;
+  try { raw = text.trim() ? JSON.parse(text) : {}; } catch { throw badInput('The request body must be a JSON object.'); }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw badInput('The request body must be a JSON object.');
+  const out = new URL('https://body.invalid/');
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out.searchParams.set(k, String(v));
+  }
+  return out;
+}
+
 /**
  * Reads a request body as text but never buffers more than `maxBytes`. Unlike request.text() this also holds for
  * chunked uploads that send no Content-Length: the stream is cancelled as soon as the cap is exceeded.

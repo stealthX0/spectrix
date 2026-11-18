@@ -60,7 +60,7 @@ function Finding({ s }: { s: UrlSignal }) {
 export default function UrlPage() {
   const { params } = useLocation();
   const q = params.get('q') ?? '';
-  const state = useApi<UrlLookup>('/api/url/lookup', q ? { q } : null);
+  const state = useApi<UrlLookup>('/api/url/lookup', q ? { q } : null, { method: 'POST' });
 
   useEffect(() => {
     if (state.data) pushRecent({ label: state.data.url.length > 60 ? `${state.data.url.slice(0, 57)}…` : state.data.url, to: `/url?q=${encodeURIComponent(q)}`, kind: 'URL' });

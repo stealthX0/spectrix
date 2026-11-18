@@ -14,10 +14,15 @@ export interface ApiState<T> {
  * In-flight requests are aborted when inputs change or the component unmounts,
  * so a slow earlier response can never overwrite a newer one.
  */
-export function useApi<T>(path: string, params: Record<string, string | number | undefined> | null): ApiState<T> {
+/**
+ * Runs a lookup whenever `params` change. With `method: 'POST'` the parameters are sent as a JSON body instead of the
+ * query string; the endpoints that take an e-mail address or a URL require that, to keep them out of request URLs.
+ */
+export function useApi<T>(path: string, params: Record<string, string | number | undefined> | null, opts: { method?: 'GET' | 'POST' } = {}): ApiState<T> {
   const [state, setState] = useState<Omit<ApiState<T>, 'reload'>>({ status: 'idle', data: null, error: null, cached: false });
   const [nonce, setNonce] = useState(0);
-  const key = params === null ? null : JSON.stringify([path, params, nonce]);
+  const method = opts.method ?? 'GET';
+  const key = params === null ? null : JSON.stringify([path, method, params, nonce]);
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -28,7 +33,8 @@ export function useApi<T>(path: string, params: Record<string, string | number |
     }
     const ctrl = new AbortController();
     setState((s) => ({ ...s, status: 'loading', error: null }));
-    api<T>(path, { params: paramsRef.current, signal: ctrl.signal }).then(
+    const p = paramsRef.current;
+    api<T>(path, method === 'POST' ? { method, body: p, signal: ctrl.signal } : { params: p, signal: ctrl.signal }).then(
       (r) => setState({ status: 'success', data: r.data, error: null, cached: r.cached }),
       (e) => {
         if (e instanceof DOMException && e.name === 'AbortError') return;
@@ -36,7 +42,7 @@ export function useApi<T>(path: string, params: Record<string, string | number |
       },
     );
     return () => ctrl.abort();
-  }, [key, path]);
+  }, [key, path, method]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return { ...state, reload };

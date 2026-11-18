@@ -81,7 +81,7 @@ export const onRequestPost = route(async (ctx) => {
   for (const url of picked) {
     if (Date.now() - started > DEEP_TIME_BUDGET_MS) break;
     const t0 = Date.now();
-    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { params: { q: url, active: active ? 1 : 0 } });
+    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { body: { q: url, active: active ? 1 : 0 } });
     if (!r.ok) { lookupErrors[url] = r.message; deepChecked.push(url); continue; }
     const finalUrl = r.data.trace?.finalUrl && r.data.trace.finalUrl !== r.data.lookupUrl ? r.data.trace.finalUrl : null;
     const fp = finalUrl ? parseTargetUrl(finalUrl) : null;

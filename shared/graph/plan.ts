@@ -5,6 +5,7 @@ import type { PhishingInput } from '../phishing/types';
 import { PIVOT_SOURCES } from './sources';
 import type { Entity, NormalizerKey, SeedKind } from './types';
 
+/** URL and e-mail lookups and every pivot are POST with a JSON body, so indicators stay out of request URLs. */
 export interface PlanStep {
   /** `${sourceId}:${entity.id}` */
   id: string;
@@ -47,7 +48,7 @@ export function detectSeed(raw: string): { kind: SeedKind; value: string } | nul
 /** The one endpoint every pivot source is reached through. */
 export const PIVOT_PATH = '/api/graph/pivot';
 
-type StepInit = Pick<PlanStep, 'sourceId' | 'label' | 'path' | 'params' | 'normalizer'> & Partial<Pick<PlanStep, 'active' | 'costly'>>;
+type StepInit = Pick<PlanStep, 'sourceId' | 'label' | 'path' | 'normalizer'> & Partial<Pick<PlanStep, 'params' | 'body' | 'method' | 'active' | 'costly'>>;
 
 export function planFor(
   entity: Pick<Entity, 'id' | 'type' | 'value' | 'expanded'>,
@@ -67,15 +68,15 @@ export function planFor(
       steps.push(step({ sourceId: 'ssl', label: 'Certificate Transparency', path: '/api/domain/ssl', params: { domain: v, subdomains: '1' }, normalizer: 'ssl' }));
       break;
     case 'url':
-      steps.push(step({ sourceId: 'url-lookup', label: 'URL lookup and redirect trace', path: '/api/url/lookup', params: { q: v }, normalizer: 'url', active: true }));
+      steps.push(step({ sourceId: 'url-lookup', label: 'URL lookup and redirect trace', path: '/api/url/lookup', method: 'POST', body: { q: v }, normalizer: 'url', active: true }));
       break;
     case 'hash':
       steps.push(step({ sourceId: 'file-hash', label: 'File reputation', path: '/api/file/hash', params: { hash: v }, normalizer: 'file' }));
       break;
     case 'email':
       steps.push({
-        ...step({ sourceId: 'email-reputation', label: 'Email reputation (IPQualityScore)', path: '/api/email/ipqs', params: { email: v }, normalizer: 'email' }),
-        fallback: step({ sourceId: 'email-reputation', label: 'Email check (UserCheck)', path: '/api/email/usercheck', params: { email: v }, normalizer: 'email' }, ':fallback'),
+        ...step({ sourceId: 'email-reputation', label: 'Email reputation (IPQualityScore)', path: '/api/email/ipqs', method: 'POST', body: { email: v }, normalizer: 'email' }),
+        fallback: step({ sourceId: 'email-reputation', label: 'Email check (UserCheck)', path: '/api/email/usercheck', method: 'POST', body: { email: v }, normalizer: 'email' }, ':fallback'),
       });
       break;
     default:
@@ -84,7 +85,7 @@ export function planFor(
 
   for (const src of PIVOT_SOURCES) {
     if (!src.types.includes(entity.type)) continue;
-    steps.push(step({ sourceId: src.id, label: src.label, path: PIVOT_PATH, params: { source: src.id, type: entity.type, value: v }, normalizer: 'pivot', costly: src.costly }));
+    steps.push(step({ sourceId: src.id, label: src.label, path: PIVOT_PATH, method: 'POST', body: { source: src.id, type: entity.type, value: v }, normalizer: 'pivot', costly: src.costly }));
   }
 
   return steps.filter((s) => {

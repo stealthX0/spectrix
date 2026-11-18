@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { cached } from '../../_lib/cache';
 import { skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
@@ -47,12 +47,13 @@ const DEGRADED_TTL = 120;
 const MAX_VALUE = 2100;
 
 /**
- * GET /api/graph/pivot?source=&type=&value=
+ * POST /api/graph/pivot with a JSON body { source, type, value }. The value can be a URL or an e-mail address, so it
+ * travels in the body, not the query string.
  * Asks one external source about one entity and returns the graph delta. A source that is not configured, is out of
  * budget or fails is reported in `providers` (and so becomes a visible step), never as an empty clean result.
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const env = ctx.env;
   const sourceId = param(url, 'source', 32);
   const source = PIVOT_SOURCES.find((s) => s.id === sourceId);

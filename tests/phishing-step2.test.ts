@@ -250,7 +250,7 @@ describe('POST /api/phishing/sender', () => {
   });
 });
 
-describe('GET /api/email/usercheck', () => {
+describe('POST /api/email/usercheck', () => {
   let restore = () => {};
   afterEach(() => { restore(); resetRateLimitMemory(); });
   it('normalises the UserCheck response and sends the key only to api.usercheck.com as a bearer token', async () => {
@@ -258,7 +258,7 @@ describe('GET /api/email/usercheck', () => {
     let seenUrl = '';
     const m = mockFetch([(u, init) => { if (u.hostname !== 'api.usercheck.com') return undefined; seenAuth = new Headers(init?.headers).get('authorization'); seenUrl = u.pathname; return jsonRes({ status: 200, email: 'a@evil.example', domain: 'evil.example', domain_age_in_days: 4, mx: false, disposable: true, spam: true, public_domain: false, relay_domain: false, free_subdomain: false, role_account: false, did_you_mean: null, spf: 'missing', dmarc: 'none' }); }]);
     restore = m.restore;
-    const res = await worker.fetch(new Request('https://app.test/api/email/usercheck?email=A@Evil.Example', { headers: { 'cf-connecting-ip': '198.51.100.8' } }), { ...(env as object), USERCHECK_API_KEY: 'secret-key' } as never, exec);
+    const res = await worker.fetch(new Request('https://app.test/api/email/usercheck', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.8' }, body: JSON.stringify({ email: 'A@Evil.Example' }) }), { ...(env as object), USERCHECK_API_KEY: 'secret-key' } as never, exec);
     const j = (await res.json()) as { ok: boolean; data: EmailCheck };
     assert.equal(j.ok, true);
     assert.equal(j.data.email, 'a@evil.example');
@@ -270,7 +270,7 @@ describe('GET /api/email/usercheck', () => {
     assert.equal(seenUrl, '/email/a@evil.example');
   });
   it('validates the address', async () => {
-    const res = await worker.fetch(new Request('https://app.test/api/email/usercheck?email=nope'), env, exec);
+    const res = await worker.fetch(new Request('https://app.test/api/email/usercheck', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nope' }) }), env, exec);
     assert.equal(res.status, 400);
   });
 });

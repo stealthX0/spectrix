@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { EMAIL_CACHE_TTL_S, cached } from '../../_lib/cache';
 import { sha256Hex } from '../../_lib/providers';
 import { fetchJson } from '../../_lib/safeFetch';
@@ -31,14 +31,14 @@ const tri = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 /**
- * GET /api/email/usercheck?email=user@example.com
+ * POST /api/email/usercheck with a JSON body { email }. The address travels in the body, not the query string.
  * Address and domain checks from UserCheck.com: disposable and spam domains, whether the domain can receive mail (MX),
  * domain age, public / relay / free-subdomain flags, role accounts and "did you mean" typo detection.
  * Needs USERCHECK_API_KEY (UserCheck has no keyless mode). The address is sent to api.usercheck.com (only this endpoint does that).
  */
-export const onRequestGet = route(async (ctx) => {
+export const onRequestPost = route(async (ctx) => {
   const env = ctx.env as Env;
-  const raw = param(new URL(ctx.request.url), 'email', 320);
+  const raw = param(await bodyParams(ctx.request), 'email', 320);
   const parsed = raw ? parseEmail(raw) : null;
   if (!parsed) throw badInput(raw ? `"${raw.slice(0, 80)}" is not a valid e-mail address.` : 'Missing "email" parameter.');
   const email = `${parsed.local}@${parsed.domain}`.toLowerCase();

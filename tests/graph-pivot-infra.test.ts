@@ -1,8 +1,8 @@
 /** T13: RIPEstat and urlscan pivots. */
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch, type Handler } from './helpers';
-import { onRequestGet as pivot } from '../worker/api/graph/pivot';
+import { ctxFor, postCtx, jsonRes, mockFetch, type Handler } from './helpers';
+import { onRequestPost as pivot } from '../worker/api/graph/pivot';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { normalize } from '../shared/graph/normalize';
 import type { PivotResult } from '../shared/graph/normalize/pivot';
@@ -10,7 +10,7 @@ import { SRC } from '../shared/graph/sources';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (source: string, type: string, value: string, env: Record<string, unknown> = {}) => {
-  const res = await (pivot as unknown as Fn)(ctxFor(`/api/graph/pivot?${new URLSearchParams({ source, type, value })}`, { env }));
+  const res = await (pivot as unknown as Fn)(postCtx(`/api/graph/pivot?${new URLSearchParams({ source, type, value })}`, { env }));
   const text = await res.text();
   return { status: res.status, text, data: (JSON.parse(text) as { data: PivotResult }).data };
 };

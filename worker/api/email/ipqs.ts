@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { EMAIL_CACHE_TTL_S, cached } from '../../_lib/cache';
 import { sha256Hex } from '../../_lib/providers';
 import { fetchJson } from '../../_lib/safeFetch';
@@ -142,16 +142,16 @@ export function mapIpqs(email: string, domain: string, r: IpqsRaw, ms: number): 
 }
 
 /**
- * GET /api/email/ipqs?email=user@example.com
+ * POST /api/email/ipqs with a JSON body { email }. The address travels in the body, not the query string.
  * Mailbox reputation from IPQualityScore's Email Validation API: whether the mailbox exists, fraud score, recent abuse,
  * spam-trap and breach flags, domain age. Needs IPQS_API_KEY, or IPQS_RELAY_URL + IPQS_RELAY_SECRET to go through the
  * relay in relay/ipqs-vercel (IPQS rejects the key from Cloudflare Workers).
  * The address is sent to ipqualityscore.com, which also probes the address's mail server. IPQS takes the key in the URL
  * path, so the URL is never logged or put in an error message.
  */
-export const onRequestGet = route(async (ctx) => {
+export const onRequestPost = route(async (ctx) => {
   const env = ctx.env as Env;
-  const raw = param(new URL(ctx.request.url), 'email', 320);
+  const raw = param(await bodyParams(ctx.request), 'email', 320);
   const parsed = raw ? parseEmail(raw) : null;
   if (!parsed) throw badInput(raw ? `"${raw.slice(0, 80)}" is not a valid e-mail address.` : 'Missing "email" parameter.');
   const email = `${parsed.local}@${parsed.domain}`.toLowerCase();

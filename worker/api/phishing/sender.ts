@@ -82,7 +82,7 @@ export const onRequestPost = route(async (ctx) => {
     }
     case 'usercheck': {
       if (!(ctx.env as Env).USERCHECK_API_KEY) return ok({ request: req, findings: [], data: null, checks: [check(idOf(req), 'sender', labelOf(req), 'skipped', null, 'UserCheck is not configured on this deployment (USERCHECK_API_KEY is not set).')] } satisfies SenderCheckResponse);
-      const r = await callInternal<EmailCheck>(ctx, '/api/email/usercheck', { params: { email: req.email } });
+      const r = await callInternal<EmailCheck>(ctx, '/api/email/usercheck', { body: { email: req.email } });
       return ok(r.ok ? done({ check: 'usercheck', value: r.data }, convertUserCheck(req, r.data)) : fail(r.code, r.message));
     }
     case 'ipqs': {
@@ -92,7 +92,7 @@ export const onRequestPost = route(async (ctx) => {
       let why: string;
       const ipqsOn = !!(env.IPQS_API_KEY || env.IPQS_RELAY_URL);
       if (ipqsOn) {
-        const r = await callInternal<EmailReputation>(ctx, '/api/email/ipqs', { params: { email: req.email } });
+        const r = await callInternal<EmailReputation>(ctx, '/api/email/ipqs', { body: { email: req.email } });
         if (r.ok) return ok(done({ check: 'ipqs', value: r.data }, convertIpqs(req, r.data)));
         why = r.code === 'PROVIDER_BUDGET' ? `IPQualityScore limit reached: ${r.message.replace(/^IPQualityScore( budget reached)?:?\s*/i, '')}` : `IPQualityScore failed: ${r.message.replace(/^IPQualityScore:\s*/i, '')} (${r.code})`;
       } else {
@@ -102,7 +102,7 @@ export const onRequestPost = route(async (ctx) => {
         const neither = !ipqsOn;
         return ok({ request: req, findings: [], data: null, checks: [check(idOf(req), 'sender', labelOf(req), neither ? 'skipped' : 'failed', null, neither ? 'IPQualityScore and UserCheck are not configured on this deployment (IPQS_API_KEY and USERCHECK_API_KEY are not set).' : `${why}. No UserCheck fallback is configured (USERCHECK_API_KEY is not set).`)] } satisfies SenderCheckResponse);
       }
-      const uc = await callInternal<EmailCheck>(ctx, '/api/email/usercheck', { params: { email: req.email } });
+      const uc = await callInternal<EmailCheck>(ctx, '/api/email/usercheck', { body: { email: req.email } });
       // Operator diagnostics: IPQS is the primary address check, so when it stops answering (daily cap spent, key
       // rejected, relay down) the deployment owner needs to see why in the Worker log (Cloudflare → Workers → Logs) without
       // reproducing the investigation. Only the reason is logged, never the address under investigation. The reason is also

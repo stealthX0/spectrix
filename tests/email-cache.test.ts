@@ -1,8 +1,8 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch } from './helpers';
-import { onRequestGet as ipqs } from '../worker/api/email/ipqs';
-import { onRequestGet as usercheck } from '../worker/api/email/usercheck';
+import { ctxFor, postCtx, jsonRes, mockFetch } from './helpers';
+import { onRequestPost as ipqs } from '../worker/api/email/ipqs';
+import { onRequestPost as usercheck } from '../worker/api/email/usercheck';
 import { EMAIL_CACHE_TTL_S } from '../worker/_lib/cache';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
@@ -20,7 +20,7 @@ function fakeCache() {
 type Fn = (c: never) => Promise<Response>;
 const run = async (h: unknown, path: string, env: Record<string, unknown>) => {
   const waits: Promise<unknown>[] = [];
-  const ctx = { ...(ctxFor(path, { env }) as object), waitUntil: (p: Promise<unknown>) => void waits.push(p) };
+  const ctx = { ...(postCtx(path, { env }) as object), waitUntil: (p: Promise<unknown>) => void waits.push(p) };
   const res = await (h as Fn)(ctx as never);
   await Promise.all(waits);
   return res;

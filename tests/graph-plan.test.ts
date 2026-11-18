@@ -87,7 +87,9 @@ describe('planFor', () => {
     assert.equal(steps.length, 1);
     assert.equal(steps[0].sourceId, 'url-lookup');
     assert.equal(steps[0].path, '/api/url/lookup');
-    assert.deepEqual(steps[0].params, { q: 'https://example.com/a' });
+    assert.equal(steps[0].method, 'POST');
+    assert.equal(steps[0].params, undefined, 'the URL is never put in a query string');
+    assert.deepEqual(steps[0].body, { q: 'https://example.com/a' });
     assert.equal(steps[0].normalizer, 'url');
     assert.equal(steps[0].active, true);
   });
@@ -105,10 +107,13 @@ describe('planFor', () => {
     assert.equal(steps.length, 1);
     const s = steps[0];
     assert.deepEqual([s.id, s.sourceId, s.path, s.normalizer], ['email-reputation:email:alice@example.com', 'email-reputation', '/api/email/ipqs', 'email']);
-    assert.deepEqual(s.params, { email: 'alice@example.com' });
+    assert.equal(s.method, 'POST');
+    assert.equal(s.params, undefined, 'the address is never put in a query string');
+    assert.deepEqual(s.body, { email: 'alice@example.com' });
     assert.ok(s.fallback);
-    assert.deepEqual([s.fallback.id, s.fallback.sourceId, s.fallback.path, s.fallback.normalizer, s.fallback.method], ['email-reputation:email:alice@example.com:fallback', 'email-reputation', '/api/email/usercheck', 'email', 'GET']);
-    assert.deepEqual(s.fallback.params, { email: 'alice@example.com' });
+    assert.deepEqual([s.fallback.id, s.fallback.sourceId, s.fallback.path, s.fallback.normalizer, s.fallback.method], ['email-reputation:email:alice@example.com:fallback', 'email-reputation', '/api/email/usercheck', 'email', 'POST']);
+    assert.equal(s.fallback.params, undefined);
+    assert.deepEqual(s.fallback.body, { email: 'alice@example.com' });
     assert.equal(s.fallback.fallback, undefined);
   });
 

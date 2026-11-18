@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, doh, jsonRes, mockFetch, type Handler } from './helpers';
-import { onRequestGet as urlLookup } from '../worker/api/url/lookup';
+import { ctxFor, postCtx, doh, jsonRes, mockFetch, type Handler } from './helpers';
+import { onRequestPost as urlLookup } from '../worker/api/url/lookup';
 import { resetRateLimitMemory, costFor } from '../worker/_lib/ratelimit';
 import { resolve } from '../worker/routes';
 import type { UrlLookup } from '../shared/types';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (path: string, env: Record<string, unknown> = {}) => {
-  const res = await (urlLookup as unknown as Fn)(ctxFor(path, { env }));
+  const res = await (urlLookup as unknown as Fn)(postCtx(path, { env }));
   return { status: res.status, body: (await res.json()) as { ok: boolean; data: UrlLookup; error?: { code: string; message: string } } };
 };
 const q = (u: string, extra = '') => `/api/url/lookup?q=${encodeURIComponent(u)}${extra}`;
@@ -45,7 +45,7 @@ const vtBody = (m: number, s = 0, engines: Record<string, unknown> = {}) => json
 
 describe('/api/url/lookup: input handling and plumbing', () => {
   it('is routed, cost-weighted, and rejects bad input with 400', async () => {
-    assert.ok(resolve('GET', '/api/url/lookup').handler);
+    assert.ok(resolve('POST', '/api/url/lookup').handler);
     assert.equal(costFor('/api/url/lookup'), 3);
     mf = mockFetch(world());
     for (const bad of ['', 'javascript:alert(1)', 'mailto:a@b.co', 'ftp://example.org/x', 'http://exa mple.org']) {

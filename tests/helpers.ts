@@ -37,6 +37,15 @@ export function doh(table: Record<string, Record<string, string[]>>, opts: { ad?
   };
 }
 
+/**
+ * For the endpoints that take their parameters as a JSON POST body (URL, e-mail and pivot lookups): the query string of
+ * `pathWithQuery` becomes the body, and the request URL keeps only the path.
+ */
+export function postCtx(pathWithQuery: string, init: { env?: Record<string, unknown> } = {}) {
+  const u = new URL(pathWithQuery, 'https://app.test');
+  return ctxFor(u.pathname, { ...init, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(u.searchParams)) });
+}
+
 export function ctxFor(path: string, init: RequestInit & { env?: Record<string, unknown> } = {}) {
   const { env, ...rest } = init;
   const request = new Request(`https://app.test${path}`, rest);
