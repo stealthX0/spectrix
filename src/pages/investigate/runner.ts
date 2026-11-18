@@ -4,7 +4,7 @@ import { mergeDelta } from '../../../shared/graph/merge';
 import type { PlanStep } from '../../../shared/graph/plan';
 import type { Graph, GraphDelta, GraphStep, NormalizeCtx, NormalizerKey } from '../../../shared/graph/types';
 
-export type ApiFn = (path: string, opts?: { params?: Record<string, string>; method?: 'GET' | 'POST'; body?: unknown }) => Promise<{ data: unknown; cached: boolean }>;
+export type ApiFn = (path: string, opts?: { params?: Record<string, string>; method?: 'GET' | 'POST'; body?: unknown }) => Promise<{ data: unknown }>;
 
 export interface RunnerDeps {
   api: ApiFn;

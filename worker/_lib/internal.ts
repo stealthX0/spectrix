@@ -11,7 +11,7 @@
 import type { Ctx } from './env';
 import type { ApiResponse } from '../../shared/types';
 
-export type InternalResult<T> = { ok: true; data: T; cached: boolean } | { ok: false; code: string; message: string };
+export type InternalResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
@@ -46,5 +46,5 @@ export async function callInternal<T>(
     return { ok: false, code: 'INTERNAL', message: e instanceof Error ? e.message : 'Internal call failed.' };
   }
   if (!body || typeof body !== 'object' || !('ok' in body)) return { ok: false, code: 'BAD_RESPONSE', message: 'Internal endpoint returned an unexpected response.' };
-  return body.ok ? { ok: true, data: body.data, cached: !!body.meta.cached } : { ok: false, code: body.error.code, message: body.error.message };
+  return body.ok ? { ok: true, data: body.data } : { ok: false, code: body.error.code, message: body.error.message };
 }

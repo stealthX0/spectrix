@@ -162,7 +162,7 @@ describe('sender domain as a link: exported report', () => {
   const lookup = (o: Record<string, unknown> = {}) => ({
     url: SENDER, verdict: 'no_detections', score: 4, confidence: 'medium', summary: 'No source flagged this URL.', checked: 5, attempted: 6,
     finalUrl: null, redirects: 0, domainAgeDays: 4200, providers: [{ name: 'VirusTotal', ok: true }, { name: 'URLhaus', ok: true }, { name: 'Pulsedive', ok: false, skipped: true }],
-    signals: [], cached: false, ms: 10, finalOpenphish: null, finalBrandMismatch: null, ...o,
+    signals: [], ms: 10, finalOpenphish: null, finalBrandMismatch: null, ...o,
   }) as never;
   const stageFor = async (parse: Awaited<ReturnType<typeof parseSubmission>>, lk?: unknown, err?: string): Promise<UrlStageResult> => {
     const t = triageLinks(parse.links.map((l) => ({ url: l.normalized, sources: l.sources, count: l.count })), ctx());

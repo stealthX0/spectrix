@@ -163,7 +163,7 @@ describe('runner and pivots', () => {
     const { runSteps } = await import('../src/pages/investigate/runner');
     const data: PivotResult = { source: 'threatfox', entity: { id: seed.id, type: 'domain', value: seed.value }, delta: { entities: [], edges: [], steps: [] }, providers };
     const [step] = planFor(seed, { now: NOW }).filter((s) => s.sourceId === 'threatfox');
-    const r = await runSteps({ entities: { [seed.id]: structuredClone(seed) }, edges: {} }, seed.id, [step], { api: async () => ({ data, cached: false }), normalize, now: () => NOW, sleep: async () => {} });
+    const r = await runSteps({ entities: { [seed.id]: structuredClone(seed) }, edges: {} }, seed.id, [step], { api: async () => ({ data }), normalize, now: () => NOW, sleep: async () => {} });
     return { expanded: r.graph.entities[seed.id].expanded, statuses: r.steps.map((s) => s.status) };
   };
 

@@ -5,7 +5,6 @@ export interface ApiState<T> {
   status: 'idle' | 'loading' | 'success' | 'error';
   data: T | null;
   error: ApiClientError | null;
-  cached: boolean;
   reload: () => void;
 }
 
@@ -19,7 +18,7 @@ export interface ApiState<T> {
  * query string; the endpoints that take an e-mail address or a URL require that, to keep them out of request URLs.
  */
 export function useApi<T>(path: string, params: Record<string, string | number | undefined> | null, opts: { method?: 'GET' | 'POST' } = {}): ApiState<T> {
-  const [state, setState] = useState<Omit<ApiState<T>, 'reload'>>({ status: 'idle', data: null, error: null, cached: false });
+  const [state, setState] = useState<Omit<ApiState<T>, 'reload'>>({ status: 'idle', data: null, error: null });
   const [nonce, setNonce] = useState(0);
   const method = opts.method ?? 'GET';
   const key = params === null ? null : JSON.stringify([path, method, params, nonce]);
@@ -28,17 +27,17 @@ export function useApi<T>(path: string, params: Record<string, string | number |
 
   useEffect(() => {
     if (key === null || paramsRef.current === null) {
-      setState({ status: 'idle', data: null, error: null, cached: false });
+      setState({ status: 'idle', data: null, error: null });
       return;
     }
     const ctrl = new AbortController();
     setState((s) => ({ ...s, status: 'loading', error: null }));
     const p = paramsRef.current;
     api<T>(path, method === 'POST' ? { method, body: p, signal: ctrl.signal } : { params: p, signal: ctrl.signal }).then(
-      (r) => setState({ status: 'success', data: r.data, error: null, cached: r.cached }),
+      (r) => setState({ status: 'success', data: r.data, error: null }),
       (e) => {
         if (e instanceof DOMException && e.name === 'AbortError') return;
-        setState({ status: 'error', data: null, error: e instanceof ApiClientError ? e : new ApiClientError('Request failed.', 'UNKNOWN', 0), cached: false });
+        setState({ status: 'error', data: null, error: e instanceof ApiClientError ? e : new ApiClientError('Request failed.', 'UNKNOWN', 0) });
       },
     );
     return () => ctrl.abort();

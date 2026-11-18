@@ -5,7 +5,7 @@ import type { IPScope } from './ip';
 
 export type { Issue };
 
-export interface ApiMeta { ts: string; cached?: boolean }
+export interface ApiMeta { ts: string }
 export type ApiResponse<T> =
   | { ok: true; data: T; meta: ApiMeta }
   | { ok: false; error: { code: string; message: string } };

@@ -74,24 +74,6 @@ describe('provider quota budgets', () => {
     assert.equal(a.allowed, true);
     assert.equal(b.allowed, false);
   });
-
-  it('a budget-skipped lookup is cached only briefly', async () => {
-    mf = mockFetch(baseMocks([vtOk]));
-    const env = { VIRUSTOTAL_API_KEY: 'k', VIRUSTOTAL_DAILY: '1' };
-    await call(ipLookup, '/api/ip/lookup?q=45.33.32.20', { env });
-    const store = new Map<string, Response>();
-    const cache = { match: async (r: Request) => store.get(r.url)?.clone(), put: async (r: Request, res: Response) => void store.set(r.url, res) };
-    const g = globalThis as unknown as { caches?: unknown };
-    const prev = g.caches;
-    g.caches = { default: cache };
-    try {
-      await call(ipLookup, '/api/ip/lookup?q=45.33.32.21', { env });
-      const cc = [...store.values()].map((r) => r.headers.get('cache-control') ?? '');
-      assert.ok(cc.length > 0 && cc.every((h) => /max-age=120\b/.test(h)), `expected short TTL, got ${cc.join(',')}`);
-    } finally {
-      g.caches = prev;
-    }
-  });
 });
 
 describe('CVE filtering', () => {

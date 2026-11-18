@@ -14,7 +14,7 @@ import type { UrlLookup } from '../../../shared/types';
 /** Stop starting new full lookups after this long; the rest stay "pending" and are reported as such. */
 const DEEP_TIME_BUDGET_MS = 25_000;
 
-function summarise(l: UrlLookup, cached: boolean, ms: number, finalOp: LookupSummary['finalOpenphish'], finalBrand: string | null): LookupSummary {
+function summarise(l: UrlLookup, ms: number, finalOp: LookupSummary['finalOpenphish'], finalBrand: string | null): LookupSummary {
   const hops = l.trace?.hops ?? [];
   return {
     url: l.lookupUrl,
@@ -29,7 +29,6 @@ function summarise(l: UrlLookup, cached: boolean, ms: number, finalOp: LookupSum
     domainAgeDays: l.domain?.ageDays ?? null,
     providers: l.providers.map((p) => ({ name: p.name, ok: p.ok, ...(p.skipped ? { skipped: true } : {}), ...(p.error ? { error: p.error.slice(0, 200) } : {}) })),
     signals: l.signals.slice(0, 30).map((s) => ({ id: s.id, severity: s.severity, source: s.source, title: s.title, ...(s.detail ? { detail: s.detail.slice(0, 400) } : {}), ...(s.confirmed ? { confirmed: true } : {}), ...(s.link ? { link: s.link } : {}) })),
-    cached,
     ms,
     finalOpenphish: finalOp,
     finalBrandMismatch: finalBrand,
@@ -87,7 +86,7 @@ export const onRequestPost = route(async (ctx) => {
     const fp = finalUrl ? parseTargetUrl(finalUrl) : null;
     const finalParsed = fp?.ok ? fp.value : null;
     lookups[url] = summarise(
-      r.data, r.cached, Date.now() - t0,
+      r.data, Date.now() - t0,
       index && finalParsed ? matchFeed(index, finalParsed.lookupUrl) : null,
       finalParsed ? brandMismatchOf({ host: finalParsed.host, registrableDomain: finalParsed.registrableDomain ?? registrableOf(finalParsed.host) }, claimed) : null,
     );

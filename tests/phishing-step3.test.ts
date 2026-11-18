@@ -196,7 +196,7 @@ describe('findings and checks', () => {
           { name: 'urlscan.io (prior scans)', ok: false, error: 'Upstream provider timed out.' },
           { name: 'Cloudflare Security DNS', ok: true },
         ],
-        signals: [], cached: false, ms: 10, finalOpenphish: null, finalBrandMismatch: null,
+        signals: [], ms: 10, finalOpenphish: null, finalBrandMismatch: null,
       },
     };
     const r = base({ lookups });

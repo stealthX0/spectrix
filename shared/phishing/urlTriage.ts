@@ -99,7 +99,6 @@ export interface LookupSummary {
   domainAgeDays: number | null;
   providers: { name: string; ok: boolean; skipped?: boolean; error?: string }[];
   signals: { id: string; severity: UrlSeverity; source: string; title: string; detail?: string; confirmed?: boolean; link?: string }[];
-  cached: boolean;
   ms: number;
   finalOpenphish: OpenPhishMatch | null;
   finalBrandMismatch: string | null;

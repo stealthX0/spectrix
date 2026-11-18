@@ -36,7 +36,7 @@ function harness(handler: (call: Call, n: number) => Promise<unknown> | unknown)
     api: async (path: string, opts?: Call['opts']) => {
       calls.push({ path, opts });
       const data = await handler({ path, opts }, calls.length);
-      return { data, cached: false };
+      return { data };
     },
     normalize: (key: string, data: unknown, ctx: { collectedAt: string }) => {
       ctxs.push(ctx);

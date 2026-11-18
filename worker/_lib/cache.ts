@@ -1,9 +1,11 @@
 import { sha256Hex } from './providers';
 
 /**
- * Thin wrapper over the Workers Cache API so repeated lookups do not burn
- * upstream free-tier quotas. Works without any binding; silently no-ops if
- * the Cache API is unavailable (e.g. under plain Node in tests).
+ * Thin wrapper over the Workers Cache API. Works without any binding; silently no-ops if the Cache API is unavailable
+ * (e.g. under plain Node in tests).
+ *
+ * ONLY for public data that contains nothing a user submitted (today: the OpenPhish feed download). Lookup results are
+ * never cached: they carry the indicators analysts look up, and the cache is shared by every user of the deployment.
  */
 /**
  * Bump when the shape of any cached value changes. The Cache API outlives deployments, so without a
@@ -11,19 +13,9 @@ import { sha256Hex } from './providers';
  */
 export const CACHE_VERSION = 'v3';
 
-/**
- * TTL for results keyed by an e-mail address (IPQS, UserCheck). The edge cache is shared by every user of the deployment,
- * so these entries are kept short (their keys are hashed like every other key, see cacheKey).
- */
-export const EMAIL_CACHE_TTL_S = 3600;
-
 export interface CacheCtx { waitUntil(p: Promise<unknown>): void }
 
-/**
- * The stored key: the endpoint label before the first ':' (e.g. `ip`, `rdap`) followed by a SHA-256 of the whole logical
- * key. The cache is shared by every user of the deployment, so no indicator (IP, domain, hash, URL, address) is ever kept
- * in a key in readable form. Callers pass plain logical keys; hashing them here covers every endpoint.
- */
+/** The stored key: the label before the first ':' followed by a SHA-256 of the whole logical key. */
 export async function cacheKey(key: string): Promise<string> {
   const colon = key.indexOf(':');
   const label = colon > 0 ? key.slice(0, colon) : 'k';

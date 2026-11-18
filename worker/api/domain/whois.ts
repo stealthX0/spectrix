@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError } from '../../_lib/errors';
 import { requireDomain } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { USER_AGENT } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
@@ -196,15 +195,15 @@ async function fromApiLayer(env: Env, domain: string, rdapProblem: string | null
 export const onRequestGet = route(async (ctx) => {
   const domain = requireDomain(new URL(ctx.request.url));
 
-  const { value, hit } = await cached(ctx, `rdap:${domain}`, async () => {
+  const value = await (async () => {
     const primary = await fromRdap(domain);
-    if (primary.kind === 'found') return { value: primary.out, ttl: 21_600 }; // registration data rarely changes: 6 h
+    if (primary.kind === 'found') return primary.out;
 
     const fb = await fromApiLayer(ctx.env, domain, primary.kind === 'error' ? primary.error.message.replace(/\.$/, '') : null);
-    if ('out' in fb) return { value: fb.out, ttl: 86_400 }; // one provider credit per domain per day
+    if ('out' in fb) return fb.out;
 
     if (primary.kind === 'error') {
-      // Both sources failed: say why the fallback could not help instead of showing only the RDAP error (failures are not cached).
+      // Both sources failed: say why the fallback could not help instead of showing only the RDAP error.
       const fbWhy = fb.error === 'not configured' ? 'the WHOIS fallback is not configured (APILAYER_API_KEY is not set)' : `the WHOIS fallback also failed (${fb.error})`;
       throw new ApiError(primary.error.status, primary.error.code, `${primary.error.message} Also, ${fbWhy}.`);
     }
@@ -215,7 +214,7 @@ export const onRequestGet = route(async (ctx) => {
       ageDays: null, daysToExpiry: null, status: [], nameservers: [], dnssecSigned: null, rdapUrl: null,
       issues: [{ ...NO_RDAP, message: NO_RDAP.message + why }],
     };
-    return { value: out, ttl: fb.error === 'not configured' ? 300 : 120 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

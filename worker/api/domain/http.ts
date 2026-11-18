@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { param } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { assertPublicTarget, safeFetch, type SafeFetchResult } from '../../_lib/safeFetch';
 import { skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
@@ -25,7 +24,7 @@ export const onRequestGet = route(async (ctx) => {
   const host = normalizeHostname(raw);
   if (!host) throw badInput('Target must be a hostname or domain (IP addresses and internal names are not accepted here).');
 
-  const { value, hit } = await cached(ctx, `http:v2:${host}`, async () => {
+  const value = await (async () => {
     // SSRF guard first: never hand an internal-resolving name to a third party either.
     await assertPublicTarget(`https://${host}/`);
 
@@ -128,7 +127,7 @@ export const onRequestGet = route(async (ctx) => {
       issues,
       providers,
     };
-    return { value: out, ttl: !audit ? 60 : headersSource === 'observatory' ? 600 : 120 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

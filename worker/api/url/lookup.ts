@@ -2,7 +2,6 @@ import { ok, route } from '../../_lib/respond';
 import { dmyUtc } from '../../../shared/dates';
 import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { USER_AGENT, fetchJson } from '../../_lib/safeFetch';
 import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
 import { base64Url, postForm, postJson, skipped, track } from '../../_lib/providers';
@@ -368,9 +367,7 @@ export const onRequestPost = route(async (ctx) => {
   const env = ctx.env;
   const active = param(reqUrl, 'active', 8) !== '0';
 
-  // The cache key records which keyed providers are configured, so enabling one is not hidden behind stale entries.
-  const cfg = [env.ABUSECH_AUTH_KEY, env.GOOGLE_SAFE_BROWSING_API_KEY, env.VIRUSTOTAL_API_KEY, env.PULSEDIVE_API_KEY, env.URLSCAN_API_KEY].map((k) => (k ? 1 : 0)).join('');
-  const { value, hit } = await cached(ctx, `url:${p.lookupUrl}:${active ? 'active' : 'passive'}:${cfg}`, async () => {
+  const value = await (async () => {
     const heur = analyzeUrlHeuristics(p);
     const main = await gather(env, p);
     const signals: UrlSignal[] = [...heur, ...main.signals];
@@ -436,8 +433,7 @@ export const onRequestPost = route(async (ctx) => {
       verdict: a.verdict, score: a.score, confidence: a.confidence, summary: a.summary, checked, attempted,
       signals: sortSignals(signals), intel: main.intel, domain: main.domain, trace: traceOut, providers,
     };
-    const degraded = providers.some((x) => (!x.ok && !x.skipped) || (x.skipped && /budget/i.test(x.error ?? '')));
-    return { value: out, ttl: degraded ? 120 : a.verdict === 'malicious' ? 600 : 900 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

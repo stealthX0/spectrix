@@ -65,7 +65,7 @@ Recommended hardening: run `npm run setup:kv` once (creates the `RATE_LIMIT` KV 
 `wrangler.toml`), redeploy, and add a Cloudflare WAF rate-limiting rule on `/api/*` for hard guarantees.
 With KV, provider budgets (IPQS, VirusTotal, …) are shared across isolates; the per-client request limit always stays
 per-isolate to save KV writes (free tier: 1,000/day). Without KV, all counters are per-isolate (best effort).
-Note: the edge cache (Cache API) only stores entries on a custom domain, not on `*.workers.dev`.
+Lookup results are never cached on the server (responses are `no-store`); only the public OpenPhish feed download is kept in the edge cache, which stores entries on a custom domain only, not on `*.workers.dev`.
 
 ## API
 
@@ -94,7 +94,7 @@ All endpoints return `{ ok: true, data, meta }` or `{ ok: false, error: { code, 
 | `GET /api/file/hash?hash=` | File reputation by MD5/SHA-1/SHA-256 only (no file content): VirusTotal, MalwareBazaar, CIRCL hashlookup (keyless, known files), Hybrid Analysis (SHA-256) |
 | `POST /api/file/upload?confirm=1&name=` | Raw file body (max 32 MB) forwarded to VirusTotal for scanning. Requires `confirm=1` (the UI shows a privacy warning and a checkbox); nothing is stored. Returns an analysis id |
 | `GET /api/file/analysis?id=` | Polls a VirusTotal scan started by the upload endpoint (the UI backs off to spare the shared 4/min quota) |
-| `POST /api/graph/pivot` `{ source, type, value }` | Investigation Graph: asks ONE external source about one entity and returns a graph delta (entities, connections with evidence) plus per-provider status. `source` = `threatfox` (IP, domain, URL, hash → malware family; needs `ABUSECH_AUTH_KEY`), `urlhaus` (hash → delivering URLs, domain/IP → listed URLs, URL → payload hashes; same key), `ripestat` (ASN → holder and announced prefixes; no key), `urlscan` (domain/IP → past resolutions and ASNs, search API only; needs `URLSCAN_API_KEY`), `otx` (domain/IP → passive DNS and pulses; needs `OTX_API_KEY`), `vt-resolutions` and `vt-files` (domain/IP → VirusTotal passive DNS, or files seen communicating with it; one relationship per call, needs `VIRUSTOTAL_API_KEY`, run by the UI only on a deep pivot; a 403 is reported as "not available on the public API"). A source without its key or out of budget is returned as skipped, never as an empty result. Cached 6 hours. Cost 2 |
+| `POST /api/graph/pivot` `{ source, type, value }` | Investigation Graph: asks ONE external source about one entity and returns a graph delta (entities, connections with evidence) plus per-provider status. `source` = `threatfox` (IP, domain, URL, hash → malware family; needs `ABUSECH_AUTH_KEY`), `urlhaus` (hash → delivering URLs, domain/IP → listed URLs, URL → payload hashes; same key), `ripestat` (ASN → holder and announced prefixes; no key), `urlscan` (domain/IP → past resolutions and ASNs, search API only; needs `URLSCAN_API_KEY`), `otx` (domain/IP → passive DNS and pulses; needs `OTX_API_KEY`), `vt-resolutions` and `vt-files` (domain/IP → VirusTotal passive DNS, or files seen communicating with it; one relationship per call, needs `VIRUSTOTAL_API_KEY`, run by the UI only on a deep pivot; a 403 is reported as "not available on the public API"). A source without its key or out of budget is returned as skipped, never as an empty result. Cost 2 |
 | `GET /api/util/ip-convert?value=` · `GET /api/util/ip-range?start=&end=` | notation conversion · range → minimal CIDR set |
 
 ## Investigation Graph
@@ -167,7 +167,7 @@ The investigation page presents one six-tab report (Overview, Email Headers, Sen
 * Workers cannot do ICMP ping, traceroute, raw TCP port scans or live TLS handshakes, so latency is HTTP TTFB and certificate data comes from Certificate Transparency logs, not the live server.
 * DNS "propagation" compares two public anycast resolvers, not geographically distributed probes.
 * DKIM selectors cannot be enumerated from DNS; common ones are probed and you can add your own.
-* Free upstream providers have quotas; results are cached at the edge and provider failures are reported per source instead of hidden.
+* Free upstream providers have quotas; lookup results are not cached (every lookup draws on the provider budgets) and provider failures are reported per source instead of hidden.
 
 ## Regenerating the resource data
 

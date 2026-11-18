@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { threatfoxIocs } from '../../_lib/intel/threatfox';
@@ -42,8 +41,6 @@ const RUNNERS: Record<string, Runner> = {
   'vt-files': { key: 'VIRUSTOTAL_API_KEY', budget: 'virustotal', run: async (env, entity, ctx) => vtFilesDelta(entity, await vtRelation<VtFile>(env, entity, 'communicating_files'), ctx) },
 };
 
-const OK_TTL = 6 * 3600;
-const DEGRADED_TTL = 120;
 const MAX_VALUE = 2100;
 
 /**
@@ -66,7 +63,7 @@ export const onRequestPost = route(async (ctx) => {
   if (!source.types.includes(type)) throw badInput(`${source.label} cannot be asked about a ${type}.`);
 
   const configured = !runner.key || !!env[runner.key];
-  const { value, hit } = await cached(ctx, `pivot:${source.id}:${entity.id}:${configured ? 'k' : 'n'}`, async () => {
+  const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const collect = async (): Promise<GraphDelta | null> => {
       if (!configured) return skipped(providers, source.label, `No ${runner.key} configured`);
@@ -80,7 +77,7 @@ export const onRequestPost = route(async (ctx) => {
     };
     const delta = (await collect()) ?? { entities: [], edges: [], steps: [] };
     const out: PivotResult = { source: source.id, entity: { id: entity.id, type: entity.type, value: entity.value }, delta, providers };
-    return { value: out, ttl: providers.every((p) => p.ok) ? OK_TTL : DEGRADED_TTL };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

@@ -201,7 +201,7 @@ describe('/api/ip/lookup: ipapi.is primary', () => {
     assert.equal(names(d)['ipapi.co (fallback geo)'].ok, true);
   });
 
-  it('when every geo provider fails the lookup still returns RIPEstat and Shodan data, and is not cached', async () => {
+  it('when every geo provider fails the lookup still returns RIPEstat and Shodan data', async () => {
     mf = mockFetch(base([
       (u) => (u.hostname === 'api.ipapi.is' ? new Response('', { status: 500 }) : undefined),
       (u) => (u.hostname === 'ipwho.is' ? new Response('', { status: 500 }) : undefined),

@@ -3,22 +3,19 @@ import type { Ctx, Handler } from './env';
 
 export interface Meta {
   ts: string;
-  cached?: boolean;
   elapsedMs?: number;
 }
 
-export function json(body: unknown, init: ResponseInit & { cacheSeconds?: number } = {}): Response {
-  const { cacheSeconds, ...rest } = init;
-  const headers = new Headers(rest.headers);
+/** API responses are never cached, by the server, Cloudflare or the browser: they carry the indicators looked up. */
+export function json(body: unknown, init: ResponseInit = {}): Response {
+  const headers = new Headers(init.headers);
   headers.set('content-type', 'application/json; charset=utf-8');
-  if (!headers.has('cache-control')) {
-    headers.set('cache-control', cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store');
-  }
-  return new Response(JSON.stringify(body), { ...rest, headers });
+  headers.set('cache-control', 'no-store');
+  return new Response(JSON.stringify(body), { ...init, headers });
 }
 
-export function ok<T>(data: T, meta: Partial<Meta> = {}, cacheSeconds?: number): Response {
-  return json({ ok: true, data, meta: { ts: new Date().toISOString(), ...meta } }, { cacheSeconds });
+export function ok<T>(data: T, meta: Partial<Meta> = {}): Response {
+  return json({ ok: true, data, meta: { ts: new Date().toISOString(), ...meta } });
 }
 
 export function fail(err: unknown): Response {

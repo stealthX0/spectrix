@@ -29,7 +29,7 @@ function HeaderAnalyzer() {
           <span className="text-xs text-faint">Processed in memory only: nothing is stored, logged or sent to third parties.</span>
         </div>
       </div>
-      <Result state={{ ...act, cached: false }} idle={<Empty>Paste raw headers above to trace the delivery path and check SPF/DKIM/DMARC results.</Empty>}>
+      <Result state={act} idle={<Empty>Paste raw headers above to trace the delivery path and check SPF/DKIM/DMARC results.</Empty>}>
         {(a) => (
           <div className="space-y-4">
             <Card title="Findings"><IssueList issues={a.findings} empty="No problems detected in these headers." /></Card>

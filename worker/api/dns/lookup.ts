@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
 import { param, requireHostname } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { RECORD_TYPES, RESOLVERS, dohQuery, type RecordType, type Resolver } from '../../_lib/doh';
 import type { DnsLookup, ProviderStatus } from '../../../shared/types';
 import { ptrName, parseIP } from '../../../shared/ip';
@@ -26,7 +25,7 @@ export const onRequestGet = route(async (ctx) => {
   else if ((RECORD_TYPES as string[]).includes(typeParam)) types = [typeParam as RecordType];
   else throw badInput(`type must be ALL or one of ${RECORD_TYPES.join(', ')}.`);
 
-  const { value, hit } = await cached(ctx, `dns:${resolverId}:${name}:${types.join(',')}`, async () => {
+  const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const settled = await Promise.allSettled(types.map((t) => dohQuery(name, t, resolverId)));
     const results = settled.map((r, i) => {
@@ -39,7 +38,7 @@ export const onRequestGet = route(async (ctx) => {
     });
     if (results.every((r) => r.status === 'ERROR')) throw (settled[0] as PromiseRejectedResult).reason;
     const out: DnsLookup = { name, resolver: RESOLVERS[resolverId].name, results, providers };
-    return { value: out, ttl: providers.every((p) => p.ok) ? 60 : 0 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

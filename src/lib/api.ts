@@ -19,7 +19,7 @@ export const retryAfterOf = (res: Response): number | null => {
 export async function api<T>(
   path: string,
   opts: { params?: Params; method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal } = {},
-): Promise<{ data: T; cached: boolean }> {
+): Promise<{ data: T }> {
   const url = new URL(path, window.location.origin);
   for (const [k, v] of Object.entries(opts.params ?? {})) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
 
@@ -52,5 +52,5 @@ export async function api<T>(
     );
   }
   if (!body.ok) throw new ApiClientError(body.error.message, body.error.code, res.status, retryAfterOf(res));
-  return { data: body.data, cached: !!body.meta.cached };
+  return { data: body.data };
 }

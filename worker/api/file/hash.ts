@@ -1,6 +1,5 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { cached } from '../../_lib/cache';
 import { param } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
@@ -67,8 +66,7 @@ export const onRequestGet = route(async (ctx) => {
   if (!h) throw badInput('Provide an MD5 (32), SHA-1 (40) or SHA-256 (64) hexadecimal hash.');
   const { hash, algo } = h;
 
-  const keys = [env.VIRUSTOTAL_API_KEY, env.ABUSECH_AUTH_KEY, env.HYBRID_ANALYSIS_API_KEY].map((k) => (k ? 'k' : 'n')).join('');
-  const { value, hit } = await cached(ctx, `file:${hash}:${keys}`, async () => {
+  const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const skip = (name: string, why: string) => {
       providers.push({ name, ok: false, ms: 0, skipped: true, error: why });
@@ -193,14 +191,8 @@ export const onRequestGet = route(async (ctx) => {
     if (circlOut?.knownMalicious) flags.push('CIRCL hashlookup: listed as known malicious');
 
     const out: FileReputation = { hash, algo, sha256, virustotal, malwarebazaar, circl: circlOut, hybrid, flags, providers };
-    const healthy = providers.some((p) => p.ok);
     const anyObserved = !!(virustotal?.observed || malwarebazaar?.observed || circlOut?.known || hybrid?.observed);
-    // A source that is simply not configured (or cannot take this hash type) is a permanent state; one that failed or hit its
-    // quota budget is temporary, so a partial answer is kept only briefly and retried soon instead of being frozen for hours.
-    const degraded = providers.some((p) => !p.ok && !(p.skipped && /configured|Needs a SHA-256/i.test(p.error ?? '')));
-    // Known to 2+ sources: the verdict is settled, cache for 6 h. Known to only one: other providers may still add it, so 1 h.
-    const knownBy = [virustotal?.observed, malwarebazaar?.observed, circlOut?.known, hybrid?.observed].filter(Boolean).length;
-    return { value: out, ttl: !healthy ? 0 : degraded ? 120 : knownBy >= 2 ? 21_600 : knownBy === 1 ? 3600 : 300 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

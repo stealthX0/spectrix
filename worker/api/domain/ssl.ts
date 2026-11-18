@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError } from '../../_lib/errors';
 import { param, requireDomain } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { USER_AGENT } from '../../_lib/safeFetch';
 import type { Env } from '../../_lib/env';
 import type { CertEntry, CertResult } from '../../../shared/types';
@@ -191,7 +190,7 @@ export const onRequestGet = route(async (ctx) => {
   const wantSubs = param(url, 'subdomains', 2) === '1';
   const key = (ctx.env as Env).CTLOGS_API_KEY?.trim() || undefined;
 
-  const { value, hit } = await cached(ctx, `ct2:${domain}:${wantSubs ? 's' : 'c'}`, async () => {
+  const value = await (async () => {
     let data: Fetched;
     let fellBack: string | null = null;
     try {
@@ -238,8 +237,7 @@ export const onRequestGet = route(async (ctx) => {
       note: `Data comes from public Certificate Transparency logs (${data.scope}), not a live TLS handshake.`,
       issues,
     };
-    // A fallback answer is cached briefly so the primary source is retried soon.
-    return { value: out, ttl: fellBack ? 300 : 900 };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

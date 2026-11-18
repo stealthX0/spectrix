@@ -154,7 +154,7 @@ describe('applyAttribution: claims', () => {
 describe('runSteps: attribute hook', () => {
   const planStep = { id: `src:${domain.id}`, label: 'Source', sourceId: 'src', path: '/api/test', method: 'GET' as const, normalizer: 'pivot' as const, active: false, costly: false };
   const deps = (attribute?: (g: Graph, d: GraphDelta) => GraphDelta) => ({
-    api: async () => ({ data: {}, cached: false }),
+    api: async () => ({ data: {} }),
     normalize: () => ({ ...familyDelta('RatKit'), claims: [claim(SRC.otxPulse)] }),
     now: () => NOW,
     sleep: async () => {},

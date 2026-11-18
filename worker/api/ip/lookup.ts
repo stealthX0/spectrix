@@ -1,6 +1,5 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { cached } from '../../_lib/cache';
 import { param, requireIP } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { resolve } from '../../_lib/doh';
@@ -78,13 +77,13 @@ export const onRequestGet = route(async (ctx) => {
   }
   const cls = classifyIP(ip)!;
 
-  const { value, hit } = await cached(ctx, `ip:${ip}:${[env.ABUSEIPDB_API_KEY, env.IPAPI_IS_API_KEY, env.PULSEDIVE_API_KEY, env.VIRUSTOTAL_API_KEY].map((k) => (k ? 'k' : 'n')).join('')}`, async () => {
+  const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const base: IpLookup = {
       ip, version: cls.version, scope: cls.scope, scopeLabel: cls.label, isPublic: cls.public, ptrName: ptrName(ip)!,
       geo: null, network: null, netType: null, geoSource: null, reverseDns: [], exposure: null, reputation: null, pulsedive: null, virustotal: null, flags: [], providers,
     };
-    if (!cls.public) return { value: base, ttl: 3600 };
+    if (!cls.public) return base;
 
     const skip = (name: string, why: string) => {
       providers.push({ name, ok: false, ms: 0, skipped: true, error: why });
@@ -92,11 +91,9 @@ export const onRequestGet = route(async (ctx) => {
     };
 
     // Quota-limited providers go through a global budget so a burst of lookups cannot exhaust a free-tier key.
-    let budgetSkipped = false;
     const guarded = async <T>(provider: string, name: string, fn: () => Promise<T>): Promise<T | null> => {
       const b = await takeProviderBudget(env, provider);
       if (!b.ok) {
-        budgetSkipped = true;
         providers.push({ name, ok: false, ms: 0, skipped: true, error: b.why });
         return null;
       }
@@ -276,12 +273,7 @@ export const onRequestGet = route(async (ctx) => {
     if ((exposure?.vulns.length ?? 0) > 0) flags.push(`${exposure!.vulns.length} known CVE(s) on exposed services`);
 
     const out: IpLookup = { ...base, geo, network, netType, geoSource, reverseDns: ptr ?? [], exposure, reputation, pulsedive, virustotal, flags, providers };
-    // Cache fully healthy results for an hour. If a provider that ran failed (bad key, quota, outage), or one was
-    // skipped because its quota budget is spent, keep the result only briefly so recovery shows up quickly.
-    const ran = providers.filter((p) => !p.skipped);
-    const failed = ran.filter((p) => !p.ok).length;
-    const ttl = ran.some((p) => p.ok) ? (failed === 0 && !budgetSkipped ? 3600 : 120) : 0;
-    return { value: out, ttl };
-  });
-  return ok(value, { cached: hit });
+    return out;
+  })();
+  return ok(value);
 });

@@ -45,5 +45,5 @@ export const onRequestPost = route(async (ctx) => {
   }
   const { findings, checks } = convertFileReputation(r.data, rctx);
   const out: AttachmentHashResponse = { request, findings, checks, data: r.data };
-  return ok(out, { cached: r.cached });
+  return ok(out);
 });

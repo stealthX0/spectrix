@@ -1,7 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { param, requireDomain } from '../../_lib/input';
-import { cached } from '../../_lib/cache';
 import { resolve } from '../../_lib/doh';
 import { countSpfLookups } from '../../_lib/spf';
 import { isDkimRecord, isDmarcRecord, isSpfRecord, parseDkim, parseDmarc, parseSpf, summarizeAuth, type Issue } from '../../../shared/emailAuth';
@@ -26,7 +25,7 @@ export const onRequestGet = route(async (ctx) => {
     .slice(0, 10);
   const selectors = [...new Set([...custom, ...COMMON_SELECTORS])];
 
-  const { value, hit } = await cached(ctx, `mail:${domain}:${selectors.join(',')}`, async () => {
+  const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const t = <T,>(name: string, p: Promise<T>) => {
       const t0 = Date.now();
@@ -59,7 +58,7 @@ export const onRequestGet = route(async (ctx) => {
 
     if (apexTxt === null && mxAns === null) {
       // nothing resolved at all: surface as upstream failure rather than a misleading "no records"
-      return { value: null as unknown as EmailAuth, ttl: 0 };
+      return null as unknown as EmailAuth;
     }
 
     const spfRecords = (apexTxt ?? []).filter(isSpfRecord);
@@ -106,9 +105,9 @@ export const onRequestGet = route(async (ctx) => {
       summary,
       providers: providers.filter((p) => !p.ok || !p.name.startsWith('DKIM ')), // keep the strip short
     };
-    return { value: out, ttl: providers.some((p) => !p.ok && !p.name.startsWith('DKIM ')) ? 0 : 300 };
-  });
+    return out;
+  })();
 
   if (value === null) throw new ApiError(502, 'UPSTREAM_ERROR', 'DNS resolvers did not respond.');
-  return ok(value, { cached: hit });
+  return ok(value);
 });
