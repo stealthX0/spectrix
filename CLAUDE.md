@@ -28,4 +28,5 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 ## Commits
 
+- Commit and push to main when a task is done.
 - Never add `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines to commit messages or PR descriptions.
