@@ -2,14 +2,13 @@
  * Language detection and machine translation for the wording rules (which are written for English).
  *
  * Detection is local and free (franc-min, trigram statistics; no network). Translation is done by the server translators
- * the caller supplies, tried in order: the Worker passes Azure Translator (free F0 tier) first and Cloudflare Workers AI
- * (`@cf/meta/m2m100-1.2b`) second (see worker/_lib/translate.ts). When neither can translate, the browser's built-in
- * translator is the third option. Tests pass fakes. Without any translation the message is reported as "language not
+ * the caller supplies, tried in order: the Worker passes Azure Translator (free F0 tier; see worker/_lib/translate.ts).
+ * When it cannot translate, the browser's built-in translator is the fallback. Tests pass fakes. Without any translation the message is reported as "language not
  * analysed", never as clean.
  */
 import { franc } from 'franc-min';
 
-/** franc's ISO 639-3 codes mapped to the ISO 639-1 codes the m2m100 translation model accepts, with an English name. */
+/** franc's ISO 639-3 codes mapped to ISO 639-1 codes, with an English name. */
 const LANGS: Record<string, [string, string]> = {
   eng: ['en', 'English'], spa: ['es', 'Spanish'], por: ['pt', 'Portuguese'], fra: ['fr', 'French'], deu: ['de', 'German'], ita: ['it', 'Italian'],
   nld: ['nl', 'Dutch'], pol: ['pl', 'Polish'], ron: ['ro', 'Romanian'], ces: ['cs', 'Czech'], hun: ['hu', 'Hungarian'], swe: ['sv', 'Swedish'],
@@ -64,7 +63,7 @@ export type TranslatorOutput = string[] | { out: string[]; detected?: string } |
 export type Translator = (texts: string[], source: string | null) => Promise<TranslatorOutput>;
 
 /** Which engine produced a translation. */
-export type TranslationEngine = 'azure' | 'workers-ai' | 'browser';
+export type TranslationEngine = 'azure' | 'browser';
 
 /** One server-side translation engine in the order the Worker tries them. */
 export interface ServerTranslator {
@@ -90,8 +89,8 @@ export interface TranslationAttempt {
 export const TRANSLATE_MAX_CHARS = 20_000;
 const CHUNK = 700;
 /**
- * Scripts written without spaces (Chinese, Japanese, Thai, …) and Korean pack far more meaning per character, so a
- * 700-character piece can need more than m2m100's ~200-token output and come back cut short. They get smaller pieces.
+ * Scripts written without spaces (Chinese, Japanese, Thai, …) and Korean pack far more meaning per character; they get
+ * smaller pieces so the browser's on-device translator does not cut them short.
  */
 const DENSE_CHUNK = 150;
 const DENSE = new Set(['zh', 'ja', 'ko', 'th', 'my', 'km', 'lo']);
@@ -118,8 +117,8 @@ export function chunkText(text: string, max = CHUNK): string[] {
 }
 
 /**
- * The exact pieces the server wanted translated, returned when no server translator could translate them (Azure and
- * Workers AI budgets spent, errors, not configured, or a language they do not cover). The browser can translate them
+ * The exact pieces the server wanted translated, returned when no server translator could translate them (Azure's
+ * allowance spent, an error, not configured, or a language it does not cover). The browser can translate them
  * with its built-in on-device Translator API (Chrome 138+, Edge 148+) and send them back as a PretranslatedText.
  */
 export interface TranslationRequest {
@@ -184,8 +183,8 @@ function readOutput(r: TranslatorOutput, n: number): { out: string[]; detected?:
 
 /**
  * Detects the language of subject + body and, when it is not English, translates both: with `pretranslated` when the
- * browser already did it for exactly these pieces, otherwise with each server translator in turn (Azure Translator,
- * then Cloudflare Workers AI) until one succeeds.
+ * browser already did it for exactly these pieces, otherwise with each server translator in turn (Azure Translator)
+ * until one succeeds.
  */
 export async function translateForAnalysis(subject: string | null, text: string, translators: ServerTranslator[] = [], pretranslated?: PretranslatedText | null): Promise<TranslationResult> {
   const language = detectLanguage(`${subject ?? ''}\n${text}`);
@@ -212,7 +211,7 @@ export async function translateForAnalysis(subject: string | null, text: string,
     return { ...done(pretranslated.out, 'browser', lang, 'in your browser (its built-in on-device translator; the server translators were unavailable)'), attempts: [] };
   }
 
-  // Server translators in order: Azure Translator, then Cloudflare Workers AI.
+  // Server translators in order (Azure Translator).
   for (const t of translators) {
     const base = { engine: t.engine, name: t.name };
     if (!t.translate) { attempts.push({ ...base, outcome: 'skipped', detail: t.off ?? 'not configured' }); continue; }

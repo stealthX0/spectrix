@@ -2,14 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectLanguage, chunkText, translateForAnalysis, type ServerTranslator, type Translator } from '../shared/phishing/language';
 import { parseSubmission } from '../shared/phishing/parse';
-import { workersAiTranslator, TRANSLATE_MODEL } from '../worker/_lib/translate';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
 const FR = 'Votre identifiant Cloud a été bloqué. Vos photos et vidéos seront supprimées. Vérifiez votre mot de passe immédiatement pour éviter la suspension de votre compte.';
 const EN = 'Your Cloud ID has been blocked. Your photos and videos will be deleted. Verify your password immediately to avoid the suspension of your account.';
 /** A fake translator: the French sample maps to its English text, anything else is returned unchanged. */
-/** Wraps a Translator as the Workers AI server translator. */
-const wai = (translate: Translator): ServerTranslator[] => [{ engine: 'workers-ai', name: 'Cloudflare Workers AI', detects: false, translate }];
+/** Wraps a fake Translator as the server translator (a fake that cannot detect languages itself). */
+const srv = (translate: Translator): ServerTranslator[] => [{ engine: 'azure', name: 'Azure Translator', detects: false, translate }];
 const fake: Translator = async (texts) => texts.map((t) => (t.includes('identifiant Cloud') ? EN : t === 'Compte bloqué' ? 'Account blocked' : t));
 
 test('detects common languages locally and leaves English alone', () => {
@@ -29,7 +28,7 @@ test('chunks long text at sentence boundaries without losing words', () => {
 });
 
 test('non-English wording is translated, then the English rules find the lure', async () => {
-  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: wai(fake) });
+  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: srv(fake) });
   assert.equal(r.content.analysis.language?.status, 'translated');
   assert.equal(r.content.analysis.language?.name, 'French');
   assert.equal(r.content.analysis.languageSupported, true);
@@ -43,42 +42,25 @@ test('without translation a Latin-script foreign language is reported as not ana
   assert.equal(r.content.analysis.languageSupported, false);
   assert.ok(r.findings.some((f) => f.id === 'content_language_not_analysed'));
   assert.equal(r.checks.find((c) => c.id === 'content.translate')?.status, 'skipped');
-  const failing = await translateForAnalysis(null, FR, wai(async () => { throw new Error('quota'); }));
+  const failing = await translateForAnalysis(null, FR, srv(async () => { throw new Error('quota'); }));
   assert.equal(failing.status, 'unavailable');
 });
 
 test('English needs no translation and the translator is never called', async () => {
   let called = 0;
-  const r = await parseSubmission({ body: EN }, { translators: wai(async (t) => { called++; return t; }) });
+  const r = await parseSubmission({ body: EN }, { translators: srv(async (t) => { called++; return t; }) });
   assert.equal(called, 0);
   assert.equal(r.checks.find((c) => c.id === 'content.translate'), undefined);
-});
-
-test('the Workers AI translator: off without the binding, model call shape, failures return null, no cap of its own', async () => {
-  resetRateLimitMemory();
-  assert.equal(workersAiTranslator({} as never), undefined);
-  assert.equal(workersAiTranslator({ AI: { run: async () => ({}) }, TRANSLATE_CONTENT: 'false' } as never), undefined);
-  const calls: unknown[] = [];
-  const tr = workersAiTranslator({ AI: { run: async (model: string, input: Record<string, unknown>) => { calls.push([model, input]); return { translated_text: `EN:${input.text}` }; } } } as never)!;
-  assert.deepEqual(await tr(['un', 'deux'], 'fr'), ['EN:un', 'EN:deux']);
-  assert.deepEqual(calls[0], [TRANSLATE_MODEL, { text: 'un', source_lang: 'fr', target_lang: 'en' }]);
-  const broken = workersAiTranslator({ AI: { run: async () => { throw new Error('4006: daily free allocation exceeded'); } } } as never)!;
-  assert.deepEqual(await broken(['x'], 'fr'), { error: 'free daily allowance used up' });
-  // no daily cap of the tool's own: the 41st (and every later) message that day still goes to Workers AI
-  let runs = 0;
-  const uncapped = workersAiTranslator({ AI: { run: async () => { runs++; return { translated_text: 'x' }; } } } as never)!;
-  for (let i = 0; i < 60; i++) assert.deepEqual(await uncapped(['y'], 'fr'), ['x']);
-  assert.equal(runs, 60);
 });
 
 test('all the text the wording rules read is translated (no 5,000 / 2,000-character limit)', async () => {
   const long = `${FR} `.repeat(60); // ~9,000 characters
   let sent = 0;
-  const r = await translateForAnalysis(null, long, wai(async (t) => { sent = t.join('').length; return t; }));
+  const r = await translateForAnalysis(null, long, srv(async (t) => { sent = t.join('').length; return t; }));
   assert.equal(r.partial, false);
   assert.ok(sent > 8500, String(sent));
   const ja = 'お支払い情報を更新してください。アカウントは二十四時間以内に停止されます。'.repeat(150); // ~5,500 characters
-  const rj = await translateForAnalysis(null, ja, wai(async (t) => { sent = t.join('').length; return t; }));
+  const rj = await translateForAnalysis(null, ja, srv(async (t) => { sent = t.join('').length; return t; }));
   assert.equal(rj.partial, false);
   assert.ok(sent > 5000, String(sent));
   // a 20,000-character message (the most the parse reads) fits a browser translation too
@@ -101,32 +83,32 @@ import { validatePretranslated } from '../shared/phishing/language';
 import { translateInBrowser } from '../src/lib/browserTranslate';
 import { onRequestPost } from '../worker/api/phishing/parse';
 
-test('when Cloudflare cannot translate, the parse returns the exact pieces for the browser', async () => {
+test('when the server cannot translate, the parse returns the exact pieces for the browser', async () => {
   const exhausted: Translator = async () => null; // budget spent / 4006 daily allocation exceeded
-  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: wai(exhausted) });
+  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: srv(exhausted) });
   assert.equal(r.content.analysis.language?.status, 'unavailable');
   assert.equal(r.translationRequest?.source, 'fr');
   assert.equal(r.translationRequest?.languageName, 'French');
   assert.equal(r.translationRequest?.pieces[0], 'Compte bloqué');
   assert.equal(r.translationRequest?.pieces.slice(1).join(' ').replace(/\s+/g, ' '), FR);
   const none = await parseSubmission({ body: FR });
-  assert.ok(none.translationRequest, 'also when Workers AI is off');
+  assert.ok(none.translationRequest, 'also when no server translator is configured');
   assert.equal((await parseSubmission({ body: EN })).translationRequest, undefined);
 });
 
-test('a browser translation of exactly those pieces is used instead of Workers AI', async () => {
+test('a browser translation of exactly those pieces is used instead of the server translator', async () => {
   const req = (await parseSubmission({ subject: 'Compte bloqué', body: FR })).translationRequest!;
   const pre = validatePretranslated({ engine: 'browser', source: 'fr', pieces: req.pieces, out: ['Account blocked', EN] })!;
-  let cloudflare = 0;
-  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { pretranslated: pre, translators: wai(async (t) => { cloudflare++; return t; }) });
-  assert.equal(cloudflare, 0);
+  let server = 0;
+  const r = await parseSubmission({ subject: 'Compte bloqué', body: FR }, { pretranslated: pre, translators: srv(async (t) => { server++; return t; }) });
+  assert.equal(server, 0);
   assert.equal(r.content.analysis.language?.status, 'translated');
   assert.equal(r.content.analysis.language?.engine, 'browser');
   assert.equal(r.translationRequest, undefined);
   assert.ok(r.findings.some((f) => f.id === 'content_credential_request'));
   assert.match(r.checks.find((c) => c.id === 'content.translate')?.result ?? '', /in the browser/);
-  // Workers AI translations are labelled as such
-  assert.equal((await parseSubmission({ body: FR }, { translators: wai(fake) })).content.analysis.language?.engine, 'workers-ai');
+  // server translations are labelled as such
+  assert.equal((await parseSubmission({ body: FR }, { translators: srv(fake) })).content.analysis.language?.engine, 'azure');
 });
 
 test('a browser translation for different text, or malformed, is ignored', async () => {
@@ -139,28 +121,30 @@ test('a browser translation for different text, or malformed, is ignored', async
   }
 });
 
-test('a language m2m100 does not cover can still be translated by the browser, which detects it', async () => {
-  const FI = 'Tilisi on lukittu. Vahvista salasanasi välittömästi, muuten tilisi poistetaan pysyvästi huomenna. Kiitos yhteistyöstä.';
-  const r = await parseSubmission({ body: FI });
-  if (r.content.analysis.language?.status !== 'unsupported') return; // franc may map it to a covered language
+const LT = 'Jūsų paskyra buvo užblokuota. Nedelsdami patvirtinkite savo slaptažodį, kitaip jūsų paskyra rytoj bus visam laikui ištrinta. Ačiū už bendradarbiavimą.';
+test('a language with no known code can still be translated by the browser, which detects it', async () => {
+  const r = await parseSubmission({ body: LT });
+  assert.equal(r.content.analysis.language?.status, 'unsupported');
   assert.equal(r.translationRequest?.source, null, 'the browser detects the language itself');
-  const pre = validatePretranslated({ source: 'fi', pieces: r.translationRequest!.pieces, out: ['Your account is locked. Verify your password immediately, otherwise your account will be permanently deleted tomorrow.'] })!;
-  const t = await parseSubmission({ body: FI }, { pretranslated: pre });
+  const pre = validatePretranslated({ source: 'lt', pieces: r.translationRequest!.pieces, out: ['Your account has been blocked. Verify your password immediately, otherwise your account will be permanently deleted tomorrow.'] })!;
+  const t = await parseSubmission({ body: LT }, { pretranslated: pre });
   assert.equal(t.content.analysis.language?.status, 'translated');
-  assert.equal(t.content.analysis.language?.name, 'Finnish');
+  assert.equal(t.content.analysis.language?.name, 'Lithuanian');
 });
 
-test('the parse endpoint uses browserTranslation and skips Workers AI', async () => {
+test('the parse endpoint uses browserTranslation and makes no server translation call', async () => {
   const req = (await parseSubmission({ body: FR })).translationRequest!;
-  let aiCalls = 0;
-  const env = { AI: { run: async () => { aiCalls++; return { translated_text: 'x' }; } } };
+  const env = { AZURE_TRANSLATOR_KEY: 'test-azure-key-not-real', AI: { run: async () => { throw new Error('Workers AI must not be called'); } } };
+  const net = mockFetch([]); // records (and refuses) any outbound call
   const post = async (body: unknown) => {
     const res = await onRequestPost({ request: new Request('https://x/api/phishing/parse', { method: 'POST', body: JSON.stringify(body) }), env } as never);
     return ((await res.json()) as { data: { content: { analysis: { language?: { status: string; engine?: string } } } } }).data;
   };
-  const d = await post({ body: FR, browserTranslation: { source: 'fr', pieces: req.pieces, out: [EN] } });
-  assert.equal(aiCalls, 0);
-  assert.equal(d.content.analysis.language?.engine, 'browser');
+  try {
+    const d = await post({ body: FR, browserTranslation: { source: 'fr', pieces: req.pieces, out: [EN] } });
+    assert.equal(d.content.analysis.language?.engine, 'browser');
+    assert.deepEqual(net.calls, [], 'no server translation call');
+  } finally { net.restore(); }
 });
 
 /** Minimal stand-in for Chrome / Edge's built-in Translator + LanguageDetector globals. */
@@ -208,13 +192,13 @@ test('browser translator: translates when the pack is present, asks first when i
   b.restore();
 });
 
-test('Chinese, Japanese, Korean and Thai go in smaller pieces so m2m100 does not cut them short', async () => {
+test('Chinese, Japanese, Korean and Thai go in smaller pieces so translators do not cut them short', async () => {
   let longest = 0, count = 0;
   const spy: Translator = async (t) => { count = t.length; longest = Math.max(...t.map((x) => x.length)); return t; };
   const ja = 'お支払い情報を更新してください。アカウントは二十四時間以内に停止されます。'.repeat(150);
-  await translateForAnalysis(null, ja, wai(spy));
+  await translateForAnalysis(null, ja, srv(spy));
   assert.ok(longest <= 150, `ja piece ${longest}`);
-  await translateForAnalysis(null, `${FR} `.repeat(20), wai(spy));
+  await translateForAnalysis(null, `${FR} `.repeat(20), srv(spy));
   assert.ok(longest > 150 && longest <= 700, `fr piece ${longest}`);
   // the most a dense-script message can produce (20,000 characters) still fits a browser translation
   const big = 'お支払い情報を更新してください。'.repeat(1300).slice(0, 20_000);
@@ -223,29 +207,8 @@ test('Chinese, Japanese, Korean and Thai go in smaller pieces so m2m100 does not
   void count;
 });
 
-test('Workers AI translator keeps 8 calls in flight, keeps order, and logs timing without any e-mail text', async () => {
-  let inFlight = 0, peak = 0;
-  const lines: string[] = [];
-  const orig = console.log;
-  console.log = (...a: unknown[]) => { lines.push(a.join(' ')); };
-  try {
-    const t = workersAiTranslator({ AI: { run: async (_m: string, i: Record<string, unknown>) => {
-      inFlight++; peak = Math.max(peak, inFlight);
-      await new Promise((r) => setTimeout(r, 5 + Math.floor(Math.random() * 10)));
-      inFlight--;
-      return { translated_text: `EN:${String(i.text)}` };
-    } } } as never)!;
-    const pieces = Array.from({ length: 20 }, (_, i) => `secret piece ${i}`);
-    const out = await t(pieces, 'ja');
-    assert.deepEqual(out, pieces.map((p) => `EN:${p}`));
-    assert.equal(peak, 8);
-  } finally { console.log = orig; }
-  const line = lines.find((l) => l.startsWith('[translate]'))!;
-  assert.match(line, /ja->en ok pieces=20 chars=\d+ ms=\d+ parallel=8/);
-  assert.ok(!lines.join('\n').includes('secret'), 'no e-mail text in logs');
-});
 
-/* ------------------------------------------- Azure Translator first, Workers AI second */
+/* ------------------------------------------- Azure Translator (server), the browser as fallback */
 import { azureTranslator, serverTranslators } from '../worker/_lib/translate';
 import { mockFetch, jsonRes } from './helpers';
 
@@ -278,7 +241,7 @@ test('Azure Translator: reported as not configured without a key or with a forei
   assert.equal(azureTranslator({ AZURE_TRANSLATOR_KEY: AZ_KEY, AZURE_TRANSLATOR_ENDPOINT: 'http://api.cognitive.microsofttranslator.com' } as never).translate, undefined);
   assert.ok(azureTranslator({ AZURE_TRANSLATOR_KEY: AZ_KEY, AZURE_TRANSLATOR_ENDPOINT: 'https://api-eur.cognitive.microsofttranslator.com/' } as never).translate);
   assert.deepEqual(serverTranslators({ AZURE_TRANSLATOR_KEY: AZ_KEY, TRANSLATE_CONTENT: 'false' } as never), []);
-  assert.deepEqual(serverTranslators({} as never).map((t) => [t.engine, !!t.translate]), [['azure', false], ['workers-ai', false]]);
+  assert.deepEqual(serverTranslators({} as never).map((t) => [t.engine, !!t.translate]), [['azure', false]]);
 });
 
 test('Azure Translator: v3 request shape, key and region headers, one batch, timing-only log', async () => {
@@ -307,7 +270,7 @@ test('Azure Translator: v3 request shape, key and region headers, one batch, tim
   } finally { az.restore(); }
 });
 
-test('Azure is used first; Workers AI is not called when Azure translates', async () => {
+test('Azure translates, and Cloudflare Workers AI is never called even when the AI binding exists', async () => {
   resetRateLimitMemory();
   const az = azureMock();
   let ai = 0;
@@ -315,6 +278,7 @@ test('Azure is used first; Workers AI is not called when Azure translates', asyn
     const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => { ai++; return { translated_text: 'x' }; } } };
     const { v: r } = await quiet(() => parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: serverTranslators(env as never) }));
     assert.equal(ai, 0);
+    assert.deepEqual(serverTranslators(env as never).map((t) => t.engine), ['azure']);
     assert.equal(r.content.analysis.language?.engine, 'azure');
     assert.ok(r.findings.some((f) => f.id === 'content_credential_request'));
     assert.match(r.checks.find((c) => c.id === 'content.translate')?.result ?? '', /by Azure Translator/);
@@ -323,30 +287,48 @@ test('Azure is used first; Workers AI is not called when Azure translates', asyn
   } finally { az.restore(); }
 });
 
-test('Azure refused (HTTP 403) -> Workers AI translates, and the Azure failure stays visible', async () => {
+test('Azure refused (HTTP 403) -> not translated, the failure is visible, and the browser gets the pieces', async () => {
   resetRateLimitMemory();
   const az = azureMock({ status: 403 });
+  let ai = 0;
   try {
-    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async (_m: string, i: Record<string, unknown>) => ({ translated_text: String(i.text).includes('identifiant') ? EN : 'Account blocked' }) } };
+    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => { ai++; return { translated_text: EN }; } } };
     const { v: r } = await quiet(() => parseSubmission({ subject: 'Compte bloqué', body: FR }, { translators: serverTranslators(env as never) }));
-    assert.equal(r.content.analysis.language?.engine, 'workers-ai');
+    assert.equal(ai, 0, 'no fallback to Workers AI');
+    assert.equal(r.content.analysis.language?.status, 'unavailable');
+    assert.equal(r.checks.find((c) => c.id === 'content.translate')?.status, 'skipped');
     const att = r.content.analysis.language?.attempts ?? [];
-    assert.deepEqual(att.map((a) => [a.engine, a.outcome]), [['azure', 'failed'], ['workers-ai', 'translated']]);
+    assert.deepEqual(att.map((a) => [a.engine, a.outcome]), [['azure', 'failed']]);
     assert.match(att[0].detail, /HTTP 403, code 403000/);
-    assert.match(r.content.analysis.language?.detail ?? '', /Not used: Azure Translator: .*HTTP 403/);
+    assert.match(r.content.analysis.language?.detail ?? '', /Azure Translator: refused the request/);
+    assert.ok(r.translationRequest);
+    assert.ok(r.findings.some((f) => f.id === 'content_language_not_analysed'));
     assert.ok(!JSON.stringify(r).includes(AZ_KEY));
   } finally { az.restore(); }
+  // a rejected key reads as such
+  resetRateLimitMemory();
+  const az401 = azureMock({ status: 401 });
+  try {
+    const { v: r } = await quiet(() => parseSubmission({ body: FR }, { translators: serverTranslators({ AZURE_TRANSLATOR_KEY: AZ_KEY } as never) }));
+    assert.match(r.content.analysis.language?.detail ?? '', /Azure Translator: rejected the key \(HTTP 401/);
+  } finally { az401.restore(); }
+  // nothing configured: shown as not configured, never a clean result
+  const r2 = await parseSubmission({ body: FR }, { translators: serverTranslators({} as never) });
+  assert.equal(r2.content.analysis.language?.status, 'unavailable');
+  assert.match(r2.content.analysis.language?.detail ?? '', /Azure Translator: not configured/);
+  assert.ok(r2.translationRequest);
 });
 
-test('Azure: no daily cap by default; an optional AZURETRANSLATOR_DAILY cap sends the rest to Workers AI', async () => {
+test('Azure: no daily cap by default; an optional AZURETRANSLATOR_DAILY cap leaves the rest untranslated for the browser', async () => {
   resetRateLimitMemory();
   const az = azureMock();
   try {
-    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AZURETRANSLATOR_DAILY: '100', AI: { run: async () => ({ translated_text: EN }) } };
+    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AZURETRANSLATOR_DAILY: '100' };
     const { v: r } = await quiet(() => parseSubmission({ body: FR }, { translators: serverTranslators(env as never) }));
     assert.equal(az.seen.length, 0);
-    assert.equal(r.content.analysis.language?.engine, 'workers-ai');
+    assert.equal(r.content.analysis.language?.status, 'unavailable');
     assert.match(r.content.analysis.language?.attempts?.[0].detail ?? '', /Daily characters budget reached/);
+    assert.ok(r.translationRequest);
   } finally { az.restore(); }
   // no cap of the tool's own by default: Azure's monthly allowance is the only limit
   resetRateLimitMemory();
@@ -359,35 +341,12 @@ test('Azure: no daily cap by default; an optional AZURETRANSLATOR_DAILY cap send
   } finally { az2.restore(); }
 });
 
-test('both server translators fail -> not translated, both reasons shown, and the browser gets the pieces', async () => {
+test('a language with no known code is translated by Azure, which detects it', async () => {
   resetRateLimitMemory();
-  const az = azureMock({ status: 401 });
-  try {
-    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => { throw new Error('4006: daily free allocation exceeded'); } } };
-    const { v: r } = await quiet(() => parseSubmission({ body: FR }, { translators: serverTranslators(env as never) }));
-    assert.equal(r.content.analysis.language?.status, 'unavailable');
-    assert.equal(r.checks.find((c) => c.id === 'content.translate')?.status, 'skipped');
-    assert.match(r.content.analysis.language?.detail ?? '', /Azure Translator: rejected the key \(HTTP 401.*Cloudflare Workers AI: free daily allowance used up/);
-    assert.ok(r.translationRequest);
-    assert.ok(r.findings.some((f) => f.id === 'content_language_not_analysed'));
-  } finally { az.restore(); }
-  // nothing configured at all: both listed as not configured, never a clean result
-  const r2 = await parseSubmission({ body: FR }, { translators: serverTranslators({} as never) });
-  assert.equal(r2.content.analysis.language?.status, 'unavailable');
-  assert.match(r2.content.analysis.language?.detail ?? '', /Azure Translator: not configured.*Cloudflare Workers AI: not configured/);
-});
-
-test('a language Workers AI does not cover is translated by Azure, which detects it', async () => {
-  resetRateLimitMemory();
-  // Lithuanian: franc has no code for it that Workers AI takes, so without Azure it is "unsupported"
-  const LT = 'Jūsų paskyra buvo užblokuota. Nedelsdami patvirtinkite savo slaptažodį, kitaip jūsų paskyra rytoj bus visam laikui ištrinta. Ačiū už bendradarbiavimą.';
   assert.equal((await parseSubmission({ body: LT })).content.analysis.language?.status, 'unsupported');
   const az = azureMock({ detect: 'lt' });
-  let ai = 0;
   try {
-    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => { ai++; return { translated_text: 'x' }; } } };
-    const { v: r } = await quiet(() => parseSubmission({ body: LT }, { translators: serverTranslators(env as never) }));
-    assert.equal(ai, 0);
+    const { v: r } = await quiet(() => parseSubmission({ body: LT }, { translators: serverTranslators({ AZURE_TRANSLATOR_KEY: AZ_KEY } as never) }));
     assert.equal(az.seen[0].url.searchParams.get('from'), null, 'Azure detects the language');
     assert.equal(r.content.analysis.language?.status, 'translated');
     assert.equal(r.content.analysis.language?.name, 'Lithuanian');
@@ -396,14 +355,16 @@ test('a language Workers AI does not cover is translated by Azure, which detects
   } finally { az.restore(); }
 });
 
-test('the parse endpoint tries Azure first with the configured key', async () => {
+test('the parse endpoint translates with Azure and never with the AI binding', async () => {
   resetRateLimitMemory();
   const az = azureMock();
+  let ai = 0;
   try {
-    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => ({ translated_text: 'x' }) } };
+    const env = { AZURE_TRANSLATOR_KEY: AZ_KEY, AI: { run: async () => { ai++; return { translated_text: 'x' }; } } };
     const { v: res } = await quiet(() => onRequestPost({ request: new Request('https://x/api/phishing/parse', { method: 'POST', body: JSON.stringify({ body: FR }) }), env } as never) as Promise<Response>);
     const d = ((await res.json()) as { data: { content: { analysis: { language?: { engine?: string } } } } }).data;
     assert.equal(d.content.analysis.language?.engine, 'azure');
     assert.equal(az.seen.length, 1);
+    assert.equal(ai, 0);
   } finally { az.restore(); }
 });

@@ -11,10 +11,9 @@ import type { Env } from '../../_lib/env';
  * POST /api/phishing/parse   body: PhishingInput (JSON)
  * Stage 1 of the phishing investigation: header forensics, authentication, MIME body, links, attachments, indicators.
  * Nothing is stored or logged. When the wording is not English, the subject and body (all the text the wording rules read) are
- * machine-translated so the English wording rules can read it: by Azure Translator first (free F0 tier, within a daily
- * character budget; Microsoft does not store the text), then by Cloudflare Workers AI (zero data retention; free daily
- * allowance). TRANSLATE_CONTENT=false switches both off.
- * When neither can, the response carries `translationRequest`; the browser can translate those pieces on the device
+ * machine-translated by Azure Translator (free F0 tier; Microsoft does not store the text) so the English wording rules
+ * can read it. TRANSLATE_CONTENT=false switches that off.
+ * When it cannot, the response carries `translationRequest`; the browser can translate those pieces on the device
  * (Chrome / Edge built-in Translator API) and repeat the request with `browserTranslation`, which is then used instead
  * of the server translators (no second server call, so no budget is spent on a retry).
  */

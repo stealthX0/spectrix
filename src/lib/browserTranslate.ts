@@ -1,7 +1,7 @@
 /**
  * In-browser translation fallback: Chrome 138+ / Edge 148+ (desktop) ship an on-device Translator API and Language
- * Detector API. The third choice, used only when neither server translator could translate the wording (Azure Translator
- * and Cloudflare Workers AI budgets used up, errors, not configured, or a language they do not cover). Free, no quota, and the text never leaves the analyst's machine.
+ * Detector API. The fallback, used only when Azure Translator could not translate the wording (allowance used up, an
+ * error, not configured, or a language it does not cover). Free, no quota, and the text never leaves the analyst's machine.
  *
  * Downloading a language pack (roughly 50-100 MB per language pair, once) needs a click, so the automatic path only
  * translates when the pack is already on the device; otherwise the caller asks the analyst first.

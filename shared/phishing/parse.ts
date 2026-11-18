@@ -47,8 +47,8 @@ export interface ParseStageResult {
   checks: CheckResult[];
   limits: string[];
   /**
-   * Set when the wording is not English and no server translator could translate it (Azure and Workers AI budgets spent,
-   * errors, not configured, or a language they do not cover): the pieces to translate in the browser and send back as
+   * Set when the wording is not English and no server translator could translate it (Azure's allowance spent, an error,
+   * not configured, or a language it does not cover): the pieces to translate in the browser and send back as
    * `browserTranslation`.
    */
   translationRequest?: TranslationRequest;
@@ -116,7 +116,7 @@ const extOf = (name: string | null) => { const m = name?.toLowerCase().match(/\.
 /* ------------------------------------------------------------------- main */
 
 export interface ParseOptions {
-  /** Server translators for non-English wording, tried in order (the Worker supplies Azure Translator, then Workers AI). */
+  /** Server translators for non-English wording, tried in order (the Worker supplies Azure Translator). */
   translators?: ServerTranslator[];
   /** A translation the analyst's browser made after an earlier parse returned `translationRequest`. */
   pretranslated?: PretranslatedText | null;
@@ -206,7 +206,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   const tr = await translateForAnalysis(subject, senderText.slice(0, TRANSLATE_MAX_CHARS), opts.translators, opts.pretranslated);
   if (tr.status !== 'not_needed') {
     checks.push(check('content.translate', 'content', 'Language and translation', tr.status === 'translated' ? 'complete' : tr.status === 'unsupported' ? 'not_applicable' : 'skipped',
-      tr.status === 'translated' ? `translated from ${tr.language.name}${tr.engine === 'browser' ? ' in the browser' : tr.engine === 'azure' ? ' by Azure Translator' : ' by Cloudflare Workers AI'}${tr.partial ? ' (partly)' : ''}` : `${tr.language.name}: not translated`, tr.detail));
+      tr.status === 'translated' ? `translated from ${tr.language.name}${tr.engine === 'browser' ? ' in the browser' : ' by Azure Translator'}${tr.partial ? ' (partly)' : ''}` : `${tr.language.name}: not translated`, tr.detail));
   }
 
   /* wording: urgency, credential / payment requests, extortion, QR and other lures (local, deterministic) */
