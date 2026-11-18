@@ -6,25 +6,13 @@ import { takeProviderBudget } from './ratelimit';
 import { USER_AGENT } from './safeFetch';
 
 /*
- * Server-side machine translation of non-English e-mail wording, tried in order:
- *   1. Azure Translator (free F0 tier: 2,000,000 characters a month; Microsoft does not store the text or train on it).
- *   2. Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`, free daily allowance).
- * When both fail the parse returns `translationRequest` and the browser's built-in translator is the third option.
+ * Server-side machine translation of non-English e-mail wording: Azure Translator (free F0 tier: 2,000,000 characters a
+ * month; Microsoft does not store the text or train on it). When it cannot translate, the parse returns
+ * `translationRequest` and the browser's built-in translator is the fallback.
  * Logs carry timing only (engine, language, piece count, characters, milliseconds), never any of the e-mail text or a key.
  */
 
-/** Cloudflare Workers AI many-to-many translation model (hosted by Cloudflare, zero data retention). */
-export const TRANSLATE_MODEL = '@cf/meta/m2m100-1.2b';
 const PER_CALL_MS = 15_000;
-/** Calls in flight at once (Workers AI allows roughly 720 translation requests a minute per account). */
-const PARALLEL = 8;
-
-/** Rejects after `ms`; the timer is always cleared, so a finished call leaves nothing running. */
-const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), ms); });
-  return Promise.race([p, timeout]).finally(() => { if (timer !== undefined) clearTimeout(timer); });
-};
 
 const timingLog = (engine: string, source: string | null, texts: string[], started: number, ok: boolean, extra = '') =>
   console.log(`[translate] ${engine} ${source ?? 'auto'}->en ${ok ? 'ok' : 'failed'} pieces=${texts.length} chars=${texts.reduce((n, t) => n + t.length, 0)} ms=${Date.now() - started}${extra}`);
@@ -110,10 +98,10 @@ function mainLanguage(texts: string[], detected: string[]): string | undefined {
 }
 
 /**
- * Azure Translator, the first server translator. No cap of the tool's own: Azure's free 2,000,000 characters a month is the
- * limit (once spent Azure refuses with HTTP 403, never bills). It still draws on the `azuretranslator` character budget, which
- * is unlimited unless AZURETRANSLATOR_DAILY is set. A refused budget, a rejected key or a timeout returns `{ error }` and
- * Workers AI is tried next. Unconfigured (no key, or an endpoint that is not Azure's) is reported, not hidden.
+ * Azure Translator, the server translator. No cap of the tool's own: Azure's free 2,000,000 characters a month is the limit
+ * (once spent Azure refuses with HTTP 403, never bills, and the browser's translator is offered instead). It still draws on
+ * the `azuretranslator` character budget, which is unlimited unless AZURETRANSLATOR_DAILY is set. A refused budget, a
+ * rejected key or a timeout returns `{ error }`. Unconfigured (no key, or an endpoint that is not Azure's) is reported, not hidden.
  */
 export function azureTranslator(env: Env): ServerTranslator {
   const base = { engine: 'azure' as const, name: 'Azure Translator', detects: true };
@@ -145,52 +133,11 @@ export function azureTranslator(env: Env): ServerTranslator {
   return { ...base, translate };
 }
 
-/* ------------------------------------------------------------------ Cloudflare Workers AI */
-
 /**
- * A Translator backed by Workers AI, or undefined when the AI binding is missing or TRANSLATE_CONTENT is "false".
- * No cap of our own: Cloudflare's own allowance limits it. On the Workers Free plan Cloudflare refuses calls past the free
- * 10,000 neurons/day instead of billing (on Workers Paid, usage past the allowance IS billed). Any failure (allowance
- * used up, model error, timeout) returns null; the browser's built-in translator then takes over where it can.
- * m2m100 needs the source language, so a text whose language has no known code is not sent.
+ * The server translators in order (only Azure Translator; Cloudflare Workers AI was removed because its no-retention
+ * commitment could not be confirmed in Cloudflare's data processing addendum). Empty when TRANSLATE_CONTENT is "false".
  */
-export function workersAiTranslator(env: Env): Translator | undefined {
-  const ai = env.AI;
-  if (!ai || env.TRANSLATE_CONTENT === 'false') return undefined;
-  return async (texts, source) => {
-    if (!source) return { error: 'needs a known source language' };
-    const out: string[] = new Array(texts.length).fill('');
-    const started = Date.now();
-    try {
-      // A small pool: PARALLEL calls always in flight, the next piece starts as soon as one finishes.
-      let next = 0;
-      const worker = async () => {
-        while (next < texts.length) {
-          const i = next++;
-          const r = await withTimeout(ai.run(TRANSLATE_MODEL, { text: texts[i], source_lang: source, target_lang: 'en' }), PER_CALL_MS) as { translated_text?: unknown; result?: { translated_text?: unknown } } | null;
-          const t = r?.translated_text ?? r?.result?.translated_text;
-          out[i] = typeof t === 'string' ? t : '';
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(PARALLEL, texts.length) }, worker));
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      timingLog('workers-ai', source, texts, started, false, ` parallel=${PARALLEL} error=${JSON.stringify(msg).slice(0, 200)}`);
-      return { error: /4006|allocation|quota|limit/i.test(msg) ? 'free daily allowance used up' : msg === 'timeout' ? 'timed out' : 'model error' };
-    }
-    timingLog('workers-ai', source, texts, started, true, ` parallel=${PARALLEL}`);
-    return out;
-  };
-}
-
-/** Workers AI as a ServerTranslator (second in line); reported as not configured when the binding is missing. */
-export function workersAiServerTranslator(env: Env): ServerTranslator {
-  const translate = workersAiTranslator(env);
-  return { engine: 'workers-ai', name: 'Cloudflare Workers AI', detects: false, ...(translate ? { translate } : { off: 'not configured (no [ai] binding)' }) };
-}
-
-/** The server translators in order: Azure Translator, then Cloudflare Workers AI. Empty when TRANSLATE_CONTENT is "false". */
 export function serverTranslators(env: Env): ServerTranslator[] {
   if (env.TRANSLATE_CONTENT === 'false') return [];
-  return [azureTranslator(env), workersAiServerTranslator(env)];
+  return [azureTranslator(env)];
 }

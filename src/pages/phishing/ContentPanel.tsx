@@ -12,7 +12,7 @@ export function ContentPanel({ a, subject, fallback }: { a: ContentAnalysis; sub
       <p className="text-xs text-muted">These are indicators for review, not a verdict: genuine password resets, invoices and security alerts use the same words. The strongest signal is several different lure types together, combined with the sender and link evidence.</p>
       {a.language?.status === 'translated' && (
         <div className="rounded-lg border border-sky/30 bg-sky/10 p-2 text-sm text-sky">
-          <p>Written in <b>{a.language.name}</b>: machine-translated to English {a.language.engine === 'browser' ? 'on this device by the browser\'s built-in translator (the server translators were unavailable)' : a.language.engine === 'azure' ? '(Azure Translator)' : '(Cloudflare Workers AI)'} before the wording rules ran. Quoted wording below is from the translation, which can be imperfect.</p>
+          <p>Written in <b>{a.language.name}</b>: machine-translated to English {a.language.engine === 'browser' ? 'on this device by the browser\'s built-in translator (the server translation was unavailable)' : '(Azure Translator)'} before the wording rules ran. Quoted wording below is from the translation, which can be imperfect.</p>
           {a.language.attempts?.some((x) => x.outcome !== 'translated') && (
             <ul className="mt-1 text-xs text-sky/80">{a.language.attempts.filter((x) => x.outcome !== 'translated').map((x) => <li key={x.engine}>{x.name} not used: {x.detail}</li>)}</ul>
           )}
