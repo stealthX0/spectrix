@@ -1,3 +1,5 @@
+import { sha256Hex } from './providers';
+
 /**
  * Thin wrapper over the Workers Cache API so repeated lookups do not burn
  * upstream free-tier quotas. Works without any binding; silently no-ops if
@@ -11,11 +13,22 @@ export const CACHE_VERSION = 'v3';
 
 /**
  * TTL for results keyed by an e-mail address (IPQS, UserCheck). The edge cache is shared by every user of the deployment,
- * so these entries are kept short and their keys hold a SHA-256 of the address, never the address itself.
+ * so these entries are kept short (their keys are hashed like every other key, see cacheKey).
  */
 export const EMAIL_CACHE_TTL_S = 3600;
 
 export interface CacheCtx { waitUntil(p: Promise<unknown>): void }
+
+/**
+ * The stored key: the endpoint label before the first ':' (e.g. `ip`, `rdap`) followed by a SHA-256 of the whole logical
+ * key. The cache is shared by every user of the deployment, so no indicator (IP, domain, hash, URL, address) is ever kept
+ * in a key in readable form. Callers pass plain logical keys; hashing them here covers every endpoint.
+ */
+export async function cacheKey(key: string): Promise<string> {
+  const colon = key.indexOf(':');
+  const label = colon > 0 ? key.slice(0, colon) : 'k';
+  return `${label}:${await sha256Hex(key)}`;
+}
 
 export interface Cacheable<T> { value: T; /** seconds; 0 disables caching of this result */ ttl: number }
 
@@ -27,7 +40,7 @@ export async function cached<T>(
   const store: Cache | undefined = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
   if (!store) return { value: (await compute()).value, hit: false };
 
-  const req = new Request(`https://cache.internal.invalid/${CACHE_VERSION}/${encodeURIComponent(key)}`);
+  const req = new Request(`https://cache.internal.invalid/${CACHE_VERSION}/${await cacheKey(key)}`);
   try {
     const hit = await store.match(req);
     if (hit) return { value: (await hit.json()) as T, hit: true };

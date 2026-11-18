@@ -2,7 +2,6 @@ import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
 import { EMAIL_CACHE_TTL_S, cached } from '../../_lib/cache';
-import { sha256Hex } from '../../_lib/providers';
 import { fetchJson } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { parseEmail } from '../../../shared/domain';
@@ -45,7 +44,7 @@ export const onRequestPost = route(async (ctx) => {
   const key = env.USERCHECK_API_KEY;
   if (!key) throw new ApiError(503, 'NOT_CONFIGURED', 'UserCheck is not configured (USERCHECK_API_KEY is not set).');
 
-  const { value, hit } = await cached(ctx, `usercheck:${await sha256Hex(email)}`, async () => {
+  const { value, hit } = await cached(ctx, `usercheck:${email}`, async () => {
     const b = await takeProviderBudget(env, 'usercheck');
     if (!b.ok) throw new ApiError(429, 'PROVIDER_BUDGET', `UserCheck budget reached: ${b.why}.`);
     const t0 = Date.now();

@@ -5,7 +5,7 @@ import { bodyParams, param } from '../../_lib/input';
 import { cached } from '../../_lib/cache';
 import { USER_AGENT, fetchJson } from '../../_lib/safeFetch';
 import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
-import { base64Url, postForm, postJson, sha256Hex, skipped, track } from '../../_lib/providers';
+import { base64Url, postForm, postJson, skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { traceUrl } from '../../_lib/trace';
 import type { Env } from '../../_lib/env';
@@ -370,7 +370,7 @@ export const onRequestPost = route(async (ctx) => {
 
   // The cache key records which keyed providers are configured, so enabling one is not hidden behind stale entries.
   const cfg = [env.ABUSECH_AUTH_KEY, env.GOOGLE_SAFE_BROWSING_API_KEY, env.VIRUSTOTAL_API_KEY, env.PULSEDIVE_API_KEY, env.URLSCAN_API_KEY].map((k) => (k ? 1 : 0)).join('');
-  const { value, hit } = await cached(ctx, `url:${await sha256Hex(p.lookupUrl)}:${active ? 'active' : 'passive'}:${cfg}`, async () => {
+  const { value, hit } = await cached(ctx, `url:${p.lookupUrl}:${active ? 'active' : 'passive'}:${cfg}`, async () => {
     const heur = analyzeUrlHeuristics(p);
     const main = await gather(env, p);
     const signals: UrlSignal[] = [...heur, ...main.signals];

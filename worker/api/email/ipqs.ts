@@ -2,7 +2,6 @@ import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
 import { EMAIL_CACHE_TTL_S, cached } from '../../_lib/cache';
-import { sha256Hex } from '../../_lib/providers';
 import { fetchJson } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { parseEmail } from '../../../shared/domain';
@@ -161,7 +160,7 @@ export const onRequestPost = route(async (ctx) => {
   const relay = relayConfig(env);
   if (!key && !relay) throw new ApiError(503, 'NOT_CONFIGURED', 'IPQualityScore is not configured (IPQS_API_KEY / IPQS_RELAY_URL is not set).');
 
-  const { value, hit } = await cached(ctx, `ipqs:${await sha256Hex(email)}`, async () => {
+  const { value, hit } = await cached(ctx, `ipqs:${email}`, async () => {
     const b = await takeProviderBudget(env, 'ipqs');
     if (!b.ok) throw new ApiError(429, 'PROVIDER_BUDGET', `IPQualityScore budget reached: ${b.why}.`);
     const t0 = Date.now();
