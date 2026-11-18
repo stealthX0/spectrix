@@ -158,7 +158,8 @@ The investigation page presents one six-tab report (Overview, Email Headers, Sen
 * **Request bodies** (`/api/email/headers`) are read through a bounded stream, so oversized or chunked uploads are rejected early with 413.
 * **Privacy:** looked-up IPs, and your own IP when `q` is omitted, are sent to the IP data providers listed above; the e-mail header analyser sends nothing anywhere.
 * **Secrets:** provider keys live only in Worker secrets; each key is sent only to its own provider. ipapi.is takes its key as a `key` query parameter, Pulsedive a `key` query parameter; request shapes follow the providers' public docs but have not been exercised live.
-* **Privacy:** no accounts, no analytics. Recent lookups and playbook progress live in `localStorage` only.
+* **Privacy:** no accounts, no analytics. Playbook progress lives in `localStorage` only. The recent-lookups list on the home page (`tl-recent-v1`, last 12) is kept only when "Remember recent lookups on this device" is switched on; it is off by default, and switching it off clears the list.
+* **Data processors:** every outside service that receives indicators, what it receives and how to turn it off is listed in [docs/data-processors.md](docs/data-processors.md), with a table for reviewing each provider's terms and data-protection agreement.
 
 ## Known limitations (by design of the platform)
 

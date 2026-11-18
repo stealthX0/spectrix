@@ -4,12 +4,14 @@ import { Badge, Card } from '../components/ui';
 import { Icon } from '../components/icons';
 import { Link } from '../lib/router';
 import { NAV, SITE_NAME } from '../config';
-import { clearRecent, readRecent, type Recent } from '../lib/storage';
+import { clearRecent, readRecent, recentEnabled, setRecentEnabled, type Recent } from '../lib/storage';
 import stats from '../data/stats.json';
 
 export function Dashboard() {
   const [recent, setRecent] = useState<Recent[]>([]);
-  useEffect(() => setRecent(readRecent()), []);
+  const [remember, setRemember] = useState(false);
+  useEffect(() => { setRemember(recentEnabled()); setRecent(readRecent()); }, []);
+  const toggleRemember = (on: boolean) => { setRecentEnabled(on); setRemember(on); setRecent(readRecent()); };
   const tools = NAV.filter((n) => n.group === 'tools');
 
   return (
@@ -47,9 +49,15 @@ export function Dashboard() {
           <div className="flex flex-wrap gap-1.5"><Badge tone="good">{stats.passive} passive</Badge><Badge tone="warn">{stats.active} active</Badge><Badge>{stats.free} free</Badge><Badge>{stats.withApi} with API</Badge></div>
         </Card>
         <Card title="Recent lookups" action={recent.length > 0 && <button onClick={() => { clearRecent(); setRecent([]); }} className="text-xs text-muted hover:text-fg">Clear</button>}>
+          <label className="mb-3 flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" checked={remember} onChange={(e) => toggleRemember(e.target.checked)} className="mt-1 accent-teal" />
+            <span>Remember recent lookups on this device
+              <span className="block text-xs text-faint">Keeps the last 12 indicators you looked up in this browser only; nothing is sent anywhere. Off by default: the list is not encrypted, so leave it off on a shared or unmanaged computer. Switching it off clears the list.</span>
+            </span>
+          </label>
           {recent.length ? (
             <ul className="space-y-1">{recent.slice(0, 6).map((r) => <li key={r.to}><Link to={r.to} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm hover:bg-white/[.04]"><span className="truncate font-mono text-[13px]">{r.label}</span><Badge>{r.kind}</Badge></Link></li>)}</ul>
-          ) : <p className="text-sm text-faint">Nothing yet. Lookups you run are remembered in this browser only.</p>}
+          ) : <p className="text-sm text-faint">{remember ? 'Nothing yet. Lookups you run are remembered in this browser only.' : 'Not remembering lookups.'}</p>}
         </Card>
       </div>
 

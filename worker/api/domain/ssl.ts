@@ -198,7 +198,9 @@ export const onRequestGet = route(async (ctx) => {
       data = await fromCtlogs(domain, wantSubs, key);
     } catch (e) {
       fellBack = e instanceof Error && e.name === 'TimeoutError' ? 'timed out' : e instanceof Error ? e.message : 'failed';
-      console.warn(`ctlogs.dev unavailable for ${domain}: ${fellBack}`);
+      // Operator diagnostics: only the reason (timed out, HTTP status) is logged, never the looked-up domain, and not
+      // ctlogs.dev's own error text either, since a provider message can echo the name it was asked about.
+      console.warn(`[ctlogs-fallback] ${fellBack.split(':')[0]}`);
       try {
         data = await fromCrt(domain, wantSubs);
       } catch (e2) {

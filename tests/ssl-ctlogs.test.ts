@@ -1,4 +1,4 @@
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { ctxFor, jsonRes, mockFetch } from './helpers';
 import { onRequestGet as ssl } from '../worker/api/domain/ssl';
@@ -120,6 +120,18 @@ describe('/api/domain/ssl: ctlogs.dev primary, crt.sh fallback', () => {
     const d = (await call('/api/domain/ssl?domain=bad-request.com')).body.data;
     assert.equal(d.source, 'crt.sh');
     assert.ok(d.issues.some((i: any) => /HTTP 400: malformed domain/.test(i.message)));
+  });
+
+  it('logs only the fallback reason, never the looked-up domain or the provider error text', async () => {
+    const warn = mock.method(console, 'warn', () => {});
+    try {
+      mf = mockFetch([(u) => (isCtlogs(u) ? jsonRes({ error: 'no data for secret-target.example' }, 400) : undefined), (u) => (u.hostname === 'crt.sh' ? jsonRes(crtRows) : undefined)]);
+      const d = (await call('/api/domain/ssl?domain=secret-target.example')).body.data;
+      assert.equal(d.source, 'crt.sh');
+      const lines = warn.mock.calls.map((c) => c.arguments.join(' '));
+      assert.deepEqual(lines, ['[ctlogs-fallback] HTTP 400']);
+      assert.ok(lines.every((l) => !l.includes('secret-target')));
+    } finally { warn.mock.restore(); }
   });
 
   it('reports both providers when both fail', async () => {
