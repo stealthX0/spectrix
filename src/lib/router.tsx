@@ -22,21 +22,24 @@ const keyFor = (url: string, hidden: Record<string, string>) => (Object.keys(hid
 const snapshot = () => keyFor(window.location.pathname + window.location.search, hiddenFromState(window.history.state));
 
 /**
- * A pasted or shared link such as /ip?q=8.8.8.8 must not run a lookup: drop the input from the address bar before the
- * app first renders, so the page opens with an empty form. Call once at startup.
+ * A lookup only ever runs from the form. Whenever the page loads fresh (a pasted or shared /ip?q=8.8.8.8 link, a
+ * refresh, or coming back to the tab from another site), drop the input from both the address bar and the saved
+ * history state before the app first renders, so the page opens with an empty form and sends nothing.
+ * history.state survives a reload, which is why it is cleared here too. Call once at startup.
  */
 export function stripPrivateParams() {
   const { pathname, search, hash } = window.location;
   if (!isPrivatePath(pathname)) return;
   const { url, hidden } = splitRoute(pathname + search + hash);
-  if (Object.keys(hidden).length) window.history.replaceState(null, '', url);
+  const saved = hiddenFromState(window.history.state);
+  if (Object.keys(hidden).length || Object.keys(saved).length) window.history.replaceState(null, '', url);
 }
 
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
   const { url, hidden } = splitRoute(to);
   if (keyFor(url, hidden) === snapshot()) return;
   const samePath = new URL(url, window.location.origin).pathname === window.location.pathname;
-  // Lookup inputs ride in history.state, so back/forward and reload still work but the address bar never shows them.
+  // Lookup inputs ride in history.state, so in-app back/forward still work but the address bar never shows them (a reload clears them: stripPrivateParams).
   window.history[opts.replace ? 'replaceState' : 'pushState'](Object.keys(hidden).length ? { p: hidden } : null, '', url);
   window.dispatchEvent(new Event(EVENT));
   if (!samePath) window.scrollTo(0, 0);
