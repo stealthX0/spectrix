@@ -1,4 +1,5 @@
 import { ApiClientError, retryAfterOf } from './api';
+import { sessionFetch } from './session';
 import type { ApiResponse, FileUploadResult } from '../../shared/types';
 
 /** Largest file the site will forward to VirusTotal (its direct-upload limit is just under 32 MB). */
@@ -13,7 +14,7 @@ export async function uploadFile(file: File, signal?: AbortSignal): Promise<File
   const url = `/api/file/upload?confirm=1&name=${encodeURIComponent(file.name)}`;
   let res: Response;
   try {
-    res = await fetch(url, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' }, signal });
+    res = await sessionFetch(url, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' }, signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
     throw new ApiClientError('Could not reach the API. Check your connection.', 'NETWORK', 0);

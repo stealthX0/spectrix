@@ -1,5 +1,7 @@
 # Copy to .dev.vars for local `npm run dev:api` (never commit .dev.vars).
-# Every key is optional: a provider without a key is skipped and shown as such in the UI.
+# REQUIRED: signs the page tokens every API call carries (32+ random characters, e.g. `openssl rand -base64 48`).
+SESSION_SECRET=
+# Every key below is optional: a provider without a key is skipped and shown as such in the UI.
 IPAPI_IS_API_KEY=
 PULSEDIVE_API_KEY=
 ABUSEIPDB_API_KEY=

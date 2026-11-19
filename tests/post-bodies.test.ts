@@ -4,14 +4,13 @@
  */
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { resolve } from '../worker/routes';
 import { bodyParams, PARAMS_BODY_MAX_BYTES } from '../worker/_lib/input';
 import { callInternal } from '../worker/_lib/internal';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { planFor } from '../shared/graph/plan';
 import { makeEntity } from '../shared/graph/ids';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } } as never;
 const exec = { waitUntil: () => {}, passThroughOnException: () => {} } as never;

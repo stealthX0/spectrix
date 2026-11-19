@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { resolve } from '../worker/routes';
+import { worker } from './helpers';
 
 const env = (extra: Record<string, unknown> = {}) =>
   ({ ASSETS: { fetch: async (r: Request) => new Response(`asset:${new URL(r.url).pathname}`) }, ...extra }) as never;

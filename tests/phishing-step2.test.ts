@@ -1,12 +1,11 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { evaluateSpf, type DnsReader } from '../worker/_lib/spfEval';
 import { analyzeIdentity } from '../shared/phishing/brand';
 import { parseSubmission } from '../shared/phishing/parse';
 import { convertAuth, convertDomain, convertUserCheck, convertIp, convertSpf, isPlatformDomain, planSenderChecks, sharedProviderOf, type SenderCheckResponse } from '../shared/phishing/sender';
 import type { EmailAuth, EmailCheck, IpLookup, WhoisResult } from '../shared/types';
-import { doh, jsonRes, mockFetch } from './helpers';
+import { doh, jsonRes, mockFetch, worker } from './helpers';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } } as never;

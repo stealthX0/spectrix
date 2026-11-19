@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { callInternal } from '../worker/_lib/internal';
 import { costFor } from '../worker/_lib/ratelimit';
+import { worker } from './helpers';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } } as never;
 const exec = { waitUntil: () => {}, passThroughOnException: () => {} } as never;

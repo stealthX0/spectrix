@@ -1,14 +1,13 @@
 /** IPQualityScore Email Validation: mapping, findings and the sender-stage endpoint. */
 import { describe, it, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { cleanKey, ipqsAttempts, keyHint, keySha, mapIpqs } from '../worker/api/email/ipqs';
 import { convertIpqs, labelOf, idOf, planSenderChecks } from '../shared/phishing/sender';
 import { parseSubmission } from '../shared/phishing/parse';
 import { computeVerdict } from '../shared/phishing/verdict';
 import { groupOf, POINTS } from '../shared/phishing/verdictRules';
 import type { EmailReputation } from '../shared/types';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 import { resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } } as never;

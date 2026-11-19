@@ -1,6 +1,5 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { parseSubmission } from '../shared/phishing/parse';
 import { analyzeIdentity } from '../shared/phishing/brand';
 import { dedupeFindings } from '../shared/phishing/findings';
@@ -8,7 +7,7 @@ import { analyzeUrlHeuristics, parseTargetUrl } from '../shared/url';
 import type { UrlStageResult } from '../shared/phishing/urlTriage';
 import { resetOpenPhishMemory } from '../worker/_lib/openphish';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 
 const heur = (host: string) => { const p = parseTargetUrl(`https://${host}/`); assert.ok(p.ok); return analyzeUrlHeuristics(p.value).map((s) => s.id); };
 

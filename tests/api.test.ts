@@ -1,6 +1,6 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, doh, jsonRes, mockFetch, postCtx } from './helpers';
+import { ctxFor, doh, jsonRes, mockFetch, postCtx, sessionHeaders, TEST_SESSION_SECRET } from './helpers';
 import { onRequestPost as dnsLookup } from '../worker/api/dns/lookup';
 import { onRequestPost as dnsProp } from '../worker/api/dns/propagation';
 import { onRequestPost as ipLookup } from '../worker/api/ip/lookup';
@@ -734,7 +734,7 @@ describe('/api/util/*', () => {
 describe('middleware', () => {
   const run = async (path: string, init: RequestInit & { env?: Record<string, unknown> } = {}, ip = '9.9.9.9') => {
     const { env, ...rest } = init;
-    const c = ctxFor(path, { ...rest, headers: { 'cf-connecting-ip': ip, ...(rest.headers as object) }, env });
+    const c = ctxFor(path, { ...rest, headers: { 'cf-connecting-ip': ip, ...(await sessionHeaders()), ...(rest.headers as object) }, env: { SESSION_SECRET: TEST_SESSION_SECRET, ...env } });
     const res = await (middleware as Fn)(c as never);
     return { status: res.status, headers: res.headers, body: await res.text() };
   };

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import worker from '../worker/index';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 import { costFor, resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { resolve } from '../worker/routes';
 import { parseSubmission } from '../shared/phishing/parse';

@@ -41,6 +41,7 @@ npm test
 ```bash
 npx wrangler login
 npm run deploy                                       # typecheck + vite build + wrangler deploy
+openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET  # REQUIRED: signs the page tokens; without it every lookup is refused (503)
 npx wrangler secret put IPAPI_IS_API_KEY             # optional: ipapi.is key (primary IP provider works without one; a key raises the quota)
 npx wrangler secret put APILAYER_API_KEY             # optional: APILayer WHOIS, fallback for TLDs without RDAP (.de, .io)
 npx wrangler secret put PULSEDIVE_API_KEY             # optional: Pulsedive, threat-intel risk rating, linked threats and feeds
@@ -70,6 +71,8 @@ Lookup results are never cached on the server (responses are `no-store`); only t
 ## API
 
 All endpoints return `{ ok: true, data, meta }` or `{ ok: false, error: { code, message } }`.
+
+Every endpoint except `/api/session` and `/api/health` needs a page token in the `x-spectrix-session` header. The app gets one from `POST /api/session` (answered only when the request's `Origin` is this site or in `ALLOWED_ORIGINS`), keeps it in memory and renews it before it expires (15 minutes by default, `SESSION_TTL_MIN`). A call without a valid, unexpired token gets `401 SESSION_REQUIRED`.
 
 | Endpoint | Notes |
 |---|---|
@@ -157,6 +160,7 @@ The investigation page presents one six-tab report (Overview, Email Headers, Sen
   Graph pivots have their own: ThreatFox 500 pivots/day (`THREATFOX_DAILY`), OTX 1,000 requests/day at two per pivot (`OTX_DAILY`; OTX publishes no limit, so this is a courtesy cap), and urlscan shares the 20/min budget above. A deep pivot's VirusTotal relationships (`vt-resolutions`, `vt-files`) take one request each from the VirusTotal budget above, shared with the IP, URL and file lookups. URLhaus and RIPEstat pivots have no budget. Each budgeted pivot costs one KV write per upstream request.
 * **Request bodies** (`/api/email/headers`) are read through a bounded stream, so oversized or chunked uploads are rejected early with 413.
 * **Indicators out of URLs:** every lookup endpoint takes its input (IP, domain, hostname, URL, e-mail address, hash, CIDR) in a JSON POST body (max 8 KB) and has no GET route; a query string on them is ignored. The indicator therefore never appears in a request URL, so it stays out of Worker logs and traces even if they are switched back on, and out of proxy logs. In the browser the lookup pages also keep the input out of the address bar, and a pasted `/ip?q=…` link opens an empty form instead of running the lookup. Only `/api/file/analysis?id=` (an opaque scan id) and `/api/health` remain GET.
+* **Page tokens:** a pasted API link or a bare script gets `401 SESSION_REQUIRED` instead of a lookup. Tokens are stateless (`expiry.nonce.HMAC-SHA256`, signed with the `SESSION_SECRET` Worker secret), so they cost no KV writes and any isolate can check them. This keeps out drive-by and casual scripted use; it is not authentication, since anyone who opens the site can get a token. For real access control put the site behind Cloudflare Access.
 * **Privacy:** looked-up IPs, and your own IP when `q` is omitted, are sent to the IP data providers listed above; the e-mail header analyser sends nothing anywhere.
 * **Secrets:** provider keys live only in Worker secrets; each key is sent only to its own provider. ipapi.is takes its key as a `key` query parameter, Pulsedive a `key` query parameter; request shapes follow the providers' public docs but have not been exercised live.
 * **Privacy:** no accounts, no analytics. Playbook progress lives in `localStorage` only. The recent-lookups list on the home page (`tl-recent-v1`, last 12) is kept only when "Remember recent lookups on this device" is switched on; it is off by default, and switching it off clears the list.
