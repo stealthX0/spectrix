@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param, requireDomain } from '../../_lib/input';
+import { bodyParams, param, requireDomain } from '../../_lib/input';
 import { resolve } from '../../_lib/doh';
 import { countSpfLookups } from '../../_lib/spf';
 import { isDkimRecord, isDmarcRecord, isSpfRecord, parseDkim, parseDmarc, parseSpf, summarizeAuth, type Issue } from '../../../shared/emailAuth';
@@ -11,9 +11,9 @@ const COMMON_SELECTORS = ['default', 'google', 'selector1', 'selector2', 'k1', '
 
 const txt = async (name: string) => (await resolve(name, 'TXT')).answers.filter((a) => a.type === 'TXT').map((a) => a.data);
 
-/** GET /api/email/auth?domain=example.com[&selectors=a,b]  (an e-mail address is also accepted) */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+/** POST /api/email/auth, JSON body fields: domain=example.com[&selectors=a,b]  (an e-mail address is also accepted) */
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const input = param(url, 'domain');
   if (!input) throw badInput('Missing "domain" parameter.');
   const domain = parseEmail(input)?.domain ?? requireDomain(url, 'domain');

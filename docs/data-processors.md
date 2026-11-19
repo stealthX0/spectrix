@@ -30,7 +30,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 
 | Service | Role | Data it sees | Notes |
 | --- | --- | --- | --- |
-| Cloudflare (Workers, Cache API, KV) | Runs the API and serves the app | Every request: indicators, analyst IP addresses | Logs and traces are off in `wrangler.toml`; query strings are redacted, and e-mail addresses and URLs are sent in POST bodies, never in request URLs. Lookup results are not cached: every response is `no-store`, and the edge cache holds only the public OpenPhish feed. KV holds quota counters only. |
+| Cloudflare (Workers, Cache API, KV) | Runs the API and serves the app | Every request: indicators, analyst IP addresses | Logs and traces are off in `wrangler.toml`; every lookup sends its indicator in a POST body, never in a request URL (query strings are redacted as well). Lookup results are not cached: every response is `no-store`, and the edge cache holds only the public OpenPhish feed. KV holds quota counters only. |
 | Vercel (`relay/ipqs-vercel`) | Relays the IPQualityScore check, because IPQS refuses calls from Cloudflare | Sender e-mail address (POST body) | The relay stores nothing; Vercel's platform logs record the request but not the body. Only needed when IPQS is used. |
 | Microsoft Azure Translator | Translates non-English e-mail wording | Subject and body text, up to 20,000 characters | Optional (`AZURE_TRANSLATOR_KEY`). The default endpoint in `wrangler.toml` is the EU one (`api-eur`). `TRANSLATE_CONTENT = "false"` stops sending text to any server; the browser's on-device translator is used instead. Cloudflare Workers AI is no longer used. |
 

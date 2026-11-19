@@ -1,12 +1,12 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param, requireHostname } from '../../_lib/input';
+import { bodyParams, param, requireHostname } from '../../_lib/input';
 import { RECORD_TYPES, RESOLVERS, dohQuery, type RecordType } from '../../_lib/doh';
 import type { DnsPropagation } from '../../../shared/types';
 
-/** GET /api/dns/propagation?name=example.com&type=A  - compares answers across independent public resolvers */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+/** POST /api/dns/propagation, JSON body fields: name=example.com&type=A  - compares answers across independent public resolvers */
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const name = requireHostname(url, 'name');
   const type = (param(url, 'type', 10) || 'A').toUpperCase();
   if (!(RECORD_TYPES as string[]).includes(type)) throw badInput(`type must be one of ${RECORD_TYPES.join(', ')}.`);

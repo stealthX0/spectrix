@@ -1,7 +1,7 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, doh, jsonRes, mockFetch, type Handler } from './helpers';
-import { onRequestGet as httpCheck } from '../worker/api/domain/http';
+import { doh, postCtx, jsonRes, mockFetch, type Handler } from './helpers';
+import { onRequestPost as httpCheck } from '../worker/api/domain/http';
 import { parseObservatory } from '../worker/_lib/observatory';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 const call = async (path: string) => {
-  const res = await (httpCheck as (c: never) => Promise<Response>)(ctxFor(path));
+  const res = await (httpCheck as (c: never) => Promise<Response>)(postCtx(path));
   return { status: res.status, body: (await res.json()) as any };
 };
 

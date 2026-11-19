@@ -1,15 +1,15 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
-import { param, requireHostname } from '../../_lib/input';
+import { bodyParams, param, requireHostname } from '../../_lib/input';
 import { RECORD_TYPES, RESOLVERS, dohQuery, type RecordType, type Resolver } from '../../_lib/doh';
 import type { DnsLookup, ProviderStatus } from '../../../shared/types';
 import { ptrName, parseIP } from '../../../shared/ip';
 
 const ALL: RecordType[] = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'SOA', 'CAA'];
 
-/** GET /api/dns/lookup?name=example.com&type=ALL|A|MX|...&resolver=cloudflare|google */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+/** POST /api/dns/lookup, JSON body fields: name=example.com&type=ALL|A|MX|...&resolver=cloudflare|google */
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const rawName = param(url, 'name');
   if (!rawName) throw badInput('Missing "name" parameter.');
   // PTR convenience: allow an IP address and convert it to its reverse name

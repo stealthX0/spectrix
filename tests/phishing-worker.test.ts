@@ -41,11 +41,11 @@ describe('POST /api/phishing/parse', () => {
 describe('callInternal', () => {
   const ctx = { request: new Request('https://app.test/api/phishing/parse', { method: 'POST' }), env, waitUntil: () => {} };
   it('invokes an existing lookup in-process and unwraps the response', async () => {
-    const r = await callInternal<{ cidr?: string }>(ctx, '/api/network/subnet', { params: { cidr: '192.168.1.0/24' } });
+    const r = await callInternal<{ cidr?: string }>(ctx, '/api/network/subnet', { body: { cidr: '192.168.1.0/24' } });
     assert.equal(r.ok, true);
   });
   it('passes through endpoint validation errors', async () => {
-    const r = await callInternal(ctx, '/api/network/subnet', { params: { cidr: 'nonsense' } });
+    const r = await callInternal(ctx, '/api/network/subnet', { body: { cidr: 'nonsense' } });
     assert.equal(r.ok, false);
     if (!r.ok) assert.equal(r.code, 'INVALID_INPUT');
   });

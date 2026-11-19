@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError } from '../../_lib/errors';
-import { param, requireDomain } from '../../_lib/input';
+import { bodyParams, param, requireDomain } from '../../_lib/input';
 import { USER_AGENT } from '../../_lib/safeFetch';
 import type { Env } from '../../_lib/env';
 import type { CertEntry, CertResult } from '../../../shared/types';
@@ -176,7 +176,7 @@ async function fromCrt(domain: string, wantSubs: boolean): Promise<Fetched> {
 }
 
 /**
- * GET /api/domain/ssl?domain=example.com[&subdomains=1]
+ * POST /api/domain/ssl, JSON body fields: domain=example.com[&subdomains=1]
  *
  * Workers cannot open raw TLS sockets, so this reads the public Certificate Transparency logs rather
  * than handshaking with the server. ctlogs.dev is the primary source (fast, uses CTLOGS_API_KEY when set);
@@ -184,8 +184,8 @@ async function fromCrt(domain: string, wantSubs: boolean): Promise<Fetched> {
  * It shows what CAs have issued for the domain, not necessarily what the server currently presents;
  * /api/domain/http confirms HTTPS works.
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const domain = requireDomain(url);
   const wantSubs = param(url, 'subdomains', 2) === '1';
   const key = (ctx.env as Env).CTLOGS_API_KEY?.trim() || undefined;

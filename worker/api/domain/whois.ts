@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError } from '../../_lib/errors';
-import { requireDomain } from '../../_lib/input';
+import { bodyParams, requireDomain } from '../../_lib/input';
 import { USER_AGENT } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
@@ -191,9 +191,9 @@ async function fromApiLayer(env: Env, domain: string, rdapProblem: string | null
   };
 }
 
-/** GET /api/domain/whois?domain=example.com  (RDAP first; APILayer WHOIS as the fallback for any domain when RDAP has no record or fails, including HTTP 429) */
-export const onRequestGet = route(async (ctx) => {
-  const domain = requireDomain(new URL(ctx.request.url));
+/** POST /api/domain/whois, JSON body fields: domain=example.com  (RDAP first; APILayer WHOIS as the fallback for any domain when RDAP has no record or fails, including HTTP 429) */
+export const onRequestPost = route(async (ctx) => {
+  const domain = requireDomain(await bodyParams(ctx.request));
 
   const value = await (async () => {
     const primary = await fromRdap(domain);

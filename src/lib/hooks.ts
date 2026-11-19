@@ -9,18 +9,15 @@ export interface ApiState<T> {
 }
 
 /**
- * Fetches `path` whenever `params` changes. Pass `params = null` to stay idle.
- * In-flight requests are aborted when inputs change or the component unmounts,
+ * Runs a lookup whenever `params` change. Pass `params = null` to stay idle.
+ * Parameters go in a JSON POST body (the default), never the query string: every lookup endpoint takes them that way, so
+ * indicators stay out of request URLs. In-flight requests are aborted when inputs change or the component unmounts,
  * so a slow earlier response can never overwrite a newer one.
- */
-/**
- * Runs a lookup whenever `params` change. With `method: 'POST'` the parameters are sent as a JSON body instead of the
- * query string; the endpoints that take an e-mail address or a URL require that, to keep them out of request URLs.
  */
 export function useApi<T>(path: string, params: Record<string, string | number | undefined> | null, opts: { method?: 'GET' | 'POST' } = {}): ApiState<T> {
   const [state, setState] = useState<Omit<ApiState<T>, 'reload'>>({ status: 'idle', data: null, error: null });
   const [nonce, setNonce] = useState(0);
-  const method = opts.method ?? 'GET';
+  const method = opts.method ?? 'POST';
   const key = params === null ? null : JSON.stringify([path, method, params, nonce]);
   const paramsRef = useRef(params);
   paramsRef.current = params;
