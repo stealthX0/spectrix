@@ -1,5 +1,6 @@
 import type { Handler } from './_lib/env';
 import * as health from './api/health';
+import * as session from './api/session';
 import * as ipLookup from './api/ip/lookup';
 import * as dnsLookup from './api/dns/lookup';
 import * as dnsPropagation from './api/dns/propagation';
@@ -29,6 +30,7 @@ type Methods = { onRequestGet?: Handler; onRequestPost?: Handler };
 /** Explicit route table (Workers has no file-based routing). Keys are exact pathnames. */
 export const ROUTES: Record<string, Methods> = {
   '/api/health': health,
+  '/api/session': session,
   '/api/ip/lookup': ipLookup,
   '/api/dns/lookup': dnsLookup,
   '/api/dns/propagation': dnsPropagation,

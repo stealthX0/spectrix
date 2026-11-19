@@ -1,20 +1,20 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { intParam, param } from '../../_lib/input';
+import { bodyParams, intParam, param } from '../../_lib/input';
 import { safeFetch } from '../../_lib/safeFetch';
 import { normalizeHostname } from '../../../shared/domain';
 import { ipVersion } from '../../../shared/ip';
 import type { LatencyResult, LatencySample } from '../../../shared/types';
 
 /**
- * GET /api/network/latency?target=example.com[&samples=3][&scheme=https]
+ * POST /api/network/latency, JSON body fields: target=example.com[&samples=3][&scheme=https]
  *
  * HTTP-level latency measured from the Cloudflare data centre serving this request.
  * Workers cannot send ICMP pings or open raw TCP sockets, so this is time-to-first-byte,
  * not ICMP RTT. Samples run sequentially to avoid hammering the target. ACTIVE check.
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const raw = param(url, 'target', 2048);
   if (!raw) throw badInput('Missing "target" parameter.');
   const host = normalizeHostname(raw) ?? (ipVersion(raw.replace(/^\[|\]$/g, '')) ? raw.replace(/^\[|\]$/g, '') : null);

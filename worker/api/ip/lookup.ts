@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param, requireIP } from '../../_lib/input';
+import { bodyParams, param, requireIP } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { resolve } from '../../_lib/doh';
 import { takeProviderBudget } from '../../_lib/ratelimit';
@@ -59,12 +59,12 @@ async function track<T>(providers: ProviderStatus[], name: string, fn: () => Pro
 }
 
 /**
- * GET /api/ip/lookup?q=1.2.3.4   (omit q to look up the caller's own address)
+ * POST /api/ip/lookup, JSON body fields: q=1.2.3.4   (omit q to look up the caller's own address)
  * Aggregates geolocation, ASN/prefix, passive exposure data, reverse DNS and (optionally) reputation.
  * Private/reserved addresses are classified locally and never sent to third parties.
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const env = ctx.env as Env;
   const self = param(url, 'q') === '';
   let ip: string;

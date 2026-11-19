@@ -4,7 +4,7 @@ import { Result } from '../components/Result';
 import { Icon } from '../components/icons';
 import { useApi, useAction } from '../lib/hooks';
 import { api } from '../lib/api';
-import { navigate, useLocation } from '../lib/router';
+import { navigate, publicHref, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import type { EmailAuth } from '../../shared/types';
 import type { HeaderAnalysis } from '../../shared/headers';
@@ -43,7 +43,7 @@ function HeaderAnalyzer() {
               </Card>
             </div>
             <Card title={`Delivery path (${a.hops.length} hop${a.hops.length === 1 ? '' : 's'}${a.totalDelaySeconds !== null ? `, ${dur(a.totalDelaySeconds)} total` : ''})`}>
-              {a.originIp && <p className="mb-3 text-sm">Likely origin: <Copyable value={a.originIp} ioc /> <a className="ml-2 text-teal hover:underline" href={`/ip?q=${a.originIp}`} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${a.originIp}`); }}>look up</a></p>}
+              {a.originIp && <p className="mb-3 text-sm">Likely origin: <Copyable value={a.originIp} ioc /> <a className="ml-2 text-teal hover:underline" href={publicHref(`/ip?q=${a.originIp}`)} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${a.originIp}`); }}>look up</a></p>}
               <DataTable head={['#', 'From', 'By', 'Protocol', 'IPs', 'Time', 'Delay']} rows={a.hops.map((h) => [h.index, <span key="f" className="break-all font-mono text-xs">{h.from ?? '—'}</span>, <span key="b" className="break-all font-mono text-xs">{h.by ?? '—'}</span>, h.with ?? '—', <span key="i" className="font-mono text-xs">{h.ips.map((ip) => <span key={ip} className={h.publicIps.includes(ip) ? 'text-fg' : 'text-faint'}>{ip} </span>)}</span>, fmtDate(h.timestamp)?.replace(' UTC', '') ?? '—', dur(h.delaySeconds)])} empty="No Received headers found." />
             </Card>
           </div>

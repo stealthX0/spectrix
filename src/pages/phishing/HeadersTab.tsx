@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { dmyLocal } from '../../../shared/dates';
 import { Card, Badge, KV, Empty, Spinner, Copyable, type Tone } from '../../components/ui';
-import { navigate } from '../../lib/router';
+import { navigate, publicHref } from '../../lib/router';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { Finding, Severity } from '../../../shared/phishing/types';
 import type { IpLookup } from '../../../shared/types';
@@ -125,7 +125,7 @@ function IpCard({ v, role, trust, findings }: { v: IpLookup; role: string; trust
   return (
     <Card
       title={<span className="flex items-center gap-2"><span>IP</span><Copyable value={v.ip} ioc /></span>}
-      action={<span className="flex items-center gap-2"><Badge tone={riskTone[risk.level]}>{riskLabel[risk.level]}</Badge><a className="text-xs text-teal hover:underline" href={`/ip?q=${v.ip}`} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${v.ip}`); }}>full lookup</a></span>}
+      action={<span className="flex items-center gap-2"><Badge tone={riskTone[risk.level]}>{riskLabel[risk.level]}</Badge><a className="text-xs text-teal hover:underline" href={publicHref(`/ip?q=${v.ip}`)} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${v.ip}`); }}>full lookup</a></span>}
     >
       <div className="flex flex-wrap gap-1.5 text-xs">
         <Badge tone="info">{role.replace(/_/g, ' ')}</Badge>

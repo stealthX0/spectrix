@@ -7,7 +7,6 @@
  */
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { parseSubmission, validateInput } from '../shared/phishing/parse';
 import { extractLinks } from '../shared/phishing/links';
 import { htmlToText, stripTags } from '../shared/phishing/html';
@@ -18,7 +17,7 @@ import { POINTS } from '../shared/phishing/verdictRules';
 import { makeFinding } from '../shared/phishing/findings';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { resetOpenPhishMemory } from '../worker/_lib/openphish';
-import { doh, jsonRes, mockFetch } from './helpers';
+import { doh, jsonRes, mockFetch, worker } from './helpers';
 
 const H = 'From: a@x.example\nSubject: hi\nContent-Type: text/html\n';
 /** Generous on purpose (slow CI machines); the unfixed code needed 10 s to more than a minute for each of these. */

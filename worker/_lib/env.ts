@@ -7,6 +7,10 @@ export interface Env {
   RATE_LIMIT_PER_MIN?: string;
   /** Comma-separated list of extra origins allowed to call the API (CORS). Same-origin is always allowed. */
   ALLOWED_ORIGINS?: string;
+  /** Required secret (32+ random characters) that signs the short-lived page tokens every API call must carry. Without it lookups are refused. */
+  SESSION_SECRET?: string;
+  /** Page-token lifetime in minutes (1 to 1440). Default 15; the app renews it automatically. */
+  SESSION_TTL_MIN?: string;
   /** Optional provider keys. Every provider degrades gracefully when its key is absent. */
   ABUSEIPDB_API_KEY?: string;
   /** ipapi.is API key (optional): the primary IP provider works without one, a key gives a higher quota. https://ipapi.is */

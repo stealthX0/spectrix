@@ -1,35 +1,38 @@
 /**
- * The lookups whose input is an e-mail address or a URL take it in a JSON POST body, never in the query string, so
- * the indicator stays out of request URLs (Cloudflare logs and traces, proxies, browser history of API calls).
+ * Every lookup takes its input (IP, domain, hostname, URL, e-mail address, hash, CIDR…) in a JSON POST body, never in
+ * the query string, so the indicator stays out of request URLs (Cloudflare logs and traces, proxies, browser history).
  */
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { resolve } from '../worker/routes';
 import { bodyParams, PARAMS_BODY_MAX_BYTES } from '../worker/_lib/input';
 import { callInternal } from '../worker/_lib/internal';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { planFor } from '../shared/graph/plan';
 import { makeEntity } from '../shared/graph/ids';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } } as never;
 const exec = { waitUntil: () => {}, passThroughOnException: () => {} } as never;
-const BODY_ONLY = ['/api/url/lookup', '/api/email/ipqs', '/api/email/usercheck', '/api/graph/pivot'];
+const BODY_ONLY = [
+  '/api/url/lookup', '/api/email/ipqs', '/api/email/usercheck', '/api/graph/pivot',
+  '/api/ip/lookup', '/api/dns/lookup', '/api/dns/propagation', '/api/domain/whois', '/api/domain/ssl', '/api/domain/http',
+  '/api/email/auth', '/api/file/hash', '/api/network/latency', '/api/network/subnet', '/api/util/ip-convert', '/api/util/ip-range',
+];
 const post = (path: string, body: string, query = '') =>
   new Request(`https://app.test${path}${query}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 
 let restore = () => {};
 afterEach(() => { restore(); restore = () => {}; resetRateLimitMemory(); });
 
-describe('e-mail and URL lookups take their input in a POST body', () => {
+describe('lookups take their input in a POST body', () => {
   it('have no GET route, and a GET with the indicator in the query string is refused before any lookup', async () => {
     const m = mockFetch([]);
     restore = m.restore;
     for (const path of BODY_ONLY) {
       assert.equal(resolve('GET', path).handler, null, path);
       assert.ok(resolve('POST', path).handler, path);
-      const res = await worker.fetch(new Request(`https://app.test${path}?email=victim@example.org&q=https://example.org/reset?token=abc&value=x`), env, exec);
+      const res = await worker.fetch(new Request(`https://app.test${path}?email=victim@example.org&q=https://example.org/reset?token=abc&value=x&domain=example.org&name=example.org&target=example.org&hash=${'a'.repeat(64)}&cidr=10.0.0.0/8`), env, exec);
       assert.equal(res.status, 405, path);
     }
     assert.equal(m.calls.length, 0);

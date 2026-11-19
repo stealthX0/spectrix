@@ -2,9 +2,9 @@ import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ctxFor, jsonRes, mockFetch, postCtx } from './helpers';
 import { cacheKey } from '../worker/_lib/cache';
-import { onRequestGet as ipLookup } from '../worker/api/ip/lookup';
-import { onRequestGet as whois } from '../worker/api/domain/whois';
-import { onRequestGet as fileHash } from '../worker/api/file/hash';
+import { onRequestPost as ipLookup } from '../worker/api/ip/lookup';
+import { onRequestPost as whois } from '../worker/api/domain/whois';
+import { onRequestPost as fileHash } from '../worker/api/file/hash';
 import { onRequestPost as ipqs } from '../worker/api/email/ipqs';
 import { onRequestPost as usercheck } from '../worker/api/email/usercheck';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
@@ -34,9 +34,9 @@ afterEach(() => { mf?.restore(); delete (globalThis as { caches?: unknown }).cac
 
 describe('lookup results are never cached', () => {
   const cases: [string, unknown, () => object][] = [
-    ['IP lookup', ipLookup, () => ctxFor('/api/ip/lookup?q=45.33.32.20')],
-    ['WHOIS', whois, () => ctxFor('/api/domain/whois?domain=suspicious-example.com')],
-    ['file hash', fileHash, () => ctxFor(`/api/file/hash?hash=${'a'.repeat(64)}`)],
+    ['IP lookup', ipLookup, () => postCtx('/api/ip/lookup?q=45.33.32.20')],
+    ['WHOIS', whois, () => postCtx('/api/domain/whois?domain=suspicious-example.com')],
+    ['file hash', fileHash, () => postCtx(`/api/file/hash?hash=${'a'.repeat(64)}`)],
     ['IPQS', ipqs, () => postCtx('/api/email/ipqs?email=victim.person%40example.org', { env: { IPQS_API_KEY: 'k123' } })],
     ['UserCheck', usercheck, () => postCtx('/api/email/usercheck?email=victim.person%40example.org', { env: { USERCHECK_API_KEY: 'uc' } })],
   ];

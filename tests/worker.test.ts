@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 import { resolve } from '../worker/routes';
+import { worker } from './helpers';
 
 const env = (extra: Record<string, unknown> = {}) =>
   ({ ASSETS: { fetch: async (r: Request) => new Response(`asset:${new URL(r.url).pathname}`) }, ...extra }) as never;
@@ -26,12 +26,12 @@ describe('worker entry', () => {
     const nf = await call('/api/nope');
     assert.equal(nf.res.status, 404);
     assert.equal(JSON.parse(nf.text).error.code, 'NOT_FOUND');
-    const mm = await call('/api/network/subnet?cidr=10.0.0.0/8', { method: 'POST' });
+    const mm = await call('/api/network/subnet?cidr=10.0.0.0/8'); // lookups are POST only: the input never goes in a URL
     assert.equal(mm.res.status, 405);
     assert.equal((await call('/api/health', { method: 'DELETE' })).res.status, 405);
   });
   it('handles subnet requests end to end, HEAD and trailing slashes', async () => {
-    const r = await call('/api/network/subnet?cidr=192.168.1.0/24');
+    const r = await call('/api/network/subnet', { method: 'POST', body: JSON.stringify({ cidr: '192.168.1.0/24' }) });
     assert.equal(r.res.status, 200);
     assert.equal((await call('/api/health/')).res.status, 200);
     assert.equal(resolve('HEAD', '/api/health').handler !== null, true);

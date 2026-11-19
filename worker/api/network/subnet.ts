@@ -1,11 +1,11 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { cidrContains, cidrInfo, parseIP } from '../../../shared/ip';
 
-/** GET /api/network/subnet?cidr=192.168.1.0/24[&contains=192.168.1.77]  (also accepts a bare IP and a /prefix) */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+/** POST /api/network/subnet, JSON body fields: cidr=192.168.1.0/24[&contains=192.168.1.77]  (also accepts a bare IP and a /prefix) */
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   let input = param(url, 'cidr', 80);
   if (!input) throw badInput('Missing "cidr" parameter, e.g. 192.168.1.0/24.');
   if (!input.includes('/') && parseIP(input)) input += parseIP(input)!.version === 4 ? '/32' : '/128';

@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, doh, jsonRes, mockFetch } from './helpers';
-import { onRequestGet as ipLookup } from '../worker/api/ip/lookup';
+import { ctxFor, doh, jsonRes, mockFetch, postCtx } from './helpers';
+import { onRequestPost as ipLookup } from '../worker/api/ip/lookup';
 import { onRequestPost as emailHeaders } from '../worker/api/email/headers';
 import { rateLimit, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
 import { readTextLimited } from '../worker/_lib/input';
 
 type Fn = (c: never) => Response | Promise<Response>;
+const LOOKUPS: unknown[] = [ipLookup];
 const call = async (fn: unknown, path: string, init?: RequestInit & { env?: Record<string, unknown> }) => {
-  const res = await (fn as Fn)(ctxFor(path, init));
+  // lookups take a JSON POST body: the query string of `path` becomes the body unless one is given
+  const ctx = init?.body === undefined && LOOKUPS.includes(fn) ? postCtx(path, init as { env?: Record<string, unknown>; headers?: Record<string, string> }) : ctxFor(path, init);
+  const res = await (fn as Fn)(ctx);
   return { status: res.status, body: (await res.json()) as any };
 };
 

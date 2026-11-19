@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { assertPublicTarget, safeFetch, type SafeFetchResult } from '../../_lib/safeFetch';
 import { skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
@@ -11,14 +11,14 @@ import type { HttpCheck, ProviderStatus } from '../../../shared/types';
 import type { Issue } from '../../../shared/emailAuth';
 
 /**
- * GET /api/domain/http?target=example.com
+ * POST /api/domain/http, JSON body fields: target=example.com
  * Security headers come from Mozilla HTTP Observatory (scanned from Mozilla's network) when it answers, otherwise
  * from a direct fetch. The direct fetch always runs too (redirect chain, cookies, HTTP->HTTPS upgrade): it follows
  * redirects (max 5, each hop re-validated against the SSRF guard) from Cloudflare's network, so it is an ACTIVE check.
  * A direct fetch that ends in HTTP 4xx/5xx is an error page, not the site: its headers are never audited.
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const raw = param(url, 'target', 2048);
   if (!raw) throw badInput('Missing "target" parameter.');
   const host = normalizeHostname(raw);

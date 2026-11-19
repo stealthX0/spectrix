@@ -38,7 +38,7 @@ export const onRequestPost = route(async (ctx) => {
   const request: AttachmentHashRequest = { hash: h.hash, hashType: h.algo, index: body.index, ...(filename ? { filename } : {}) };
   const rctx = { index: request.index, filename: filename ?? null };
 
-  const r = await callInternal<FileReputation>(ctx, '/api/file/hash', { params: { hash: h.hash } });
+  const r = await callInternal<FileReputation>(ctx, '/api/file/hash', { body: { hash: h.hash } });
   if (!r.ok) {
     const out: AttachmentHashResponse = { request, findings: [], checks: failedReputationChecks(rctx, r.message), data: null };
     return ok(out);

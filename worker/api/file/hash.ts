@@ -1,6 +1,6 @@
 import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
@@ -53,12 +53,12 @@ async function track<T>(providers: ProviderStatus[], name: string, fn: () => Pro
 }
 
 /**
- * GET /api/file/hash?hash=<md5|sha1|sha256>
+ * POST /api/file/hash, JSON body fields: hash=<md5|sha1|sha256>
  * Reputation of a file by hash only. No file content is involved: this is safe for sensitive files.
  * Sources: VirusTotal, MalwareBazaar (abuse.ch), CIRCL hashlookup (known files, no key), Hybrid Analysis (sha256 only).
  */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const env = ctx.env as Env;
   const raw = param(url, 'hash', 200);
   if (!raw) throw badInput('Missing "hash" parameter.');

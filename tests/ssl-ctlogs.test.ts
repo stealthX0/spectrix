@@ -1,11 +1,11 @@
 import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch } from './helpers';
-import { onRequestGet as ssl } from '../worker/api/domain/ssl';
+import { jsonRes, mockFetch, postCtx } from './helpers';
+import { onRequestPost as ssl } from '../worker/api/domain/ssl';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (path: string, env: Record<string, unknown> = {}) => {
-  const res = await (ssl as unknown as Fn)(ctxFor(path, { env }));
+  const res = await (ssl as unknown as Fn)(postCtx(path, { env }));
   return { status: res.status, body: (await res.json()) as any };
 };
 

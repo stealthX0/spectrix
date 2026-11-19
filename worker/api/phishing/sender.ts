@@ -61,15 +61,15 @@ export const onRequestPost = route(async (ctx) => {
   switch (req.check) {
     case 'ip': {
       if (!classifyIP(req.ip)?.public) return ok({ request: req, findings: [], data: null, checks: [check(idOf(req), 'sender', labelOf(req), 'skipped', null, 'Private or reserved address: not sent to any third party.')] } satisfies SenderCheckResponse);
-      const r = await callInternal<IpLookup>(ctx, '/api/ip/lookup', { params: { q: req.ip } });
+      const r = await callInternal<IpLookup>(ctx, '/api/ip/lookup', { body: { q: req.ip } });
       return ok(r.ok ? done({ check: 'ip', value: r.data }, convertIp(req, r.data)) : fail(r.code, r.message));
     }
     case 'domain': {
-      const r = await callInternal<WhoisResult>(ctx, '/api/domain/whois', { params: { domain: req.domain } });
+      const r = await callInternal<WhoisResult>(ctx, '/api/domain/whois', { body: { domain: req.domain } });
       return ok(r.ok ? done({ check: 'domain', value: r.data }, convertDomain(req, r.data)) : fail(r.code, r.message));
     }
     case 'auth': {
-      const r = await callInternal<EmailAuth>(ctx, '/api/email/auth', { params: { domain: req.domain } });
+      const r = await callInternal<EmailAuth>(ctx, '/api/email/auth', { body: { domain: req.domain } });
       return ok(r.ok ? done({ check: 'auth', value: r.data }, convertAuth(req, r.data)) : fail(r.code, r.message));
     }
     case 'spf': {

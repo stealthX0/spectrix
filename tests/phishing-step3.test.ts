@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
-import { doh, jsonRes, mockFetch, type Handler } from './helpers';
+import { doh, jsonRes, mockFetch, type Handler, worker } from './helpers';
 import { costFor, resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { buildIndex, feedKey, loadFeed, matchFeed, resetOpenPhishMemory } from '../worker/_lib/openphish';
 import { resolve } from '../worker/routes';

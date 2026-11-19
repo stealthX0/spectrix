@@ -1,24 +1,26 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, doh, jsonRes, mockFetch } from './helpers';
-import { onRequestGet as dnsLookup } from '../worker/api/dns/lookup';
-import { onRequestGet as dnsProp } from '../worker/api/dns/propagation';
-import { onRequestGet as ipLookup } from '../worker/api/ip/lookup';
-import { onRequestGet as whois } from '../worker/api/domain/whois';
-import { onRequestGet as ssl } from '../worker/api/domain/ssl';
-import { onRequestGet as httpCheck } from '../worker/api/domain/http';
-import { onRequestGet as emailAuth } from '../worker/api/email/auth';
+import { ctxFor, doh, jsonRes, mockFetch, postCtx, sessionHeaders, TEST_SESSION_SECRET } from './helpers';
+import { onRequestPost as dnsLookup } from '../worker/api/dns/lookup';
+import { onRequestPost as dnsProp } from '../worker/api/dns/propagation';
+import { onRequestPost as ipLookup } from '../worker/api/ip/lookup';
+import { onRequestPost as whois } from '../worker/api/domain/whois';
+import { onRequestPost as ssl } from '../worker/api/domain/ssl';
+import { onRequestPost as httpCheck } from '../worker/api/domain/http';
+import { onRequestPost as emailAuth } from '../worker/api/email/auth';
 import { onRequestPost as emailHeaders } from '../worker/api/email/headers';
-import { onRequestGet as latency } from '../worker/api/network/latency';
-import { onRequestGet as subnet } from '../worker/api/network/subnet';
-import { onRequestGet as ipConvert } from '../worker/api/util/ip-convert';
-import { onRequestGet as ipRange } from '../worker/api/util/ip-range';
+import { onRequestPost as latency } from '../worker/api/network/latency';
+import { onRequestPost as subnet } from '../worker/api/network/subnet';
+import { onRequestPost as ipConvert } from '../worker/api/util/ip-convert';
+import { onRequestPost as ipRange } from '../worker/api/util/ip-range';
 import { onRequest as middleware } from '../worker/middleware';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (fn: unknown, path: string, init?: RequestInit & { env?: Record<string, unknown> }) => {
-  const res = await (fn as Fn)(ctxFor(path, init));
+  // Lookups take their parameters as a JSON POST body: the query string of `path` becomes the body, unless a body is given.
+  const ctx = init?.body !== undefined ? ctxFor(path, init) : postCtx(path, init as { env?: Record<string, unknown>; headers?: Record<string, string> });
+  const res = await (fn as Fn)(ctx);
   return { status: res.status, body: (await res.json()) as any, headers: res.headers };
 };
 
@@ -732,7 +734,7 @@ describe('/api/util/*', () => {
 describe('middleware', () => {
   const run = async (path: string, init: RequestInit & { env?: Record<string, unknown> } = {}, ip = '9.9.9.9') => {
     const { env, ...rest } = init;
-    const c = ctxFor(path, { ...rest, headers: { 'cf-connecting-ip': ip, ...(rest.headers as object) }, env });
+    const c = ctxFor(path, { ...rest, headers: { 'cf-connecting-ip': ip, ...(await sessionHeaders()), ...(rest.headers as object) }, env: { SESSION_SECRET: TEST_SESSION_SECRET, ...env } });
     const res = await (middleware as Fn)(c as never);
     return { status: res.status, headers: res.headers, body: await res.text() };
   };

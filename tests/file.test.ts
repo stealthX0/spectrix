@@ -1,15 +1,18 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctxFor, jsonRes, mockFetch } from './helpers';
-import { onRequestGet as fileHash } from '../worker/api/file/hash';
+import { ctxFor, jsonRes, mockFetch, postCtx } from './helpers';
+import { onRequestPost as fileHash } from '../worker/api/file/hash';
 import { onRequestPost as fileUpload, cleanFileName, MAX_UPLOAD_BYTES } from '../worker/api/file/upload';
 import { onRequestGet as fileAnalysis } from '../worker/api/file/analysis';
 import { resolve } from '../worker/routes';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
 type Fn = (c: never) => Response | Promise<Response>;
+const LOOKUPS: unknown[] = [fileHash];
 const call = async (fn: unknown, path: string, init?: RequestInit & { env?: Record<string, unknown> }) => {
-  const res = await (fn as Fn)(ctxFor(path, init));
+  // lookups take a JSON POST body: the query string of `path` becomes the body unless one is given
+  const ctx = init?.body === undefined && LOOKUPS.includes(fn) ? postCtx(path, init as { env?: Record<string, unknown>; headers?: Record<string, string> }) : ctxFor(path, init);
+  const res = await (fn as Fn)(ctx);
   return { status: res.status, body: (await res.json()) as any };
 };
 let mf: ReturnType<typeof mockFetch> | undefined;
@@ -271,7 +274,8 @@ describe('/api/file/analysis', () => {
 
 describe('routing and limits', () => {
   it('the three file endpoints are registered with the right methods', () => {
-    assert.ok(resolve('GET', '/api/file/hash').handler);
+    assert.ok(resolve('POST', '/api/file/hash').handler);
+    assert.equal(resolve('GET', '/api/file/hash').handler, null); // the hash goes in a POST body
     assert.ok(resolve('GET', '/api/file/analysis').handler);
     assert.ok(resolve('POST', '/api/file/upload').handler);
     assert.equal(resolve('GET', '/api/file/upload').handler, null); // upload is POST only

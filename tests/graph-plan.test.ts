@@ -47,8 +47,9 @@ describe('planFor', () => {
     const steps = plan('ip', '8.8.8.8');
     assert.equal(steps.length, 1);
     const s = steps[0];
-    assert.deepEqual([s.id, s.sourceId, s.path, s.method, s.normalizer, s.active, s.costly], ['ip-lookup:ip:8.8.8.8', 'ip-lookup', '/api/ip/lookup', 'GET', 'ip', false, false]);
-    assert.deepEqual(s.params, { q: '8.8.8.8' });
+    assert.deepEqual([s.id, s.sourceId, s.path, s.method, s.normalizer, s.active, s.costly], ['ip-lookup:ip:8.8.8.8', 'ip-lookup', '/api/ip/lookup', 'POST', 'ip', false, false]);
+    assert.deepEqual(s.body, { q: '8.8.8.8' });
+    assert.equal(s.params, undefined, 'the IP is never put in a query string');
     assert.equal(s.fallback, undefined);
     assert.ok(s.label.length > 0);
   });
@@ -57,13 +58,13 @@ describe('planFor', () => {
     const steps = plan('domain', 'example.com');
     assert.deepEqual(steps.map((s) => s.sourceId).sort(), ['dns', 'ssl', 'whois']);
     assert.equal(by(steps, 'dns')!.path, '/api/dns/lookup');
-    assert.deepEqual(by(steps, 'dns')!.params, { name: 'example.com', type: 'ALL' });
+    assert.deepEqual(by(steps, 'dns')!.body, { name: 'example.com', type: 'ALL' });
     assert.equal(by(steps, 'dns')!.normalizer, 'dns');
     assert.equal(by(steps, 'whois')!.path, '/api/domain/whois');
-    assert.deepEqual(by(steps, 'whois')!.params, { domain: 'example.com' });
+    assert.deepEqual(by(steps, 'whois')!.body, { domain: 'example.com' });
     assert.equal(by(steps, 'whois')!.normalizer, 'whois');
     assert.equal(by(steps, 'ssl')!.path, '/api/domain/ssl');
-    assert.deepEqual(by(steps, 'ssl')!.params, { domain: 'example.com', subdomains: '1' });
+    assert.deepEqual(by(steps, 'ssl')!.body, { domain: 'example.com', subdomains: '1' });
     assert.equal(by(steps, 'ssl')!.normalizer, 'ssl');
     assert.equal(by(steps, 'dns')!.id, 'dns:domain:example.com');
   });
@@ -72,7 +73,7 @@ describe('planFor', () => {
     for (const s of plan('domain', 'example.com', { allowActive: true, deep: true })) {
       assert.equal(s.active, false, s.sourceId);
       assert.equal(s.costly, false, s.sourceId);
-      assert.equal(s.method, 'GET', s.sourceId);
+      assert.equal(s.method, 'POST', s.sourceId); // every lookup sends its input in a body
     }
   });
 
@@ -99,7 +100,7 @@ describe('planFor', () => {
     const steps = plan('hash', h);
     assert.equal(steps.length, 1);
     assert.deepEqual([steps[0].sourceId, steps[0].path, steps[0].normalizer], ['file-hash', '/api/file/hash', 'file']);
-    assert.deepEqual(steps[0].params, { hash: h });
+    assert.deepEqual(steps[0].body, { hash: h });
   });
 
   it('plans IPQS with UserCheck as the declared fallback', () => {

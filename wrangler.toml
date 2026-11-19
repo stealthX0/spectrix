@@ -36,6 +36,9 @@ AZURE_TRANSLATOR_ENDPOINT = "https://api-eur.cognitive.microsofttranslator.com"
 # AZURE_TRANSLATOR_REGION = "westeurope"
 # AZURE_TRANSLATOR_ENDPOINT = "https://api-eur.cognitive.microsofttranslator.com"
 # ALLOWED_ORIGINS = "https://example.com"
+# Page-token lifetime in minutes (1 to 1440; the code default is 15, set to one hour here). The signing key is the REQUIRED secret SESSION_SECRET:
+#   openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET
+SESSION_TTL_MIN = "60"
 
 [observability]
 enabled = true

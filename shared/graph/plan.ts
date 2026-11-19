@@ -60,18 +60,18 @@ export function planFor(
 
   switch (entity.type) {
     case 'ip':
-      steps.push(step({ sourceId: 'ip-lookup', label: 'IP lookup', path: '/api/ip/lookup', params: { q: v }, normalizer: 'ip' }));
+      steps.push(step({ sourceId: 'ip-lookup', label: 'IP lookup', path: '/api/ip/lookup', method: 'POST', body: { q: v }, normalizer: 'ip' }));
       break;
     case 'domain':
-      steps.push(step({ sourceId: 'dns', label: 'DNS records', path: '/api/dns/lookup', params: { name: v, type: 'ALL' }, normalizer: 'dns' }));
-      if (registrableOf(v) === v) steps.push(step({ sourceId: 'whois', label: 'WHOIS / RDAP', path: '/api/domain/whois', params: { domain: v }, normalizer: 'whois' }));
-      steps.push(step({ sourceId: 'ssl', label: 'Certificate Transparency', path: '/api/domain/ssl', params: { domain: v, subdomains: '1' }, normalizer: 'ssl' }));
+      steps.push(step({ sourceId: 'dns', label: 'DNS records', path: '/api/dns/lookup', method: 'POST', body: { name: v, type: 'ALL' }, normalizer: 'dns' }));
+      if (registrableOf(v) === v) steps.push(step({ sourceId: 'whois', label: 'WHOIS / RDAP', path: '/api/domain/whois', method: 'POST', body: { domain: v }, normalizer: 'whois' }));
+      steps.push(step({ sourceId: 'ssl', label: 'Certificate Transparency', path: '/api/domain/ssl', method: 'POST', body: { domain: v, subdomains: '1' }, normalizer: 'ssl' }));
       break;
     case 'url':
       steps.push(step({ sourceId: 'url-lookup', label: 'URL lookup and redirect trace', path: '/api/url/lookup', method: 'POST', body: { q: v }, normalizer: 'url', active: true }));
       break;
     case 'hash':
-      steps.push(step({ sourceId: 'file-hash', label: 'File reputation', path: '/api/file/hash', params: { hash: v }, normalizer: 'file' }));
+      steps.push(step({ sourceId: 'file-hash', label: 'File reputation', path: '/api/file/hash', method: 'POST', body: { hash: v }, normalizer: 'file' }));
       break;
     case 'email':
       steps.push({

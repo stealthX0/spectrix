@@ -1,11 +1,11 @@
 import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
-import { param } from '../../_lib/input';
+import { bodyParams, param } from '../../_lib/input';
 import { cidrInfo, parseIP, rangeToCidrs } from '../../../shared/ip';
 
-/** GET /api/util/ip-range?start=10.0.0.5&end=10.0.1.20  -> minimal CIDR cover */
-export const onRequestGet = route(async (ctx) => {
-  const url = new URL(ctx.request.url);
+/** POST /api/util/ip-range, JSON body fields: start=10.0.0.5&end=10.0.1.20  -> minimal CIDR cover */
+export const onRequestPost = route(async (ctx) => {
+  const url = await bodyParams(ctx.request);
   const start = param(url, 'start', 64);
   const end = param(url, 'end', 64);
   if (!start || !end) throw badInput('Both "start" and "end" are required.');

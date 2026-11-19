@@ -1,11 +1,10 @@
 /** The Vercel relay (relay/ipqs-vercel/api/ipqs.js) and the Worker's relay mode. */
 import { describe, it, afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../worker/index';
 // @ts-expect-error plain-JS module without types
 import relayHandler, { sameSecret } from '../relay/ipqs-vercel/api/ipqs.js';
 import { relayConfig } from '../worker/api/email/ipqs';
-import { jsonRes, mockFetch } from './helpers';
+import { jsonRes, mockFetch, worker } from './helpers';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 
 const SECRET = 'f'.repeat(16) + '0123456789abcdef0123456789abcdef';

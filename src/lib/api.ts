@@ -1,4 +1,5 @@
 import type { ApiResponse } from '../../shared/types';
+import { sessionFetch } from './session';
 
 export class ApiClientError extends Error {
   /** Seconds the server asked us to wait (Retry-After), when it said. */
@@ -25,7 +26,7 @@ export async function api<T>(
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await sessionFetch(url, {
       method: opts.method ?? 'GET',
       headers: opts.body !== undefined ? { 'content-type': 'application/json' } : undefined,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
