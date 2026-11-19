@@ -144,7 +144,7 @@ export default function InvestigatePage({ id }: { id?: string }) {
     return (shortestPath(inv.graph, selected[0], selected[1]) ?? []).map((e) => e.id);
   }, [inv.graph, selected]);
 
-  // A shared link (/investigate?q=…) starts the investigation; so does the omnibox.
+  // The form, the omnibox and in-app links start an investigation (the seed travels in history state, not the URL).
   const started = useRef<string | null>(null);
   useEffect(() => {
     if (!q || started.current === q) return;

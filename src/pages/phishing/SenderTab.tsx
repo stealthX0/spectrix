@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { dmyUtc } from '../../../shared/dates';
 import { Card, Badge, Empty, Spinner } from '../../components/ui';
-import { navigate } from '../../lib/router';
+import { navigate, publicHref } from '../../lib/router';
 import { IPQS_RISKY, IPQS_SUSPICIOUS, idOf, labelOf } from '../../../shared/phishing/sender';
 import type { EmailReputation } from '../../../shared/types';
 import type { Tone } from '../../components/ui';
@@ -65,7 +65,7 @@ export function SenderPanel({ slots, skipped, running }: { slots: Slot[]; skippe
           if (d.check === 'ip') {
             const v = d.value;
             return (
-              <Card key={idOf(res!.request)} title={`IP ${v.ip}`} action={<a className="text-xs text-teal hover:underline" href={`/ip?q=${v.ip}`} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${v.ip}`); }}>full lookup</a>}>
+              <Card key={idOf(res!.request)} title={`IP ${v.ip}`} action={<a className="text-xs text-teal hover:underline" href={publicHref(`/ip?q=${v.ip}`)} onClick={(e) => { e.preventDefault(); navigate(`/ip?q=${v.ip}`); }}>full lookup</a>}>
                 <Metric k="Role" v={(res!.request as { role: string }).role.replace(/_/g, ' ')} />
                 <Metric k="Network" v={[v.network?.asn, v.network?.org].filter(Boolean).join(' · ') || '—'} />
                 <Metric k="Location" v={[v.geo?.city, v.geo?.countryCode].filter(Boolean).join(', ') || '—'} />
@@ -80,7 +80,7 @@ export function SenderPanel({ slots, skipped, running }: { slots: Slot[]; skippe
           if (d.check === 'domain') {
             const v = d.value;
             return (
-              <Card key={idOf(res!.request)} title={`Domain ${v.domain}`} action={<a className="text-xs text-teal hover:underline" href={`/domain?q=${v.domain}`} onClick={(e) => { e.preventDefault(); navigate(`/domain?q=${v.domain}`); }}>full lookup</a>}>
+              <Card key={idOf(res!.request)} title={`Domain ${v.domain}`} action={<a className="text-xs text-teal hover:underline" href={publicHref(`/domain?q=${v.domain}`)} onClick={(e) => { e.preventDefault(); navigate(`/domain?q=${v.domain}`); }}>full lookup</a>}>
                 <Metric k="Used as" v={(res!.request as { roles: string[] }).roles.map((r) => r.replace(/_/g, ' ')).join(', ') || '—'} />
                 <Metric k="Registered" v={v.registered ? (v.ageDays !== null ? `${v.ageDays} day(s) ago` : 'yes') : 'no record'} />
                 <Metric k="Registrar" v={v.registrar?.name ?? '—'} />

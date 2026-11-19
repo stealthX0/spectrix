@@ -1,6 +1,6 @@
 import { Card, Badge, DataTable, Empty, Copyable, Spinner, type Tone } from '../../components/ui';
 import { Icon } from '../../components/icons';
-import { navigate } from '../../lib/router';
+import { navigate, publicHref } from '../../lib/router';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { LinkStage } from './hooks';
 
@@ -42,7 +42,7 @@ export function UrlTab({ r, links }: { r: ParseStageResult; links: LinkStage }) 
               {l.displayMismatch && <Badge tone="bad">text ≠ destination</Badge>}
               {l.brandMismatch && <Badge tone="warn">not a {l.brandMismatch} domain</Badge>}
               {l.count > 1 && <Badge>×{l.count}</Badge>}
-              <a className="text-xs text-teal hover:underline" href={`/url?q=${encodeURIComponent(l.url)}`} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.url)}`); }}>open in URL tool</a>
+              <a className="text-xs text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(l.url)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.url)}`); }}>open in URL tool</a>
             </div>,
           ];
         })} />
@@ -54,7 +54,7 @@ export function UrlTab({ r, links }: { r: ParseStageResult; links: LinkStage }) 
           {l.isIp && <Badge tone="warn">IP address</Badge>}{l.ipObfuscated && <Badge tone="bad">obfuscated IP</Badge>}{l.hasUserinfo && <Badge tone="bad">credentials in URL</Badge>}
           {l.scheme === 'http' && <Badge tone="warn">no HTTPS</Badge>}{l.count > 1 && <Badge>×{l.count}</Badge>}{l.sources.map((x) => <Badge key={x}>{x}</Badge>)}
         </div>,
-        <a key="a" className="text-teal hover:underline" href={`/url?q=${encodeURIComponent(l.normalized)}`} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.normalized)}`); }}>investigate</a>,
+        <a key="a" className="text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(l.normalized)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.normalized)}`); }}>investigate</a>,
       ])} /> : <Empty>No links were found. Paste the body (or the URLs) to analyse them.</Empty>}
       {r.skippedLinks.length > 0 && <Card title="Skipped"><ul className="space-y-1 text-sm">{r.skippedLinks.map((s, i) => <li key={i}><code className="break-all font-mono text-xs">{s.value}</code> <span className="text-muted">— {s.reason}</span></li>)}</ul></Card>}
       {stage && stage.skipped.length > 0 && <Card title="Rejected by the link investigation"><ul className="space-y-1 text-sm">{stage.skipped.map((s, i) => <li key={i}><code className="break-all font-mono text-xs">{s.value}</code> <span className="text-muted">— {s.reason}</span></li>)}</ul></Card>}

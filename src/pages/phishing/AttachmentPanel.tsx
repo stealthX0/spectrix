@@ -4,7 +4,7 @@ import { Badge, Card, Copyable, DataTable, Empty, Spinner, type Tone } from '../
 import { Icon } from '../../components/icons';
 import { api, ApiClientError } from '../../lib/api';
 import { fmtBytes, MAX_UPLOAD_BYTES, uploadFile } from '../../lib/fileApi';
-import { navigate } from '../../lib/router';
+import { navigate, publicHref } from '../../lib/router';
 import { hashBytes } from '../../../shared/fileAnalysis';
 import { analyzeDroppedFile, convertActiveScan, type ActiveScanOutcome, type AttachmentHashRequest, type AttachmentHashResponse, type StaticResult } from '../../../shared/phishing/attachments';
 import type { FileAnalysisReport } from '../../../shared/types';
@@ -296,7 +296,7 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uplo
 
       {urls.length > 0 && (
         <Card title={`URLs and IPs found inside attachments (${urls.length})`}>
-          <ul className="space-y-1 text-sm">{urls.map((u) => <li key={u} className="flex flex-wrap items-center gap-2"><Copyable value={u} ioc /><a className="text-xs text-teal hover:underline" href={`/url?q=${encodeURIComponent(u)}`} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(u)}`); }}>investigate</a></li>)}</ul>
+          <ul className="space-y-1 text-sm">{urls.map((u) => <li key={u} className="flex flex-wrap items-center gap-2"><Copyable value={u} ioc /><a className="text-xs text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(u)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(u)}`); }}>investigate</a></li>)}</ul>
         </Card>
       )}
     </div>
