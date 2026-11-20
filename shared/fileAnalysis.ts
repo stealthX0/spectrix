@@ -113,6 +113,15 @@ const EXT_FOR_TYPE: Record<string, string[]> = {
   cab: ['cab', 'msu'], iso: ['iso', 'img'],
 };
 
+/** Extensions whose files always start with a known signature, and the detected types that satisfy them. */
+const SIGNED_EXT: Record<string, string[]> = {
+  pdf: ['pdf'], png: ['png'], jpg: ['jpeg'], jpeg: ['jpeg'], gif: ['gif'],
+  docx: ['zip'], xlsx: ['zip'], pptx: ['zip'], docm: ['zip'], xlsm: ['zip'], pptm: ['zip'], zip: ['zip'],
+  doc: ['ole', 'rtf'], xls: ['ole'], ppt: ['ole'], rar: ['rar'], '7z': ['7z'], gz: ['gzip'],
+};
+/** Readers accept up to 1 KB of junk before "%PDF-". */
+const hasPdfMarker = (b: Uint8Array) => new TextDecoder('latin1').decode(b.subarray(0, 1024)).includes('%PDF-');
+
 export function detectType(b: Uint8Array): TypeInfo {
   if (startsWith(b, [0x4d, 0x5a])) {
     const pe = u32(b, 0x3c);
@@ -383,6 +392,11 @@ export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md
   if (ext && EXT_FOR_TYPE[t.id] && !EXT_FOR_TYPE[t.id].includes(ext)) {
     const looksExecutable = execTypes.has(t.id);
     add(looksExecutable ? 'high' : 'medium', `Extension ".${ext}" does not match the content (${t.label})`, looksExecutable ? 'An executable disguised under a non-executable extension.' : 'The file may be misnamed or deliberately disguised.');
+  }
+  // The other direction: the name promises a format with a fixed signature, but the bytes are something else (a ".pdf" that
+  // is four bytes of text). Decoy and placeholder attachments do this; real files of these types always carry the signature.
+  else if (ext && bytes.length && SIGNED_EXT[ext] && !SIGNED_EXT[ext].includes(t.id) && !(ext === 'pdf' && hasPdfMarker(bytes))) {
+    add('medium', `Extension ".${ext}" does not match the content (${t.label})`, `A genuine .${ext} file starts with a fixed signature that this one lacks: it is misnamed, a placeholder or a decoy.`);
   }
   if (ext && DOC_EXT.has(ext) && execTypes.has(t.id)) add('high', 'Executable code with a document or image extension');
   if (t.id === 'script' || (t.id === 'text' && ext && ['ps1', 'vbs', 'js', 'bat', 'cmd', 'hta', 'wsf', 'sh'].includes(ext))) add('low', 'Script file', 'Scripts run directly when opened; review the contents before executing.');
