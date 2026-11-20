@@ -1,0 +1,2725 @@
+Received: from marketo-platform--email-sender-prod-batch-cluster-689d4ff47g4dq (34.247.24.245)
+  by irl1-prod1-marketo-kumo-mta-i-0c72eb39bac52b982 (KumoMTA 10.154.133.184)
+  with ESMTP id afc8c99ee1d711f1aff30afffb5a7fb5 for <j.doe@corp.example>;
+  Mon, 16 Nov 2026 16:06:30 +0000
+Received: from AM7PR02CA0021.eurprd02.prod.outlook.com (2603:10a6:20b:100::31)
+ by FRWPR07MB11346.eurprd07.prod.outlook.com (2603:10a6:d10:1af::17) with
+ Microsoft SMTP Server (version=TLS1_2,
+ cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.21.615.14; Mon, 16 Nov
+ 2026 16:06:31 +0000
+Received: from CPH1EPF00000521.eurprd05.prod.outlook.com
+ (2603:10a6:20b:100:cafe::af) by AM7PR02CA0021.outlook.office365.com
+ (2603:10a6:20b:100::31) with Microsoft SMTP Server (version=TLS1_3,
+ cipher=TLS_AES_256_GCM_SHA384) id 15.21.615.13 via Frontend Transport; Mon,
+ 16 Nov 2026 16:06:31 +0000
+Authentication-Results: mx.microsoft.com 1; spf=pass (sender IP is
+ 130.248.172.5) smtp.mailfrom=em-nld1-01.mktomail.com; dkim=pass (signature
+ was verified) header.d=mail.sap.com;dkim=pass (signature was verified)
+ header.d=mktomail.com;dmarc=pass action=none
+ header.from=mail.sap.com;compauth=pass reason=100
+Received-SPF: Pass (protection.outlook.com: domain of em-nld1-01.mktomail.com
+ designates 130.248.172.5 as permitted sender)
+ receiver=protection.outlook.com; client-ip=130.248.172.5;
+ helo=em-nld1-05.mktomail.com; pr=C
+Received: from em-nld1-05.mktomail.com (130.248.172.5) by
+ CPH1EPF00000521.mail.protection.outlook.com (10.167.241.132) with Microsoft
+ SMTP Server (version=TLS1_3, cipher=TLS_AES_256_GCM_SHA384) id 15.21.615.4
+ via Frontend Transport; Mon, 16 Nov 2026 16:06:31 +0000
+Received: from marketo-platform--email-sender-prod-batch-cluster-689d4ff47g4dq (34.247.24.245)
+  by irl1-prod1-marketo-kumo-mta-i-0c72eb39bac52b982 (KumoMTA 10.154.133.184)
+  with ESMTP id afc8c99ee1d711f1aff30afffb5a7fb5 for <j.doe@corp.example>;
+  Mon, 16 Nov 2026 16:06:30 +0000
+DKIM-Signature: v=1; a=rsa-sha256; q=dns/txt; c=relaxed/relaxed; t=1794845188;
+	s=SAPITGlobal; d=mail.sap.com; i=@mail.sap.com;
+	h=List-Unsubscribe:List-Unsubscribe-Post:Content-Type:MIME-Version:Subject:To:From:Date;
+	bh=g2/HGt2cqhsZfkC0QkAwh93ORwZm0shta2kZtoxKmNI=;
+	b=a+Zp8XR4zqkQnAm5iAFmp8DtgegU2+ww3piUD1QXLZun9opEt/nKU3jUIbHyCgfV
+	GP/CIiGEOA3pWsE5LPHlS/YCmY+2TPiEU+uXe+GsH26f+j65ApCjOHkzscmrA4qV2f1
+	NRu+fpZgOmYcc54HwbZ4S/qmKT1hamckE6QcHfHi+VERPS6LvHM8x0EeDjAZLbyASai
+	bKW4pas7MZ8NcYLnXpiMkihoH74XZ8JYsNF7mXx7syh+ykOHX1LGHKArbfjB2VLF9Oj
+	sXUCw8QIehLFhSWjEure04BelriMuuwvIODDybVE3G3kpQWpRI+GfRAMuN2RHilkKRA
+	JIWnqFT7qw==
+DKIM-Signature: v=1; a=rsa-sha256; q=dns/txt; c=relaxed/relaxed; t=1794845188;
+	s=m1; d=mktomail.com; i=@mktomail.com;
+	h=List-Unsubscribe:List-Unsubscribe-Post:Content-Type:MIME-Version:Subject:To:From:Date;
+	bh=g2/HGt2cqhsZfkC0QkAwh93ORwZm0shta2kZtoxKmNI=;
+	b=V3Bof+cMaZF3AyTDhdglQ3cu5BGzqlFT18QpJpas+09XaSJ4xzXEQXkS27epkn08
+	iLxwNUW6fV3RmOTgkPVHRv/EA+YuJonsQ95Z+GIVbDvlB4ZMHTZrfiOLfiK9SbNFuZf
+	cByksQOUzYvck1xVjnAGz0iy4f4t24aCHrQMWbnc=
+Date: Mon, 16 Nov 2026 10:06:28 -0600 (CST)
+From: SAP <sap@mail.sap.com>
+Reply-To: no-reply@sap.com
+To: j.doe@corp.example
+Message-ID: <1812042543.2730216.1794845188115@marketo-platform--email-sender-prod-batch-cluster-689d4ff47g4dq>
+Subject: Join our SAP Business Network Webinars
+Content-Type: multipart/alternative;
+	boundary="----=_Part_2730215_1662125256.1794845188114"
+X-Binding: bg-nld1-01
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+List-Unsubscribe: <https://e.content.url.sap/u/MjEyLVRDVS0wMzQAAAGlnUZCqw2k-3r-E0hVu3o8UpdnNPF6nTY_H05iKQWEfXLfkUB1OXIc0J9HtvlaHz4enUZCqw2=?emailAddress=PdHL5eEQSbf73lXPaPtDAs_AVVCnbshZv9nrbAkwy7BdZH3v6vPjgO2g11iJ7OD5RfJN7gGSUdh95nZRcRvFCu_CXXEpduj>, <mailto:JNGDMS2KKNGVKVZQIZZVKZRQG5WFQZ2UKZWEC52JHFHFMQKKIY4EM5KUJZ3VAQZWKE3ESPI=.744611.64069.9@unsub-nld1.mktomail.com>
+X-MarketoID: 212-TCU-034:0:115791:497946:2561404:64069:9:744611:10000001
+X-PVIQ: mkto-212TCU034-000001-000000-744611
+X-Mailfrom: 212-TCU-034.0.744611.0.0.64069.9.10000001@em-nld1-01.mktomail.com
+X-MktArchive: false
+X-MSYS-API: {"options":{"open_tracking":false,"click_tracking":false}}
+X-MktMailDKIM: true
+Return-Path: 212-TCU-034.0.744611.0.0.64069.9.10000001@em-nld1-01.mktomail.com
+X-EOPAttributedMessage: 0
+X-MS-PublicTrafficType: Email
+X-MS-TrafficTypeDiagnostic: CPH1EPF00000521:EE_|FRWPR07MB11346:EE_|BESPR07MB354365:EE_
+X-MS-Exchange-AtpMessageProperties: SA|SL
+X-Microsoft-Antispam: BCL:2;ARA:13230040|704161211799003|704162211799003|12012899012|29132699027|13012899012|13102899012|7149299003|260918215300599003|260918224100599003|69100299015|2092899012|3109299003|7049299003|39142699007|31052699007|3092899012|1032899013|4092899012|3072899012|5062899012|5082899009|6062899009|4022899009|10067099003|260925090831099003|11063799006|5063699009|56012099006|261021135927099003|261021123027099003|261022115727099003|261022113327099003|261022105027099003|261026140227099003|261026130827099003|261026135527099003|261026121527099003|261019150727099003|261021130227099003|261021121427099003|261021133027099003|261022075727099003|261019125427099003|261019143827099003|261019141927099003|261102123227099003|261028144727099003|261009223027099003|55112099003|21082099003|18002099003|16102099003|19002099009|6133799003|13003099007|2066899003|8096899003|4133799003;
+X-Forefront-Antispam-Report: =?utf-8?B?Q0lQOjEzMC4yNDguMTcyLjU7Q1RSWTpVUztMQU5HOmVuO1NDTDoxO1NSVjo7?=
+ =?utf-8?B?SVBWOk5MSTtTRlY6TlNQTTtIOmVtLW5sZDEtMDUubWt0b21haWwuY29tO1BU?=
+ =?utf-8?B?UjplbS1ubGQxLTA1Lm1rdG9tYWlsLmNvbTtDQVQ6Tk9ORTtTRlM6KDEzMjMw?=
+ =?utf-8?B?MDQwKSg3MDQxNjEyMTE3OTkwMDMpKDcwNDE2MjIxMTc5OTAwMykoMTIwMTI4?=
+ =?utf-8?B?OTkwMTIpKDI5MTMyNjk5MDI3KSgxMzAxMjg5OTAxMikoMTMxMDI4OTkwMTIp?=
+ =?utf-8?B?KDcxNDkyOTkwMDMpKDI2MDkxODIxNTMwMDU5OTAwMykoMjYwOTE4MjI0MTAw?=
+ =?utf-8?B?NTk5MDAzKSg2OTEwMDI5OTAxNSkoMjA5Mjg5OTAxMikoMzEwOTI5OTAwMyko?=
+ =?utf-8?B?NzA0OTI5OTAwMykoMzkxNDI2OTkwMDcpKDMxMDUyNjk5MDA3KSgzMDkyODk5?=
+ =?utf-8?B?MDEyKSgxMDMyODk5MDEzKSg0MDkyODk5MDEyKSgzMDcyODk5MDEyKSg1MDYy?=
+ =?utf-8?B?ODk5MDEyKSg1MDgyODk5MDA5KSg2MDYyODk5MDA5KSg0MDIyODk5MDA5KSgx?=
+ =?utf-8?B?MDA2NzA5OTAwMykoMjYwOTI1MDkwODMxMDk5MDAzKSgxMTA2Mzc5OTAwNiko?=
+ =?utf-8?B?NTA2MzY5OTAwOSkoNTYwMTIwOTkwMDYpKDI2MTAyMTEzNTkyNzA5OTAwMyko?=
+ =?utf-8?B?MjYxMDIxMTIzMDI3MDk5MDAzKSgyNjEwMjIxMTU3MjcwOTkwMDMpKDI2MTAy?=
+ =?utf-8?B?MjExMzMyNzA5OTAwMykoMjYxMDIyMTA1MDI3MDk5MDAzKSgyNjEwMjYxNDAy?=
+ =?utf-8?B?MjcwOTkwMDMpKDI2MTAyNjEzMDgyNzA5OTAwMykoMjYxMDI2MTM1NTI3MDk5?=
+ =?utf-8?B?MDAzKSgyNjEwMjYxMjE1MjcwOTkwMDMpKDI2MTAxOTE1MDcyNzA5OTAwMyko?=
+ =?utf-8?B?MjYxMDIxMTMwMjI3MDk5MDAzKSgyNjEwMjExMjE0MjcwOTkwMDMpKDI2MTAy?=
+ =?utf-8?B?MTEzMzAyNzA5OTAwMykoMjYxMDIyMDc1NzI3MDk5MDAzKSgyNjEwMTkxMjU0?=
+ =?utf-8?B?MjcwOTkwMDMpKDI2MTAxOTE0MzgyNzA5OTAwMykoMjYxMDE5MTQxOTI3MDk5?=
+ =?utf-8?B?MDAzKSgyNjExMDIxMjMyMjcwOTkwMDMpKDI2MTAyODE0NDcyNzA5OTAwMyko?=
+ =?utf-8?B?MjYxMDA5MjIzMDI3MDk5MDAzKSg1NTExMjA5OTAwMykoMjEwODIwOTkwMDMp?=
+ =?utf-8?B?KDE4MDAyMDk5MDAzKSgxNjEwMjA5OTAwMykoMTkwMDIwOTkwMDkpKDYxMzM3?=
+ =?utf-8?B?OTkwMDMpKDEzMDAzMDk5MDA3KSgyMDY2ODk5MDAzKSg4MDk2ODk5MDAzKSg0?=
+ =?utf-8?Q?133799003);DIR:INB;?=
+X-MS-Exchange-CrossTenant-OriginalArrivalTime: 16 Nov 2026 16:06:31.3353
+ (UTC)
+X-MS-Exchange-CrossTenant-AuthSource: CPH1EPF00000521.eurprd05.prod.outlook.com
+X-MS-Exchange-CrossTenant-AuthAs: Anonymous
+X-MS-Exchange-CrossTenant-FromEntityHeader: Internet
+X-MS-Exchange-Transport-CrossTenantHeadersStamped: FRWPR07MB11346
+X-MS-Exchange-Transport-EndToEndLatency: 00:00:04.7413325
+X-MS-Exchange-Processed-By-BccFoldering: 15.21.0615.005
+X-Microsoft-Antispam-Mailbox-Delivery: ucf:0;jmr:0;auth:0;dest:I;ENG:(910005)(944490095)(944506478)(944626604)(920097)(930201)(20251009284)(140003)(1420198);
+MIME-Version: 1.0
+
+------=_Part_2730215_1662125256.1794845188114
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Caution: This email came from outside the company. Do not click on links or=
+ open attachments unless you know that the sender email address and content=
+ is safe.
+Register for our November events!
+=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=
+=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=
+=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=
+=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=
+=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=
+=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F=
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F=
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F=
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F=
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =CD=8F=E2=80=8C =C2=AD =
+=C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=
+=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD=
+ =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=
+=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =
+=C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =
+=C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=
+=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD=
+ =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=
+=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =
+=C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =
+=C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=
+=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD=
+ =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=
+=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =
+=C2=AD
+[SAP]<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlp3g-AZpslRWSFeDAbb4UAxh=
+Ruu8CXZv3JXAfg5JMFx2yl_jg77Y0gRBxOOci35PXp3g-AZp=3D>
+[ SAP ] [[https://www.sap.com/?cta_id=3Dhomepage-img-masthead&pttid=3D10551=
+&source=3Demail-6ae069f118857&partnerref=3Demail-6ae069f118857]]
+[Woman standing outdoors with a tablet in hand as skyscraper lights glow ac=
+ross the evening cityscape.]<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAA=
+AGlYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N=
+-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiL=
+Oa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG5=
+6-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf=
+6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru=
+6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKb=3D/MjEyLVRDVS0wMzQAAAGl=
+drioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+[ Woman standing outdoors with a tablet in hand as skyscraper lights glow a=
+cross the evening cityscape. ] [[https://event.on24.com/wcc/r/5539866/33163=
+15B77E0EEEBC89A0DCF57FB1142?partnerref=3Demeaemail2&cta_id=3Dwebinar-ban-he=
+ro&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=3Demail-6ae069f118=
+857&InteractionType=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26h=
+B%Bz3nrP]]
+
+
+Dear valued supplier,
+
+
+
+This is a reminder for you to sign up and join this month's webinars!
+
+The Network Engagement & Adoption Team is pleased to invite you to our webi=
+nar series.
+
+Throughout the year, we will hold regular sessions to help you:
+
+  *   Explore new tools and features
+  *   Enhance your account usage
+  *   Address questions and optimize your SAP Business Network experience
+
+Sign up today and make the most of what SAP Business Network has to offer.
+
+We=E2=80=99re looking forward to your participation!
+
+
+[Professionals exchange ideas over papers and folders at a sunlit conferenc=
+e table in a contemporary office.]<https://e.content.url.sap/dc/MjEyLVRDVS0=
+wMzQAAAGl22u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822=
+u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVt=
+o87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa=
+1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWO=
+fINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NI=
+cbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINF=3D/MjEyLVRDVS0wMz=
+QAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioN=
+MF=3D>
+[ Professionals exchange ideas over papers and folders at a sunlit conferen=
+ce table in a contemporary office. ] [[https://event.on24.com/wcc/r/5539866=
+/3316315B77E0EEEBC89A0DCF57FB1142?partnerref=3Demeaemail2&cta_id=3Dwebinar-=
+img-left&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=3Demail-6ae0=
+69f118857&InteractionType=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vci=
+j9n26hB%Bz3nrP]]
+
+All about Invoicing: Session 2
+
+We are pleased to invite you to the second session in our All About Invoici=
+ng series on SAP Business Network. This session will focus on helping you c=
+onfidently navigate the different types of invoices available on the platfo=
+rm, including PO, non-PO, contract-based, CSV, and PDF invoices. You will a=
+lso gain clarity on auto-generated Service Entry Sheets (SES) and how they =
+integrate into your invoicing process.
+
+Join us to strengthen your understanding of these key invoice workflows and=
+ enhance your efficiency. A dedicated Q&A segment will be available, so fee=
+l free to bring your questions.
+
+
+
+Date: Wednesday, November 25th, 2026
+Time: 11:00 AM CET
+
+Register now<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlhOOEP92naInvN=
+pqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6=
+ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuu=
+kvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJ=
+Krr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJag=
+trq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOE=
+P92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4Dp=
+MU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+Register now [[https://event.on24.com/wcc/r/5539866/3316315B77E0EEEBC89A0DC=
+F57FB1142?partnerref=3Demeaemail2&cta_id=3Dwebinar-btn-right&pttid=3D10551&=
+source=3Demail-6ae069f118857&partnerref=3Demail-6ae069f118857&InteractionTy=
+pe=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+[Smiling woman in a yellow shirt wears a headset while working on a laptop =
+at her bright home office desk.]<https://e.content.url.sap/dc/MjEyLVRDVS0wM=
+zQAAAGlNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE=
+6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Od=
+zj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66=
+JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58ka=
+xwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9T=
+DbmCkH0qaapKySeRNZcE6RQKok9_9Odz/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5l=
+UdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+[ Smiling woman in a yellow shirt wears a headset while working on a laptop=
+ at her bright home office desk. ] [[https://event.on24.com/wcc/r/5538838/B=
+1AF07BE0BA492B93E49242169FBE387/7046646?cta_id=3Dwebinar-img-right&pttid=3D=
+10551&source=3Demail-6ae069f118857&partnerref=3Demail-6ae069f118857&Interac=
+tionType=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+
+New SAP Business Network on BTP =E2=80=93 Supplier Webinar Series
+
+We are excited to invite you to our upcoming webinar series designed to hel=
+p you navigate and make the most of the new SAP Business Network (SBN) on B=
+TP user interface.
+
+
+
+Across 6 focused sessions, we will walk you through the enhanced user exper=
+ience, key functionality, and practical guidance to help you work more effi=
+ciently on the platform =E2=80=94 whether you are new to SBN or looking to =
+maximize its capabilities.
+Sessions available in November and December (same topics repeated, giving y=
+ou flexibility to choose the cycle that works best for you):
+
+
+
+Session 1: Introduction to the New UI
+Session 2: System Administrators
+Session 3: Purchase Orders
+Session 4: Invoicing
+Session 5: Service Orders
+Session 6: Proposals and Questionnaires
+
+
+
+Each session is free to attend and open to all suppliers. Use the link belo=
+w to view all available sessions and register individually for the ones mos=
+t relevant to you =E2=80=94 or sign up for the full series.
+
+
+
+November Session<sessions:https://event.on24.com/wcc/r/5538838/B1AF07BE0BA4=
+92B93E49242169FBE387/7046646?cta_id=3Deventsession-txt-body&pttid=3D10551&s=
+ource=3Demail-6ae069f118857&partnerref=3Demail-6ae069f118857&InteractionTyp=
+e=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP>
+December Sessions<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlXZTG0wuD=
+aviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTft=
+mf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENoj=
+RU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6=
+PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG=
+-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx=
+0XZTG0wuDaviLzhQRTftmf1=3D=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdp=
+xMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+
+
+
+We look forward to seeing you there.
+
+
+
+Date: Multiple dates throughout the months of November and December
+Time: 10 AM EST | 4:00 PM CET
+
+Register now<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlEwpUprsaGujwI=
+rEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64=
+TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ=
+0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoL=
+kqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYz=
+l8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpU=
+prsaGujwIrEK/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5=
+D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+Register now [[https://event.on24.com/wcc/r/5538838/B1AF07BE0BA492B93E49242=
+169FBE387/7046646?cta_id=3Dwebinar-btn-right&pttid=3D10551&source=3Demail-6=
+ae069f118857&partnerref=3Demail-6ae069f118857&InteractionType=3DNP&LID=3DzW=
+aP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+
+[Confident professional leads a discussion with coworkers in a sunlit works=
+pace, dressed in a blazer and jeans.]<https://e.content.url.sap/dc/MjEyLVRD=
+VS0wMzQAAAGlfDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F9=
+8fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKw=
+XzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7=
+h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc=
+-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j=3D=3D/Mj=
+EyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09J=
+RsJ4UEWdrioNMF=3D>
+[ Confident professional leads a discussion with coworkers in a sunlit work=
+space, dressed in a blazer and jeans. ] [[https://www.sap.com/supplier-webi=
+nars?cta_id=3Dwebinarreplay-img-left&pttid=3D10551&source=3Demail-6ae069f11=
+8857&partnerref=3Demail-6ae069f118857&InteractionType=3DNP&LID=3DzWaP6CDdHW=
+aBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+
+In case you missed it =E2=80=A6
+
+Watch previously held webinars and register for future ones by visiting our=
+ Webinars Page!
+
+Watch now<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlr21LpqYjs5nWa1L3=
+sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwB=
+CgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK=
+4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXM=
+j_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhi=
+AwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWV=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZja=
+wqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>
+Watch now [[https://www.sap.com/supplier-webinars?cta_id=3Dwebinarreplay-bt=
+n-right&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=3Demail-6ae06=
+9f118857&InteractionType=3DNP&LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij=
+9n26hB%Bz3nrP]]
+
+
+Sincerely,
+
+The Network Engagement & Adoption Team =E2=80=93 NEAT
+
+
+
+
+SAP Business Network
+
+Visit our Webinars Page<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlDa=
+X-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0=
+VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-Wvi=
+ODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63=
+fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1=
+DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj6=3D=3D/MjEyLVRDVS0wMzQA=
+AAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=
+=3D> to watch previously held and future webinars
+Visit our Community<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlNnh8hr=
+cNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG=
+-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpu=
+fAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8=
+tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmf=
+C-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-=
+gDWNnh8hrc=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-=
+5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D> to stay up to date with everything relat=
+ed to SBN
+
+
+
+For immediate customer service<https://e.content.url.sap/dc/MjEyLVRDVS0wMzQ=
+AAAGlICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rO=
+BpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rw=
+dVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr8=
+6ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuh=
+JEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7r/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjaw=
+qZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D> assistance c=
+lick here and see how to use Help Center<https://e.content.url.sap/dc/MjEyL=
+VRDVS0wMzQAAAGlYzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUt=
+wUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU=
+13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBB=
+hlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ=
+0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0V=
+XvLHLbPFhhBFjqezICUtwUF0Yzm-1O=3D=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4Dp=
+MU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D>.
+
+
+[Contact]
+[ Contact ]
+
+Contact us<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlONE0K9T2PcknfPcsZ9=
+piC1rG1bhwvpdmutkUqdzWv8EH-v8M5dJCiVLmV7BQPJ9GONE0K9T=3D>
+
+See our complete list of local country numbers<https://e.content.url.sap/Mj=
+EyLVRDVS0wMzQAAAGlJ985R8OFdfyQQDGX-vM3cOGlsrHDGiGMpdcZxcul9-Swwjm3fPsX8umFM=
+LnjmCmsJ985R8O=3D>
+
+[Facebook]<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlhOiTdywgQrA_O4rUVe=
+62fj1zLQ7x4ALOBuCz9SQAwLgeuYL01_aW-DVTrwbRYgruhOiTdyw=3D>
+[YouTube]<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGl64OT-QxmRAE9GYM1k7E=
+QbjESLXdljXN4aYuzfwRGxgkdm4sVEbkw7Dkyr39FD3tY64OT-Qx=3D>
+[Linkedin]<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlN1E-9XtcScCydWEOmY=
+Zjn2ESu67h0AWdtVkfd3N8y8iS92kuG45DHWkyOabBUg29N1E-9Xt=3D>
+[Instagram]<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGl_5vJbAibMUykZPyN_=
+RRqIYMSUp6VOHXZeZPp7gC7s0SE5vStexxKo4sy0Ja1un35_5vJbAi=3D>
+
+Unsubscribe<https://l.content.url.sap/unsubscribe-isbn.html?cta_id=3Dunsubs=
+cribe-txt-footer&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=3Dem=
+ail-6ae069f118857>
+
+
+
+Copyright<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGltQrj5UTxC4PBDjVRt-I=
+yJCCPw7c8tw6PNwLDZ0zRiYvhjD1xNfoSpiivQb8cNQavtQrj5UT=3D>
+
+
+
+Legal Disclosure<https://www.sap.com/impressum?cta_id=3Dimpressum-txt-foote=
+r&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=3Demail-6ae069f1188=
+57>
+
+=C2=A9 2026 SAP SE or an SAP affiliate company. All rights reserved.
+
+
+
+This e-mail was sent by SAP SE and provides information on products and ser=
+vices that may be of interest to you. Please consult the=E2=80=AFSAP Privac=
+y Statement<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlbBNuoTAm5tfjxwJZk=
+-oFJaipEIDpWx1p7htOIzgGZN-DRQp5EfIlp6CJkojJ2RVJbBNuoTA=3D>=E2=80=AFfor more=
+ details on how SAP is committed to protecting your privacy rights. If you =
+no longer wish to receive communications from the SAP Group, you can=E2=80=
+=AFunsubscribe<https://l.content.url.sap/unsubscribe-isbn.html?cta_id=3Duns=
+ubscribe-txt-footer&pttid=3D10551&source=3Demail-6ae069f118857&partnerref=
+=3Demail-6ae069f118857>=E2=80=AFhere.
+
+This e-mail may contain trade secrets or privileged, undisclosed, or otherw=
+ise confidential information. If you received this e-mail in error, you are=
+ hereby notified that any review, copying, or distribution of it is strictl=
+y prohibited. Please inform the sender immediately and destroy the original=
+ transmittal.
+
+
+<https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlklAIP9NJNbSKIlx23yWiQOZnOncI=
+2L_xEFgovdtpt7yqoFRWXS2Cwu5HuH8oWreRklAIP9N=3D> .
+
+------=_Part_2730215_1662125256.1794845188114
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html><html lang=3D"en-US" xmlns=3D"http://www.w3.org/1999/xhtml" =
+xmlns:v=3D"urn:schemas-microsoft-com:vml" xmlns:o=3D"urn:schemas-microsoft-=
+com:office:office"><head>
+<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-8"><t=
+itle>Join our SAP Business Network Webinars</title>
+<!--[if !mso]><!-- -->
+<meta http-equiv=3D"X-UA-Compatible" content=3D"IE=3Dedge">
+<!--<![endif]-->
+<meta name=3D"viewport" content=3D"width=3Ddevice-width,initial-scale=3D1">
+<style type=3D"text/css">#outlook a { padding:0; }
+          table { border-spacing:0;}
+          img { border:0;height:auto;line-height:100%; outline:none;text-de=
+coration:none;-ms-interpolation-mode:bicubic; }
+          p { display:block; }
+          :root { color-scheme: light dark; }</style><!--[if mso]>        =20
+          <xml>        =20
+            <o:OfficeDocumentSettings xmlns:o=3D"urn:schemas-microsoft-com:=
+office:office">    =20
+              <o:AllowPNG/>          =20
+              <o:PixelsPerInch>96</o:PixelsPerInch>        =20
+            </o:OfficeDocumentSettings>     =20
+            <w:WordDocument xmlns:w=3D"urn:schemas-microsoft-com:office:wor=
+d">
+              <w:DontUseAdvancedTypographyReadingMail/>
+            </w:WordDocument>      =20
+          </xml>            =20
+          <style type=3D"text/css">
+            table { border-collapse:collapse;mso-table-lspace:0pt;mso-table=
+-rspace:0pt; }
+            .mj-outlook-group-fix { width:100% !important; }
+          </style>        =20
+        <![endif]--><!--[if !mso]><!--><link href=3D"https://client-data.kn=
+ak.io/production/company_data/642c6c7705cf9/custom-fonts/65d8f652ae55d/font=
+s.css" rel=3D"stylesheet" type=3D"text/css"><style type=3D"text/css">@impor=
+t url(https://client-data.knak.io/production/company_data/642c6c7705cf9/cus=
+tom-fonts/65d8f652ae55d/fonts.css);</style><!--<![endif]--><style type=3D"t=
+ext/css">@media only screen and (min-width:580px) {
+        .mj-column-per-100 { width:100% !important; max-width: 100%; }
+.mj-column-per-50 { width:50% !important; max-width: 50%; }
+.mj-column-per-14 { width:14% !important; max-width: 14%; }
+.mj-column-per-86 { width:86% !important; max-width: 86%; }
+      }</style><style type=3D"text/css">body, .body { margin:0;padding:0;-w=
+ebkit-text-size-adjust:100%;-ms-text-size-adjust:100%; }
+[data-ogsc] .img-container img:hover, [data-ogsb] .img-container img:hover =
+{ background-color: transparent !important }
+u ~ div ul, u ~ div ol {margin-left: -3px}
+.links-0057D2-underline a { color: #0057D2; text-decoration: underline; }
+#body #main [x-apple-data-detectors-type] {=20
+          color: inherit !important;=20
+          -webkit-text-decoration-color: inherit !important;=20
+          text-decoration: inherit !important;
+          font-weight: inherit !important;
+         }
+.mso-button-dark-mode a {background: transparent !important;}
+.links-0057D2-underline-bold a { color: #0057D2; text-decoration: underline=
+; font-weight: bold; }
+u ~ div .img-container img + div { display: none }
+.links-354A5F-underline a { color: #354A5F; text-decoration: underline; }
+[data-ogsc] .social-container img:hover, [data-ogsb] .social-container img:=
+hover { background-color: transparent !important }
+.links-0070F2-underline a { color: #0070F2; text-decoration: underline; }
+       =20
+
+       =20
+       =20
+            @media only screen and (min-width:580px) {       =20
+                .padding-29px-36px-29px-36px { padding: 29px 36px 29px 36px=
+ !important}
+.max-width-82px { max-width: 82px !important}
+.padding-0px-32px-0px-32px { padding: 0px 32px 0px 32px !important}
+.height-20px { height: 20px !important}
+.line-height-20px { line-height: 20px !important}
+.padding-20px-32px-20px-32px { padding: 20px 32px 20px 32px !important}
+.img-full-width { max-width: 100% !important}
+.font-size-22px { font-size: 22px !important}
+.padding-0px-0px-5px-20px { padding: 0px 0px 5px 20px !important}
+.font-size-16px { font-size: 16px !important}
+.padding-0px-0px-10px-20px { padding: 0px 0px 10px 20px !important}
+.padding-16px-0px-0px-20px { padding: 16px 0px 0px 20px !important}
+.padding-0px-0px-0px-10px { padding: 0px 0px 0px 10px !important}
+.padding-0px-0px-5px-0px { padding: 0px 0px 5px 0px !important}
+.padding-16px-0px-0px-0px { padding: 16px 0px 0px 0px !important}
+.padding-24px-32px-24px-32px { padding: 24px 32px 24px 32px !important}
+.padding-0px-0px-16px-0px { padding: 0px 0px 16px 0px !important}
+.padding-20px-36px-20px-36px { padding: 20px 36px 20px 36px !important}
+.padding-10px-10px-5px-4px { padding: 10px 10px 5px 4px !important}
+.padding-0px-10px-10px-4px { padding: 0px 10px 10px 4px !important}
+.padding-10px-25px-10px-25px { padding: 10px 25px 10px 25px !important}
+.padding-24px-36px-24px-36px { padding: 24px 36px 24px 36px !important}
+            }
+       =20
+       =20
+            @media screen and (prefers-color-scheme: dark) {       =20
+                .dark-mode-background-color-12171C:not([class^=3D"x_"]) { b=
+ackground-color: #12171C !important}
+.dark-mode-background-color-FFFFFF:not([class^=3D"x_"]) { background-color:=
+ rgba(255,255,255,0.99) !important}
+.dark-mode-color-FFFFFF:not([class^=3D"x_"]) { color: #FFFFFF !important}
+.dark-mode-link-color-A6E0FF:not([class^=3D"x_"]) a { color: #A6E0FF !impor=
+tant}
+.dark-mode-background-color-0040B0:not([class^=3D"x_"]) { background-color:=
+ #0040B0 !important}
+            }</style><style type=3D"text/css">ul{display: block;}sup, sub{l=
+ine-height:0;}body a{text-decoration: none; color: #0057D2;}.image-highligh=
+t{transition: 0.3s;}.image-highlight:hover{filter: brightness(1.2);}@media =
+only screen and (min-width: 580px) { .hide-on-mobile{display:block !importa=
+nt;}td.hide-on-mobile{display:table-cell !important;}table.hide-on-mobile{d=
+isplay:inline-block !important;}.hide-on-desktop{display:none !important;} =
+}.hide-on-desktop{display:block;}.hide-on-mobile{display:none;}</style><!--=
+[if mso]>
+            <style>
+                .hide-on-mobile {display:block !important}
+            </style>
+        <![endif]--><!--[if mso]>
+                <style>        =20
+                    .ul-ccfd2d40-d545-11f1-a62d-31ef7178a6ca li {=20
+          margin-left: -47px !important;=20
+          text-indent: -17px; }
+        .ul-ccfd2d40-d545-11f1-a62d-31ef7178a6ca li li {=20
+          margin-left: -47px !important;
+          text-indent: -17px;=20
+         }
+ul li { tab-stops: 100%; }
+.mso-font-size-22px { font-size: 22px !important; }
+.mso-font-size-16px { font-size: 16px !important; }
+                </style>
+            <![endif]--><!--[if gte mso 16]>
+                <style>
+                    .mso-text-white a { mso-style-textfill-type: gradient; =
+mso-style-textfill-fill-gradientfill-stoplist: "0 \#FFFFFF 0 100000\,100000=
+ \#FFFFFF 0 100000"; color: #000000 !important; }=20
+                </style>
+            <![endif]--><style>[class~=3D"x_body"] { width: 99.9% } =20
+            @supports(--css:variables) {       =20
+                table[style*=3D"border-radius"] { -webkit-filter: drop-shad=
+ow(0 0 1px transparent); }
+            }</style>
+</head>
+<body style=3D"word-spacing:normal;background-color:#FFFFFF;" class=3D"body=
+" id=3D"body">
+<!-- Yellow caution banner -->
+<table border=3D"0" cellspacing=3D"0" cellpadding=3D"0" align=3D"left" widt=
+h=3D"100%">
+<tbody>
+<tr>
+<!-- Remove the next line if you don't want the Yellow bar on the left side=
+ -->
+<td style=3D"background:#ffb900;padding:0pt 2pt 5pt 2pt"></td>
+<td width=3D"100%" cellpadding=3D"7px 6px 7px 15px" style=3D"background:#ff=
+f8e5;padding:0pt 4pt 5pt 12pt;word-wrap:break-word">
+<div style=3D"color:#222222;"><span style=3D"color:#222; font-weight:bold;"=
+>Caution:</span> This email came from outside the company. Do not click on =
+links or open attachments unless you know that the sender email address and=
+ content is safe.
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div><style type=3D"text/css">div#emailPreHeader{ display: none !important;=
+ }</style>
+<div id=3D"emailPreHeader" style=3D"mso-hide:all; visibility:hidden; opacit=
+y:0; color:transparent; mso-line-height-rule:exactly; line-height:0; font-s=
+ize:0px; overflow:hidden; border-width:0; display:none !important;">
+</div>
+<!--[if !mso 9]><!-->
+<div id=3D"emailPreHeader" class=3D"mktEditable" style=3D"display: none;">R=
+egister for our November events!
+</div>
+<div style=3D"display: none;">=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=
+=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=
+=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=
+=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=
+=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=
+=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=87=E2=80=
+=87=E2=80=87=E2=80=87=E2=80=87 =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=
+=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=
+=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=
+=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=
+=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=
+=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=
+=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=
+=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=
+=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=
+=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=
+=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=
+=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=
+=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=
+=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=
+=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F=
+ =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=
+=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F=
+ =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=
+=8D=CD=8F =E2=80=87=CD=8F =E2=80=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =E2=80=
+=87=E2=80=8D=CD=8F =E2=80=87=CD=8F =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD=
+ =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD
+ =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =
+=C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=
+=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD=
+ =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=
+=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =
+=C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C
+ =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =
+=CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =
+=C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=
+=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=
+=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=
+=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=
+=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =
+=C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =
+=C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=
+=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=
+=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=
+=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=
+=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD
+ =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =
+=C2=AD =C2=AD =C2=AD =C2=AD =CD=8F=E2=80=8C =C2=AD =C2=AD =C2=AD =C2=AD &nb=
+sp; </div>
+<!--<![endif]-->
+<div style=3D"background-color:#FFFFFF;background-position:center center;ba=
+ckground-size:auto;background-repeat:repeat;" id=3D"main">
+<!--[if mso]><table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=
+=3D"presentation" width=3D"100%"><![endif]--><!--[if mso]><tr><td><![endif]=
+-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#FFFFFF;background-color:#FFFFFF;margin:0 auto;max=
+-width:640px;" class=3D"dark-mode-background-color-FFFFFF">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"dark-mode-background-color-FFFFFF">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0;text-align:center;vertical-align:top;"=
+ class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-29px-36px-29px-36px img-container" style=3D"font-size:=
+0px;padding:25px 18px 25px 18px;word-break:break-word;mso-padding-alt:29px =
+36px 29px 36px;text-align:left;">
+<div style=3D"margin:0 auto 0 0;max-width:64px;" class=3D"max-width-82px">
+<div class=3D"mktoImg" id=3D"kimage-4sjs3i1ko" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2FMjEyLVRDVS0wMzQAAAGlp3g-AZpslRWSFeDAbb4UAxhRuu8CXZv=
+3JXAfg5JMFx2yl_jg77Y0gRBxOOci35PXp3g-AZp%3D&amp;data=3D05%7C02%7Cj.doe%40co=
+rp.example%7C00000000000000000000000000000000%7C000000000000000000000000000=
+00000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGki=
+OnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3=
+D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&a=
+mp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAA=
+AGlp3g-AZpslRWSFeDAbb4UAxhRuu8CXZv3JXAfg5JMFx2yl_jg77Y0gRBxOOci35PXp3g-AZp=
+=3D" target=3D"_blank" style=3D"text-decoration: none; color: #0057D2;"><im=
+g alt=3D"SAP" height=3D"auto" width=3D"82" src=3D"https://client-data.knak.=
+io/production/email_assets/65d51d564a2dc/tPf8cf0dbmR1KYuq1JLC9Si5AeYnTDRW56=
+IwGW9g.png?utm_source=3Demail:6ae069f118857" style=3D"border:none;outline:n=
+one;text-decoration:none;height:auto;width:100%;font-size:13px;display:bloc=
+k;"></a>
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-mvmatu06r" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ SAP ] [[https://www.sap.com/?cta_id=3Dhomepage-img-masthead&amp;pttid=3D1=
+0551&amp;source=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae069f118857]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"header"><!--[if mso | IE]><table align=3D"center" border=3D"0"=
+ cellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"p=
+resentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-he=
+ight:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px;text-align:center;vertical-align:top=
+;" class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"img-container" style=3D"font-size:0px;padding:0px 0px 0px 0px;=
+word-break:break-word;text-align:center;">
+<div style=3D"margin:0 auto;">
+<div class=3D"mktoImg" id=3D"kimage-la8998gnt" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlYrFfRq7N-aKQ-chMtiLOa_KWyV=
+WJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-x=
+Kbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8Bs=
+NCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12=
+pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq=
+7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMt=
+iLOa_KWyVWJG56-4Ll-xKb%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxM=
+pY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%=
+40corp.example%7C00000000000000000000000000000000%7C00000000000000000000000=
+000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1h=
+cGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%=
+3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%=
+3D&amp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS=
+0wMzQAAAGlYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafY=
+rFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ=
+-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_K=
+WyVWJG56-4Ll-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4L=
+l-xKbtf6qwf8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKbtf6qwf=
+8BsNCru6eq2S12pmZafYrFfRq7N-aKQ-chMtiLOa_KWyVWJG56-4Ll-xKb=3D/MjEyLVRDVS0wM=
+zQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrio=
+NMF=3D" target=3D"_blank" style=3D"text-decoration: none; color: #0057D2;">=
+<img alt=3D"Woman standing outdoors with a tablet in hand as skyscraper lig=
+hts glow across the evening cityscape." height=3D"auto" width=3D"640" src=
+=3D"https://www.sap.com/dam/site/campaigns/photos/0640x0192/277228_email_he=
+ro_0640_0192.jpg" style=3D"border:none;outline:none;text-decoration:none;he=
+ight:auto;width:100%;font-size:13px;display:block;"></a>
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-2xu0m9ndz" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ Woman standing outdoors with a tablet in hand as skyscraper lights glow a=
+cross the evening cityscape. ] [[https://event.on24.com/wcc/r/5539866/33163=
+15B77E0EEEBC89A0DCF57FB1142?partnerref=3Demeaemail2&amp;cta_id=3Dwebinar-ba=
+n-hero&amp;pttid=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerref=3D=
+email-6ae069f118857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfbfTXHLt=
+hejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#FFFFFF;background-color:#FFFFFF;margin:0 auto;max=
+-width:640px;" class=3D"dark-mode-background-color-12171C">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px 24px 0px 24px;text-align:center;vert=
+ical-align:top;mso-padding-alt:0px 32px 0px 32px;" class=3D"block-grid padd=
+ing-0px-32px-0px-32px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:576px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+<tr>
+<td class=3D"text-container" style=3D"font-size:0px;padding:0px 0px 0px 0px=
+;word-break:break-word;mso-padding-alt:0px 0px 0px 0px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-8rco09sc1" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:16px;font-weight:normal;letter-spacing:n=
+one;line-height:1.50;text-align:left;mso-line-height-alt:1.5em;color:#12171=
+C;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:16px;font-=
+weight:normal;letter-spacing:none;line-height:1.50;text-align:left;mso-line=
+-height-alt:1.5em;color:#12171C;" class=3D"dark-mode-color-FFFFFF dark-mode=
+-link-color-A6E0FF">
+<p style=3D"margin: 0 0 0px 0;">Dear valued supplier,</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">This is a reminder for you to sign up and j=
+oin this month's webinars!<br>
+<br>
+The <strong>Network Engagement &amp; Adoption Team</strong> is pleased to i=
+nvite you to our webinar series.</p>
+<p style=3D"margin: 0 0 0px 0;"><br>
+Throughout the year, we will hold regular sessions to help you:</p>
+<ul class=3D"ul-ccfd2d40-d545-11f1-a62d-31ef7178a6ca" style=3D"display: blo=
+ck; margin-top: 0px; margin-bottom: 0px; padding-left: 18px; list-style-typ=
+e: disc; mso-para-margin-left: 18px;">
+<li style=3D"padding-left: 0px; margin-left: 0px; margin-top: 11px; margin-=
+bottom: 4px;">
+Explore new tools and features</li><li style=3D"padding-left: 0px; margin-l=
+eft: 0px; margin-bottom: 4px;">Enhance your account usage</li><li style=3D"=
+padding-left: 0px; margin-left: 0px; margin-bottom: 11px;">Address question=
+s and optimize your SAP Business Network experience</li></ul>
+<p style=3D"margin: 0 0 0px 0;"><br>
+Sign up today and make the most of what SAP Business Network has to offer.<=
+/p>
+<p style=3D"margin: 0 0 0px 0;"><br>
+We=E2=80=99re looking forward to your participation!</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:10px 24px 10px 24px;text-align:center;ve=
+rtical-align:top;mso-padding-alt:20px 32px 20px 32px;" class=3D"block-grid =
+padding-20px-32px-20px-32px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:288px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"img-container" style=3D"font-size:0px;padding:0px 0px 0px 0px;=
+word-break:break-word;text-align:center;">
+<div style=3D"margin:0 auto;max-width:288px;" class=3D"img-full-width">
+<div class=3D"mktoImg" id=3D"kimage-s5y4fxfj4" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGl22u-otlrqtEVto87l1EEquSa1t=
+10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfI=
+NFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcb=
+FVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNV=
+USqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-ot=
+lrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l=
+1EEquSa1t10yKJcWWOfINF%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxM=
+pY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%=
+40corp.example%7C00000000000000000000000000000000%7C00000000000000000000000=
+000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1h=
+cGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%=
+3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%=
+3D&amp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS=
+0wMzQAAAGl22u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp82=
+2u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEV=
+to87l1EEquSa1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquS=
+a1t10yKJcWWOfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWW=
+OfINFLKNk1NIcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINFLKNk1N=
+IcbFVkkKOy6VNVUSqp822u-otlrqtEVto87l1EEquSa1t10yKJcWWOfINF=3D/MjEyLVRDVS0wM=
+zQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrio=
+NMF=3D" target=3D"_blank" style=3D"text-decoration: none; color: #0057D2;">=
+<img alt=3D"Professionals exchange ideas over papers and folders at a sunli=
+t conference table in a contemporary office." height=3D"auto" width=3D"288"=
+ src=3D"https://www.sap.com/dam/site/campaigns/photos/0584x0328/286455_emai=
+l_photo_0584_0328.jpg" style=3D"border:none;outline:none;text-decoration:no=
+ne;height:auto;width:100%;font-size:13px;display:block;"></a>
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-6pb1vtj8o" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ Professionals exchange ideas over papers and folders at a sunlit conferen=
+ce table in a contemporary office. ] [[https://event.on24.com/wcc/r/5539866=
+/3316315B77E0EEEBC89A0DCF57FB1142?partnerref=3Demeaemail2&amp;cta_id=3Dwebi=
+nar-img-left&amp;pttid=3D10551&amp;source=3Demail-6ae069f118857&amp;partner=
+ref=3Demail-6ae069f118857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfb=
+fTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td style=3D"vertical-align:top;width:288px;" ><![en=
+dif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-0px-0px-5px-20px text-container" style=3D"font-size:0p=
+x;padding:15px 0px 5px 0px;word-break:break-word;mso-padding-alt:0px 0px 5p=
+x 20px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-zwcdgc92j" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:20px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.75em;color:#0070=
+F2;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:20px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.75em;color:#0070F2;" class=3D"mso-font-size-22px font-size-22=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;"><strong>All about Invoicing: Session 2</str=
+ong></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"padding-0px-0px-10px-20px text-container" style=3D"font-size:0=
+px;padding:0px 0px 10px 0px;word-break:break-word;mso-padding-alt:0px 0px 1=
+0px 20px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-rayf0waea" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:14px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.25em;color:#2235=
+48;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:14px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.25em;color:#223548;" class=3D"mso-font-size-16px font-size-16=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;">We are pleased to invite you to the second =
+session in our All About Invoicing series on SAP Business Network. This ses=
+sion will focus on helping you confidently navigate the different types of =
+invoices available on the platform,
+ including PO, non-PO, contract-based, CSV, and PDF invoices. You will also=
+ gain clarity on auto-generated Service Entry Sheets (SES) and how they int=
+egrate into your invoicing process.</p>
+<p style=3D"margin: 0 0 0px 0;">Join us to strengthen your understanding of=
+ these key invoice workflows and enhance your efficiency. A dedicated Q&amp=
+;A segment will be available, so feel free to bring your questions.</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;"><strong>Date:</strong> Wednesday, November =
+25th, 2026<br>
+<strong>Time:</strong> 11:00 AM CET</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td valign=3D"middle" class=3D"padding-16px-0px-0px-20px button-container" =
+style=3D"font-size:0px;padding:5px 0px 0px 0px;word-break:break-word;mso-pa=
+dding-alt:16px 0px 0px 20px;text-align:left;">
+<div><!--[if mso]><table width=3D"100%" align=3D"center" border=3D"0" cellp=
+adding=3D"0" cellspacing=3D"0" role=3D"presentation" style=3D"border-spacin=
+g:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;"><t=
+r><td align=3D"left" class=3D"mso-button-dark-mode"><a:roundrect xmlns:a=3D=
+"urn:schemas-microsoft-com:vml" xmlns:w=3D"urn:schemas-microsoft-com:office=
+:word" href=3D
+"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlycZUaDR-qCPY6fbkywZsNRWc_=
+tER7hFxS8506jxfKiv4a-7ESQ5Mtx28eNkxbBlRycZUaDR-qCPY6fbkywZsNRWc_tER7hFxS850=
+6jxfKiv4a-7ESQ5Mtx28eNkxbBlRycZUaDR-qCPY6fbkywZsNRWc_tER7hFxS8506jxfKiv4a-7=
+ESQ5Mtx28eNkxbBlRycZUaDR-qCPY6fbkywZsNRWc_tER7hFxS8506jxfKiv4a-7ESQ5Mtx28eN=
+kxbBlRycZUaDR-qCPY6fbkywZsNRWc_tER7hFxS8506jxfKiv4a-7ESQ5Mtx28eNkxbBlRycZUa=
+DR-qCPY6fbkywZsNRWc_tER7hFxS8506jxfKiv4a-7ESQ5Mtx28eNkxbBlRycZUaDR-qCPY6fbk=
+ywZsNRWc_tER7hFxS8506jxf/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0=
+k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" fillcolor=3D"#0070F2" arcsize=
+=3D"17%" style=3D"v-text-anchor:middle;width:94.5pt;height:35.25pt;" stroke=
+=3D"f"=20
+><w:anchorlock/><a:textbox inset=3D"0,0,0,0"><center style=3D"color:#ffffff=
+; font-family:sans-serif, Arial; font-size:16px" class=3D"mso-text-white"><=
+![endif]--><a href=3D"https://eur03.safelinks.protection.outlook.com/?url=
+=3Dhttps%3A%2F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlhOOEP92naInvN=
+pqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6=
+ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuu=
+kvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJ=
+Krr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJag=
+trq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOE=
+P92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4=
+DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C=
+02%7Cj.doe%40corp.example%7C00000000000000000000000000000000%7C000000000000=
+00000000000000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8e=
+yJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIs=
+IldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+AAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/dc=
+/MjEyLVRDVS0wMzQAAAGlhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44t=
+Jagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAh=
+OOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInv=
+NpqLLVNYYNp6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp=
+6ANLKarFgBuukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBu=
+ukvdWH6oHPtJKrr1t44tJagtrq6LlAhOOEP92naInvNpqLLVNYYNp6ANLKarFgBuukvdWH/MjEy=
+LVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRs=
+J4UEWdrioNMF=3D" style=3D"display: inline-block; width: auto; background: #=
+0070F2; color: #ffffff; font-family: 'Font 72', Arial, sans-serif; font-siz=
+e: 16px; font-weight: normal; line-height: 1.2; margin: 0; text-align: cent=
+er; text-decoration: none; text-transform: none; padding: 14px; mso-padding=
+-alt: 0px; border-radius: 8px; mso-border-alt: none; box-sizing: border-box=
+;" target=3D"_blank" width=3D"126"><strong>Register
+ now</strong></a><!--[if mso]></center></a:textbox></a:roundrect></td></tr>=
+</table><![endif]--><!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"button-plain-text-x9lbyig5h" style=3D"mso-=
+hide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-=
+rule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0=
+; display:none !important;">
+Register now [[https://event.on24.com/wcc/r/5539866/3316315B77E0EEEBC89A0DC=
+F57FB1142?partnerref=3Demeaemail2&amp;cta_id=3Dwebinar-btn-right&amp;pttid=
+=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae069f118=
+857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26v=
+cij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:10px 24px 10px 24px;text-align:center;ve=
+rtical-align:top;mso-padding-alt:20px 32px 20px 32px;" class=3D"block-grid =
+padding-20px-32px-20px-32px">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"line-height:0;font-size:0;direction:rtl;"><!--[if mso | IE]><t=
+able role=3D"presentation" border=3D"0" cellpadding=3D"0" cellspacing=3D"0"=
+><tr><td style=3D"vertical-align:top;width:288px;" ><![endif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"border-radius:0px;vertical-align:top;padding:0px 0px 0px 0px;m=
+so-padding-alt:0px 0px 0px 10px;" class=3D"padding-0px-0px-0px-10px">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"img-container" style=3D"font-size:0px;padding:0px 0px 0px 0px;=
+word-break:break-word;text-align:center;">
+<div style=3D"margin:0 auto;max-width:283px;" class=3D"img-full-width">
+<div class=3D"mktoImg" id=3D"kimage-1f2iwcm1h" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlNZcE6RQKok9_9Odzj7GiEnUK66=
+JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58ka=
+xwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9T=
+DbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaap=
+KySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6R=
+QKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odz%=
+2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0Z=
+F09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C000000000=
+00000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C000000=
+000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMD=
+AwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sda=
+ta=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" origi=
+nalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlNZcE6RQKok9_9Odz=
+j7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66J=
+qSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kax=
+wqIEdedu9TDbmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TD=
+bmCkH0qaapKySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapK=
+ySeRNZcE6RQKok9_9Odzj7GiEnUK66JqSy_xt58kaxwqIEdedu9TDbmCkH0qaapKySeRNZcE6RQ=
+Kok9_9Odz/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6Q=
+K5YjJs0ZF09JRsJ4UEWdrioNMF=3D" target=3D"_blank" style=3D"text-decoration: =
+none; color: #0057D2;"><img alt=3D"Smiling woman in a yellow shirt wears a =
+headset while working on a laptop at her bright home office desk." height=
+=3D"auto" width=3D"278" src=3D"https://www.sap.com/dam/site/campaigns/photo=
+s/0584x0328/295590_email_photo_0584_0328.jpg" style=3D"border:none;outline:=
+none;text-decoration:none;height:auto;width:100%;font-size:13px;display:blo=
+ck;"></a>
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-73w7m8uwu" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ Smiling woman in a yellow shirt wears a headset while working on a laptop=
+ at her bright home office desk. ] [[https://event.on24.com/wcc/r/5538838/B=
+1AF07BE0BA492B93E49242169FBE387/7046646?cta_id=3Dwebinar-img-right&amp;ptti=
+d=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae069f11=
+8857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26=
+vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td style=3D"vertical-align:top;width:288px;" ><![en=
+dif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"border-radius:0px;vertical-align:top;padding:0px 10px 0px 0px;=
+">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-0px-0px-5px-0px text-container" style=3D"font-size:0px=
+;padding:15px 0px 5px 0px;word-break:break-word;mso-padding-alt:0px 0px 5px=
+ 0px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-jov3n21ov" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:20px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.75em;color:#0070=
+F2;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:20px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.75em;color:#0070F2;" class=3D"mso-font-size-22px font-size-22=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;"><strong>New SAP Business Network on BTP =E2=
+=80=93 Supplier Webinar Series</strong></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"text-container" style=3D"font-size:0px;padding:0px 0px 10px 0p=
+x;word-break:break-word;mso-padding-alt:0px 0px 10px 0px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-ypqzdzm63" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:14px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.25em;color:#2235=
+48;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:14px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.25em;color:#223548;" class=3D"mso-font-size-16px font-size-16=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;">We are excited to invite you to our upcomin=
+g webinar series designed to help you navigate and make the most of the new=
+ SAP Business Network (SBN) on BTP user interface.</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">Across 6 focused sessions, we will walk you=
+ through the enhanced user experience, key functionality, and practical gui=
+dance to help you work more efficiently on the platform =E2=80=94 whether y=
+ou are new to SBN or looking to maximize its
+ capabilities.<br>
+Sessions available in November and December (same topics repeated, giving y=
+ou flexibility to choose the cycle that works best for you):</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;"><strong>Session 1:</strong> Introduction to=
+ the New UI<br>
+<strong>Session 2:</strong> System Administrators<br>
+<strong>Session 3:</strong> Purchase Orders<br>
+<strong>Session 4:</strong> Invoicing<br>
+<strong>Session 5:</strong> Service Orders<br>
+<strong>Session 6:</strong> Proposals and Questionnaires</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">Each session is free to attend and open to =
+all suppliers. Use the link below to view all available sessions and regist=
+er individually for the ones most relevant to you =E2=80=94 or sign up for =
+the full series.</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;"><a href=3D"sessions:https://event.on24.com/=
+wcc/r/5538838/B1AF07BE0BA492B93E49242169FBE387/7046646?cta_id=3Deventsessio=
+n-txt-body&amp;pttid=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerre=
+f=3Demail-6ae069f118857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfbfT=
+XHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP" target=3D"_blank" rel=3D"noopener" st=
+yle=3D"color: rgb(0, 87, 210); text-decoration: underline;">November
+ Session</a><br>
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlXZTG0wuDaviLzhQRTftmf17jhU=
+ENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmU=
+QOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwx=
+z-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0k=
+tIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0w=
+uDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRT=
+ftmf1%3D%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-=
+5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example=
+%7C00000000000000000000000000000000%7C00000000000000000000000000000000%7C0%=
+7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIl=
+YiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7=
+C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserve=
+d=3D0" originalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlXZTG=
+0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQ=
+RTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhU=
+ENojRU35zmUQOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmU=
+QOj6PCrTBwxz-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwx=
+z-NG-VbDB0ktIDx0XZTG0wuDaviLzhQRTftmf17jhUENojRU35zmUQOj6PCrTBwxz-NG-VbDB0k=
+tIDx0XZTG0wuDaviLzhQRTftmf1=3D=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5=
+lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" target=3D"_blank" re=
+l=3D"noopener" style=3D"color: rgb(0, 87, 210); text-decoration: underline;=
+">December
+ Sessions</a>&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">We look forward to seeing you there.</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;"><strong>Date: </strong>Multiple dates throu=
+ghout the months of November and December<br>
+<strong>Time:</strong> 10 AM EST | 4:00 PM CET</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td valign=3D"middle" class=3D"padding-16px-0px-0px-0px button-container" s=
+tyle=3D"font-size:0px;padding:5px 0px 0px 0px;word-break:break-word;mso-pad=
+ding-alt:16px 0px 0px 0px;text-align:left;">
+<div><!--[if mso]><table width=3D"100%" align=3D"center" border=3D"0" cellp=
+adding=3D"0" cellspacing=3D"0" role=3D"presentation" style=3D"border-spacin=
+g:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;"><t=
+r><td align=3D"left" class=3D"mso-button-dark-mode"><a:roundrect xmlns:a=3D=
+"urn:schemas-microsoft-com:vml" xmlns:w=3D"urn:schemas-microsoft-com:office=
+:word" href=3D
+"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlGE_31c3u9XI-At6vMlIdyOkfY=
+8RCAFnemkeXV8XOd3ofgNaPsFo9SuE-4cxiglH_GE_31c3u9XI-At6vMlIdyOkfY8RCAFnemkeX=
+V8XOd3ofgNaPsFo9SuE-4cxiglH_GE_31c3u9XI-At6vMlIdyOkfY8RCAFnemkeXV8XOd3ofgNa=
+PsFo9SuE-4cxiglH_GE_31c3u9XI-At6vMlIdyOkfY8RCAFnemkeXV8XOd3ofgNaPsFo9SuE-4c=
+xiglH_GE_31c3u9XI-At6vMlIdyOkfY8RCAFnemkeXV8XOd3ofgNaPsFo9SuE-4cxiglH_GE_31=
+c3u9XI-At6vMlIdyOkfY8RCAFnemkeXV8XOd3ofgNaPsFo9SuE-4cxiglH_GE_31c3u9XI-At6v=
+/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF=
+09JRsJ4UEWdrioNMF=3D" fillcolor=3D"#0070F2" arcsize=3D"17%" style=3D"v-text=
+-anchor:middle;width:94.5pt;height:35.25pt;" stroke=3D"f"=20
+><w:anchorlock/><a:textbox inset=3D"0,0,0,0"><center style=3D"color:#ffffff=
+; font-family:sans-serif, Arial; font-size:16px" class=3D"mso-text-white"><=
+![endif]--><a href=3D"https://eur03.safelinks.protection.outlook.com/?url=
+=3Dhttps%3A%2F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlEwpUprsaGujwI=
+rEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64=
+TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ=
+0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoL=
+kqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYz=
+l8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpU=
+prsaGujwIrEK%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle=
+-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%40corp.exampl=
+e%7C00000000000000000000000000000000%7C00000000000000000000000000000000%7C0=
+%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsI=
+lYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%=
+7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserv=
+ed=3D0" originalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlEwp=
+UprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIr=
+EKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64T=
+FcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0=
+JLM6mODQoLkqMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLk=
+qMRvErLaYzl8hN6TnEwpUprsaGujwIrEKsxPkLr64TFcBtazHkQJ0JLM6mODQoLkqMRvErLaYzl=
+8hN6TnEwpUprsaGujwIrEK/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k2=
+9LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" style=3D"display: inline-block;=
+ width: auto; background: #0070F2; color: #ffffff; font-family: 'Font 72', =
+Arial, sans-serif; font-size: 16px; font-weight: 700; line-height: 1.2; mar=
+gin: 0; text-align: center; text-decoration: none; text-transform: none; pa=
+dding: 14px; mso-padding-alt: 0px; border-radius: 8px; mso-border-alt: none=
+; box-sizing: border-box;" target=3D"_blank" width=3D"126">Register
+ now</a><!--[if mso]></center></a:textbox></a:roundrect></td></tr></table><=
+![endif]--><!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"button-plain-text-pf4bjqwb4" style=3D"mso-=
+hide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-=
+rule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0=
+; display:none !important;">
+Register now [[https://event.on24.com/wcc/r/5538838/B1AF07BE0BA492B93E49242=
+169FBE387/7046646?cta_id=3Dwebinar-btn-right&amp;pttid=3D10551&amp;source=
+=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae069f118857&amp;Interaction=
+Type=3DNP&amp;LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#FFFFFF;background-color:#FFFFFF;margin:0 auto;max=
+-width:640px;" class=3D"dark-mode-background-color-12171C">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0;text-align:center;vertical-align:top;"=
+ class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background-color:#FFFFFF;border-radius:0px;vertical-align:top;"=
+ width=3D"100%" class=3D"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0 0 0 0;word-break:break-word;">
+<div style=3D"line-height:10px;height:10px;mso-line-height-alt:10px;">&nbsp=
+; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:10px 24px 10px 24px;text-align:center;ve=
+rtical-align:top;mso-padding-alt:20px 32px 20px 32px;" class=3D"block-grid =
+padding-20px-32px-20px-32px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:288px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"img-container" style=3D"font-size:0px;padding:0px 0px 0px 0px;=
+word-break:break-word;text-align:center;">
+<div style=3D"margin:0 auto;max-width:288px;" class=3D"img-full-width">
+<div class=3D"mktoImg" id=3D"kimage-xbeuht615" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlfDcDWrrbKwXzrvzxRk8C7h2SOg=
+0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2=
+LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTR=
+xEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAU=
+Q-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWr=
+rbKwXzrvzxRk8C7h2SOg0wfldc-j%3D%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4Dp=
+MU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02=
+%7Cj.doe%40corp.example%7C00000000000000000000000000000000%7C00000000000000=
+000000000000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJ=
+FbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIl=
+dUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+AAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/dc/M=
+jEyLVRDVS0wMzQAAAGlfDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWy=
+uAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDc=
+DWrrbKwXzrvzxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrv=
+zxRk8C7h2SOg0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SO=
+g0wfldc-j8j2LL7qQ3TLPTRxEcibBWyuAUQ-F98fDcDWrrbKwXzrvzxRk8C7h2SOg0wfldc-j=
+=3D=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5Y=
+jJs0ZF09JRsJ4UEWdrioNMF=3D" target=3D"_blank" style=3D"text-decoration: non=
+e; color: #0057D2;"><img alt=3D"Confident professional leads a discussion w=
+ith coworkers in a sunlit workspace, dressed in a blazer and jeans." height=
+=3D"auto" width=3D"288" src=3D"https://www.sap.com/dam/site/campaigns/photo=
+s/0584x0328/304181_email_photo_0584_0328.jpg" style=3D"border:none;outline:=
+none;text-decoration:none;height:auto;width:100%;font-size:13px;display:blo=
+ck;"></a>
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-d40ag6t8e" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ Confident professional leads a discussion with coworkers in a sunlit work=
+space, dressed in a blazer and jeans. ] [[https://www.sap.com/supplier-webi=
+nars?cta_id=3Dwebinarreplay-img-left&amp;pttid=3D10551&amp;source=3Demail-6=
+ae069f118857&amp;partnerref=3Demail-6ae069f118857&amp;InteractionType=3DNP&=
+amp;LID=3DzWaP6CDdHWaBfbfTXHLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td style=3D"vertical-align:top;width:288px;" ><![en=
+dif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-0px-0px-5px-20px text-container" style=3D"font-size:0p=
+x;padding:15px 0px 5px 0px;word-break:break-word;mso-padding-alt:0px 0px 5p=
+x 20px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-4uhsblvy4" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:20px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.75em;color:#0070=
+F2;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:20px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.75em;color:#0070F2;" class=3D"mso-font-size-22px font-size-22=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;"><strong>In case you missed it =E2=80=A6</st=
+rong></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"padding-0px-0px-10px-20px text-container" style=3D"font-size:0=
+px;padding:0px 0px 10px 0px;word-break:break-word;mso-padding-alt:0px 0px 1=
+0px 20px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-2gsixutzb" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:14px;font-weight:normal;letter-spacing:n=
+one;line-height:1.25;text-align:left;mso-line-height-alt:1.25em;color:#2235=
+48;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:14px;font-=
+weight:normal;letter-spacing:none;line-height:1.25;text-align:left;mso-line=
+-height-alt:1.25em;color:#223548;" class=3D"mso-font-size-16px font-size-16=
+px dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;">Watch previously held webinars and register=
+ for future ones by visiting our Webinars Page!</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td valign=3D"middle" class=3D"padding-16px-0px-0px-20px button-container" =
+style=3D"font-size:0px;padding:5px 0px 0px 0px;word-break:break-word;mso-pa=
+dding-alt:16px 0px 0px 20px;text-align:left;">
+<div><!--[if mso]><table width=3D"100%" align=3D"center" border=3D"0" cellp=
+adding=3D"0" cellspacing=3D"0" role=3D"presentation" style=3D"border-spacin=
+g:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;"><t=
+r><td align=3D"left" class=3D"mso-button-dark-mode"><a:roundrect xmlns:a=3D=
+"urn:schemas-microsoft-com:vml" xmlns:w=3D"urn:schemas-microsoft-com:office=
+:word" href=3D
+"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGl0mAgwBeDxzbw5K2_MbR98EnHm=
+2E1DsE6UGgAQh_jRT7QZqWes7xdckHnGWkVjMka0mAgwBeDxzbw5K2_MbR98EnHm2E1DsE6UGgA=
+Qh_jRT7QZqWes7xdckHnGWkVjMka0mAgwBeDxzbw5K2_MbR98EnHm2E1DsE6UGgAQh_jRT7QZqW=
+es7xdckHnGWkVjMka0mAgwBeDxzbw5K2_MbR98EnHm2E1DsE6UGgAQh_jRT7QZqWes7xdckHnGW=
+kVjMka0mAgwBeDxzbw5K2_MbR98EnHm2E1DsE6UGgAQh_jRT7QZqWes7xdckHnGWkVjMka0mAgw=
+BeDxzbw5K2_MbR98EnHm2E1DsE6UGg=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5=
+lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" fillcolor=3D"#0070F2=
+" arcsize=3D"17%" style=3D"v-text-anchor:middle;width:84pt;height:35.25pt;"=
+ stroke=3D"f"=20
+><w:anchorlock/><a:textbox inset=3D"0,0,0,0"><center style=3D"color:#ffffff=
+; font-family:sans-serif, Arial; font-size:16px" class=3D"mso-text-white"><=
+![endif]--><a href=3D"https://eur03.safelinks.protection.outlook.com/?url=
+=3Dhttps%3A%2F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlr21LpqYjs5nWa=
+1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5Qwd=
+twBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWV=
+rJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26V=
+rXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9N=
+QhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWV%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF=
+_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF%3D&amp;dat=
+a=3D05%7C02%7Cj.doe%40corp.example%7C00000000000000000000000000000000%7C000=
+00000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFp=
+bGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjo=
+iTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.content.u=
+rl.sap/dc/MjEyLVRDVS0wMzQAAAGlr21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26=
+VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9=
+NQhiAwGir21LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21=
+LpqYjs5nWa1L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1=
+L3sDeT5QwdtwBCgQmCLWVrJK4DMZH26VrXMj_zZwQ9NQhiAwGir21LpqYjs5nWa1L3sDeT5Qwdt=
+wBCgQmCLWV=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-=
+5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" style=3D"display: inline-block; width: a=
+uto; background: #0070F2; color: #ffffff; font-family: 'Font 72', Arial, sa=
+ns-serif; font-size: 16px; font-weight: normal; line-height: 1.2; margin: 0=
+; text-align: center; text-decoration: none; text-transform: none; padding:=
+ 14px; mso-padding-alt: 0px; border-radius: 8px; mso-border-alt: none; box-=
+sizing: border-box;" target=3D"_blank" width=3D"112"><strong>Watch
+ now</strong></a><!--[if mso]></center></a:textbox></a:roundrect></td></tr>=
+</table><![endif]--><!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"button-plain-text-iho21eqo3" style=3D"mso-=
+hide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-=
+rule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0=
+; display:none !important;">
+Watch now [[https://www.sap.com/supplier-webinars?cta_id=3Dwebinarreplay-bt=
+n-right&amp;pttid=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerref=
+=3Demail-6ae069f118857&amp;InteractionType=3DNP&amp;LID=3DzWaP6CDdHWaBfbfTX=
+HLthejVL%YSVHR7V26vcij9n26hB%Bz3nrP]]
+</div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#FFFFFF;background-color:#FFFFFF;margin:0 auto;max=
+-width:640px;" class=3D"dark-mode-background-color-12171C">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px 24px 0px 24px;text-align:center;vert=
+ical-align:top;mso-padding-alt:0px 32px 0px 32px;" class=3D"block-grid padd=
+ing-0px-32px-0px-32px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:576px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+<tr>
+<td class=3D"text-container" style=3D"font-size:0px;padding:0px 0px 0px 0px=
+;word-break:break-word;mso-padding-alt:0px 0px 0px 0px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-pulg8hk40" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:16px;font-weight:normal;letter-spacing:n=
+one;line-height:1.50;text-align:left;mso-line-height-alt:1.5em;color:#12171=
+C;">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:16px;font-=
+weight:normal;letter-spacing:none;line-height:1.50;text-align:left;mso-line=
+-height-alt:1.5em;color:#12171C;" class=3D"dark-mode-color-FFFFFF dark-mode=
+-link-color-A6E0FF">
+<p style=3D"margin: 0 0 0px 0;">Sincerely,</p>
+<p style=3D"margin: 0 0 0px 0;"><strong>The Network Engagement &amp; Adopti=
+on Team =E2=80=93 NEAT</strong></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px;text-align:center;vertical-align:top=
+;" class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:transparent;background-color:transparent;margin:0 =
+auto;border-radius:0px;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:transparent;width:100%;border=
+-radius:0px;">
+<tbody>
+<tr>
+<td style=3D"border-radius:0px;font-size:0px;padding:0px 24px 0px 24px;text=
+-align:center;vertical-align:top;mso-padding-alt:0px 32px 0px 32px;" class=
+=3D"block-grid padding-0px-32px-0px-32px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:576px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td>
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#D1EFFF;width:100%;border-rad=
+ius:12px;" class=3D"section dark-mode-background-color-0040B0">
+<tbody>
+<tr>
+<td align=3D"center" style=3D"border-radius:12px;font-size:0px;text-align:c=
+enter;vertical-align:top;padding:24px 24px 24px 24px;word-break:break-word;=
+mso-padding-alt:24px 32px 24px 32px;" class=3D"padding-24px-32px-24px-32px">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" role=3D"presentation"><tr><td><table rol=
+e=3D"presentation" border=3D"0" cellpadding=3D"0" cellspacing=3D"0"><tr><td=
+ style=3D"vertical-align:top;width:512px;" ><![endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-0px-0px-16px-0px text-container" style=3D"font-size:0p=
+x;padding:0px 0px 8px 0px;word-break:break-word;mso-padding-alt:0px 0px 16p=
+x 0px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-get2trtkl" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:20px;font-weight:bold;letter-spacing:non=
+e;line-height:1.10;text-align:left;mso-line-height-alt:1.5em;color:#000000;=
+">
+<div class=3D"links-0057D2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:20px;font-=
+weight:bold;letter-spacing:none;line-height:1.10;text-align:left;mso-line-h=
+eight-alt:1.5em;color:#000000;" class=3D"mso-font-size-22px font-size-22px =
+dark-mode-color-FFFFFF">
+<p style=3D"margin: 0 0 0px 0;">SAP Business Network</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"text-container" style=3D"font-size:0px;padding:0px 0px 0px 0px=
+;word-break:break-word;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-gkk3tr60a" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:16px;font-weight:normal;letter-spacing:n=
+one;line-height:1.50;text-align:left;mso-line-height-alt:1.5em;color:#22354=
+8;">
+<div class=3D"links-0057D2-underline-bold">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:16px;font-=
+weight:normal;letter-spacing:none;line-height:1.50;text-align:left;mso-line=
+-height-alt:1.5em;color:#223548;" class=3D"dark-mode-color-FFFFFF dark-mode=
+-link-color-A6E0FF">
+<p style=3D"margin: 0 0 0px 0;">Visit our <a href=3D"https://eur03.safelink=
+s.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2Fdc%2FMjEy=
+LVRDVS0wMzQAAAGlDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujR=
+kHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mR=
+a15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQp=
+qlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxE=
+nLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj6%3D%3=
+D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs=
+0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000=
+0000000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000=
+00000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAu=
+MDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;s=
+data=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" ori=
+ginalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlDaX-mRa15iiy0V=
+jQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviO=
+DxEnLYAj63fGx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63f=
+Gx6VZCCSU1DwJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1D=
+wJKFAf2PCujRkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj63fGx6VZCCSU1DwJKFAf2PCuj=
+RkHr4gDaX-mRa15iiy0VjQpqlg-WviODxEnLYAj6=3D=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_=
+fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=3D" target=
+=3D"_blank" rel=3D"noopener" style=3D"color: rgb(0, 87, 210); text-decorati=
+on: underline; font-weight: 700;">
+Webinars Page</a> to watch previously held and future webinars<br>
+Visit our <a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3D=
+https%3A%2F%2Fe.content.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlNnh8hrcNEOa36EBy=
+G-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYp=
+ufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL=
+8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSm=
+fC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO=
+-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrc=
+%3D%2FMjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5Yj=
+Js0ZF09JRsJ4UEWdrioNMF%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C00000=
+000000000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C00=
+0000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLj=
+AuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp=
+;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" o=
+riginalsrc=3D"https://e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlNnh8hrcNEOa3=
+6EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJ=
+rbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tH=
+BcBL8tku6XakhSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6Xa=
+khSmfC-KkpL74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL=
+74JO-gDWNnh8hrcNEOa36EByG-ifqEJrbYpufAj2tHBcBL8tku6XakhSmfC-KkpL74JO-gDWNnh=
+8hrc=3D/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5=
+YjJs0ZF09JRsJ4UEWdrioNMF=3D" target=3D"_blank" rel=3D"noopener" style=3D"co=
+lor: rgb(0, 87, 210); text-decoration: underline; font-weight: 700;">
+Community</a> to stay up to date with everything related to SBN&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">For immediate <a href=3D"https://eur03.safe=
+links.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2Fdc%2F=
+MjEyLVRDVS0wMzQAAAGlICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrN=
+YsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExIC=
+B2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsr=
+X7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4=
+Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7r%2FMjEyLVRDVS0wMzQA=
+AAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNMF=
+%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C000000000000000000000000000=
+00000%7C00000000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUnk=
+nown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4z=
+MiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://=
+e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoi=
+hWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML=
+3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNY=
+sSLcaCExICB2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB=
+2rOBpkqAsrX7rwdVCMLt4Myr86ikRoihWLuhJEKgML3bLQ91isrNYsSLcaCExICB2rOBpkqAsrX=
+7r/MjEyLVRDVS0wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0=
+ZF09JRsJ4UEWdrioNMF=3D" target=3D"_blank" rel=3D"noopener" style=3D"color: =
+rgb(0, 87, 210); text-decoration: underline; font-weight: 700;">
+customer service</a> assistance click here and see how to use <a href=3D"ht=
+tps://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content=
+.url.sap%2Fdc%2FMjEyLVRDVS0wMzQAAAGlYzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0=
+VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhh=
+BFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtw=
+UF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU1=
+3Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBh=
+lDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1O%3D%3D%2FMjEyLVRDVS0wMzQ=
+AAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdrioNM=
+F%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C00000000000000000000000000=
+000000%7C00000000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUn=
+known%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4=
+zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https:/=
+/e.content.url.sap/dc/MjEyLVRDVS0wMzQAAAGlYzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4=
+TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLH=
+LbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqe=
+zICUtwUF0Yzm-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yz=
+m-1OU13Prnr7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1OU13Prnr=
+7vlBBhlDK_Toi0NQ0lU4TGfVu0VXvLHLbPFhhBFjqezICUtwUF0Yzm-1O=3D=3D/MjEyLVRDVS0=
+wMzQAAAGldrioNMF_fZjawqZ4DpMU5lUdpxMpY0k29LCItsle-5D6QK5YjJs0ZF09JRsJ4UEWdr=
+ioNMF=3D" target=3D"_blank" rel=3D"noopener" style=3D"color: rgb(0, 87, 210=
+); text-decoration: underline; font-weight: 700;">
+Help Center</a>.</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px;text-align:center;vertical-align:top=
+;" class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;word-break:break-word;">
+<div style=3D"line-height:14px;height:14px;mso-line-height-alt:20px;" class=
+=3D"height-20px line-height-20px">
+&nbsp; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;" class=3D"section">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"footer"><!--[if mso | IE]><table align=3D"center" border=3D"0"=
+ cellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"p=
+resentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-he=
+ight:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#EAECEE;background-color:#EAECEE;margin:0 auto;max=
+-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#EAECEE;width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:20px 18px 20px 18px;text-align:center;ve=
+rtical-align:top;mso-padding-alt:20px 36px 20px 36px;" class=3D"block-grid =
+padding-20px-36px-20px-36px">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:284px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td>
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;" class=3D"section">
+<tbody>
+<tr>
+<td align=3D"center" style=3D"font-size:0px;text-align:center;vertical-alig=
+n:top;padding:0px;word-break:break-word;">
+<!--[if mso | IE]><table align=3D"center" border=3D"0" cellpadding=3D"0" ce=
+llspacing=3D"0" role=3D"presentation"><tr><td><table role=3D"presentation" =
+border=3D"0" cellpadding=3D"0" cellspacing=3D"0"><tr><td style=3D"vertical-=
+align:top;width:284px;" ><![endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0;=
+line-height:0;text-align:left;display:inline-block;width:100%;direction:ltr=
+;vertical-align:top;">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:middle;width:39px;" ><=
+![endif]-->
+<div class=3D"mj-column-per-14 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:middle;w=
+idth:14%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:middle;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"img-container" style=3D"font-size:0px;padding:0px 0px 0px 0px;=
+word-break:break-word;text-align:center;">
+<div style=3D"margin:0 auto;max-width:39px;" class=3D"img-full-width">
+<div class=3D"mktoImg" id=3D"kimage-dwx6wa8u2" mktolockimgsize=3D"true" mkt=
+olockimgstyle=3D"true">
+<img alt=3D"Contact" height=3D"auto" width=3D"39" src=3D"https://d.dam.sap.=
+com/a/iEySWsE?rc=3D55" style=3D"border:none;outline:none;text-decoration:no=
+ne;height:auto;width:100%;font-size:13px;display:block;">
+</div>
+<!--[if !mso 9]><!-->
+<div class=3D"mktEditable" id=3D"image-plain-text-vr9n9sl8h" style=3D"mso-h=
+ide:all; visibility:hidden; opacity:0; color:transparent; mso-line-height-r=
+ule:exactly; line-height:0; font-size:0px; overflow:hidden; border-width:0;=
+ display:none !important;">
+[ Contact ] </div>
+<!--<![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td style=3D"vertical-align:middle;width:244px;" ><!=
+[endif]-->
+<div class=3D"mj-column-per-86 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:middle;w=
+idth:86%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:middle;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-10px-10px-5px-4px text-container" style=3D"font-size:0=
+px;padding:null;word-break:break-word;mso-padding-alt:10px 10px 5px 4px;tex=
+t-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-61bs8pvh2" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:16px;font-weight:normal;letter-spacing:0=
+px;line-height:1.2;text-align:left;mso-line-height-alt:1.188em;color:#354A5=
+F;">
+<div class=3D"links-354A5F-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:16px;font-=
+weight:normal;letter-spacing:0px;line-height:1.2;text-align:left;mso-line-h=
+eight-alt:1.188em;color:#354A5F;">
+<p style=3D"margin: 0 0 0px 0;"><a href=3D"https://eur03.safelinks.protecti=
+on.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2FMjEyLVRDVS0wMzQAAAG=
+lONE0K9T2PcknfPcsZ9piC1rG1bhwvpdmutkUqdzWv8EH-v8M5dJCiVLmV7BQPJ9GONE0K9T%3D=
+&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C000000000000000000000000000000=
+00%7C00000000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUnknow=
+n%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiI=
+sIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.c=
+ontent.url.sap/MjEyLVRDVS0wMzQAAAGlONE0K9T2PcknfPcsZ9piC1rG1bhwvpdmutkUqdzW=
+v8EH-v8M5dJCiVLmV7BQPJ9GONE0K9T=3D" target=3D"_blank" rel=3D"noopener" styl=
+e=3D"color: rgb(53, 74, 95); text-decoration: underline;">Contact
+ us</a></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+<!--[if mso | IE]></td></tr></table></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class=3D"padding-0px-10px-10px-4px text-container" style=3D"font-size:0=
+px;padding:0px 0px 10px 0px;word-break:break-word;mso-padding-alt:0px 10px =
+10px 4px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-i0yk64kk2" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:13px;font-weight:normal;letter-spacing:n=
+one;line-height:1.2;text-align:left;mso-line-height-alt:1em;color:#354A5F;">
+<div class=3D"links-354A5F-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:13px;font-=
+weight:normal;letter-spacing:none;line-height:1.2;text-align:left;mso-line-=
+height-alt:1em;color:#354A5F;">
+<p style=3D"margin: 0 0 0px 0;">See our complete list of <a href=3D"https:/=
+/eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.=
+sap%2FMjEyLVRDVS0wMzQAAAGlJ985R8OFdfyQQDGX-vM3cOGlsrHDGiGMpdcZxcul9-Swwjm3f=
+PsX8umFMLnjmCmsJ985R8O%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C00000=
+000000000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C00=
+0000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLj=
+AuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp=
+;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" o=
+riginalsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlJ985R8OFdfyQQDG=
+X-vM3cOGlsrHDGiGMpdcZxcul9-Swwjm3fPsX8umFMLnjmCmsJ985R8O=3D" title=3D"Conta=
+ct" target=3D"_blank" rel=3D"noopener" style=3D"color: rgb(53, 74, 95); tex=
+t-decoration: underline;">
+local country numbers</a></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"social-container" style=3D"font-size:0px;padding:10px 0px 10px=
+ 0px;word-break:break-word;text-align:left;">
+<!--[if mso | IE]><table align=3D"left" border=3D"0" cellpadding=3D"0" cell=
+spacing=3D"0" role=3D"presentation" ><tr><td><![endif]-->
+<div style=3D"display:inline-block;">
+<table align=3D"left" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=
+=3D"presentation" style=3D"float:none;display:inline-table;">
+<tbody>
+<tr>
+<td style=3D"padding:6px;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background:transparent;border-radius:0px;width:32px;">
+<tbody>
+<tr>
+<td style=3D"padding:0px;font-size:0;height:32px;vertical-align:middle;widt=
+h:32px;">
+<div class=3D"mktEditable" id=3D"ksocial-lc1cp6vwx"><a href=3D"https://eur0=
+3.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2=
+FMjEyLVRDVS0wMzQAAAGlhOiTdywgQrA_O4rUVe62fj1zLQ7x4ALOBuCz9SQAwLgeuYL01_aW-D=
+VTrwbRYgruhOiTdyw%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000000=
+0000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000000=
+00000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDA=
+wMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdat=
+a=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" origin=
+alsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlhOiTdywgQrA_O4rUVe62=
+fj1zLQ7x4ALOBuCz9SQAwLgeuYL01_aW-DVTrwbRYgruhOiTdyw=3D" target=3D"_blank" s=
+tyle=3D"text-decoration: none; color: #0057D2;"><img alt=3D"Facebook" heigh=
+t=3D"32" src=3D"https://d.dam.sap.com/a/h5dPpeG?rc=3D55" style=3D"border-ra=
+dius:0px;display:block;" width=3D"32"></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td><![endif]-->
+<div style=3D"display:inline-block;">
+<table align=3D"left" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=
+=3D"presentation" style=3D"float:none;display:inline-table;">
+<tbody>
+<tr>
+<td style=3D"padding:6px;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background:transparent;border-radius:0px;width:32px;">
+<tbody>
+<tr>
+<td style=3D"padding:0px;font-size:0;height:32px;vertical-align:middle;widt=
+h:32px;">
+<div class=3D"mktEditable" id=3D"ksocial-x9ttnaljv"><a href=3D"https://eur0=
+3.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2=
+FMjEyLVRDVS0wMzQAAAGl64OT-QxmRAE9GYM1k7EQbjESLXdljXN4aYuzfwRGxgkdm4sVEbkw7D=
+kyr39FD3tY64OT-Qx%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000000=
+0000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000000=
+00000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDA=
+wMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdat=
+a=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" origin=
+alsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGl64OT-QxmRAE9GYM1k7EQ=
+bjESLXdljXN4aYuzfwRGxgkdm4sVEbkw7Dkyr39FD3tY64OT-Qx=3D" target=3D"_blank" s=
+tyle=3D"text-decoration: none; color: #0057D2;"><img alt=3D"YouTube" height=
+=3D"32" src=3D"https://d.dam.sap.com/a/BSpyLv8?rc=3D55" style=3D"border-rad=
+ius:0px;display:block;" width=3D"32"></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td><![endif]-->
+<div style=3D"display:inline-block;">
+<table align=3D"left" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=
+=3D"presentation" style=3D"float:none;display:inline-table;">
+<tbody>
+<tr>
+<td style=3D"padding:6px;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background:transparent;border-radius:0px;width:32px;">
+<tbody>
+<tr>
+<td style=3D"padding:0px;font-size:0;height:32px;vertical-align:middle;widt=
+h:32px;">
+<div class=3D"mktEditable" id=3D"ksocial-fyiopaeau"><a href=3D"https://eur0=
+3.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2=
+FMjEyLVRDVS0wMzQAAAGlN1E-9XtcScCydWEOmYZjn2ESu67h0AWdtVkfd3N8y8iS92kuG45DHW=
+kyOabBUg29N1E-9Xt%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000000=
+0000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000000=
+00000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDA=
+wMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdat=
+a=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" origin=
+alsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGlN1E-9XtcScCydWEOmYZj=
+n2ESu67h0AWdtVkfd3N8y8iS92kuG45DHWkyOabBUg29N1E-9Xt=3D" target=3D"_blank" s=
+tyle=3D"text-decoration: none; color: #0057D2;"><img alt=3D"Linkedin" heigh=
+t=3D"32" src=3D"https://d.dam.sap.com/a/am2dxH7?rc=3D55" style=3D"border-ra=
+dius:0px;display:block;" width=3D"32"></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td><![endif]-->
+<div style=3D"display:inline-block;">
+<table align=3D"left" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=
+=3D"presentation" style=3D"float:none;display:inline-table;">
+<tbody>
+<tr>
+<td style=3D"padding:6px;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background:transparent;border-radius:0px;width:32px;">
+<tbody>
+<tr>
+<td style=3D"padding:0px;font-size:0;height:32px;vertical-align:middle;widt=
+h:32px;">
+<div class=3D"mktEditable" id=3D"ksocial-zg2nilgnw"><a href=3D"https://eur0=
+3.safelinks.protection.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2=
+FMjEyLVRDVS0wMzQAAAGl_5vJbAibMUykZPyN_RRqIYMSUp6VOHXZeZPp7gC7s0SE5vStexxKo4=
+sy0Ja1un35_5vJbAi%3D&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000000=
+0000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000000=
+00000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDA=
+wMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdat=
+a=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" origin=
+alsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAAAGl_5vJbAibMUykZPyN_RRq=
+IYMSUp6VOHXZeZPp7gC7s0SE5vStexxKo4sy0Ja1un35_5vJbAi=3D" target=3D"_blank" s=
+tyle=3D"text-decoration: none; color: #0057D2;"><img alt=3D"Instagram" heig=
+ht=3D"32" src=3D"https://d.dam.sap.com/a/Ce8sEqa?rc=3D55" style=3D"border-r=
+adius:0px;display:block;" width=3D"32"></a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td><td style=3D"vertical-align:top;width:284px;" ><![en=
+dif]-->
+<div class=3D"mj-column-per-50 mj-outlook-group-fix" style=3D"font-size:0px=
+;text-align:left;direction:ltr;display:inline-block;vertical-align:top;widt=
+h:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-10px-25px-10px-25px text-container" style=3D"font-size=
+:0px;padding:10px 0px 10px 0px;word-break:break-word;mso-padding-alt:10px 2=
+5px 10px 25px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-t1x0axvzm" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:13px;font-weight:normal;letter-spacing:n=
+one;line-height:1.2;text-align:left;mso-line-height-alt:1em;color:#354A5F;">
+<div class=3D"links-354A5F-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:13px;font-=
+weight:normal;letter-spacing:none;line-height:1.2;text-align:left;mso-line-=
+height-alt:1em;color:#354A5F;">
+<p style=3D"margin: 0 0 0px 0;"><a href=3D"https://eur03.safelinks.protecti=
+on.outlook.com/?url=3Dhttps%3A%2F%2Fl.content.url.sap%2Funsubscribe-isbn.ht=
+ml%3Fcta_id%3Dunsubscribe-txt-footer%26pttid%3D10551%26source%3Demail-6ae06=
+9f118857%26partnerref%3Demail-6ae069f118857&amp;data=3D05%7C02%7Cj.doe%40co=
+rp.example%7C00000000000000000000000000000000%7C000000000000000000000000000=
+00000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGki=
+OnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3=
+D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&a=
+mp;reserved=3D0" originalsrc=3D"https://l.content.url.sap/unsubscribe-isbn.=
+html?cta_id=3Dunsubscribe-txt-footer&amp;pttid=3D10551&amp;source=3Demail-6=
+ae069f118857&amp;partnerref=3Demail-6ae069f118857" class=3D"mktNoTrack" tar=
+get=3D"_blank" rel=3D"noopener" style=3D"color: rgb(53, 74, 95); text-decor=
+ation: underline;">Unsubscribe</a></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"hide-on-mobile" style=3D"display: none; font-size: 0px; paddin=
+g: 1px 25px 1px 25px; word-break: break-word; text-align: center;" align=3D=
+"center">
+<table width=3D"100%" role=3D"none" border=3D"0" cellpadding=3D"0" cellspac=
+ing=3D"0" style=3D"border-top: solid 1px #D5DADD; font-size: 0; display: in=
+line-block; line-height: 0;" class=3D"hide-on-mobile">
+<tbody>
+<tr>
+<td height=3D"0" style=3D"height:0;line-height:0;">&nbsp;</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class=3D"padding-10px-25px-10px-25px text-container" style=3D"font-size=
+:0px;padding:10px 0px 10px 0px;word-break:break-word;mso-padding-alt:10px 2=
+5px 10px 25px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-c08bckw9q" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:13px;font-weight:normal;letter-spacing:n=
+one;line-height:1.2;text-align:left;mso-line-height-alt:1em;color:#354A5F;">
+<div class=3D"links-354A5F-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:13px;font-=
+weight:normal;letter-spacing:none;line-height:1.2;text-align:left;mso-line-=
+height-alt:1em;color:#354A5F;">
+<p style=3D"margin: 0 0 0px 0;"><a href=3D"https://eur03.safelinks.protecti=
+on.outlook.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2FMjEyLVRDVS0wMzQAAAG=
+ltQrj5UTxC4PBDjVRt-IyJCCPw7c8tw6PNwLDZ0zRiYvhjD1xNfoSpiivQb8cNQavtQrj5UT%3D=
+&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C000000000000000000000000000000=
+00%7C00000000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUnknow=
+n%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiI=
+sIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.c=
+ontent.url.sap/MjEyLVRDVS0wMzQAAAGltQrj5UTxC4PBDjVRt-IyJCCPw7c8tw6PNwLDZ0zR=
+iYvhjD1xNfoSpiivQb8cNQavtQrj5UT=3D" title=3D"Copyright" target=3D"_blank" r=
+el=3D"noopener" style=3D"color: rgb(53, 74, 95); text-decoration: underline=
+;">Copyright</a></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class=3D"hide-on-mobile" style=3D"display: none; font-size: 0px; paddin=
+g: 1px 25px 1px 25px; word-break: break-word; text-align: center;" align=3D=
+"center">
+<table width=3D"100%" role=3D"none" border=3D"0" cellpadding=3D"0" cellspac=
+ing=3D"0" style=3D"border-top: solid 1px #D5DADD; font-size: 0; display: in=
+line-block; line-height: 0;" class=3D"hide-on-mobile">
+<tbody>
+<tr>
+<td height=3D"0" style=3D"height:0;line-height:0;">&nbsp;</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class=3D"padding-10px-25px-10px-25px text-container" style=3D"font-size=
+:0px;padding:10px 0px 10px 0px;word-break:break-word;mso-padding-alt:10px 2=
+5px 10px 25px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-uwzhm31oo" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:13px;font-weight:normal;letter-spacing:n=
+one;line-height:1.2;text-align:left;mso-line-height-alt:1em;color:#354A5F;">
+<div class=3D"links-354A5F-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:13px;font-=
+weight:normal;letter-spacing:none;line-height:1.2;text-align:left;mso-line-=
+height-alt:1em;color:#354A5F;">
+<p style=3D"margin: 0 0 0px 0;"><a href=3D"https://eur03.safelinks.protecti=
+on.outlook.com/?url=3Dhttps%3A%2F%2Fwww.sap.com%2Fimpressum%3Fcta_id%3Dimpr=
+essum-txt-footer%26pttid%3D10551%26source%3Demail-6ae069f118857%26partnerre=
+f%3Demail-6ae069f118857&amp;data=3D05%7C02%7Cj.doe%40corp.example%7C0000000=
+0000000000000000000000000%7C00000000000000000000000000000000%7C0%7C0%7C0000=
+00000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAu=
+MDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;s=
+data=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" ori=
+ginalsrc=3D"https://www.sap.com/impressum?cta_id=3Dimpressum-txt-footer&amp=
+;pttid=3D10551&amp;source=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae0=
+69f118857" target=3D"_blank" rel=3D"noopener" style=3D"color: rgb(53, 74, 9=
+5); text-decoration: underline;">Legal
+ Disclosure</a></p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;" class=3D"section">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"footer"><!--[if mso | IE]><table align=3D"center" border=3D"0"=
+ cellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"p=
+resentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-he=
+ight:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"margin:0 auto;max-width:640px;">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"width:100%;">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0px;text-align:center;vertical-align:top=
+;" class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"border-radius:0px;vertical-align:top;" width=3D"100%">
+<tbody>
+<tr>
+<td class=3D"padding-24px-36px-24px-36px text-container" style=3D"font-size=
+:0px;padding:24px 18px 24px 18px;word-break:break-word;mso-padding-alt:24px=
+ 36px 24px 36px;text-align:left;">
+<div class=3D"mktEditable" id=3D"ktext-papoyiwcp" style=3D"font-family:'Fon=
+t 72', Arial, sans-serif;font-size:12px;font-weight:normal;letter-spacing:n=
+one;line-height:1.50;text-align:left;mso-line-height-alt:1.125em;color:#5B7=
+38B;">
+<div class=3D"links-0070F2-underline">
+<div style=3D"font-family:'Font 72', Arial, sans-serif;font-size:12px;font-=
+weight:normal;letter-spacing:none;line-height:1.50;text-align:left;mso-line=
+-height-alt:1.125em;color:#5B738B;">
+<p style=3D"margin: 0 0 0px 0;">=C2=A9 2026 SAP SE or an SAP affiliate comp=
+any. All rights reserved.</p>
+<p style=3D"margin: 0 0 0px 0;">&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;">This e-mail was sent by SAP SE and provides=
+ information on products and services that may be of interest to you. Pleas=
+e consult the=E2=80=AF<a href=3D"https://eur03.safelinks.protection.outlook=
+.com/?url=3Dhttps%3A%2F%2Fe.content.url.sap%2FMjEyLVRDVS0wMzQAAAGlbBNuoTAm5=
+tfjxwJZk-oFJaipEIDpWx1p7htOIzgGZN-DRQp5EfIlp6CJkojJ2RVJbBNuoTA%3D&amp;data=
+=3D05%7C02%7Cj.doe%40corp.example%7C00000000000000000000000000000000%7C0000=
+0000000000000000000000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpb=
+GZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoi=
+TWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAA=
+AAAAAAAAAAAAAAAAAA%3D&amp;reserved=3D0" originalsrc=3D"https://e.content.ur=
+l.sap/MjEyLVRDVS0wMzQAAAGlbBNuoTAm5tfjxwJZk-oFJaipEIDpWx1p7htOIzgGZN-DRQp5E=
+fIlp6CJkojJ2RVJbBNuoTA=3D" target=3D"_blank" rel=3D"noopener" style=3D"colo=
+r: rgb(0, 112, 242); text-decoration: underline;">SAP
+ Privacy Statement</a>=E2=80=AFfor more details on how SAP is committed to =
+protecting your privacy rights. If you no longer wish to receive communicat=
+ions from the SAP Group, you can=E2=80=AF<a href=3D"https://eur03.safelinks=
+.protection.outlook.com/?url=3Dhttps%3A%2F%2Fl.content.url.sap%2Funsubscrib=
+e-isbn.html%3Fcta_id%3Dunsubscribe-txt-footer%26pttid%3D10551%26source%3Dem=
+ail-6ae069f118857%26partnerref%3Demail-6ae069f118857&amp;data=3D05%7C02%7Cj=
+.doe%40corp.example%7C00000000000000000000000000000000%7C000000000000000000=
+00000000000000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB=
+0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIj=
+oyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+AAAA%3D&amp;reserved=3D0" originalsrc=3D"https://l.content.url.sap/unsubscr=
+ibe-isbn.html?cta_id=3Dunsubscribe-txt-footer&amp;pttid=3D10551&amp;source=
+=3Demail-6ae069f118857&amp;partnerref=3Demail-6ae069f118857" class=3D"mktNo=
+Track" target=3D"_blank" rel=3D"noopener" style=3D"color: rgb(0, 112, 242);=
+ text-decoration: underline;">unsubscribe</a>=E2=80=AFhere.&nbsp;</p>
+<p style=3D"margin: 0 0 0px 0;"><br>
+This e-mail may contain trade secrets or privileged, undisclosed, or otherw=
+ise confidential information. If you received this e-mail in error, you are=
+ hereby notified that any review, copying, or distribution of it is strictl=
+y prohibited. Please inform the
+ sender immediately and destroy the original transmittal.&nbsp;</p>
+</div>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]><tr><td><![endif]-->
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"section dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td align=3D"center">
+<div role=3D"none"><!--[if mso | IE]><table align=3D"center" border=3D"0" c=
+ellpadding=3D"0" cellspacing=3D"0" class=3D"block-grid-outlook" role=3D"pre=
+sentation" style=3D"width:640px;" width=3D"640" ><tr><td style=3D"line-heig=
+ht:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
+<div style=3D"background:#FFFFFF;background-color:#FFFFFF;margin:0 auto;max=
+-width:640px;" class=3D"dark-mode-background-color-12171C">
+<table align=3D"center" border=3D"0" cellpadding=3D"0" cellspacing=3D"0" ro=
+le=3D"presentation" style=3D"background-color:#FFFFFF;width:100%;" class=3D=
+"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0;text-align:center;vertical-align:top;"=
+ class=3D"block-grid">
+<!--[if mso | IE]><table role=3D"presentation" border=3D"0" cellpadding=3D"=
+0" cellspacing=3D"0"><tr><td style=3D"vertical-align:top;width:640px;" ><![=
+endif]-->
+<div class=3D"mj-column-per-100 mj-outlook-group-fix" style=3D"font-size:0p=
+x;text-align:left;direction:ltr;display:inline-block;vertical-align:top;wid=
+th:100%;">
+<table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentatio=
+n" style=3D"background-color:#FFFFFF;border-radius:0px;vertical-align:top;"=
+ width=3D"100%" class=3D"dark-mode-background-color-12171C">
+<tbody>
+<tr>
+<td style=3D"font-size:0px;padding:0 0 0 0;word-break:break-word;">
+<div style=3D"line-height:10px;height:10px;mso-line-height-alt:10px;">&nbsp=
+; </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!--[if mso | IE]></td></tr></table><![endif]--></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if mso]></td></tr><![endif]--><!--[if mso]></table><![endif]--></div>
+<a href=3D"https://eur03.safelinks.protection.outlook.com/?url=3Dhttps%3A%2=
+F%2Fe.content.url.sap%2FMjEyLVRDVS0wMzQAAAGlklAIP9NJNbSKIlx23yWiQOZnOncI2L_=
+xEFgovdtpt7yqoFRWXS2Cwu5HuH8oWreRklAIP9N%3D&amp;data=3D05%7C02%7Cj.doe%40co=
+rp.example%7C00000000000000000000000000000000%7C000000000000000000000000000=
+00000%7C0%7C0%7C000000000000000000%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGki=
+OnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3=
+D%7C0%7C%7C%7C&amp;sdata=3DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D&a=
+mp;reserved=3D0" originalsrc=3D"https://e.content.url.sap/MjEyLVRDVS0wMzQAA=
+AGlklAIP9NJNbSKIlx23yWiQOZnOncI2L_xEFgovdtpt7yqoFRWXS2Cwu5HuH8oWreRklAIP9N=
+=3D"></a><img src=3D"https://e.content.url.sap/trk?t=3D1&amp;mid=3DMjEyLVRD=
+VS0wMzQAAAGlRT4AUHpekn7RS5UKLcFcDf5-NVkZvbdyxzYg0nJ_EHbxyZ0qr8l8j-Zft1E5P79=
+SRT4AUHpekn7RS5UKLcFcDf5-NVkZvbdyxzYg0nJ_EHbxyZ0qr8l8j-Zft1E5P79SRT4AUHpekn=
+7RS5UKLcFcDf5-NVk" width=3D"1" height=3D"1" style=3D"display:none !importan=
+t;" alt=3D""><!--This is a comment -->
+ . </div>
+</body>
+</html>
+
+------=_Part_2730215_1662125256.1794845188114--

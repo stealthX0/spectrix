@@ -83,6 +83,7 @@ export const POINTS: Record<string, Spec> = {
   url_domain_young: by({ high: 10, medium: 7, low: 3 }), // doc: newly registered +5
   url_domain_dead: 3,
   link_text_mismatch: 14,
+  notification_platform_impersonation: by({ high: 24, medium: 10 }), // high: the main button leaves the claimed platform
   dangerous_link_scheme: 8,
 
   /* ---- sender authenticity and authentication */
@@ -135,6 +136,8 @@ export const POINTS: Record<string, Spec> = {
   sender_domain_credential_words: 6,
   sender_domain_risky_tld: 3,
   display_name_brand_spoof: by({ high: 18, medium: 12 }),
+  content_claims_recipient_org: by({ high: 18, medium: 10 }), // high: an address at the recipient's domain shown as the sender
+  sender_address_names_other_org: by({ high: 22, medium: 12 }), // high: the name is repeated AND echoed in the subject, or is the recipient's own organisation
   display_name_embeds_address: 10,
   role_impersonation_freemail: 14,
   sender_domain_new: by({ high: 12, medium: 8, low: 3 }), // doc: newly registered +5
@@ -156,7 +159,7 @@ export const POINTS: Record<string, Spec> = {
   sender_address_spam_domain: 8,
   sender_address_disposable: 3,
   sender_address_no_mx: 3,
-  sender_address_misspelt_domain: 6,
+  sender_address_misspelt_domain: by({ medium: 6, info: 0 }), // info: a mailbox-provider typo hint for an authenticated organisation
   sender_address_free_subdomain: 2,
   sender_address_recent_abuse: 8,
   sender_address_fraud_score: by({ medium: 6, low: 3 }),
@@ -207,13 +210,13 @@ export const pointsFor = (f: Finding, overrides?: Record<string, number>): { poi
  */
 const SENDER_IMPERSONATION = new Set([
   'sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'sender_domain_differs_from_claimed_org',
-  'display_name_brand_spoof', 'content_brand_impersonation', 'sender_domain_credential_words',
+  'display_name_brand_spoof', 'sender_address_names_other_org', 'content_brand_impersonation', 'sender_domain_credential_words',
 ]);
 const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
 const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detections', 'sender_ip_pulsedive', 'sender_ip_known_abuser', 'sender_ip_tor', 'sender_ip_anonymizer', 'sender_ip_compromised']);
 const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_fraud_score', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
 const URL_REPUTATION = new Set(['url_listed_phishing', 'url_listed_malware', 'url_engine_detections', 'url_engine_suspicious', 'url_scan_malicious', 'url_host_scan_malicious', 'url_threat_intel_rating', 'url_dns_blocked', 'url_host_listed', 'url_blocklisted_host']);
-const LINK_IMPERSONATION = new Set(['url_brand_mismatch', 'url_lookalike_domain', 'url_homograph_domain', 'url_deceptive_userinfo', 'link_text_mismatch']);
+const LINK_IMPERSONATION = new Set(['notification_platform_impersonation', 'url_brand_mismatch', 'url_lookalike_domain', 'url_homograph_domain', 'url_deceptive_userinfo', 'link_text_mismatch']);
 const LURE_WORDING = new Set(['content_urgency', 'content_credential_request', 'content_financial_request', 'content_delivery_scam', 'content_advance_fee', 'content_document_share_lure', 'content_attachment_lure', 'content_qr_lure', 'content_multiple_lure_signals']);
 /** One request for money, however many rules describe it: the BEC combination includes the payment ask it is built from. */
 const PAYMENT_REQUEST = new Set(['bec_payment_reply_redirect', 'content_payment_demand', 'content_payment_redirection', 'content_payroll_diversion', 'content_gift_card_request']);

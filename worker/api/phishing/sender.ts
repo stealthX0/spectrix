@@ -110,7 +110,7 @@ export const onRequestPost = route(async (ctx) => {
       console.warn(`[ipqs-fallback] ${why}`);
       const showWhy = !/^(0|false|no|off)$/i.test((env.IPQS_FALLBACK_DETAILS ?? '').trim());
       if (!uc.ok) return ok(fail(uc.code, showWhy ? `${why}. The UserCheck fallback also failed: ${uc.message}` : `UserCheck: ${uc.message}`));
-      const c = convertUserCheck({ check: 'usercheck', email: req.email, roles: req.roles }, uc.data);
+      const c = convertUserCheck({ check: 'usercheck', email: req.email, roles: req.roles, ...(req.authenticated ? { authenticated: true as const } : {}) }, uc.data);
       const fallbackCheck = showWhy
         ? { ...c.check, id: idOf(req), label: `Address check (UserCheck fallback): ${req.email}`, detail: `${why}. Results come from UserCheck instead.` }
         : { ...c.check, id: idOf(req) };

@@ -128,6 +128,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 | Finding id | Base points | Counted once with | Meaning |
 |---|---|---|---|
+| `notification_platform_impersonation` | high 24, medium 10 | link impersonation | Dressed as a signing / sharing platform notification (DocuSign, RSign, SharePoint ...) but sent from another mailbox, with the main button going elsewhere (high) or no link to the platform at all (medium). |
 | `auth_all_failed` | 22 | auth failure | SPF, DKIM and DMARC all failed: nothing ties the message to the From domain. |
 | `spf_fail` | 6 | auth failure | The receiving server reports an SPF failure. |
 | `spf_softfail` | 2 | auth failure | The receiving server reports an SPF soft failure. |
@@ -181,6 +182,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `sender_domain_credential_words` | 6 | sender impersonation | The sender domain is packed with account / security words. |
 | `sender_domain_risky_tld` | 3 | none | The sender domain uses a top-level domain heavily associated with abuse. |
 | `display_name_brand_spoof` | high 18, medium 12 | sender impersonation | The display name uses a brand the sending domain does not own. |
+| `sender_address_names_other_org` | high 22, medium 12 | sender impersonation | The address before the @ carries another organisation's name (repeated, echoed in the subject, or the recipient's own organisation) at an unrelated domain. |
 | `display_name_embeds_address` | 10 | none | The display name shows a different address or domain than the real sender. |
 | `role_impersonation_freemail` | 14 | none | An executive or internal-team title in the display name, sent from a consumer mailbox. |
 | `sender_domain_new` | high 12, medium 8, low 3 | domain registration | The sender domain was registered very recently. |
@@ -202,7 +204,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `sender_address_spam_domain` | 8 | address reputation | The sender address domain is associated with spam or abuse (UserCheck). |
 | `sender_address_disposable` | 3 | address reputation | The sender uses a disposable address. |
 | `sender_address_no_mx` | 3 | address reputation | The sender address domain has no mail servers, so it cannot receive replies. |
-| `sender_address_misspelt_domain` | 6 | address reputation | The sender address domain looks like a misspelling of a well-known domain. |
+| `sender_address_misspelt_domain` | medium 6, info 0 | address reputation | The sender address domain looks like a misspelling of a well-known domain. |
 | `sender_address_free_subdomain` | 2 | address reputation | The sender address is on a free or dynamic-DNS subdomain. |
 | `sender_address_recent_abuse` | 8 | address reputation | IPQualityScore saw verified abuse from the sender address in the past few days. |
 | `sender_address_fraud_score` | medium 6, low 3 | address reputation | The sender address has an IPQualityScore fraud score of 80 or more (medium at 90+). Shown but not counted when the message is authenticated for the address's domain or the address is an automated / spam-trap mailbox. |
@@ -213,6 +215,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 | Finding id | Base points | Counted once with | Meaning |
 |---|---|---|---|
+| `content_claims_recipient_org` | high 18, medium 10 | none | An external message presents the request as coming from the recipient's own organisation: an address at its domain shown as the sender (high), or the organisation as the sign-off (medium). |
 | `content_urgency` | low 4, info 0 | lure wording | Urgent wording, strongest when it threatens consequences. |
 | `content_credential_request` | 8 | lure wording | Asks to verify, reset or re-enter account credentials. |
 | `content_financial_request` | 5 | lure wording | Asks about bank, card or payment details. |
@@ -222,7 +225,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `content_bec_request` | medium 14, low 6 | none | A short, link-free request typical of business-email-compromise. |
 | `content_extortion` | 22 | none | Threatens exposure unless a cryptocurrency payment is made. |
 | `content_delivery_scam` | 4 | lure wording | A parcel-delivery problem notice. |
-| `content_advance_fee` | 4 | lure wording | Prize, inheritance or windfall wording. |
+| `content_advance_fee` | 4 | lure wording | Prize, inheritance or windfall wording, or an unsolicited offer to invest in or buy your organisation. |
 | `content_document_share_lure` | 4 | lure wording | A document, voicemail or fax "shared with you" lure. |
 | `content_attachment_lure` | 4 | lure wording | Wording pushing you to open an attached invoice, receipt or voicemail. |
 | `content_qr_lure` | medium 12, low 5 | lure wording | Tells you to scan a QR code. |

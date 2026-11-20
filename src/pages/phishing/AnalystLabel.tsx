@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ANALYST_LABELS, toCalibrationRecord, type AnalystLabel as Label } from '../../../shared/phishing/calibrationRecord';
+import { ACCEPTED, ANALYST_LABELS, toCalibrationRecord, type AnalystLabel as Label } from '../../../shared/phishing/calibrationRecord';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { CheckRow, Verdict } from '../../../shared/phishing/verdict';
 import type { Finding } from '../../../shared/phishing/types';
@@ -20,8 +20,7 @@ export function AnalystLabel({ verdict, parse, findings, checks }: { verdict: Ve
   const disabled = verdict.provisional || verdict.label === 'analysis_unavailable';
   const agrees = useMemo(() => {
     if (!chosen || chosen.label === 'unsure') return null;
-    const ok = { phishing: ['malicious', 'suspicious'], bec: ['suspicious', 'malicious'], legitimate: ['likely_legitimate', 'inconclusive'] }[chosen.label];
-    return ok.includes(verdict.label);
+    return ACCEPTED[chosen.label].includes(verdict.label);
   }, [chosen, verdict.label]);
 
   const pick = (label: Label) => {

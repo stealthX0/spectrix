@@ -92,7 +92,7 @@ export interface Verdict {
    * independent areas). The label stays Suspicious: nothing is confirmed by threat intelligence, but the message should
    * be handled as a likely attack.
    */
-  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit'; title: string; detail: string } | null;
+  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern'; title: string; detail: string } | null;
   reasons: Reason[];
   mitigating: string[];
   conflicts: string[];
@@ -267,7 +267,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
   const URL_STRONG = new Set(['url_listed_phishing', 'url_listed_malware']);
   const confirmUrl = (f: Finding) => (URL_STRONG.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact') || (norm(f.id) === 'url_engine_detections' && f.severity === 'critical' && f.exactness === 'exact');
   const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_threat_intel_rating', 'url_dns_blocked']);
-  const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'content_brand_impersonation']);
+  const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'sender_address_names_other_org', 'content_claims_recipient_org', 'notification_platform_impersonation', 'content_brand_impersonation']);
 
   let rule: RuleHit | null = null;
   const hit = (id: string, text: string, fs: Finding[]) => { rule = { id, text, findingIds: [...new Set(fs.map((f) => f.id))] }; };
@@ -370,6 +370,9 @@ export function computeVerdict(input: VerdictInput): Verdict {
         title: 'High risk: a security DNS block and a scanning engine both flag the same link',
         detail: `A security DNS resolver blocks ${dnsEngineMatch.indicator!.value} as malware or phishing, and ${matchingEngines.length > 1 ? 'scanning engines independently' : 'a scanning engine independently'} flag the same destination, even though the engine consensus alone is not strong enough to confirm it outright.`,
       };
+    } else if (has('notification_platform_impersonation', 'high') && (has('content_claims_recipient_org', 'medium') || has('sender_address_names_other_org', 'medium') || has('content_credential_request') || has('content_document_share_lure'))) {
+      const also = [has('content_claims_recipient_org', 'medium') ? 'presents itself as coming from your own organisation' : '', has('sender_address_names_other_org', 'medium') ? 'its sender address wears another organisation\'s name' : '', has('content_credential_request') || has('content_document_share_lure') ? 'asks you to open a document or enter a code' : ''].filter(Boolean);
+      highRisk = { id: 'notification_lure_pattern', title: 'High risk: a fake signing / sharing notification', detail: `The message imitates a platform notification but its main button leads elsewhere, and it ${also.slice(0, 2).join(' and ')}. Authentication passing only shows the mailbox is real (often a compromised partner account).` };
     } else if (strongAreas.length >= 3 && risk >= T.convergentRisk) {
       highRisk = { id: 'convergent_evidence', title: 'High risk: strong warning signs from several independent areas', detail: `${strongAreas.map((d) => d.dimension).join(', ')} each point to an attack, although no single item is confirmed by threat intelligence.` };
     }

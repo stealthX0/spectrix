@@ -137,6 +137,8 @@ const RULES: Rule[] = [
 
   // advance-fee / prize
   { id: 'prize_or_inheritance', category: 'advance_fee', re: rx(String.raw`\b(you (have )?won|winner|lottery|inheritance|beneficiary|unclaimed (funds|prize)|million (dollars|usd|pounds|euros)|next of kin)\b`) },
+  // unsolicited investor / buyer approaches: "interest in investing in <your company>" is a common advance-fee and reconnaissance opener
+  { id: 'investment_offer', category: 'advance_fee', re: rx(String.raw`\b(interest(ed)? in (investing|an investment|acquiring|funding|financing)|invest(ing|ment)? (in|into) your (company|business|firm|organi[sz]ation|project)|(potential|private|foreign|interested) investors?|investment (proposal|opportunity|offer|partnership|interest)|(fund|finance|acquire) your (company|business|project)|acquisition of your (company|business))\b`) },
 
   // "someone shared a document with you" lures
   { id: 'document_share', category: 'document_share', re: rx(String.raw`\b(shared|sent)\b${W}{0,20}\b(a |an |the )?(document|file|folder|invoice|proposal|contract|voice ?(mail|message)|fax|secure message)\b|\b(review and sign|view (the )?(document|file|message)|open (the )?(document|file|message)|access (the )?(document|file))\b`) },
@@ -150,7 +152,7 @@ const RULES: Rule[] = [
 
 const LABELS: Record<ContentCategoryId, string> = {
   urgency: 'Urgency and threats', credential: 'Credential harvesting', financial: 'Financial request', gift_card: 'Gift-card request', payment_redirection: 'Payment redirection',
-  payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize / advance-fee lure',
+  payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize, investment or advance-fee lure',
   document_share: 'Document-share lure', attachment_lure: 'Attachment lure', qr: 'QR-code lure', image_only: 'Image-only body', hidden_text: 'Hidden text', obfuscation: 'Text obfuscation', brand: 'Brand impersonation',
   payment_demand: 'Payment instruction', forwarded_thread: 'Forwarded third-party thread',
 };
@@ -226,20 +228,64 @@ export function quotedThread(body: string): { address: string; domain: string; n
   return { address: m[2].toLowerCase(), domain: m[3].toLowerCase(), noteChars: note.length };
 }
 
-/** Amount of text hidden with CSS. Linear: only the first 500 KB is scanned and only 40 hidden blocks are measured. */
-function hiddenText(htmlIn: string): number {
+/** Zero values only: "font-size:0.9em" or "opacity:0.5" hide nothing. */
+const Z = String.raw`0(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:!important)?\s*(?:[;"']|$)`;
+const HIDING = new RegExp(String.raw`display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*${Z}|opacity\s*:\s*${Z}|max-height\s*:\s*${Z}`, 'i');
+const HIDING_STYLE = new RegExp(String.raw`style\s*=\s*["'][^"']{0,500}?(${HIDING.source})`, 'i');
+
+/** Classes that a @media rule shows again (".mobile { display:block !important }"): the responsive variant, not hidden text. */
+function responsiveClasses(html: string): Set<string> {
+  const out = new Set<string>();
+  const css = [...html.matchAll(/<style\b[^>]*>([\s\S]{0,200000}?)<\/style>/gi)].map((m) => m[1]).join('\n').slice(0, 400_000);
+  for (const media of css.matchAll(/@media[^{]{0,300}\{([\s\S]*?\})\s*\}/gi)) {
+    for (const rule of media[1].matchAll(/([^{}]{1,1000})\{([^{}]{0,2000})\}/g)) {
+      if (!/display\s*:\s*(block|table|inline|inline-block|flex|table-row|table-cell|list-item)\b|max-height\s*:\s*(?!0)|font-size\s*:\s*[1-9]/i.test(rule[2])) continue;
+      for (const c of rule[1].matchAll(/\.([a-z_][\w-]*)/gi)) out.add(c[1].toLowerCase());
+    }
+  }
+  return out;
+}
+
+/**
+ * Letters and digits hidden with CSS. Linear: only the first 500 KB is scanned and only 40 hidden blocks are measured.
+ * Not counted, because every responsive marketing e-mail does them and they hide nothing:
+ *  - `mso-hide:all`, which hides a block only in Outlook desktop (the version every other client shows);
+ *  - `font-size:0` on a layout cell whose content sets its own readable size (removes gaps between inline blocks);
+ *  - `display:none` on a block a @media rule shows again (the mobile or desktop variant);
+ *  - padding characters (figure spaces, zero-width joiners, soft hyphens) in the inbox preheader;
+ *  - a hidden copy of text shown elsewhere (the plain-text alternate of an image's alt text or a button label).
+ * Filler written to dilute spam filters is unique, so it still counts.
+ */
+export function hiddenText(htmlIn: string): number {
   const html = htmlIn.length > 500_000 ? htmlIn.slice(0, 500_000) : htmlIn;
-  if (!/display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0|max-height\s*:\s*0|mso-hide\s*:\s*all/i.test(html)) return 0;
+  if (!HIDING.test(html)) return 0;
   const lower = html.toLowerCase();
+  const shown = responsiveClasses(html);
+  const letters = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  // everything a reader can see or have read out: the text plus image alt attributes (hidden copies are in here too, once)
+  let visible: string | null = null;
+  const seenTwice = (t: string) => {
+    visible ??= letters(`${stripTags(html)} ${[...html.matchAll(/\balt\s*=\s*["']([^"']{1,500})["']/gi)].map((a) => a[1]).join(' ')}`);
+    const first = visible.indexOf(t);
+    return first >= 0 && visible.indexOf(t, first + 1) >= 0;
+  };
   let total = 0;
   let blocks = 0;
   eachTag(html, ['span', 'div', 'p', 'td', 'font'], 20_000, (name, attrs, _start, end) => {
     if (blocks >= 40) return;
-    if (!/style\s*=\s*["'][^"']{0,500}(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0|max-height\s*:\s*0|mso-hide\s*:\s*all)/i.test(attrs)) return;
-    blocks++;
+    const m = HIDING_STYLE.exec(attrs);
+    if (!m) return;
+    const classes = (/\bclass\s*=\s*["']([^"']*)["']/i.exec(attrs)?.[1] ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (classes.some((c) => shown.has(c))) return;
     const close = lower.indexOf(`</${name}`, end);
     const inner = html.slice(end, close < 0 ? end + 2000 : Math.min(close, end + 20_000));
-    total += stripTags(inner).replace(/&[a-z#0-9]+;/gi, ' ').replace(/[\s\u200b-\u200d\u2060\ufeff]+/g, ' ').trim().length;
+    if (/^font-size/i.test(m[1]) && /font-size\s*:\s*(?:[1-9]|0?\.[1-9])/i.test(inner)) return;
+    blocks++;
+    const text = stripTags(inner).replace(/&[a-z#0-9]+;/gi, ' ');
+    // the plain-text alternate writes a link as [[https://…]]: compare the words, not the (tracking) URL
+    const own = letters(text.replace(/\[\[[\s\S]*?\]\]/g, ' ').replace(/https?:\/\/\S+/gi, ' '));
+    if (own.length >= 4 && own.length <= 2000 && seenTwice(own)) return;
+    total += own.length;
   });
   return total;
 }
@@ -331,7 +377,10 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
 
   /* obfuscation: look-alike letters and invisible characters inside words */
   const mixed = mixedScriptWords(orig);
-  const zw = (tr?.status === 'translated' ? `${tr.original.text}${tr.original.subject ?? ''}` : `${input.text ?? ''}${input.subject ?? ''}`).match(ZERO_WIDTH)?.length ?? 0;
+  // Only invisible characters INSIDE words hide anything ("pass\u200bword"). Runs between spaces are the preheader padding
+  // marketing tools add so the inbox preview shows no body text, and say nothing about intent.
+  const zwSource = tr?.status === 'translated' ? `${tr.original.text}\n${tr.original.subject ?? ''}` : `${input.text ?? ''}\n${input.subject ?? ''}`;
+  const zw = (zwSource.match(/(?<=\p{L})[\u200b\u200c\u200d\u2060\ufeff\u00ad]+(?=\p{L})/gu) ?? []).reduce((n, run) => n + run.length, 0);
   if (mixed.length) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: true, matches: [{ rule: 'mixed_script', excerpt: `Words mixing Latin with Cyrillic / Greek letters: ${mixed.join(', ')}` }] });
   else if (lookalikes.length) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: true, matches: [{ rule: 'latin_lookalike', excerpt: `Look-alike spellings: ${lookalikes.map(([a, b]) => `"${a}" (${b})`).join(', ')}` }] });
   else if (zw >= 6) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: false, matches: [{ rule: 'zero_width', excerpt: `${zw} invisible characters inside the text` }] });
@@ -381,7 +430,11 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   if ((c = get('bec'))) F('content_bec_request', c, input.fromIsFreeMail ? 'medium' : 'low', 'Short, link-free request typical of business-email-compromise', `${input.fromIsFreeMail ? 'It comes from a consumer mailbox, which strengthens the pattern. ' : ''}Attackers start with a harmless-looking ask ("are you available?") before the real request.`);
   if ((c = get('extortion'))) F('content_extortion', c, 'medium', 'Extortion or sextortion pattern', 'Threats to expose material unless a cryptocurrency payment is made are almost always bulk scams: the claims about hacking or recordings are untrue.');
   if ((c = get('delivery'))) F('content_delivery_scam', c, 'low', 'Parcel-delivery problem notice', 'Failed-delivery messages are a common lure for credential and card theft. Check the carrier on its own website.');
-  if ((c = get('advance_fee'))) F('content_advance_fee', c, 'low', 'Prize, inheritance or windfall wording', 'Unsolicited windfalls that require a fee or personal details are advance-fee fraud.');
+  if ((c = get('advance_fee'))) {
+    const investment = c.matches.every((m) => m.rule === 'investment_offer');
+    F('content_advance_fee', c, 'low', investment ? 'Unsolicited offer to invest in or buy your organisation' : 'Prize, inheritance or windfall wording',
+      investment ? 'Unexpected investor or buyer approaches are a common opener for advance-fee fraud and for reconnaissance before a targeted attack. Check who the investor is through independent sources before replying.' : 'Unsolicited windfalls that require a fee or personal details are advance-fee fraud.');
+  }
   if ((c = get('document_share'))) F('content_document_share_lure', c, 'low', 'Document, voicemail or fax "shared with you" wording', 'These lures lead to fake Microsoft / DocuSign / Dropbox sign-in pages. Legitimate share notices exist too: check where the button leads.');
   if ((c = get('attachment_lure'))) F('content_attachment_lure', c, 'low', 'Wording that pushes you to open an attached invoice, receipt or voicemail', 'Invoice, receipt, remittance and voicemail lures are the most common cover for malicious attachments.');
   if ((c = get('qr'))) F('content_qr_lure', c, lureNow ? 'medium' : 'low', 'Tells you to scan a QR code', 'QR codes hide the destination from link scanners and move the attack to your phone, which is less protected. Treat unexpected QR codes asking you to sign in as phishing.');
@@ -415,7 +468,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   pushIntent('malware_delivery', 'Malware delivery via attachment', ['attachment_lure', 'document_share']);
   pushIntent('extortion', 'Extortion', ['extortion']);
   pushIntent('account_impersonation', 'Brand / account impersonation', ['brand']);
-  pushIntent('advance_fee', 'Advance-fee / prize scam', ['advance_fee']);
+  pushIntent('advance_fee', 'Advance-fee / prize / investment scam', ['advance_fee']);
   const rank = { high: 0, medium: 1, low: 2 } as const;
   analysis.intents = intents.sort((a, b) => rank[a.confidence] - rank[b.confidence]);
   if (!analysis.intents.length) analysis.intents = [{ id: 'unknown', label: 'No phishing intent recognised from the wording', confidence: 'low', reasons: [] }];

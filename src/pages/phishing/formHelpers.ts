@@ -23,12 +23,18 @@ export function parseAttachmentLines(text: string): { name?: string; hash?: stri
   });
 }
 
-export function buildInput(f: FormFields): PhishingInput {
+/**
+ * `emailFiles` are the attachments extracted from the loaded email file, in the order they are attached in the form. Only
+ * their name, declared Content-Type and size are sent (never the bytes), so the parse stage lists them as the message's own
+ * attachments; the browser hashes and inspects the bytes itself.
+ */
+export function buildInput(f: FormFields, emailFiles: readonly Pick<File, 'name' | 'type' | 'size'>[] = []): PhishingInput {
   return {
     headers: f.headers, subject: f.subject, body: f.body,
     sender: { email: f.email, displayName: f.displayName, domain: f.domain, ip: f.ip },
     urls: f.urls.split('\n').map((u) => u.trim()).filter(Boolean),
     attachments: parseAttachmentLines(f.attachments),
+    ...(emailFiles.length ? { emailAttachments: emailFiles.map((x) => ({ name: x.name, ...(x.type ? { type: x.type } : {}), size: x.size })) } : {}),
   };
 }
 

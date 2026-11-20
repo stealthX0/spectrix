@@ -13,7 +13,7 @@
 import type { EmailCheck, EmailReputation, IpLookup, WhoisResult, EmailAuth } from '../types';
 import type { ParseStageResult } from './parse';
 import { check, makeFinding } from './findings';
-import { FREE_MAIL, isFreeMail, registrableOf } from './domains';
+import { FREE_MAIL, isFreeMail, registrableOf, sameOrg } from './domains';
 import type { CheckResult, DomainRole, EmailRole, Finding, IpRole, TrustLevel } from './types';
 
 /* ------------------------------------------------------------- wire types */
@@ -29,7 +29,7 @@ export type SenderCheckRequest =
   | { check: 'domain'; domain: string; roles: DomainRole[] }
   | { check: 'auth'; domain: string; role: 'from' | 'return_path'; reportedDmarc: string | null }
   | { check: 'spf'; domain: string; ip: string; reported: string | null; trust: TrustLevel }
-  | { check: 'usercheck'; email: string; roles: EmailRole[] }
+  | { check: 'usercheck'; email: string; roles: EmailRole[]; authenticated?: true }
   /** authenticated: the address is the From address and DMARC, or an SPF / DKIM check aligned with its domain, passed. */
   | { check: 'ipqs'; email: string; roles: EmailRole[]; authenticated?: true };
 
@@ -131,7 +131,12 @@ export function planSenderChecks(r: ParseStageResult): SenderPlan {
     if (forged.has(a.email.toLowerCase())) {
       const req = { check: 'ipqs' as const, email: a.email, roles: a.roles };
       skipped.push(check(idOf(req), 'sender', labelOf(req), 'not_applicable', null, 'This is the recipient\'s own address, forged as the sender: its reputation describes the victim\'s mailbox, not whoever sent the message, so it was not looked up.'));
-    } else requests.push({ check: 'ipqs', email: a.email, roles: a.roles, ...(fromAuthenticated && a.roles.includes('from') ? { authenticated: true as const } : {}) });
+    } else {
+      // The From address, or another address of the same organisation (a Reply-To no-reply@sap.com for mail from
+      // mail.sap.com): authentication proves the message really comes from that organisation.
+      const sameOrgAsFrom = a.roles.includes('from') || (!!fromDomain && !isFreeMail(fromDomain) && sameOrg(a.email.split('@').pop(), fromDomain));
+      requests.push({ check: 'ipqs', email: a.email, roles: a.roles, ...(fromAuthenticated && sameOrgAsFrom ? { authenticated: true as const } : {}) });
+    }
   }
 
   return { requests, skipped };
@@ -243,6 +248,19 @@ export function convertSpf(req: Extract<SenderCheckRequest, { check: 'spf' }>, e
   return { findings: f, check: check(idOf(req), 'sender', labelOf(req), inconclusive && ev.result !== 'none' ? 'failed' : 'complete', summary, ev.notes.join(' ') || undefined) };
 }
 
+/**
+ * "Did you mean …?" from an address-validation service. It corrects typos against popular MAILBOX PROVIDERS (gmial.com →
+ * gmail.com), so a short corporate domain can be "corrected" to one (sap.com → mac.com). When the message is authenticated
+ * for the address's organisation and the suggestion is a consumer mailbox provider, the hint is noise: shown, not counted.
+ * A suggestion of another organisation's domain (paypa1.com → paypal.com) always counts.
+ */
+function misspeltDomain(base: Omit<Parameters<typeof makeFinding>[0], 'id' | 'severity' | 'title' | 'detail'>, domain: string, suggestion: string, authenticated: boolean | undefined, service: string): Finding {
+  const noise = !!authenticated && isFreeMail(suggestion) && !isFreeMail(domain);
+  return noise
+    ? F({ ...base, id: 'sender_address_misspelt_domain', severity: 'info', title: `${service} suggests ${domain} is a misspelling of ${suggestion}, not counted`, detail: `${service} corrects typos against popular mailbox providers. The message is authenticated for ${domain}'s organisation, and ${suggestion} is a consumer mailbox service, not an organisation ${domain} could be imitating, so the hint is not counted.` })
+    : F({ ...base, id: 'sender_address_misspelt_domain', severity: 'medium', title: `The sender address domain looks like a misspelling of ${suggestion}`, detail: `${service} flags the domain as a likely typo of a well-known domain, a common lookalike trick.` });
+}
+
 export function convertUserCheck(req: Extract<SenderCheckRequest, { check: 'usercheck' }>, r: EmailCheck): { findings: Finding[]; check: CheckResult } {
   const exact = req.roles.includes('from') || req.roles.includes('supplied');
   const base = { dimension: 'infrastructure' as const, exactness: exact ? ('exact' as const) : ('related' as const), indicator: { type: 'email' as const, value: r.email }, source: 'UserCheck.com', reliability: 'medium' as const };
@@ -250,7 +268,7 @@ export function convertUserCheck(req: Extract<SenderCheckRequest, { check: 'user
   if (r.spam) f.push(F({ ...base, id: 'sender_address_spam_domain', severity: 'medium', title: 'The sender address domain is associated with spam or abuse', detail: `UserCheck lists ${r.domain} as associated with spam or abuse. This is evidence about the domain, which a legitimate sender could share.` }));
   if (r.disposable) f.push(F({ ...base, id: 'sender_address_disposable', severity: 'low', title: 'Sender uses a disposable address', detail: 'Throwaway mailboxes are used to avoid accountability.' }));
   if (r.mx === false) f.push(F({ ...base, id: 'sender_address_no_mx', severity: 'low', title: 'The sender address domain cannot receive mail', detail: `${r.domain} has no valid MX records, so replies to this address cannot be delivered. Real senders almost always can receive mail.` }));
-  if (r.didYouMean) f.push(F({ ...base, id: 'sender_address_misspelt_domain', severity: 'medium', title: `The sender address domain looks like a misspelling of ${r.didYouMean.split('@').pop()}`, detail: 'UserCheck flags the domain as a likely typo of a well-known domain, a common lookalike trick.' }));
+  if (r.didYouMean) f.push(misspeltDomain(base, r.domain, r.didYouMean.split('@').pop()!.toLowerCase(), req.authenticated, 'UserCheck'));
   if (r.freeSubdomain) f.push(F({ ...base, id: 'sender_address_free_subdomain', severity: 'low', title: 'The sender address is on a free or dynamic-DNS subdomain', detail: 'Anyone can create such a subdomain at no cost, so it carries no organisational identity.' }));
   const bits = [r.disposable ? 'disposable' : null, r.spam ? 'spam domain' : null, r.mx === false ? 'no MX' : null, r.publicDomain ? 'public mailbox provider' : null, r.relayDomain ? 'relay service' : null, r.roleAccount ? 'role account' : null].filter(Boolean);
   const summary = `${bits.length ? bits.join(' · ') : 'no flags'}${r.domainAgeDays !== null ? ` · domain ${r.domainAgeDays} day(s) old` : ''}`;
@@ -294,7 +312,7 @@ export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>,
   if (r.valid === false && r.dnsValid !== false) f.push(F({ ...base, id: 'sender_address_mailbox_missing', severity: 'low', title: 'The sender mailbox does not exist', detail: `The mail server for ${r.domain} reports that ${r.email} is not a real mailbox, so replies would bounce. Phishing often uses invented or spoofed addresses that cannot receive mail.` }));
   if (r.disposable) f.push(F({ ...base, id: 'sender_address_disposable', severity: 'low', title: 'Sender uses a disposable address', detail: 'Throwaway mailboxes are used to avoid accountability.' }));
   if (r.dnsValid === false) f.push(F({ ...base, id: 'sender_address_no_mx', severity: 'low', title: 'The sender address domain cannot receive mail', detail: `${r.domain} has no valid mail DNS records, so replies to this address cannot be delivered. Real senders almost always can receive mail.` }));
-  if (r.suggestedDomain && r.suggestedDomain.toLowerCase() !== r.domain) f.push(F({ ...base, id: 'sender_address_misspelt_domain', severity: 'medium', title: `The sender address domain looks like a misspelling of ${r.suggestedDomain}`, detail: 'IPQualityScore flags the domain as a likely typo of a well-known domain, a common lookalike trick.' }));
+  if (r.suggestedDomain && r.suggestedDomain.toLowerCase() !== r.domain) f.push(misspeltDomain(base, r.domain, r.suggestedDomain.toLowerCase(), req.authenticated, 'IPQualityScore'));
   if (r.riskyTld) f.push(F({ ...base, id: 'sender_address_risky_tld', severity: 'low', title: 'The sender address uses a top-level domain often tied to abuse', detail: `IPQualityScore marks the TLD of ${r.domain} as frequently used for scams, malware or phishing. Many genuine sites use it too.` }));
 
   const validity = r.valid === true ? 'mailbox exists' : r.valid === false ? 'mailbox not found' : r.timedOut ? 'mail server timed out' : 'mailbox unconfirmed';

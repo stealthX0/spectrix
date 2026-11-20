@@ -12,6 +12,58 @@ export interface IdentityInput {
   display: string | null;
   /** The organisation the analyst says the message claims to be from (domain / website). */
   claimedDomain: string | null;
+  /** Local part of the From address (before the @), as written. */
+  local?: string | null;
+  subject?: string | null;
+  /** Domains of the To recipients: an address that wears the recipient's own organisation name is a strong tell. */
+  recipientDomains?: string[];
+}
+
+const compactName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/**
+ * An organisation name carried in the address itself, at a domain that is not that organisation's:
+ * "Acme-corp.Acme-corp.Acme-corp.x7Qz@unrelated.example". Repeating the name pushes the real domain out of view in narrow
+ * mail clients and phone notifications, and it needs no brand list: the name is whatever the sender chose to repeat, or the
+ * recipient's own organisation.
+ */
+function localPartImpersonation(i: IdentityInput, domain: string, reg: string): { name: string; repeats: number; tells: string[]; recipient: boolean } | null {
+  const local = i.local?.trim();
+  if (!local) return null;
+  const segments = local.split(/[.+_]+/).filter(Boolean);
+  const own = compactName(reg.split('.')[0]);
+  const ownHost = compactName(domain);
+  // A name is a segment with at least 4 letters or digits and one letter, that is not part of the sender's own domain.
+  const isName = (c: string) => c.length >= 4 && /[a-z]/.test(c) && !own.includes(c) && !c.includes(own) && !ownHost.includes(c);
+  const counts = new Map<string, { text: string; n: number }>();
+  for (const seg of segments) {
+    const c = compactName(seg);
+    if (!isName(c)) continue;
+    const cur = counts.get(c);
+    if (cur) cur.n++; else counts.set(c, { text: seg, n: 1 });
+  }
+  if (!counts.size) return null;
+  const recipientLabels = (i.recipientDomains ?? [])
+    .map((d) => registrableOf(d))
+    .filter((r): r is string => !!r && !isFreeMail(r) && !sameOrg(r, domain))
+    .map((r) => compactName(r.split('.')[0]))
+    .filter((l) => l.length >= 4);
+  const matchesRecipient = (c: string) => recipientLabels.some((l) => l === c || (c.length >= 6 && levenshtein(l, c) <= 1));
+  const subject = compactName(i.subject ?? '');
+  const display = compactName(i.display ?? '');
+  let best: { name: string; repeats: number; tells: string[]; recipient: boolean } | null = null;
+  for (const [c, { text, n }] of counts) {
+    const recipient = matchesRecipient(c);
+    const repeated = n >= 3 || (n >= 2 && local.length >= 30);
+    if (!recipient && !repeated) continue;
+    const tells: string[] = [];
+    if (repeated) tells.push(`repeated ${n} times in the address`);
+    if (recipient) tells.push("it is the recipient's own organisation");
+    if (c.length >= 5 && subject.includes(c)) tells.push('the subject names it too');
+    if (c.length >= 5 && display.includes(c)) tells.push('the display name uses it too');
+    if (!best || tells.length > best.tells.length) best = { name: text, repeats: n, tells, recipient };
+  }
+  return best;
 }
 
 const ROLE = /\b(ceo|cfo|coo|cto|chief|director|president|vice president|managing partner|human resources|hr (?:team|department|dept)|payroll|accounts (?:payable|receivable)|finance (?:team|department)|it (?:support|help ?desk|service ?desk|admin(?:istrator)?)|help ?desk|service ?desk|security team|system administrator|mail ?(?:admin|administrator|team))\b/i;
@@ -74,6 +126,21 @@ export function analyzeIdentity(i: IdentityInput): Finding[] {
     const near = cl.length >= 4 && (flc.includes(cl) || deLeet(flc) === cl || levenshtein(flc, cl) <= (cl.length >= 10 ? 2 : 1));
     if (near) {
       F({ id: 'sender_domain_lookalikes_claimed_org', severity: 'high', title: 'Sender domain imitates the organisation it claims to be', detail: `${domain} is built from, or one edit away from, "${cl}" (${cReg}), the organisation this message claims to come from, but it is a different domain.`, evidence: [`Claimed: ${i.claimedDomain}`, `Sender domain: ${domain}`], indicator: ind, reliability: 'high' });
+    }
+  }
+
+  /* 4. the address itself wears another organisation's name (no brand list needed) */
+  if (reg) {
+    const hit = localPartImpersonation(i, domain, reg);
+    if (hit) {
+      const strong = hit.recipient || hit.tells.length >= 2;
+      F({
+        id: 'sender_address_names_other_org', severity: strong ? 'high' : 'medium', reliability: strong ? 'high' : 'medium',
+        title: `Sender address poses as "${hit.name}" but is sent from ${domain}`,
+        detail: `The part of the address before the @ is "${hit.name}" (${hit.tells.join('; ')}), yet the mail comes from ${domain}, which is not that organisation.${hit.repeats >= 2 ? ' Repeating a name in the address pushes the real domain out of view in narrow mail clients and phone notifications, so the reader sees only the name.' : ''} Genuine organisations send from their own domain.`,
+        evidence: [`From address: ${i.local}@${domain}`, ...(i.subject && hit.tells.includes('the subject names it too') ? [`Subject: ${i.subject.slice(0, 120)}`] : [])],
+        indicator: ind,
+      });
     }
   }
   return out;

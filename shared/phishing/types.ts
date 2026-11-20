@@ -71,6 +71,20 @@ export interface SuppliedSender {
 
 export interface SuppliedAttachment { name?: string; hash?: string }
 
+/**
+ * An attachment extracted in the browser from the email file the analyst loaded (.eml / .msg / .mbox). Only metadata is
+ * sent: the bytes stay in the browser, where they are hashed and inspected. It is one of the message's own attachments.
+ */
+export interface EmailFileAttachment { name?: string; type?: string; size?: number }
+
+/**
+ * Where an attachment came from.
+ *  embedded:   found in the raw message pasted into the form;
+ *  email_file: extracted from the email file the analyst loaded (analysed in the browser, never uploaded to the parse stage);
+ *  supplied:   a name or hash the analyst typed.
+ */
+export type AttachmentOrigin = 'embedded' | 'email_file' | 'supplied';
+
 export interface PhishingInput {
   /** Raw message headers. A full pasted .eml (headers, blank line, body) is also accepted. */
   headers?: string;
@@ -79,6 +93,8 @@ export interface PhishingInput {
   sender?: SuppliedSender;
   urls?: string[];
   attachments?: SuppliedAttachment[];
+  /** Attachments of the loaded email file, in the order the browser holds them (metadata only, no bytes). */
+  emailAttachments?: EmailFileAttachment[];
 }
 
 export const LIMITS = {
@@ -114,8 +130,7 @@ export interface AttachmentRef {
   hash: string | null;
   hashType: HashType | null;
   size: number | null;
-  /** "embedded": found in the pasted message; "supplied": typed in by the user. */
-  origin: 'embedded' | 'supplied';
+  origin: AttachmentOrigin;
   declaredType: string | null;
 }
 

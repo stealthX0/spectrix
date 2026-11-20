@@ -7,7 +7,7 @@ import { convertFileReputation, failedReputationChecks, type AttachmentHashReque
 import type { FileReputation } from '../../../shared/types';
 import type { CheckResult, Finding } from '../../../shared/phishing/types';
 
-/** More than the parse stage allows (20) so files dropped into the browser can be numbered after them. */
+/** Room for the parse stage's attachments (embedded, typed and email-file entries) plus files dropped into the browser numbered after them. */
 const MAX_INDEX = 99;
 
 /**

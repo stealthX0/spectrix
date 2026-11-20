@@ -14,7 +14,7 @@ import { areaStates, type AnalysisTab } from '../src/pages/phishing/OverviewPart
 
 const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true };
 const senderDone = { plan: { requests: [], skipped: [] }, slots: [], findings: [], results: [], running: 0, finishedAt: null, settled: true };
-const attDone = { findings: [], checks: [], urls: [], results: [], panel: createElement('div', null, 'ATTACHMENT-PANEL'), settled: true };
+const attDone = { findings: [], checks: [], urls: [], results: [], panel: createElement('div', null, 'ATTACHMENT-PANEL'), settled: true, emailFileResults: [] };
 
 async function fixture() {
   const input = buildInput(EXAMPLE_FORM);
