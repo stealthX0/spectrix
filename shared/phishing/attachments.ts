@@ -18,7 +18,7 @@ import { eachTag } from './html';
 import { detectType, inspect } from '../fileAnalysis';
 import type { FileAnalysisReport, FileReputation } from '../types';
 import { check, makeFinding } from './findings';
-import type { CheckResult, Finding } from './types';
+import type { AttachmentOrigin, CheckResult, Finding } from './types';
 
 /* -------------------------------------------------- wire types (shared by the Worker and the page) */
 
@@ -252,6 +252,18 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
       detail: 'The message labels this attachment as one kind of file but its bytes are another.', evidence: [`${declaredType} → ${type.label}`],
     }));
   }
+  // A format that always starts with a signature (PDF, PNG, JPEG, GIF) declared for bytes that are plain text: not that file
+  // at all, typically a decoy so the message "has" a document. Low: text itself is not dangerous. HTML and Office labels are
+  // left out because loosely written HTML and text-based formats can legitimately read as plain text. When the name already
+  // gave it away (".pdf" without the signature), that finding stands alone.
+  else if (declaredType && (declared === 'pdf' || declared === 'image') && type.id === 'text' && !out.some((f) => f.id === 'attachment_type_mismatch')) {
+    out.push(mk(subject, 'exact', {
+      id: 'attachment_type_mismatch', severity: 'low', reliability: 'high',
+      title: `Declared type (${declaredType.split(';')[0].trim()}) does not match the content (${type.label})`,
+      detail: `The message labels this attachment as ${declared === 'pdf' ? 'a PDF' : 'an image'}, but its bytes are plain text without that format's signature: it is not a real ${declared === 'pdf' ? 'PDF' : 'image'} and may be a decoy.`,
+      evidence: [`${declaredType} → ${type.label}`],
+    }));
+  }
 
   // Macros
   const macro = has(/VBA macro project|VBA macros/i);
@@ -360,8 +372,11 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
 
 /* ------------------------------------------------- the whole parsed message */
 
+/** Detail of the parse stage's placeholder row for an attachment of the loaded email file (its bytes are not sent). */
+export const EMAIL_FILE_STATIC_DETAIL = 'Extracted from the loaded email file. Its bytes are not sent to the server: it is hashed and inspected in your browser, which reports the result.';
+
 interface RawPart { filename: string | null; declaredType: string | null; inline: boolean; bytes: Uint8Array | null }
-interface MetaLike { filename: string | null; declaredType: string | null; size: number | null; inline: boolean; hash: string | null; origin: 'embedded' | 'supplied' }
+interface MetaLike { filename: string | null; declaredType: string | null; size: number | null; inline: boolean; hash: string | null; origin: AttachmentOrigin }
 
 /**
  * Static analysis for every attachment the parse stage found or was given. `raw[i]` lines up with `metas[i]` for embedded
@@ -386,6 +401,11 @@ export function analyzeAttachmentSet(raw: RawPart[], metas: MetaLike[]): { findi
       summaries.push(res.summary);
       return;
     }
+    if (m.origin === 'email_file') {
+      // The bytes stay in the analyst's browser, which inspects them (name rules included) and replaces this row with its result.
+      checks.push(staticCheck(subject, 'skipped', 'inspected in the browser', EMAIL_FILE_STATIC_DETAIL));
+      return;
+    }
     findings.push(...analyzeAttachmentName(subject, null, false));
     checks.push(staticCheck(subject, 'skipped', 'no file bytes', 'Only a name or hash was supplied, so only the file-name rules ran. Drop the file into the Attachments tab to analyse it in your browser.'));
     summaries.push({ index, filename: m.filename, detectedType: null, typeId: null, entropy: null, size: null, inspected: false, note: 'no file bytes', urls: [], ips: [] });
@@ -394,8 +414,17 @@ export function analyzeAttachmentSet(raw: RawPart[], metas: MetaLike[]): { findi
   return { findings, checks, summaries, limits };
 }
 
-/** Static analysis of a file in the browser (in memory, on the analyst's device). Uploading for an active scan is a separate step. */
-export const analyzeDroppedFile = (bytes: Uint8Array, index: number, filename: string, sha256: string): StaticResult => analyzeAttachmentBytes(bytes, { index, filename, sha256 }, null);
+/**
+ * Static analysis of a file in the browser (in memory, on the analyst's device). Uploading for an active scan is a separate step.
+ * `declaredType` is the Content-Type the email declared for an attachment extracted from a loaded email file; a file the
+ * analyst attached by hand has none (the browser's guess from the extension is not a declaration).
+ */
+export const analyzeDroppedFile = (bytes: Uint8Array, index: number, filename: string, sha256: string, declaredType: string | null = null): StaticResult =>
+  analyzeAttachmentBytes(bytes, { index, filename, sha256 }, declaredType);
+
+/** The static-analysis row for a file the browser could not read: a failed step, never a missing one. */
+export const unreadableFileCheck = (index: number, filename: string): CheckResult =>
+  staticCheck({ index, filename, sha256: null }, 'failed', 'could not read the file', 'The browser could not read this file, so it was not inspected or hashed.');
 
 /* ------------------------------------------------------- reputation (hash) */
 

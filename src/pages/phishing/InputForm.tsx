@@ -12,6 +12,9 @@ export interface InputFormProps {
   /** Files attached in the attachments box. They are hashed and inspected in the browser when Analyse is pressed. */
   files: File[];
   setFiles: (fn: (p: File[]) => File[]) => void;
+  /** The files extracted from the last loaded email file: replaced when another email file is loaded, never hand-attached ones. */
+  emailFiles: ReadonlySet<File>;
+  setEmailFiles: (s: ReadonlySet<File>) => void;
   /** Per-investigation opt-ins: visit the links (active scan) and upload the files to VirusTotal. Both start unticked. */
   scan: ScanChoices;
   setScan: (fn: (p: ScanChoices) => ScanChoices) => void;
@@ -20,7 +23,7 @@ export interface InputFormProps {
 }
 
 /** The guided two-section form: example loader, email file drop (.eml / .msg / .mbox), size indicator and attachment picker. */
-export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, busy }: InputFormProps) {
+export function InputForm({ f, setF, files, setFiles, emailFiles, setEmailFiles, scan, setScan, onSubmit, busy }: InputFormProps) {
   const [emlMsg, setEmlMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -31,8 +34,6 @@ export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, b
   const size = measureForm(f);
   const bodyNotice = looksLikeBody(f.headers);
 
-  // Files that came out of the last loaded email file: replaced when another email file is loaded, kept when added by hand.
-  const fromEmail = useRef<Set<File>>(new Set());
   const loadFile = async (file: File | undefined | null) => {
     if (!file) return;
     const gate = checkEmlFile(file);
@@ -41,9 +42,11 @@ export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, b
     try {
       const parsed = await parseEmailFile(file);
       setF((p) => ({ ...p, headers: parsed.headers, body: parsed.body }));
-      const manual = files.filter((x) => !fromEmail.current.has(x));
-      const { files: next, errors } = addAttachedFiles(manual, parsed.attachments, MAX_LOCAL_BYTES, fmtBytes);
-      fromEmail.current = new Set(parsed.attachments);
+      // The email file's attachments go first, in their order in the message; files attached by hand are kept after them.
+      const manual = files.filter((x) => !emailFiles.has(x));
+      const { files: fromFile, errors } = addAttachedFiles([], parsed.attachments, MAX_LOCAL_BYTES, fmtBytes);
+      const next = addAttachedFiles(fromFile, manual, MAX_LOCAL_BYTES, fmtBytes).files;
+      setEmailFiles(new Set(fromFile));
       setFiles(() => next);
       setAttachErr(errors);
       const notes = parsed.notes.length ? ` ${parsed.notes.join(' ')}` : '';
@@ -67,7 +70,7 @@ export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, b
       onDragOver={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => { setF(() => EXAMPLE_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 px-3 text-xs text-fg hover:border-teal/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Load example</button>
+        <button type="button" onClick={() => { setF(() => EXAMPLE_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); setEmailFiles(new Set()); setAttachErr([]); setEmlMsg(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 px-3 text-xs text-fg hover:border-teal/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Load example</button>
         <span className="text-xs text-faint">A clearly fake training message (reserved example domains and documentation IPs). Nothing in it is real.</span>
       </div>
 
@@ -115,6 +118,7 @@ export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, b
                     <li key={`${file.name}-${file.size}-${i}`} className="flex items-center gap-2 rounded-lg border border-line bg-bg2/60 px-2 py-1">
                       <Icon name="file" size={13} className="shrink-0 text-muted" />
                       <span className="min-w-0 flex-1 break-all text-fg">{file.name}</span>
+                      {emailFiles.has(file) && <Badge tone="info" title="Extracted from the email file you loaded: one of the message's own attachments.">from email</Badge>}
                       <span className="shrink-0 text-faint">{fmtBytes(file.size)}</span>
                       <button type="button" onClick={() => { setFiles((cur) => cur.filter((_, j) => j !== i)); setAttachErr([]); }} aria-label={`Remove ${file.name}`} className="shrink-0 text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">✕</button>
                     </li>
@@ -135,7 +139,7 @@ export function InputForm({ f, setF, files, setFiles, scan, setScan, onSubmit, b
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={onSubmit} disabled={empty || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-5 text-sm font-semibold text-[#04202a] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyse email</button>
-        <button type="button" onClick={() => { setF(() => EMPTY_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); fromEmail.current = new Set(); setAttachErr([]); setEmlMsg(null); }} className="text-sm text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Clear</button>
+        <button type="button" onClick={() => { setF(() => EMPTY_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); setEmailFiles(new Set()); setAttachErr([]); setEmlMsg(null); }} className="text-sm text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Clear</button>
         <span className="text-xs text-faint">Analyse runs every lookup (sender IP, domains and address, links and file hashes) and shows the verdict only when all of them have finished. Links are opened and files uploaded to VirusTotal only if you ticked those boxes above; the message text is not shared with any third party. Saved history is controlled in the History panel.</span>
       </div>
     </div>

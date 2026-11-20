@@ -19,11 +19,13 @@ import '../styles/phishing.css';
 export default function PhishingPage({ active = true }: { active?: boolean } = {}) {
   const [f, setF] = useState<FormFields>(EMPTY_FORM);
   const [files, setFiles] = useState<File[]>([]);
+  /** Files extracted from the loaded email file (a subset of `files`): the message's own attachments. */
+  const [emailFiles, setEmailFiles] = useState<ReadonlySet<File>>(() => new Set());
   /** Link visits and VirusTotal uploads are opt-in for each investigation; never remembered between analyses. */
   const [scan, setScan] = useState<ScanChoices>(NO_ACTIVE_SCANS);
   const [historyOn, setHistoryOn] = useStored<boolean>(HISTORY_ENABLED_KEY, HISTORY_ENABLED_DEFAULT);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const [submitted, setSubmitted] = useState<{ id: number; input: PhishingInput; files: File[]; scan: ScanChoices; at: number; history: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ id: number; input: PhishingInput; files: File[]; fromEmail: ReadonlySet<File>; scan: ScanChoices; at: number; history: boolean } | null>(null);
   /** Progress label while the browser translates (the server translators were unavailable). */
   const [translating, setTranslating] = useState<string | null>(null);
   /** The analyst chose to continue without the in-browser translation. */
@@ -55,9 +57,9 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
   });
 
   const submit = () => {
-    const input = buildInput(f);
+    const input = buildInput(f, files.filter((x) => emailFiles.has(x)));
     setSkipTranslate(false);
-    setSubmitted((p) => ({ id: (p?.id ?? 0) + 1, input, files: [...files], scan, at: Date.now(), history: historyOn }));
+    setSubmitted((p) => ({ id: (p?.id ?? 0) + 1, input, files: [...files], fromEmail: new Set(emailFiles), scan, at: Date.now(), history: historyOn }));
     return act.run({ input });
   };
 
@@ -84,6 +86,7 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
     setDashboardReady(false);
     setF(EMPTY_FORM);
     setFiles([]);
+    setEmailFiles(new Set());
     setScan(NO_ACTIVE_SCANS);
     setSkipTranslate(false);
     window.scrollTo(0, 0);
@@ -102,7 +105,7 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
       {!analysing && (
         <>
           <PageHeader icon="eye" title="Phishing Investigation" blurb="Paste a suspicious email and collect the evidence: where it really came from, whether it authenticates, and where its links lead." />
-          <InputForm f={f} setF={setF} files={files} setFiles={setFiles} scan={scan} setScan={setScan} onSubmit={submit} busy={act.status === 'loading'} />
+          <InputForm f={f} setF={setF} files={files} setFiles={setFiles} emailFiles={emailFiles} setEmailFiles={setEmailFiles} scan={scan} setScan={setScan} onSubmit={submit} busy={act.status === 'loading'} />
           <div className="mb-6"><HistoryPanel enabled={historyOn} setEnabled={setHistoryOn} version={historyVersion} onChange={() => setHistoryVersion((v) => v + 1)} /></div>
           <Empty>Paste at least the email headers, or a sender, link or attachment, then choose Analyse email. Or load the example to see how a report looks.</Empty>
         </>
@@ -118,7 +121,7 @@ export default function PhishingPage({ active = true }: { active?: boolean } = {
           )}
           {act.status === 'error' && act.error && <div className="mx-auto max-w-xl py-12"><ErrorBox error={act.error} onRetry={submit} /></div>}
           {act.status === 'success' && act.data && submitted && !askToTranslate && (
-            <ResultsShell key={submitted.id} r={act.data} input={submitted.input} files={submitted.files} scan={submitted.scan} startedAt={submitted.at} historyEnabled={submitted.history} onHistorySaved={() => setHistoryVersion((v) => v + 1)} onNewAnalysis={resetToForm} onReady={() => setDashboardReady(true)} />
+            <ResultsShell key={submitted.id} r={act.data} input={submitted.input} files={submitted.files} fromEmail={submitted.fromEmail} scan={submitted.scan} startedAt={submitted.at} historyEnabled={submitted.history} onHistorySaved={() => setHistoryVersion((v) => v + 1)} onNewAnalysis={resetToForm} onReady={() => setDashboardReady(true)} />
           )}
         </>
       )}

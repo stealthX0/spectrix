@@ -6,15 +6,17 @@ import { api, ApiClientError } from '../../lib/api';
 import { fmtBytes, MAX_UPLOAD_BYTES, uploadFile } from '../../lib/fileApi';
 import { navigate, publicHref } from '../../lib/router';
 import { hashBytes } from '../../../shared/fileAnalysis';
-import { analyzeDroppedFile, convertActiveScan, type ActiveScanOutcome, type AttachmentHashRequest, type AttachmentHashResponse, type StaticResult } from '../../../shared/phishing/attachments';
+import { analyzeDroppedFile, convertActiveScan, unreadableFileCheck, type ActiveScanOutcome, type AttachmentHashRequest, type AttachmentHashResponse, type StaticResult } from '../../../shared/phishing/attachments';
 import type { FileAnalysisReport } from '../../../shared/types';
-import type { ParseStageResult } from '../../../shared/phishing/parse';
-import type { CheckResult, Finding, Severity } from '../../../shared/phishing/types';
+import type { BrowserFileResult, ParseStageResult } from '../../../shared/phishing/parse';
+import type { AttachmentOrigin, CheckResult, Finding, Severity } from '../../../shared/phishing/types';
 
 const sevTone: Record<Severity, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
 const statusTone: Record<CheckResult['status'], Tone> = { complete: 'neutral', failed: 'bad', skipped: 'warn', not_applicable: 'neutral' };
 
-interface LocalFile { index: number; name: string; size: number; md5: string; sha1: string; sha256: string; result: StaticResult; file: File }
+/** A file read in the browser: an attachment of the loaded email file, or one the analyst attached (dropped) by hand. */
+interface LocalFile { index: number; name: string; size: number; md5: string; sha1: string; sha256: string; result: StaticResult; file: File; source: 'email_file' | 'dropped'; declaredType: string | null }
+type Origin = AttachmentOrigin | 'dropped';
 type RepState = { status: 'loading' } | { status: 'done'; res: AttachmentHashResponse } | { status: 'error'; message: string };
 type ScanState = { status: 'uploading' } | { status: 'scanning'; link: string | null } | { status: 'final'; outcome: ActiveScanOutcome };
 
@@ -57,7 +59,7 @@ interface Row {
   size: number | null;
   hash: string | null;
   hashType: AttachmentHashRequest['hashType'] | null;
-  origin: 'embedded' | 'supplied' | 'dropped';
+  origin: Origin;
   findings: Finding[];
 }
 
@@ -72,6 +74,8 @@ export interface AttachmentStage {
   panel: ReactNode;
   /** True once the files attached in the form have been inspected and every hash lookup has returned (or failed). */
   settled: boolean;
+  /** Hash, size and static summary of each attachment of the loaded email file, for `withEmailFileResults` (no bytes). */
+  emailFileResults: BrowserFileResult[];
 }
 
 /** The Attachment Analysis tab: the panel the hook built (drop zone, hash lookups, per-file findings). */
@@ -88,30 +92,37 @@ function providerBadge(c: CheckResult): ReactNode {
 }
 
 /**
+ * `files` are the files attached in the form; those in `fromEmail` were extracted from the loaded email file and are the
+ * message's own attachments: each is matched, in order, to the parse stage's "email_file" entry (same index, so its checks
+ * count toward the message's attachment coverage) and analysed with the Content-Type the email declared. The others were
+ * attached by hand and are numbered after the parse stage's attachments.
  * `uploadFiles` is the analyst's consent for this investigation: only then are the attached files (and the files extracted
  * from an email file) uploaded to VirusTotal, which shares them with its subscribers. Without it each file is inspected in
  * the browser and only its hash leaves the device; the scan is shown as a skipped step.
  */
-export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uploadFiles = false): AttachmentStage {
+export function useAttachmentStage(r: ParseStageResult, files: File[] = [], fromEmail: ReadonlySet<File> = NO_FILES, uploadFiles = false): AttachmentStage {
   const [locals, setLocals] = useState<LocalFile[]>([]);
   const [rep, setRep] = useState<Record<number, RepState>>({});
   const [scans, setScans] = useState<Record<number, ScanState>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
+  const [unreadable, setUnreadable] = useState<CheckResult[]>([]);
   // A new analysis starts clean: dropped files and lookups belong to the message they were added to.
   const [forResult, setForResult] = useState(r);
-  if (forResult !== r) { setForResult(r); setLocals([]); setRep({}); setScans({}); setErr(null); }
+  if (forResult !== r) { setForResult(r); setLocals([]); setRep({}); setScans({}); setErr(null); setUnreadable([]); }
 
   const rows: Row[] = useMemo(() => {
     const forItem = (hash: string | null, name: string | null) =>
       r.findings.filter((f) => f.dimension === 'attachment' && f.indicator && ((hash && f.indicator.value === hash) || (name && f.indicator.value === name)));
+    // An email-file attachment the browser read is shown from its local result below (with all three hashes).
+    const read = new Set(locals.map((l) => l.index));
     const embedded: Row[] = r.attachments.map((a, i) => ({
       index: i, name: a.filename, declaredType: a.declaredType, size: a.size, hash: a.hash, hashType: a.hashType,
       detectedType: r.attachmentStatic.find((s) => s.index === i)?.detectedType ?? null, origin: a.origin, findings: a.inline ? [] : forItem(a.hash, a.filename),
-    })).filter((_, i) => !r.attachments[i].inline);
+    })).filter((x, i) => !r.attachments[i].inline && !(x.origin === 'email_file' && read.has(i)));
     const dropped: Row[] = locals.map((l) => ({
-      index: l.index, name: l.name, declaredType: null, size: l.size, hash: l.sha256, hashType: 'sha256', detectedType: l.result.summary.detectedType, origin: 'dropped', findings: l.result.findings,
+      index: l.index, name: l.name, declaredType: l.declaredType, size: l.size, hash: l.sha256, hashType: 'sha256', detectedType: l.result.summary.detectedType, origin: l.source, findings: l.result.findings,
     }));
     return [...embedded, ...dropped];
   }, [r, locals]);
@@ -129,8 +140,8 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uplo
     return [...locals.flatMap((l) => l.result.findings), ...repFindings, ...scanFindings];
   }, [locals, rep, scanResults]);
   const checks = useMemo<CheckResult[]>(
-    () => [...locals.map((l) => l.result.check), ...Object.values(rep).flatMap((s) => (s.status === 'done' ? s.res.checks : [])), ...scanResults.flatMap((x) => x.checks)],
-    [locals, rep, scanResults],
+    () => [...locals.map((l) => l.result.check), ...unreadable, ...Object.values(rep).flatMap((s) => (s.status === 'done' ? s.res.checks : [])), ...scanResults.flatMap((x) => x.checks)],
+    [locals, unreadable, rep, scanResults],
   );
   const urls = useMemo(() => [...new Set([...r.attachmentStatic.flatMap((s) => s.urls), ...locals.flatMap((l) => l.result.summary.urls)])], [r, locals]);
 
@@ -215,16 +226,24 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uplo
     void (async () => {
       const added: LocalFile[] = [];
       const errs: string[] = [];
-      for (const f of files) {
+      const failed: CheckResult[] = [];
+      const slots = localSlots(r, files, fromEmail);
+      for (const [k, f] of files.entries()) {
+        const { index, source } = slots[k];
+        // The declared Content-Type is only known for the email file's attachments (File.type holds it); a hand-dropped file has none.
+        const declaredType = source === 'email_file' ? (r.attachments[index]?.declaredType ?? (f.type || null)) : null;
         try {
           const bytes = new Uint8Array(await f.arrayBuffer());
           const h = await hashBytes(bytes);
-          const index = r.attachments.length + added.length;
-          added.push({ index, name: f.name, size: f.size, ...h, result: analyzeDroppedFile(bytes, index, f.name, h.sha256), file: f });
-        } catch { errs.push(`Could not read ${f.name}.`); }
+          added.push({ index, name: f.name, size: f.size, ...h, result: analyzeDroppedFile(bytes, index, f.name, h.sha256, declaredType), file: f, source, declaredType });
+        } catch {
+          errs.push(`Could not read ${f.name}.`);
+          failed.push(unreadableFileCheck(index, f.name));
+        }
       }
       if (!live) return;
       if (added.length) setLocals(added);
+      if (failed.length) setUnreadable(failed);
       if (errs.length) setErr(errs.join(' '));
       const todo = [
         ...r.attachments.flatMap((a, i) => (!a.inline && a.hash && a.hashType ? [{ index: i, name: a.filename, hash: a.hash, hashType: a.hashType }] : [])),
@@ -303,20 +322,42 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], uplo
   );
 
   const results = useMemo(() => Object.values(rep).flatMap((x) => (x.status === 'done' ? [x.res] : [])), [rep]);
+  const emailFileResults = useMemo<BrowserFileResult[]>(
+    () => locals.filter((l) => l.source === 'email_file').map((l) => ({ index: l.index, sha256: l.sha256, size: l.size, summary: l.result.summary })),
+    [locals],
+  );
 
-  return { findings, checks, urls, results, panel, settled };
+  return { findings, checks, urls, results, panel, settled, emailFileResults };
+}
+
+const NO_FILES: ReadonlySet<File> = new Set();
+
+/**
+ * Index and source for each file attached in the form. The k-th file from the loaded email file takes the index of the
+ * parse stage's k-th "email_file" entry (the form sent them in this order); hand-dropped files, and any email file the
+ * parse stage did not list, are numbered after the parse stage's attachments.
+ */
+export function localSlots(r: Pick<ParseStageResult, 'attachments'>, files: File[], fromEmail: ReadonlySet<File>): { index: number; source: LocalFile['source'] }[] {
+  const emailIdx = r.attachments.flatMap((a, i) => (a.origin === 'email_file' ? [i] : []));
+  let e = 0;
+  let next = r.attachments.length;
+  return files.map((f) => {
+    if (fromEmail.has(f) && e < emailIdx.length) return { index: emailIdx[e++], source: 'email_file' as const };
+    return { index: next++, source: 'dropped' as const };
+  });
 }
 
 /** How each row got here, in words an analyst recognises (the internal names describe the code path, not the source). */
 const ORIGIN: Record<Row['origin'], { label: string; title: string }> = {
   embedded: { label: 'in message', title: 'Found inside the raw message you pasted.' },
+  email_file: { label: 'in e-mail file', title: 'An attachment of the e-mail file you loaded: inspected on your device using the type the e-mail declared, looked up by hash and, if selected, scanned on VirusTotal.' },
   supplied: { label: 'hash only', title: 'A name or hash you typed; there is no file to inspect or upload.' },
-  dropped: { label: 'file', title: 'The actual file: extracted from the e-mail file you loaded or attached in the form. Inspected on your device, looked up by hash and scanned on VirusTotal.' },
+  dropped: { label: 'dropped', title: 'A file you attached in the form yourself (not part of the loaded e-mail). Inspected on your device, looked up by hash and, if selected, scanned on VirusTotal.' },
 };
 
 /** The "Active scan" cell: upload / scan progress and the fresh VirusTotal result. */
-function ScanCell({ state, origin }: { state: ScanState | undefined; origin: 'embedded' | 'supplied' | 'dropped' }) {
-  if (!state) return <span className="text-xs text-faint">{origin === 'dropped' ? 'waiting' : 'no file to upload (hash only)'}</span>;
+function ScanCell({ state, origin }: { state: ScanState | undefined; origin: Origin }) {
+  if (!state) return <span className="text-xs text-faint">{origin === 'dropped' || origin === 'email_file' ? 'waiting' : 'no file to upload (hash only)'}</span>;
   if (state.status === 'uploading') return <Spinner label="Uploading to VirusTotal" />;
   if (state.status === 'scanning') return <Spinner label="VirusTotal scanning" />;
   const o = state.outcome;
