@@ -55,9 +55,11 @@ describe('attachments of a loaded email file', () => {
     const { loaded, input } = await investigate();
     assert.equal(loaded.attachments.length, 1);
     assert.equal(loaded.attachments[0].name, NAME);
-    assert.ok(!loaded.body.includes('JVBERi0'), 'the attachment bytes are not left in the body');
+    assert.equal(loaded.attachments[0].type, 'application/pdf');
+    assert.equal(loaded.attachments[0].size, 4);
+    assert.ok(!loaded.body.includes('b3dhMg=='), 'the attachment bytes are not left in the body');
     assert.deepEqual(input.emailAttachments, [{ name: NAME, type: 'application/pdf', size: loaded.attachments[0].size }]);
-    assert.ok(!JSON.stringify(input).includes('JVBERi0'), 'no base64 of the file in the request');
+    assert.ok(!JSON.stringify(input).includes('b3dhMg') && !JSON.stringify(input).includes('owa2'), 'no file content in the request');
   });
 
   it('the parse stage lists them as the message\'s own attachments, with a visible placeholder for the browser\'s step', async () => {
@@ -93,17 +95,25 @@ describe('attachments of a loaded email file', () => {
     assert.equal(r.attachments[0].hash?.length, 64);
     assert.equal(r.indicators.attachments[0].hashType, 'sha256');
     assert.equal(r.attachmentStatic[0].index, 0);
-    assert.match(r.attachmentStatic[0].detectedType ?? '', /PDF/i);
+    assert.equal(r.attachmentStatic[0].detectedType, 'Text / script', 'the "PDF" is 4 bytes of text (owa2)');
     const dim = verdict.dimensions.find((d) => d.dimension === 'attachment')!;
     assert.equal(dim.active, true);
     assert.equal(dim.coverage, 1);
     assert.ok(!verdict.gaps.some((g) => /Attachment/.test(g.text)), 'no attachment gap once both checks completed');
   });
 
+  it('the declared application/pdf is used: a "PDF" whose bytes are plain text is flagged, and the finding reaches the report', async () => {
+    const { report } = await investigate();
+    const mm = report.findings.find((f) => f.id === 'attachment_type_mismatch');
+    assert.ok(mm, report.findings.map((f) => f.id).join(', '));
+    assert.equal(mm.severity, 'low');
+    assert.match(mm.title, /Declared type \(application\/pdf\) does not match the content \(Text \/ script\)/);
+  });
+
   it('nothing in the report carries the file bytes', async () => {
     const { report } = await investigate();
     const json = JSON.stringify(report);
-    assert.ok(!json.includes('JVBERi0') && !json.includes('%PDF'), 'no PDF bytes or base64');
+    assert.ok(!json.includes('b3dhMg') && !json.includes('owa2'), 'no file content or base64');
   });
 
   it('a missing browser result stays a visible gap, never a clean attachment', async () => {
@@ -139,6 +149,18 @@ describe('the declared Content-Type of an email file attachment is used', () => 
     const mm = r.findings.find((f) => f.id === 'attachment_type_mismatch');
     assert.ok(mm, r.findings.map((f) => f.id).join(', '));
     assert.match(mm.title, /application\/pdf/);
+  });
+
+  it('plain text is only a mismatch for signature formats (PDF, images), not for HTML or Office labels', async () => {
+    const bytes = new TextEncoder().encode('owa2 just some words');
+    const h = await hashBytes(bytes);
+    const ids = (t: string | null) => analyzeDroppedFile(bytes, 0, 'f', h.sha256, t).findings.filter((f) => f.id === 'attachment_type_mismatch').length;
+    assert.equal(ids('application/pdf'), 1);
+    assert.equal(ids('image/png'), 1);
+    assert.equal(ids('text/html'), 0);
+    assert.equal(ids('application/msword'), 0);
+    assert.equal(ids('text/plain'), 0);
+    assert.equal(ids(null), 0, 'a hand-dropped file has no declared type');
   });
 
   it('a hand-dropped file has no declared type, so no declared-type rule fires', async () => {

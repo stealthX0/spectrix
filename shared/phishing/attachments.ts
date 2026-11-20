@@ -252,6 +252,17 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
       detail: 'The message labels this attachment as one kind of file but its bytes are another.', evidence: [`${declaredType} → ${type.label}`],
     }));
   }
+  // A format that always starts with a signature (PDF, PNG, JPEG, GIF) declared for bytes that are plain text: not that file
+  // at all, typically a decoy so the message "has" a document. Low: text itself is not dangerous. HTML and Office labels are
+  // left out because loosely written HTML and text-based formats can legitimately read as plain text.
+  else if (declaredType && (declared === 'pdf' || declared === 'image') && type.id === 'text') {
+    out.push(mk(subject, 'exact', {
+      id: 'attachment_type_mismatch', severity: 'low', reliability: 'high',
+      title: `Declared type (${declaredType.split(';')[0].trim()}) does not match the content (${type.label})`,
+      detail: `The message labels this attachment as ${declared === 'pdf' ? 'a PDF' : 'an image'}, but its bytes are plain text without that format's signature: it is not a real ${declared === 'pdf' ? 'PDF' : 'image'} and may be a decoy.`,
+      evidence: [`${declaredType} → ${type.label}`],
+    }));
+  }
 
   // Macros
   const macro = has(/VBA macro project|VBA macros/i);
