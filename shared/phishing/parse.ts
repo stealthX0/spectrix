@@ -145,7 +145,12 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   const suppliedEmail = sender.email ? parseEmail(sender.email.replace(/^.*<|>.*$/g, '').trim()) : null;
   const identityFrom = forensics?.addresses.from[0]?.domain ?? suppliedEmail?.domain ?? null;
   if (identityFrom) {
-    findings.push(...analyzeIdentity({ fromDomain: identityFrom, display: forensics?.addresses.from[0]?.display ?? sender.displayName ?? null, claimedDomain: sender.domain ? normalizeHostname(sender.domain) : null }));
+    findings.push(...analyzeIdentity({
+      fromDomain: identityFrom, display: forensics?.addresses.from[0]?.display ?? sender.displayName ?? null, claimedDomain: sender.domain ? normalizeHostname(sender.domain) : null,
+      local: forensics?.addresses.from[0]?.local ?? suppliedEmail?.local ?? null,
+      subject: forensics?.summary.subject ?? input.subject ?? null,
+      recipientDomains: (forensics?.addresses.to ?? []).map((m) => m.domain).filter((d): d is string => !!d),
+    }));
     checks.push(check('sender.identity', 'sender', 'Sender identity (brand / look-alike analysis)', 'complete', 'no impersonation indicators', 'Compares the sender domain and display name with well-known brands and the organisation you said the message claims to be.'));
     const idf = findings.filter((f) => f.source === 'identity-analysis').length;
     if (idf) checks[checks.length - 1].result = `${idf} indicator(s)`;

@@ -137,6 +137,8 @@ const RULES: Rule[] = [
 
   // advance-fee / prize
   { id: 'prize_or_inheritance', category: 'advance_fee', re: rx(String.raw`\b(you (have )?won|winner|lottery|inheritance|beneficiary|unclaimed (funds|prize)|million (dollars|usd|pounds|euros)|next of kin)\b`) },
+  // unsolicited investor / buyer approaches: "interest in investing in <your company>" is a common advance-fee and reconnaissance opener
+  { id: 'investment_offer', category: 'advance_fee', re: rx(String.raw`\b(interest(ed)? in (investing|an investment|acquiring|funding|financing)|invest(ing|ment)? (in|into) your (company|business|firm|organi[sz]ation|project)|(potential|private|foreign|interested) investors?|investment (proposal|opportunity|offer|partnership|interest)|(fund|finance|acquire) your (company|business|project)|acquisition of your (company|business))\b`) },
 
   // "someone shared a document with you" lures
   { id: 'document_share', category: 'document_share', re: rx(String.raw`\b(shared|sent)\b${W}{0,20}\b(a |an |the )?(document|file|folder|invoice|proposal|contract|voice ?(mail|message)|fax|secure message)\b|\b(review and sign|view (the )?(document|file|message)|open (the )?(document|file|message)|access (the )?(document|file))\b`) },
@@ -150,7 +152,7 @@ const RULES: Rule[] = [
 
 const LABELS: Record<ContentCategoryId, string> = {
   urgency: 'Urgency and threats', credential: 'Credential harvesting', financial: 'Financial request', gift_card: 'Gift-card request', payment_redirection: 'Payment redirection',
-  payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize / advance-fee lure',
+  payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize, investment or advance-fee lure',
   document_share: 'Document-share lure', attachment_lure: 'Attachment lure', qr: 'QR-code lure', image_only: 'Image-only body', hidden_text: 'Hidden text', obfuscation: 'Text obfuscation', brand: 'Brand impersonation',
   payment_demand: 'Payment instruction', forwarded_thread: 'Forwarded third-party thread',
 };
@@ -381,7 +383,11 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   if ((c = get('bec'))) F('content_bec_request', c, input.fromIsFreeMail ? 'medium' : 'low', 'Short, link-free request typical of business-email-compromise', `${input.fromIsFreeMail ? 'It comes from a consumer mailbox, which strengthens the pattern. ' : ''}Attackers start with a harmless-looking ask ("are you available?") before the real request.`);
   if ((c = get('extortion'))) F('content_extortion', c, 'medium', 'Extortion or sextortion pattern', 'Threats to expose material unless a cryptocurrency payment is made are almost always bulk scams: the claims about hacking or recordings are untrue.');
   if ((c = get('delivery'))) F('content_delivery_scam', c, 'low', 'Parcel-delivery problem notice', 'Failed-delivery messages are a common lure for credential and card theft. Check the carrier on its own website.');
-  if ((c = get('advance_fee'))) F('content_advance_fee', c, 'low', 'Prize, inheritance or windfall wording', 'Unsolicited windfalls that require a fee or personal details are advance-fee fraud.');
+  if ((c = get('advance_fee'))) {
+    const investment = c.matches.every((m) => m.rule === 'investment_offer');
+    F('content_advance_fee', c, 'low', investment ? 'Unsolicited offer to invest in or buy your organisation' : 'Prize, inheritance or windfall wording',
+      investment ? 'Unexpected investor or buyer approaches are a common opener for advance-fee fraud and for reconnaissance before a targeted attack. Check who the investor is through independent sources before replying.' : 'Unsolicited windfalls that require a fee or personal details are advance-fee fraud.');
+  }
   if ((c = get('document_share'))) F('content_document_share_lure', c, 'low', 'Document, voicemail or fax "shared with you" wording', 'These lures lead to fake Microsoft / DocuSign / Dropbox sign-in pages. Legitimate share notices exist too: check where the button leads.');
   if ((c = get('attachment_lure'))) F('content_attachment_lure', c, 'low', 'Wording that pushes you to open an attached invoice, receipt or voicemail', 'Invoice, receipt, remittance and voicemail lures are the most common cover for malicious attachments.');
   if ((c = get('qr'))) F('content_qr_lure', c, lureNow ? 'medium' : 'low', 'Tells you to scan a QR code', 'QR codes hide the destination from link scanners and move the attack to your phone, which is less protected. Treat unexpected QR codes asking you to sign in as phishing.');
@@ -415,7 +421,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   pushIntent('malware_delivery', 'Malware delivery via attachment', ['attachment_lure', 'document_share']);
   pushIntent('extortion', 'Extortion', ['extortion']);
   pushIntent('account_impersonation', 'Brand / account impersonation', ['brand']);
-  pushIntent('advance_fee', 'Advance-fee / prize scam', ['advance_fee']);
+  pushIntent('advance_fee', 'Advance-fee / prize / investment scam', ['advance_fee']);
   const rank = { high: 0, medium: 1, low: 2 } as const;
   analysis.intents = intents.sort((a, b) => rank[a.confidence] - rank[b.confidence]);
   if (!analysis.intents.length) analysis.intents = [{ id: 'unknown', label: 'No phishing intent recognised from the wording', confidence: 'low', reasons: [] }];

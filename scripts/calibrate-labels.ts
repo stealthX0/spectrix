@@ -5,7 +5,7 @@
  *
  * The file is the "Download labelled set" export from the dashboard. For each record the engine is re-run on the stored
  * findings and check statuses (no lookups are repeated) and compared with the analyst's label:
- *   phishing   -> malicious or suspicious     bec -> suspicious or malicious
+ *   phishing   -> malicious or suspicious     bec -> suspicious or malicious     suspicious -> suspicious
  *   legitimate -> likely legitimate or inconclusive        unsure -> ignored
  * The number that must stay at 0 is "bad mail cleared": phishing/BEC the engine called likely legitimate.
  */
@@ -36,7 +36,7 @@ console.log(`\nAgreement: ${score(base)}/${records.length} (${Math.round((100 * 
 const labels: VerdictLabel[] = ['malicious', 'suspicious', 'inconclusive', 'likely_legitimate'];
 console.log('\nConfusion (rows: analyst, columns: engine)');
 console.log(pad('', 12) + labels.map((l) => pad(l, 18)).join(''));
-for (const a of ['phishing', 'bec', 'legitimate'] as const) {
+for (const a of ['phishing', 'bec', 'suspicious', 'legitimate'] as const) {
   const idx = records.map((r, i) => (r.analyst === a ? i : -1)).filter((i) => i >= 0);
   if (idx.length) console.log(pad(a, 12) + labels.map((l) => pad(idx.filter((i) => base[i].label === l).length, 18)).join(''));
 }

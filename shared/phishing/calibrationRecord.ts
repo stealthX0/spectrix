@@ -1,7 +1,8 @@
 /**
  * Analyst-labelled calibration records.
  *
- * After an investigation the analyst can record their own verdict ("phishing", "BEC / fraud", "legitimate", "unsure").
+ * After an investigation the analyst can record their own verdict ("phishing", "BEC / fraud", "suspicious", "legitimate",
+ * "unsure").
  * The record keeps only what the verdict engine scores (finding ids, severities, multiplier inputs, check statuses and a
  * few structural facts about the message) so the investigation can be REPLAYED through a newer engine later. It never
  * contains the message body, subjects, addresses, URLs or evidence text: indicators are reduced to a short one-way hash,
@@ -15,10 +16,11 @@ import type { CheckRow, Verdict, VerdictLabel } from './verdict';
 
 export const CALIBRATION_SCHEMA = 'spectrix.calibration.v1';
 
-export type AnalystLabel = 'phishing' | 'bec' | 'legitimate' | 'unsure';
+export type AnalystLabel = 'phishing' | 'bec' | 'suspicious' | 'legitimate' | 'unsure';
 export const ANALYST_LABELS: { id: AnalystLabel; text: string; hint: string }[] = [
   { id: 'phishing', text: 'Phishing / malicious', hint: 'Credential theft, malware, scam or brand impersonation' },
   { id: 'bec', text: 'BEC / payment fraud', hint: 'Invoice, payment, payroll or gift-card fraud' },
+  { id: 'suspicious', text: 'Suspicious', hint: 'Warning signs that should not be cleared, without proof it is malicious' },
   { id: 'legitimate', text: 'Legitimate', hint: 'Genuine mail, including wanted marketing' },
   { id: 'unsure', text: 'Unsure', hint: 'Kept, but not used for agreement' },
 ];
@@ -27,6 +29,8 @@ export const ANALYST_LABELS: { id: AnalystLabel; text: string; hint: string }[] 
 export const ACCEPTED: Record<AnalystLabel, VerdictLabel[]> = {
   phishing: ['malicious', 'suspicious'],
   bec: ['suspicious', 'malicious'],
+  // Suspicious is a call to warn, not to block: Malicious over-calls it, and Inconclusive or Likely legitimate miss it.
+  suspicious: ['suspicious'],
   legitimate: ['likely_legitimate', 'inconclusive'],
   unsure: [],
 };

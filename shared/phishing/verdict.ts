@@ -267,7 +267,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
   const URL_STRONG = new Set(['url_listed_phishing', 'url_listed_malware']);
   const confirmUrl = (f: Finding) => (URL_STRONG.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact') || (norm(f.id) === 'url_engine_detections' && f.severity === 'critical' && f.exactness === 'exact');
   const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_threat_intel_rating', 'url_dns_blocked']);
-  const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'content_brand_impersonation']);
+  const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'sender_address_names_other_org', 'content_brand_impersonation']);
 
   let rule: RuleHit | null = null;
   const hit = (id: string, text: string, fs: Finding[]) => { rule = { id, text, findingIds: [...new Set(fs.map((f) => f.id))] }; };

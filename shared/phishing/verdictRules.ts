@@ -135,6 +135,7 @@ export const POINTS: Record<string, Spec> = {
   sender_domain_credential_words: 6,
   sender_domain_risky_tld: 3,
   display_name_brand_spoof: by({ high: 18, medium: 12 }),
+  sender_address_names_other_org: by({ high: 22, medium: 12 }), // high: the name is repeated AND echoed in the subject, or is the recipient's own organisation
   display_name_embeds_address: 10,
   role_impersonation_freemail: 14,
   sender_domain_new: by({ high: 12, medium: 8, low: 3 }), // doc: newly registered +5
@@ -207,7 +208,7 @@ export const pointsFor = (f: Finding, overrides?: Record<string, number>): { poi
  */
 const SENDER_IMPERSONATION = new Set([
   'sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'sender_domain_differs_from_claimed_org',
-  'display_name_brand_spoof', 'content_brand_impersonation', 'sender_domain_credential_words',
+  'display_name_brand_spoof', 'sender_address_names_other_org', 'content_brand_impersonation', 'sender_domain_credential_words',
 ]);
 const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
 const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detections', 'sender_ip_pulsedive', 'sender_ip_known_abuser', 'sender_ip_tor', 'sender_ip_anonymizer', 'sender_ip_compromised']);

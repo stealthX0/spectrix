@@ -181,6 +181,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `sender_domain_credential_words` | 6 | sender impersonation | The sender domain is packed with account / security words. |
 | `sender_domain_risky_tld` | 3 | none | The sender domain uses a top-level domain heavily associated with abuse. |
 | `display_name_brand_spoof` | high 18, medium 12 | sender impersonation | The display name uses a brand the sending domain does not own. |
+| `sender_address_names_other_org` | high 22, medium 12 | sender impersonation | The address before the @ carries another organisation's name (repeated, echoed in the subject, or the recipient's own organisation) at an unrelated domain. |
 | `display_name_embeds_address` | 10 | none | The display name shows a different address or domain than the real sender. |
 | `role_impersonation_freemail` | 14 | none | An executive or internal-team title in the display name, sent from a consumer mailbox. |
 | `sender_domain_new` | high 12, medium 8, low 3 | domain registration | The sender domain was registered very recently. |
@@ -222,7 +223,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `content_bec_request` | medium 14, low 6 | none | A short, link-free request typical of business-email-compromise. |
 | `content_extortion` | 22 | none | Threatens exposure unless a cryptocurrency payment is made. |
 | `content_delivery_scam` | 4 | lure wording | A parcel-delivery problem notice. |
-| `content_advance_fee` | 4 | lure wording | Prize, inheritance or windfall wording. |
+| `content_advance_fee` | 4 | lure wording | Prize, inheritance or windfall wording, or an unsolicited offer to invest in or buy your organisation. |
 | `content_document_share_lure` | 4 | lure wording | A document, voicemail or fax "shared with you" lure. |
 | `content_attachment_lure` | 4 | lure wording | Wording pushing you to open an attached invoice, receipt or voicemail. |
 | `content_qr_lure` | medium 12, low 5 | lure wording | Tells you to scan a QR code. |

@@ -11,7 +11,7 @@
  *
  * Nothing here decides a verdict. The verdict engine (Step 6) weighs the findings.
  */
-import { analyzeUrlHeuristics, brandDomains, brandNames, isOfficialBrandHost, parseTargetUrl, type ParsedUrl } from '../url';
+import { analyzeUrlHeuristics, brandDomains, brandNames, deLeet, isOfficialBrandHost, levenshtein, parseTargetUrl, type ParsedUrl } from '../url';
 import { registrableOf } from './domains';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
 import type { UrlLookup, UrlSeverity, UrlSignal } from '../types';
@@ -321,9 +321,57 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
     };
   });
 
+  addSiblingLookalikes(items);
+
   items.sort((a, b) => Number(isSenderLink(b)) - Number(isSenderLink(a)) || b.score - a.score || b.count - a.count || (map.get(canonicalKey(a.parsed))!.order - map.get(canonicalKey(b.parsed))!.order));
   items.forEach((it, i) => { it.rank = i + 1; });
   return { items, skipped, claimed, merged };
+}
+
+/**
+ * Two links in the same message whose domains are near-identical but registered separately ("ww-ag.com" and "ww-a-g.com",
+ * "acme-corp.com" and "acmecorp.com", one letter or a look-alike digit apart). Genuine senders link to their own domain;
+ * a near-twin next to it imitates it. No brand list is needed: the message supplies the domain being imitated.
+ * The likelier imitation (more hyphens or digits, then fewer occurrences, then later in the message) gets a "squat-sibling"
+ * signal, which ranks it for a full lookup and becomes a url_lookalike_domain finding. The sender's own domain is never flagged.
+ */
+function siblingKey(reg: string): string { return reg.split('.')[0]; }
+export function nearTwin(a: string, b: string): boolean {
+  if (a === b) return false;
+  const x = siblingKey(a), y = siblingKey(b);
+  if (x === y) return false; // same name, different TLD: country sites of one organisation
+  const strip = (s: string) => s.replace(/-/g, '');
+  if (strip(x) === strip(y) && strip(x).length >= 3) return true;
+  if (Math.min(x.length, y.length) >= 5 && deLeet(strip(x)) === deLeet(strip(y))) return true;
+  if (Math.min(x.length, y.length) >= 6 && levenshtein(x, y) === 1 && x.replace(/\d+$/, '') !== y.replace(/\d+$/, '')) return true;
+  return false;
+}
+function addSiblingLookalikes(items: TriagedLink[]): void {
+  const byReg = new Map<string, TriagedLink[]>();
+  for (const it of items) if (it.registrableDomain) (byReg.get(it.registrableDomain) ?? byReg.set(it.registrableDomain, []).get(it.registrableDomain)!).push(it);
+  const regs = [...byReg.keys()];
+  const flagged = new Set<string>();
+  const weight = (reg: string) => { const l = siblingKey(reg); return (l.match(/-/g)?.length ?? 0) + (l.match(/\d/g)?.length ?? 0); };
+  const seen = (reg: string) => byReg.get(reg)!.reduce((n, it) => n + it.count, 0);
+  const first = (reg: string) => Math.min(...byReg.get(reg)!.map((it) => it.rank || items.indexOf(it)));
+  const sender = (reg: string) => byReg.get(reg)!.some((it) => isSenderLink(it));
+  for (let i = 0; i < regs.length; i++) for (let j = i + 1; j < regs.length; j++) {
+    const [a, b] = [regs[i], regs[j]];
+    if (!nearTwin(a, b)) continue;
+    let fake: string, real: string;
+    if (sender(a) !== sender(b)) [fake, real] = sender(a) ? [b, a] : [a, b];
+    else if (weight(a) !== weight(b)) [fake, real] = weight(a) > weight(b) ? [a, b] : [b, a];
+    else if (seen(a) !== seen(b)) [fake, real] = seen(a) < seen(b) ? [a, b] : [b, a];
+    else [fake, real] = first(a) > first(b) ? [a, b] : [b, a];
+    if (flagged.has(fake)) continue;
+    flagged.add(fake);
+    for (const it of byReg.get(fake)!) {
+      if (isSenderLink(it)) continue;
+      it.signals = [...it.signals, { id: 'squat-sibling', severity: 'medium', source: 'heuristic', title: `${fake} is a near-copy of ${real}, also linked in this message`, detail: `The message links to both ${real} and ${fake}. The two names differ only by a hyphen, a digit or one character but are separate registrations: one imitates the other, a common way to slip a fake site in next to the real one.` }];
+      it.score = clamp(it.score + POINTS.medium + 15);
+      it.reasons = [`Near-copy of ${real}, also linked in this message`, ...it.reasons].slice(0, 5);
+    }
+  }
 }
 
 /** Links worth a full lookup, best first: the sender domain and the top-ranked link always, then anything scoring at least DEEP_MIN_SCORE. */
