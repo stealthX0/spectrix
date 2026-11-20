@@ -3,7 +3,7 @@ import { Spinner } from '../../components/ui';
 import { computeVerdict } from '../../../shared/phishing/verdict';
 import { dedupeFindings, sortFindings } from '../../../shared/phishing/findings';
 import { buildReport } from '../../../shared/phishing/report';
-import type { ParseStageResult } from '../../../shared/phishing/parse';
+import { withEmailFileResults, type ParseStageResult } from '../../../shared/phishing/parse';
 import type { PhishingInput } from '../../../shared/phishing/types';
 import { newHistoryId, saveToHistory } from '../../lib/phishingHistory';
 import { useAttachmentStage, type AttachmentStage } from './AttachmentPanel';
@@ -17,6 +17,8 @@ export interface ResultsShellProps {
   input: PhishingInput;
   /** Files attached in the form: inspected in the browser and looked up by hash as part of the analysis. */
   files?: File[];
+  /** The subset of `files` extracted from the loaded email file: the message's own attachments, not hand-dropped files. */
+  fromEmail?: ReadonlySet<File>;
   /** Opt-ins chosen on the form for this investigation (link visits, VirusTotal uploads). Both off when absent. */
   scan?: ScanChoices;
   /** When the analyst pressed Analyse (epoch ms), for the analysis time. */
@@ -34,9 +36,9 @@ export interface ResultsShellProps {
  * scored or shown until every one of them has finished: while lookups are outstanding only a progress list is rendered,
  * so no provisional verdict, score or confidence is ever displayed. The finished report is the six-tab view below.
  */
-export function ResultsShell({ r, input, files = [], scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
+export function ResultsShell({ r, input, files = [], fromEmail, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
   const sender = useSenderStage(r);
-  const att = useAttachmentStage(r, files, scan.uploadFiles);
+  const att = useAttachmentStage(r, files, fromEmail, scan.uploadFiles);
   const links = useLinkStage(r, input, scan.visitLinks);
   const ready = sender.settled && links.settled && att.settled;
   const firedReady = useRef(false);
@@ -75,7 +77,10 @@ function RunningChecks({ sender, links, att, linkCount, fileCount }: { sender: S
 }
 
 /** The single-page investigation dashboard. Mounted only after every stage has settled, so the verdict is computed once from complete evidence. */
-export function FinishedReport({ r, input, sender, links, att, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
+export function FinishedReport({ r: parsed, input, sender, links, att, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
+  // The loaded email file's attachments were hashed and inspected in the browser: fold that in so the inventory, coverage
+  // and report treat them as the message's own attachments.
+  const r = useMemo(() => withEmailFileResults(parsed, att.emailFileResults), [parsed, att.emailFileResults]);
   const findings = useMemo(() => sortFindings(dedupeFindings([...r.findings, ...sender.findings, ...(links.stage?.findings ?? []), ...att.findings])), [r.findings, sender.findings, links.stage, att.findings]);
   const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: links.stage?.checks ?? [], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, att.checks]);
   const verdict = useMemo(() => computeVerdict({ parse: r, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, status: c.status, result: c.result ?? null, detail: c.detail })) }), [r, findings, rows]);

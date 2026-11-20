@@ -382,21 +382,21 @@ const html = (el: unknown) => renderToString(el as never).replace(/<!-- -->/g, '
 const noop = () => {};
 const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true };
 const senderDone = { plan: { requests: [], skipped: [] }, slots: [], findings: [], results: [], running: 0, finishedAt: null, settled: true };
-const attDone = { findings: [], checks: [], urls: [], results: [], panel: null, settled: true };
+const attDone = { findings: [], checks: [], urls: [], results: [], panel: null, settled: true, emailFileResults: [] };
 
 describe('server-render smoke tests: every tab and the form render without throwing', () => {
   it('the input form', () => {
-    const out = html(createElement(InputForm, { f: EMPTY_FORM, setF: noop, files: [], setFiles: noop, scan: NO_ACTIVE_SCANS, setScan: noop, onSubmit: noop, busy: false }));
+    const out = html(createElement(InputForm, { f: EMPTY_FORM, setF: noop, files: [], setFiles: noop, emailFiles: new Set<File>(), setEmailFiles: noop, scan: NO_ACTIVE_SCANS, setScan: noop, onSubmit: noop, busy: false }));
     for (const s of ['Raw email headers', 'Email information', 'Links and attachments', 'Load example', 'Choose an email file', 'or drop it here', 'Analyse email', 'Attach file', 'Subject <span class="text-faint">(optional)</span>', '.eml,.msg,.mbox']) assert.ok(out.includes(s), s);
     for (const gone of ['Sender information', 'Sender email address', 'up to 3 MB', 'Where did this email come from?', 'Reported by a user', 'Found in a mailbox', 'Training / test', 'EmailRep', 'Investigate links automatically']) assert.ok(!out.includes(gone), `${gone} was removed`);
     // The only two switches are the per-investigation opt-ins, and both start unticked.
     assert.equal(out.match(/type="checkbox"/g)?.length, 2);
     assert.ok(!/checked=""/.test(out), 'nothing is pre-ticked');
     for (const s of ['Visit the links (active scan)', 'Upload the files to VirusTotal (full scan)', 'Never upload internal or confidential documents']) assert.ok(out.includes(s), s);
-    const ticked = html(createElement(InputForm, { f: EMPTY_FORM, setF: noop, files: [], setFiles: noop, scan: { visitLinks: true, uploadFiles: true }, setScan: noop, onSubmit: noop, busy: false }));
+    const ticked = html(createElement(InputForm, { f: EMPTY_FORM, setF: noop, files: [], setFiles: noop, emailFiles: new Set<File>(), setEmailFiles: noop, scan: { visitLinks: true, uploadFiles: true }, setScan: noop, onSubmit: noop, busy: false }));
     assert.equal(ticked.match(/checked=""/g)?.length, 2);
     assert.match(out, /id="ph-h"/);
-    const filled = html(createElement(InputForm, { f: { ...EXAMPLE_FORM, headers: 'Dear customer, your account will be suspended unless you act today, please click here.' }, setF: noop, files: [], setFiles: noop, scan: NO_ACTIVE_SCANS, setScan: noop, onSubmit: noop, busy: true }));
+    const filled = html(createElement(InputForm, { f: { ...EXAMPLE_FORM, headers: 'Dear customer, your account will be suspended unless you act today, please click here.' }, setF: noop, files: [], setFiles: noop, emailFiles: new Set<File>(), setEmailFiles: noop, scan: NO_ACTIVE_SCANS, setScan: noop, onSubmit: noop, busy: true }));
     assert.match(filled, /looks like a message body/);
     assert.match(filled, /of 3\.0 MB used/);
   });

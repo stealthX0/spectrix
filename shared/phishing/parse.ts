@@ -18,7 +18,7 @@ import { normalizeHostname, parseEmail } from '../domain';
 import { normalizeIP } from '../ip';
 import { analyzeAttachmentSet, type AttachmentStaticSummary } from './attachments';
 import { LIMITS } from './types';
-import type { AttachmentRef, CheckResult, Finding, HashType, IndicatorSet, PhishingInput, SuppliedAttachment } from './types';
+import type { AttachmentOrigin, AttachmentRef, CheckResult, EmailFileAttachment, Finding, HashType, IndicatorSet, PhishingInput, SuppliedAttachment } from './types';
 
 export interface AttachmentMeta {
   filename: string | null;
@@ -28,7 +28,7 @@ export interface AttachmentMeta {
   inline: boolean;
   hash: string | null;
   hashType: HashType | null;
-  origin: 'embedded' | 'supplied';
+  origin: AttachmentOrigin;
 }
 
 export interface ParseStageResult {
@@ -80,6 +80,16 @@ export function validateInput(raw: unknown): { ok: true; value: PhishingInput } 
   if (urls.length > LIMITS.urls) return { ok: false, error: `At most ${LIMITS.urls} URLs can be submitted.` };
   const att = Array.isArray(r.attachments) ? (r.attachments as unknown[]).filter((a): a is Record<string, unknown> => !!a && typeof a === 'object') : [];
   if (att.length > LIMITS.attachments) return { ok: false, error: `At most ${LIMITS.attachments} attachments can be listed.` };
+  if (r.emailAttachments !== undefined && !Array.isArray(r.emailAttachments)) return { ok: false, error: '"emailAttachments" must be an array.' };
+  const emailAtt = Array.isArray(r.emailAttachments) ? (r.emailAttachments as unknown[]) : [];
+  if (emailAtt.length > LIMITS.attachments) return { ok: false, error: `At most ${LIMITS.attachments} email file attachments can be listed.` };
+  // Kept one for one and in order: the browser matches its files to these entries by position.
+  const emailAttachments: EmailFileAttachment[] = emailAtt.map((a) => {
+    const o = (a && typeof a === 'object' && !Array.isArray(a) ? a : {}) as Record<string, unknown>;
+    const type = str(o.type, 255)?.trim().toLowerCase();
+    const size = typeof o.size === 'number' && Number.isFinite(o.size) && o.size >= 0 ? Math.round(o.size) : undefined;
+    return { name: str(o.name, 255), ...(type && /^[\w.+-]+\/[\w.+-]+(\s*;.*)?$/.test(type) ? { type } : {}), ...(size !== undefined ? { size } : {}) };
+  });
 
   const value: PhishingInput = {
     headers, body,
@@ -87,9 +97,10 @@ export function validateInput(raw: unknown): { ok: true; value: PhishingInput } 
     sender: { email: str(s.email, LIMITS.field), displayName: str(s.displayName, LIMITS.field), domain: str(s.domain, LIMITS.field), ip: str(s.ip, 64) },
     urls,
     attachments: att.map((a) => ({ name: str(a.name, 255), hash: str(a.hash, 128) })).filter((a) => a.name || a.hash),
+    ...(emailAttachments.length ? { emailAttachments } : {}),
   };
   const hasSender = !!(value.sender?.email || value.sender?.domain || value.sender?.ip || value.sender?.displayName);
-  if (!value.headers?.trim() && !value.body?.trim() && !urls.length && !value.attachments?.length && !hasSender) {
+  if (!value.headers?.trim() && !value.body?.trim() && !urls.length && !value.attachments?.length && !emailAttachments.length && !hasSender) {
     return { ok: false, error: 'Nothing to analyse: paste the email headers, the body, or at least a sender, URL or attachment.' };
   }
   return { ok: true, value };
@@ -213,7 +224,10 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   const wording = analyzeContent({
     subject: tr.subject, text: tr.text, html: senderHtml, linkCount: ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).length,
     translation: { language: { code: tr.language.code, name: tr.language.name }, status: tr.status, engine: tr.engine, detail: tr.detail, attempts: tr.attempts, original: { subject, text: senderText } },
-    attachments: msg.attachments.map((a) => ({ filename: a.filename, inline: a.inline, declaredType: a.declaredType })),
+    attachments: [
+      ...msg.attachments.map((a) => ({ filename: a.filename, inline: a.inline, declaredType: a.declaredType })),
+      ...(input.emailAttachments ?? []).map((a) => ({ filename: a.name ?? null, inline: false, declaredType: a.type ?? null })),
+    ],
     displayName: forensics?.addresses.from[0]?.display ?? sender.displayName ?? null,
     fromDomain: identityFrom, fromIsFreeMail: isFreeMail(identityFrom),
   });
@@ -250,15 +264,16 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     if (hash && !ht) invalidHashes++;
     attachments.push({ filename: a.name ?? null, extension: extOf(a.name ?? null), declaredType: null, size: null, inline: false, hash: ht ? hash : null, hashType: ht, origin: 'supplied' });
   }
+  // The loaded email file's own attachments: the browser holds the bytes, hashes and inspects them, then fills in the hash.
+  for (const a of input.emailAttachments ?? []) {
+    attachments.push({ filename: a.name ?? null, extension: extOf(a.name ?? null), declaredType: a.type ?? null, size: a.size ?? null, inline: false, hash: null, hashType: null, origin: 'email_file' });
+  }
   // Step 4: static analysis of the embedded bytes (and filename rules for supplied entries); no network.
   const attStatic = analyzeAttachmentSet(msg.attachments, attachments);
   findings.push(...attStatic.findings);
   checks.push(...attStatic.checks);
   limits.push(...attStatic.limits);
-  const real = attachments.filter((a) => !a.inline);
-  checks.push(attachments.length
-    ? check('parse.attachments', 'parse', 'Attachment inventory', 'complete', `${real.length} attachment(s), ${attachments.filter((a) => a.hash).length} hashed`, invalidHashes ? `${invalidHashes} supplied hash(es) were not valid MD5 / SHA-1 / SHA-256 and were ignored.` : undefined)
-    : check('parse.attachments', 'parse', 'Attachment inventory', 'not_applicable', null, 'No attachments found or supplied.'));
+  checks.push(attachmentInventoryCheck(attachments, invalidHashes ? `${invalidHashes} supplied hash(es) were not valid MD5 / SHA-1 / SHA-256 and were ignored.` : undefined));
 
   /* indicators */
   const indicators: IndicatorSet = {
@@ -292,5 +307,53 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     checks,
     limits,
     ...(tr.request ? { translationRequest: tr.request } : {}),
+  };
+}
+
+/* ------------------------------------------------- attachment inventory */
+
+const EMAIL_FILE_PENDING_NOTE = 'Attachments from the loaded email file are hashed and inspected in your browser; their bytes are not sent to the server.';
+
+/** The "Attachment inventory" row. `note` is kept as the row's detail (e.g. supplied hashes that were ignored). */
+export function attachmentInventoryCheck(attachments: AttachmentMeta[], note?: string): CheckResult {
+  if (!attachments.length) return check('parse.attachments', 'parse', 'Attachment inventory', 'not_applicable', null, 'No attachments found or supplied.');
+  const real = attachments.filter((a) => !a.inline);
+  const fromFile = attachments.filter((a) => a.origin === 'email_file').length;
+  const pending = attachments.some((a) => a.origin === 'email_file' && !a.hash);
+  return check('parse.attachments', 'parse', 'Attachment inventory', 'complete',
+    `${real.length} attachment(s)${fromFile ? ` (${fromFile} from the loaded email file)` : ''}, ${attachments.filter((a) => a.hash).length} hashed`,
+    [note, pending ? EMAIL_FILE_PENDING_NOTE : ''].filter(Boolean).join(' ') || undefined);
+}
+
+/** What the browser learned about one attachment of the loaded email file (no bytes: hash, size and static summary only). */
+export interface BrowserFileResult { index: number; sha256: string | null; size: number; summary: AttachmentStaticSummary | null }
+
+/**
+ * Folds the browser's results for the loaded email file's attachments into the parse result, so the inventory, the
+ * indicators and the static summaries describe them as the message's own attachments. The parse stage's placeholder
+ * static row for each of them is removed: the browser reports its own row (complete, or failed when the file could not be
+ * read), so the step stays visible. Results for any other index (files the analyst dropped by hand) are ignored.
+ * Pure: returns a new result and leaves `parse` untouched; with nothing to fold in, `parse` itself is returned.
+ */
+export function withEmailFileResults(parse: ParseStageResult, results: BrowserFileResult[]): ParseStageResult {
+  const mine = results.filter((x) => parse.attachments[x.index]?.origin === 'email_file');
+  if (!mine.length) return parse;
+  const byIndex = new Map(mine.map((x) => [x.index, x]));
+  const fill = <T extends { hash: string | null; hashType: HashType | null; size: number | null }>(a: T, i: number): T => {
+    const x = byIndex.get(i);
+    return x ? { ...a, hash: x.sha256 ?? a.hash, hashType: x.sha256 ? 'sha256' : a.hashType, size: x.size } : a;
+  };
+  const attachments = parse.attachments.map(fill);
+  const placeholders = new Set(mine.map((x) => `attach.${x.index}.static`));
+  const old = parse.checks.find((c) => c.id === 'parse.attachments');
+  const note = old?.detail?.replace(EMAIL_FILE_PENDING_NOTE, '').trim() || undefined;
+  const checks = parse.checks.filter((c) => !placeholders.has(c.id)).map((c) => (c.id === 'parse.attachments' ? attachmentInventoryCheck(attachments, note) : c));
+  const summaries = mine.flatMap((x) => (x.summary ? [{ ...x.summary, index: x.index }] : []));
+  return {
+    ...parse,
+    attachments,
+    attachmentStatic: [...parse.attachmentStatic.filter((s) => !byIndex.has(s.index)), ...summaries].sort((a, b) => a.index - b.index),
+    indicators: { ...parse.indicators, attachments: parse.indicators.attachments.map(fill) },
+    checks,
   };
 }

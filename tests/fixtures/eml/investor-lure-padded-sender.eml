@@ -1,0 +1,35 @@
+Received: from mta7.capital-allocations.example (mta7.capital-allocations.example [198.51.100.23])
+	by mx.example.com with ESMTPS id 4f2a; Tue, 17 Nov 2026 09:12:44 +0000
+Authentication-Results: mx.example.com; spf=softfail smtp.mailfrom=capital-allocations.example; dkim=none; dmarc=fail header.from=capital-allocations.example
+From: "Investor Relations                                        " <ir@capital-allocations.example>
+To: analyst@example.com
+Subject: Your guaranteed 18% return: confirm your allocation today
+Date: Tue, 17 Nov 2026 09:12:40 +0000
+Message-ID: <a81f3c.investor@capital-allocations.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==LURE=="
+
+--==LURE==
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Dear investor,
+
+You have been selected for a limited allocation with a guaranteed 18% annual return.
+Please review the attached allocation document and confirm today, as places close within 24 hours.
+
+Regards,
+Investor Relations
+--==LURE==
+Content-Type: application/pdf; name="acTgtYG6mT.pdf"
+Content-Disposition: attachment; filename="acTgtYG6mT.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4gZW5kb2Jq
+CjIgMCBvYmogPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4gZW5kb2Jq
+CjMgMCBvYmogPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIg
+NzkyXSAvQ29udGVudHMgNCAwIFIgPj4gZW5kb2JqCjQgMCBvYmogPDwgL0xlbmd0aCA1OCA+PiBz
+dHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcyMCBUZCAoUXVhcnRlcmx5IGludmVzdG9yIGFsbG9jYXRp
+b24pIFRqIEVUCmVuZHN0cmVhbSBlbmRvYmoKeHJlZgowIDUKdHJhaWxlciA8PCAvUm9vdCAxIDAg
+UiAvU2l6ZSA1ID4+CnN0YXJ0eHJlZgowCiUlRU9GCg==
+--==LURE==--
