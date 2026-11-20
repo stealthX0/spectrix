@@ -128,6 +128,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 | Finding id | Base points | Counted once with | Meaning |
 |---|---|---|---|
+| `notification_platform_impersonation` | high 24, medium 10 | link impersonation | Dressed as a signing / sharing platform notification (DocuSign, RSign, SharePoint ...) but sent from another mailbox, with the main button going elsewhere (high) or no link to the platform at all (medium). |
 | `auth_all_failed` | 22 | auth failure | SPF, DKIM and DMARC all failed: nothing ties the message to the From domain. |
 | `spf_fail` | 6 | auth failure | The receiving server reports an SPF failure. |
 | `spf_softfail` | 2 | auth failure | The receiving server reports an SPF soft failure. |
@@ -214,6 +215,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 | Finding id | Base points | Counted once with | Meaning |
 |---|---|---|---|
+| `content_claims_recipient_org` | high 18, medium 10 | none | An external message presents the request as coming from the recipient's own organisation: an address at its domain shown as the sender (high), or the organisation as the sign-off (medium). |
 | `content_urgency` | low 4, info 0 | lure wording | Urgent wording, strongest when it threatens consequences. |
 | `content_credential_request` | 8 | lure wording | Asks to verify, reset or re-enter account credentials. |
 | `content_financial_request` | 5 | lure wording | Asks about bank, card or payment details. |

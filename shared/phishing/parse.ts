@@ -6,6 +6,7 @@
  */
 import { extractMessage } from './mime';
 import { analyzeIdentity } from './brand';
+import { analyzeNotificationImpersonation } from './platform';
 import { offlineLinkFindings } from './urlTriage';
 import { translateForAnalysis, TRANSLATE_MAX_CHARS, type PretranslatedText, type ServerTranslator, type TranslationRequest } from './language';
 import { analyzeContent, stripReceiverBanners, RECEIVER_BANNER_LINK, type ContentAnalysis } from './content';
@@ -202,6 +203,14 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     );
     findings.push(...off.findings);
     checks.push(check('urls.offline', 'urls', 'Local link screening', 'complete', `${off.linkCount} link(s) screened${off.findings.length ? `, ${off.findings.length} finding(s)` : ''}`, 'Look-alike domains, link text that shows a different site, brand mismatches and raw IPs. No lookups: use the Links tab to check reputation.'));
+  }
+  /* a signing / sharing notification sent from someone else's mailbox, or a request posing as the recipient's own organisation */
+  if (identityFrom) {
+    findings.push(...analyzeNotificationImpersonation({
+      subject, text: senderText, fromDomain: identityFrom, display: forensics?.addresses.from[0]?.display ?? sender.displayName ?? null,
+      recipientDomains: (forensics?.addresses.to ?? []).map((m) => m.domain).filter((d): d is string => !!d),
+      links: ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).map((l) => ({ url: l.normalized, text: l.text, registrableDomain: l.registrableDomain })),
+    }));
   }
   for (const s of ext.skipped.filter((x) => x.reason.startsWith('javascript') || x.reason.startsWith('data'))) {
     findings.push(makeFinding({ id: 'dangerous_link_scheme', dimension: 'url', severity: 'medium', title: `A link uses a ${s.reason.split(':')[0]}: scheme`, detail: 'Links that run script or embed data are not normal in e-mail and are used to evade link scanners.', exactness: 'exact', source: 'link-extraction', evidence: [s.value.slice(0, 120)] }));
