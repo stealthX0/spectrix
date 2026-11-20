@@ -159,7 +159,7 @@ export const POINTS: Record<string, Spec> = {
   sender_address_spam_domain: 8,
   sender_address_disposable: 3,
   sender_address_no_mx: 3,
-  sender_address_misspelt_domain: 6,
+  sender_address_misspelt_domain: by({ medium: 6, info: 0 }), // info: a mailbox-provider typo hint for an authenticated organisation
   sender_address_free_subdomain: 2,
   sender_address_recent_abuse: 8,
   sender_address_fraud_score: by({ medium: 6, low: 3 }),

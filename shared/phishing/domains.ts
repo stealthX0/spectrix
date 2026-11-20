@@ -31,8 +31,10 @@ export const orgKey = (registrable: string | null | undefined): string | null =>
 
 /** Consumer mailbox providers: a Reply-To / From here says nothing about the organisation a message claims to be from. */
 export const FREE_MAIL = new Set([
-  'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com', 'icloud.com', 'me.com',
+  'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com', 'icloud.com', 'me.com', 'mac.com',
   'proton.me', 'protonmail.com', 'pm.me', 'gmx.com', 'gmx.net', 'mail.com', 'yandex.com', 'yandex.ru', 'zoho.com', 'tutanota.com', 'tuta.io', 'fastmail.com',
+  'hotmail.co.uk', 'hotmail.fr', 'hotmail.de', 'live.co.uk', 'outlook.fr', 'outlook.de', 'yahoo.co.uk', 'yahoo.fr', 'yahoo.de', 'web.de', 'gmx.de', 'gmx.at', 't-online.de',
+  'orange.fr', 'free.fr', 'laposte.net', 'libero.it', 'mail.ru', 'qq.com', '163.com',
 ]);
 export const isFreeMail = (domain: string | null | undefined): boolean => {
   const r = registrableOf(domain);
