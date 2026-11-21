@@ -140,11 +140,20 @@ describe('VirusTotal relationship pivots', () => {
   });
 
   it('an unknown indicator (404) and an empty list are complete with no edges', async () => {
-    mf = mockFetch([vt((u) => (u.pathname.includes('unknown.example') ? jsonRes({ error: { code: 'NotFoundError' } }, 404) : jsonRes({ data: [] })))]);
+    mf = mockFetch([vt((u) => (u.pathname.includes('unknown.example') ? jsonRes({ error: { code: 'NotFoundError', message: 'Domain "unknown.example" not found' } }, 404) : jsonRes({ data: [] })))]);
     for (const value of ['unknown.example', 'quiet.example']) {
       const { data } = await call('vt-resolutions', 'domain', value, KEY);
       assert.deepEqual(data.delta, { entities: [], edges: [], steps: [] });
       assert.deepEqual(read(data).steps.map((s) => s.status), ['complete']);
+    }
+  });
+
+  it('a 404 that does not name the indicator (a path VirusTotal does not serve) is a failed step, not a clean result', async () => {
+    for (const body of [{ error: { code: 'NotFoundError', message: 'Resource not found.' } }, {}]) {
+      mf?.restore();
+      mf = mockFetch([vt(() => jsonRes(body, 404))]);
+      const { data } = await call('vt-files', 'domain', 'evil.example', KEY);
+      assert.deepEqual(read(data).steps.map((s) => [s.status, s.detail]), [['failed', 'VirusTotal does not serve the communicating files of this domain (HTTP 404).']]);
     }
   });
 

@@ -520,6 +520,12 @@ The last task of each phase (see "Order") updates, for what that phase added:
 
 ## Verified facts (checked 2026-11-14)
 
+### Live checks (2026-11-21, with real keys)
+
+- OTX `passive_dns` rows carry `hostname`, `address`, `record_type`, `first`, `last` (plus `asn`, `asset_type`, `indicator_link`, flags); times have no zone (`2026-07-27T23:19:17`). `address` is `NXDOMAIN` or a host name for some rows, which the normalizer skips. An IPv6 path with the colons written as `%3A` is accepted (the `general` answer echoes the address). Uncached OTX answers can take over 60 s, so a timeout is a failed step, not an encoding problem.
+- ThreatFox: a miss is `{"query_status":"no_result"}`. An exact search for a bare IP also answers `no_result`, even when `ip:port` IOCs exist; a non-exact search returns them. IPs are therefore searched with `exact_match: false` and filtered to the address (`worker/_lib/intel/threatfox.ts`).
+- VirusTotal: `/api/v3/{domains|ip_addresses}/{id}/{resolutions|communicating_files}` works on a public key. Resolutions carry `attributes.date`, `host_name`, `ip_address`; files carry `sha256`, `last_analysis_stats`, `popular_threat_classification`, `meaningful_name`. An unknown indicator and a path VirusTotal does not serve both return 404 `NotFoundError`; only the message differs (`Domain "x" not found` vs `Resource not found.`), so a 404 is an empty result only when its message names the indicator (`worker/_lib/intel/vtRelations.ts`).
+
 The provider documentation sites could not be opened directly from the planning session, so most items were checked through web search results that quote those pages. "Verified" below means an official page was quoted; anything else is marked.
 
 ### Cytoscape (T7)

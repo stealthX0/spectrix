@@ -121,6 +121,7 @@ describe('pivot endpoint', () => {
     assert.equal(ev.link, 'https://example.org/report');
   });
 
+  // An exact search for a bare IP answers no_result (checked live 2026-11-21): IPs are searched without exact_match.
   it('an IP matches its ip:port indicators and no other address', async () => {
     let body: Record<string, unknown> | undefined;
     mf = mockFetch([tf((b) => {
@@ -128,7 +129,7 @@ describe('pivot endpoint', () => {
       return jsonRes({ query_status: 'ok', data: [ioc({ ioc: '203.0.113.5:443', malware_printable: 'Emotet' }), ioc({ ioc: '203.0.113.50:80', malware_printable: 'QakBot' })] });
     })]);
     const r = await call({ source: 'threatfox', type: 'ip', value: '203.0.113.5' }, KEY);
-    assert.equal(body?.exact_match, true);
+    assert.equal(body?.exact_match, false);
     assert.deepEqual(r.body.data.delta.edges.map((e) => e.to), ['malware:emotet']);
   });
 });

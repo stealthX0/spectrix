@@ -27,7 +27,16 @@ export async function vtRelation<T>(env: Env, entity: PivotRoot, relationship: V
     const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
     throw new ApiError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', timeout ? 'VirusTotal timed out.' : 'VirusTotal is unreachable.');
   }
-  if (res.status === 404) return [];
+  if (res.status === 404) {
+    // VirusTotal answers NotFoundError both for an indicator it does not know ('Domain "x" not found') and for a path it
+    // does not serve ('Resource not found.'). Only the first is an empty result; the second must not look like a clean one.
+    let message = '';
+    try {
+      message = String(((await res.json()) as { error?: { message?: unknown } })?.error?.message ?? '');
+    } catch { /* no readable body: treated as a path VirusTotal does not serve */ }
+    if (message.includes(entity.value)) return [];
+    throw upstream(`VirusTotal does not serve the ${NAME[relationship]} of this ${entity.type === 'ip' ? 'IP address' : 'domain'} (HTTP 404).`);
+  }
   if (res.status === 403) throw upstream(`VirusTotal ${NAME[relationship]} are not available on the public API with this key.`);
   if (res.status === 429) throw upstream('VirusTotal rate limit reached; try again later.');
   if (!res.ok) throw upstream(`VirusTotal returned HTTP ${res.status}.`);
