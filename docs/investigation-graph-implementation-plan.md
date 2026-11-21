@@ -296,7 +296,7 @@ export function runSteps(graph: Graph, entityId: string | null, steps: PlanStep[
   - Status 429 with `retryAfter` between 1 and 30: `sleep(retryAfter * 1000)`, then retry once.
   - Code `NOT_CONFIGURED` or `PROVIDER_BUDGET`: a `skipped` step, never retried. Anything else (including an error without a `code`): a `failed` step. Both carry the error message as `detail`, with id `step.id`, label `step.label`, source `step.sourceId`, the `entityId` argument and the ISO form of `now()` as `at`.
   - A step that does not succeed and has a `fallback`: record its step as above, then run the fallback as its own step.
-  - On success: `normalize` with `{ collectedAt: <ISO of now()> }`, `mergeDelta`, then set `expanded[sourceId]` on the entity (when `entityId` is not null) to the same ISO time. A step that did not succeed sets nothing.
+  - On success: normalize with { collectedAt: <ISO of now()> }, apply attribute if given, then mergeDelta. Then set expanded[sourceId] on the entity (when entityId is not null) to the same ISO time, unless the delta has steps and none is complete: a response in which every source was skipped or failed is not a successful expand, and the source is planned again next time. A step that did not succeed sets nothing.
   - The input graph is never mutated.
   - Returned `steps` are in completion order.
 - `useInvestigation.ts`: React state around `detectSeed`, `planFor`, `messagePlan` and `runSteps`, using `api` from `src/lib/api.ts`.
