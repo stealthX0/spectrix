@@ -1,6 +1,8 @@
 import { Badge, CopyButton, Spinner, fmtDate, type Tone } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { confidenceLevel } from '../../../shared/graph/confidence';
+import { trustedEvidenceLink } from '../../../shared/graph/links';
+import { defangText } from '../../../shared/phishing/report';
 import { planFor } from '../../../shared/graph/plan';
 import { shortestPath } from '../../../shared/graph/query';
 import type { Edge, Entity, Evidence, Graph } from '../../../shared/graph/types';
@@ -20,10 +22,9 @@ export function expandOptions(entity: Entity, now: number) {
   return { passive: passive > 0, active: active > 0, deep: deep > 0, upToDate: ever > 0 && passive + active + deep === 0, none: ever === 0 };
 }
 
-const safeLink = (link: string | null): string | null => (link && /^https?:\/\//i.test(link) ? link : null);
-
 function EvidenceItem({ ev }: { ev: Evidence }) {
-  const link = safeLink(ev.link);
+  const link = trustedEvidenceLink(ev.link);
+  const untrusted = !link && ev.link ? defangText(ev.link.slice(0, 300)) : null;
   const seen = ev.firstSeen || ev.lastSeen
     ? `seen ${[ev.firstSeen, ev.lastSeen].filter((d, i, a) => d && a.indexOf(d) === i).map((d) => fmtDate(d)).join(' to ')}`
     : `collected ${fmtDate(ev.collectedAt)}`;
@@ -32,6 +33,7 @@ function EvidenceItem({ ev }: { ev: Evidence }) {
       <span className="text-fg">{ev.source}</span> · {ev.basis} · {ev.reliability} reliability · {seen}
       {ev.detail && <span className="break-words"> · {ev.detail}</span>}
       {link && <> · <a href={link} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">source <Icon name="ext" size={10} className="inline" /></a></>}
+      {untrusted && <span className="break-all" title="Not a link: this address is not on a host Spectrix builds links to"> · reference: <span className="font-mono">{untrusted}</span></span>}
     </li>
   );
 }

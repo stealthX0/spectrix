@@ -13,7 +13,7 @@ const ip = makeEntity('ip', '192.0.2.1')!;
 const other = makeEntity('ip', '198.51.100.7')!;
 
 const inv = (id: string, entities: { id: string }[], updatedAt = AT) => {
-  const edges = entities.length >= 2 ? [{ ...makeEdge(entities[0].id, 'resolves_to', entities[1].id, [makeEvidence({ source: 'DNS', basis: 'observed', collectedAt: AT })]), confidence: 0.9 }] : [];
+  const edges = entities.length >= 2 ? [{ ...makeEdge(entities[0].id, 'resolves_to', entities[1].id, [makeEvidence({ source: 'DNS', basis: 'observed', reliability: 'high', collectedAt: AT })]), confidence: 0.9 }] : [];
   return {
     schemaVersion: 1 as const, id, title: `Investigation ${id}`, seed: { kind: 'domain' as const, value: 'example.com' },
     createdAt: AT, updatedAt,

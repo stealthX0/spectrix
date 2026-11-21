@@ -3,6 +3,7 @@ import type { FileReputation } from '../../types';
 import { makeEdge, makeEntity, makeEvidence, stepsFromProviders } from '../ids';
 import { reliabilityOf, SRC } from '../sources';
 import type { AttrValue, Edge, Entity, GraphDelta, NormalizeCtx } from '../types';
+import { upstreamTags } from './tags';
 
 export function normalizeFileReputation(data: FileReputation, ctx: NormalizeCtx): GraphDelta {
   const vt = data.virustotal;
@@ -20,7 +21,7 @@ export function normalizeFileReputation(data: FileReputation, ctx: NormalizeCtx)
   set('name', vt?.meaningfulName ?? mb?.fileName);
   set('fileType', mb?.fileType ?? hybrid?.fileType);
 
-  const root = makeEntity('hash', data.sha256 ?? data.hash, { attrs, tags: [...new Set(mb?.tags ?? [])] });
+  const root = makeEntity('hash', data.sha256 ?? data.hash, { attrs, tags: [...new Set(upstreamTags(mb?.tags))] });
   const steps = stepsFromProviders(data.providers, root?.id ?? null, ctx.collectedAt);
   if (!root) return { entities: [], edges: [], steps };
 

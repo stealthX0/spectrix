@@ -29,6 +29,17 @@ const summarize = (inv: Investigation): InvestigationSummary => ({
   entityCount: Object.keys(inv.graph.entities).length, edgeCount: Object.keys(inv.graph.edges).length,
 });
 const newestFirst = (a: InvestigationSummary, b: InvestigationSummary): number => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0);
+/** Summaries of the records that can be read, newest first: one damaged record is skipped, not allowed to empty the list. */
+const summarizeAll = (records: { inv: Investigation }[]): InvestigationSummary[] => records.flatMap((r) => {
+  try {
+    return [summarize(r.inv)];
+  } catch {
+    return [];
+  }
+}).sort(newestFirst);
+
+/** A new, unique-enough investigation id. */
+export const newInvestigationId = (now: number): string => `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** One investigation in an index row. `seq` is when the investigation was first saved, and orders the row. */
 interface IndexRef { id: string; seq: number }
@@ -51,7 +62,7 @@ export function memoryGraphStore(): GraphStore {
 
   return {
     async list() {
-      return [...saved.values()].map((r) => summarize(r.inv)).sort(newestFirst);
+      return summarizeAll([...saved.values()]);
     },
     async get(id) {
       const rec = saved.get(id);
@@ -153,7 +164,7 @@ export function indexedDbGraphStore(): GraphStore {
   return {
     list: () => run([INVESTIGATIONS], 'readonly', async (tx) => {
       const records = await request<StoredRecord[]>(tx.objectStore(INVESTIGATIONS).getAll());
-      return records.map((r) => summarize(r.inv)).sort(newestFirst);
+      return summarizeAll(records);
     }),
     get: (id) => run([INVESTIGATIONS], 'readonly', async (tx) => {
       const rec = await request<StoredRecord | undefined>(tx.objectStore(INVESTIGATIONS).get(id));

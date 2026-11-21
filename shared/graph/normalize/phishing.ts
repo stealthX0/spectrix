@@ -13,19 +13,40 @@ import { normalizeUrlLookup } from './url';
 
 const LABEL = 'Message parse';
 
-/** Stable id for a submitted message: it identifies the message without storing any of its text. */
-export function messageDigest(subject: string | null, date: string | null): string {
-  return md5(new TextEncoder().encode(`${subject ?? ''}\n${date ?? ''}`));
+/**
+ * Stable id for a submitted message: it identifies the message without storing any of its text. A message with neither a
+ * subject nor a date would hash to the same id as every other such message, so the sender address is mixed in for it.
+ */
+export function messageDigest(subject: string | null, date: string | null, sender: string | null = null): string {
+  const extra = subject === null && date === null && sender ? `\n${sender.toLowerCase()}` : '';
+  return md5(new TextEncoder().encode(`${subject ?? ''}\n${date ?? ''}${extra}`));
+}
+
+/**
+ * What tells apart two messages that have neither a subject nor a date: the From address when known, otherwise the first
+ * address found, otherwise the message's links, IPs and attachment hashes. Null when there is nothing at all.
+ */
+function senderOf(data: ParseStageResult): string | null {
+  const ind = data.indicators;
+  const address = (ind.emails.find((e) => e.roles.includes('from')) ?? ind.emails[0])?.address;
+  if (address) return address;
+  const rest = [...ind.urls, ...ind.ips.map((i) => i.ip), ...ind.attachments.map((a) => a.hash ?? '')].filter(Boolean).sort();
+  return rest.length ? rest.join('\n') : null;
 }
 
 export function normalizePhishingParse(data: ParseStageResult, ctx: NormalizeCtx): GraphDelta {
   const subject = data.content.subject ?? null;
   const date = data.forensics?.summary.date ?? null;
-  const root = makeEntity('message', messageDigest(subject, date), {
+  const sender = senderOf(data);
+  // Nothing that tells this message apart from another: no message entity, rather than one shared by every such message.
+  const root = subject === null && date === null && sender === null ? null : makeEntity('message', messageDigest(subject, date, sender), {
     label: subject ? subject.slice(0, 80) : 'Message',
     attrs: { subject: subject === null ? null : subject.slice(0, 200), date },
   });
-  const step = makeStep({ id: `${LABEL}|${root?.id ?? ''}`, label: LABEL, source: SRC.message, status: 'complete', entityId: root?.id ?? null, at: ctx.collectedAt });
+  const step = makeStep({
+    id: `${LABEL}|${root?.id ?? ''}`, label: LABEL, source: SRC.message, status: 'complete', entityId: root?.id ?? null, at: ctx.collectedAt,
+    detail: root ? null : 'The message has no subject, date, sender or indicators, so there is nothing to add to the graph.',
+  });
   if (!root) return { entities: [], edges: [], steps: [step] };
 
   const entities = new Map<string, Entity>([[root.id, root]]);

@@ -296,7 +296,7 @@ export function runSteps(graph: Graph, entityId: string | null, steps: PlanStep[
   - Status 429 with `retryAfter` between 1 and 30: `sleep(retryAfter * 1000)`, then retry once.
   - Code `NOT_CONFIGURED` or `PROVIDER_BUDGET`: a `skipped` step, never retried. Anything else (including an error without a `code`): a `failed` step. Both carry the error message as `detail`, with id `step.id`, label `step.label`, source `step.sourceId`, the `entityId` argument and the ISO form of `now()` as `at`.
   - A step that does not succeed and has a `fallback`: record its step as above, then run the fallback as its own step.
-  - On success: normalize with { collectedAt: <ISO of now()> }, apply attribute if given, then mergeDelta. Then set expanded[sourceId] on the entity (when entityId is not null) to the same ISO time, unless the delta has steps and none is complete: a response in which every source was skipped or failed is not a successful expand, and the source is planned again next time. A step that did not succeed sets nothing.
+  - On success: normalize with { collectedAt: <ISO of now()> }, apply attribute if given, then mergeDelta. Then set expanded[sourceId] on the entity (when entityId is not null) to the same ISO time, unless the delta has steps and either none is complete or any one failed: a response in which a provider failed is not a successful expand, and the source is planned again next time so the analyst can retry. Skipped providers do not block the stamp (an unconfigured provider would otherwise block it forever). A step that did not succeed sets nothing.
   - The input graph is never mutated.
   - Returned `steps` are in completion order.
 - `useInvestigation.ts`: React state around `detectSeed`, `planFor`, `messagePlan` and `runSteps`, using `api` from `src/lib/api.ts`.
@@ -465,7 +465,8 @@ Every provider task starts by reading "Verified facts" below. Where an item is m
 - Script: reduce the public ATT&CK enterprise STIX file to `AttackData { groups: { id, name, aliases[] }[]; software: { name, aliases[], groupIds[] }[] }`. Commit the output.
 - `applyAttribution(graph: Graph, delta: GraphDelta, attack: AttackData): GraphDelta` in `attribution.ts`. The data is a parameter; `shared/` never imports the JSON.
   - Each `malware` entity in the delta whose value matches a software name or alias (lower-cased) gets `attributed_to` to an `actor` entity per group: inferred, `SRC.attack`, fixed detail "family is used by this group; this does not attribute the sample".
-  - Each `delta.claims` item becomes an `actor`/`campaign` node with `attributed_to` (inferred) only when two distinct sources claim the same name for the same subject, or one claim is from ThreatFox with confidence ≥ 75.
+  - Each `delta.claims` item becomes an `actor`/`campaign` node with `attributed_to` (inferred) only when two distinct sources claim the same name for the same subject.
+  - Review follow-up (L17): a "one ThreatFox claim with confidence ≥ 75" branch was removed. ThreatFox IOC records have no actor or campaign field, so nothing emits a ThreatFox claim and the branch was dead code. Only OTX pulses emit claims today, so in practice every claim stays a tag: the gate fails safe. Earlier claims are read back from tags only when the tag names `SRC.otxPulse` or `SRC.threatfox`, and normalizers drop upstream tags shaped like a claim (`actor?:…`, `campaign?:…`).
   - Otherwise it becomes the tag `` `${kind}?:${name} (${source})` `` on the subject. Earlier claims are read back from those tags in `graph`.
   - The returned delta has no `claims`.
 - `RunnerDeps` gains optional `attribute?: (graph: Graph, delta: GraphDelta) => GraphDelta`, called between `normalize` and `mergeDelta`. `useInvestigation.ts` imports the JSON and supplies it.
@@ -493,7 +494,8 @@ Every provider task starts by reading "Verified facts" below. Where an item is m
 
 ### T17. Phishing hand-off
 
-- **Files:** `src/pages/phishing/InvestigationDashboard.tsx`, `shared/graph/normalize/phishing.ts`, `src/App.tsx`, `src/pages/InvestigatePage.tsx`, `tests/graph-handoff.test.ts`.
+- **Files:** `src/pages/phishing/InvestigationDashboard.tsx`, `shared/graph/normalize/phishing.ts`, `src/App.tsx`, `src/pages/InvestigatePage.tsx`, `shared/phishing/urlTriage.ts`, `worker/api/phishing/urls.ts`, `src/pages/phishing/hooks.ts`, `tests/graph-handoff.test.ts`.
+- `UrlStageResult` (`shared/phishing/urlTriage.ts`) gains the optional field `lookupData?: Record<string, UrlLookup>`: the complete `/api/url/lookup` response behind each summary in `lookups`, with the same keys. `/api/phishing/urls` returns it for every link it deep-checks, and `mergeStage` in `src/pages/phishing/hooks.ts` merges it across batches like `lookups`. The summaries do not hold enough to build the graph (no redirect chain, hosts or addresses), so the hand-off reads `lookupData`. The response carries each lookup twice (summary and complete); this is accepted for the hand-off.
 - Add an "Open in graph" button:
   - `phishingToDeltas(r: ParseStageResult, lookups: { ip?: IpLookup[]; url?: UrlLookup[]; file?: FileReputation[]; email?: (EmailCheck | EmailReputation)[] }, ctx): GraphDelta[]` in `normalize/phishing.ts`, reusing the T3/T4 normalizers.
   - The dashboard collects the lookup payloads from its `sender`, `links` and `att` props (`DashboardProps`), merges the deltas, saves through `saveInvestigation` and navigates to `/investigate/<id>`.

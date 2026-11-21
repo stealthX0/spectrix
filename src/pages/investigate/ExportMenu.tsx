@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from '../../components/icons';
-import { browserGraphStore, saveInvestigation } from '../../lib/graphStore';
+import { browserGraphStore, loadInvestigation, newInvestigationId, saveInvestigation } from '../../lib/graphStore';
 import { edgesCsv, entitiesCsv, parseStoredGraph, toJson, toMarkdown } from '../../../shared/graph/export';
 import type { Investigation } from '../../../shared/graph/types';
 
@@ -60,10 +60,14 @@ export function ExportMenu({ current, png, onImported }: {
     } catch {
       return setNote('That file is not valid JSON.');
     }
-    const inv = parseStoredGraph(raw);
-    if (!inv) return setNote('That file is not a Spectrix investigation export, or it is larger than an investigation can be.');
+    const parsed = parseStoredGraph(raw, Date.now());
+    if (!parsed) return setNote('That file is not a Spectrix investigation export, or it is larger than an investigation can be.');
+    // Never overwrite a saved investigation: an import with the same id is kept as a copy under a new one.
+    const clash = (await loadInvestigation(parsed.id, browserGraphStore)) !== null;
+    const inv = clash ? { ...parsed, id: newInvestigationId(Date.now()) } : parsed;
+    const copy = clash ? ' as a copy (an investigation with the same id is already saved)' : '';
     const saved = await saveInvestigation(inv, { store: browserGraphStore });
-    setNote(saved ? `Imported "${inv.title || inv.id}" and saved it on this device.` : `Imported "${inv.title || inv.id}". It was not saved on this device (saving is off or storage is unavailable).`);
+    setNote(saved ? `Imported "${inv.title || inv.id}"${copy} and saved it on this device.` : `Imported "${inv.title || inv.id}"${copy}. It was not saved on this device (saving is off or storage is unavailable).`);
     onImported(inv, saved);
   };
 

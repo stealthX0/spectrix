@@ -124,18 +124,23 @@ describe('applyAttribution: claims', () => {
     assert.deepEqual(out.entities[0].tags.sort(), ['actor?:Another Crew (VirusTotal)', 'campaign?:Fancy Example (Pulsedive)']);
   });
 
-  it('one ThreatFox claim needs confidence 75 or more', () => {
-    const weak = applyAttribution(emptyGraph(), claimDelta(claim(SRC.threatfox, { confidence: 74 })), ATTACK);
-    assert.deepEqual(weak.edges, []);
-    assert.deepEqual(weak.entities[0].tags, ['actor?:Fancy Example (ThreatFox)']);
-    const unknown = applyAttribution(emptyGraph(), claimDelta(claim(SRC.threatfox)), ATTACK);
-    assert.deepEqual(unknown.edges, []);
-    const other = applyAttribution(emptyGraph(), claimDelta(claim(SRC.otxPulse, { confidence: 100 })), ATTACK);
-    assert.deepEqual(other.edges, []);
+  it('a single claim stays a tag whatever its confidence', () => {
+    for (const c of [claim(SRC.threatfox, { confidence: 100 }), claim(SRC.threatfox), claim(SRC.otxPulse, { confidence: 100 })]) {
+      const out = applyAttribution(emptyGraph(), claimDelta(c), ATTACK);
+      assert.deepEqual(out.edges, []);
+      assert.deepEqual(out.entities[0].tags, [claimTag(c)]);
+    }
+  });
 
-    const strong = applyAttribution(emptyGraph(), claimDelta(claim(SRC.threatfox, { confidence: 75, kind: 'campaign', name: 'Operation Sample' })), ATTACK);
-    assert.deepEqual(attributed(strong).map((e) => [e.to, e.evidence[0].basis, e.evidence[0].source]), [['campaign:operation sample', 'inferred', SRC.threatfox]]);
-    assert.equal(strong.entities.find((e) => e.id === 'campaign:operation sample')!.label, 'Operation Sample');
+  it('a claim-shaped tag counts only when it names a source that emits claims', () => {
+    for (const source of ['URLhaus', 'Imported file', SRC.virustotal]) {
+      const g = merged(emptyGraph(), { entities: [{ ...structuredClone(domain), tags: [`actor?:Fancy Example (${source})`] }], edges: [], steps: [step] });
+      const out = applyAttribution(g, claimDelta(claim(SRC.otxPulse)), ATTACK);
+      assert.deepEqual(out.edges, [], source);
+      assert.ok(!out.entities.some((e) => e.type === 'actor'), source);
+    }
+    const g = merged(emptyGraph(), { entities: [{ ...structuredClone(domain), tags: ['actor?:Fancy Example (ThreatFox)'] }], edges: [], steps: [step] });
+    assert.equal(attributed(applyAttribution(g, claimDelta(claim(SRC.otxPulse)), ATTACK)).length, 1);
   });
 
   it('skips a claim with an unusable name or an unknown subject', () => {

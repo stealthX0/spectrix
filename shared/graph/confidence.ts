@@ -1,6 +1,6 @@
 /** Edge confidence from its evidence (pure). */
 import type { Reliability } from '../phishing/types';
-import type { Basis, Edge, Evidence, Relation } from './types';
+import type { Basis, Edge, Evidence, Graph, Relation } from './types';
 
 const BASIS_WEIGHT: Record<Basis, number> = { observed: 0.9, reported: 0.7, inferred: 0.4 };
 const RELIABILITY_WEIGHT: Record<Reliability, number> = { high: 1, medium: 0.75, low: 0.5 };
@@ -42,4 +42,11 @@ export function confidenceLevel(c: number): 'high' | 'medium' | 'low' {
   if (c >= 0.8) return 'high';
   if (c >= 0.5) return 'medium';
   return 'low';
+}
+
+/** Every connection's confidence at `now`: a saved graph is reopened with scores that have aged since it was saved. */
+export function refreshConfidence(graph: Graph, now: number): Graph {
+  const edges: Graph['edges'] = {};
+  for (const [id, e] of Object.entries(graph.edges)) edges[id] = { ...e, confidence: edgeConfidence(e, now) };
+  return { ...graph, edges };
 }

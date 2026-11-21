@@ -17,6 +17,9 @@ const PAGE = 40;
 export async function vtRelation<T>(env: Env, entity: PivotRoot, relationship: VtRelationship): Promise<T[]> {
   const collection = entity.type === 'ip' ? 'ip_addresses' : 'domains';
   const url = `https://www.virustotal.com/api/v3/${collection}/${encodeURIComponent(entity.value)}/${relationship}?limit=${PAGE}`;
+  // Raw fetch rather than `fetchJson` (safeFetch.ts): fetchJson folds a 403 into a generic "HTTP 403" error, and a 403 here
+  // needs its own message (the relationship is premium-only). The host is fixed, so there is no SSRF to guard against, and
+  // fetchJson applies nothing else beyond what is done here (same headers, same 6 s timeout, same error mapping).
   let res: Response;
   try {
     res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': USER_AGENT, 'x-apikey': env.VIRUSTOTAL_API_KEY ?? '' }, signal: AbortSignal.timeout(6000) });

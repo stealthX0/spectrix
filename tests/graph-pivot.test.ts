@@ -34,7 +34,7 @@ afterEach(() => mf?.restore());
 describe('pivot endpoint', () => {
   it('is routed, costs 2 and cannot be reached through callInternal', async () => {
     assert.ok(resolve('POST', '/api/graph/pivot').handler);
-    assert.equal(costFor('/api/graph/pivot'), 2);
+    assert.equal(costFor('/api/graph/pivot'), 4);
     const ctx = { request: new Request('https://app.test/api/phishing/urls'), env: {} as never, waitUntil: () => {} };
     const r = await callInternal(ctx, '/api/graph/pivot', { body: { source: 'threatfox', type: 'domain', value: 'evil.example' } });
     assert.equal(r.ok, false);

@@ -21,9 +21,9 @@ type KeyName = 'ABUSECH_AUTH_KEY' | 'URLSCAN_API_KEY' | 'OTX_API_KEY' | 'VIRUSTO
 interface Runner {
   /** The key the source cannot run without. */
   key?: KeyName;
-  /** Name in `PROVIDER_BUDGETS`; drawn on before the call. */
-  budget?: string;
-  /** Upstream requests one run makes; the budget is drawn once for each. Default 1. */
+  /** Names in `PROVIDER_BUDGETS`, drawn on in order before the call; the first one spent skips the source. */
+  budgets?: string[];
+  /** Upstream requests one run makes; each budget is drawn once for each. Default 1. */
   requests?: number;
   /** Why this entity cannot be asked about, or null. Reported as a skipped step. */
   unsupported?: (entity: PivotRoot) => string | null;
@@ -32,13 +32,13 @@ interface Runner {
 
 /** One entry per `PIVOT_SOURCES` id. */
 const RUNNERS: Record<string, Runner> = {
-  threatfox: { key: 'ABUSECH_AUTH_KEY', budget: 'threatfox', run: async (env, entity, ctx) => threatfoxDelta(entity, await threatfoxIocs(env, entity), ctx) },
+  threatfox: { key: 'ABUSECH_AUTH_KEY', budgets: ['threatfox'], run: async (env, entity, ctx) => threatfoxDelta(entity, await threatfoxIocs(env, entity), ctx) },
   urlhaus: { key: 'ABUSECH_AUTH_KEY', unsupported: urlhausUnsupported, run: async (env, entity, ctx) => urlhausDelta(entity, await urlhausPivot(env, entity), ctx) },
   ripestat: { run: async (_env, entity, ctx) => ripestatDelta(entity, await ripestatAsn(entity), ctx) },
-  otx: { key: 'OTX_API_KEY', budget: 'otx', requests: OTX_REQUESTS, run: async (env, entity, ctx) => otxDelta(entity, await otxIndicator(env, entity), ctx) },
-  urlscan: { key: 'URLSCAN_API_KEY', budget: 'urlscan', run: async (env, entity, ctx) => urlscanDelta(entity, await urlscanHits(env, entity), ctx) },
-  'vt-resolutions': { key: 'VIRUSTOTAL_API_KEY', budget: 'virustotal', run: async (env, entity, ctx) => vtResolutionsDelta(entity, await vtRelation<VtResolution>(env, entity, 'resolutions'), ctx) },
-  'vt-files': { key: 'VIRUSTOTAL_API_KEY', budget: 'virustotal', run: async (env, entity, ctx) => vtFilesDelta(entity, await vtRelation<VtFile>(env, entity, 'communicating_files'), ctx) },
+  otx: { key: 'OTX_API_KEY', budgets: ['otx'], requests: OTX_REQUESTS, run: async (env, entity, ctx) => otxDelta(entity, await otxIndicator(env, entity), ctx) },
+  urlscan: { key: 'URLSCAN_API_KEY', budgets: ['urlscan'], run: async (env, entity, ctx) => urlscanDelta(entity, await urlscanHits(env, entity), ctx) },
+  'vt-resolutions': { key: 'VIRUSTOTAL_API_KEY', budgets: ['vtpivot', 'virustotal'], run: async (env, entity, ctx) => vtResolutionsDelta(entity, await vtRelation<VtResolution>(env, entity, 'resolutions'), ctx) },
+  'vt-files': { key: 'VIRUSTOTAL_API_KEY', budgets: ['vtpivot', 'virustotal'], run: async (env, entity, ctx) => vtFilesDelta(entity, await vtRelation<VtFile>(env, entity, 'communicating_files'), ctx) },
 };
 
 const MAX_VALUE = 2100;
@@ -69,9 +69,11 @@ export const onRequestPost = route(async (ctx) => {
       if (!configured) return skipped(providers, source.label, `No ${runner.key} configured`);
       const why = runner.unsupported?.(entity);
       if (why) return skipped(providers, source.label, why);
-      for (let i = 0; runner.budget && i < (runner.requests ?? 1); i++) {
-        const b = await takeProviderBudget(env, runner.budget);
-        if (!b.ok) return skipped(providers, source.label, b.why ?? 'Request budget reached');
+      for (const budget of runner.budgets ?? []) {
+        for (let i = 0; i < (runner.requests ?? 1); i++) {
+          const b = await takeProviderBudget(env, budget);
+          if (!b.ok) return skipped(providers, source.label, b.why ?? 'Request budget reached');
+        }
       }
       return track(providers, source.label, () => runner.run(env, entity, { collectedAt: new Date().toISOString() }));
     };

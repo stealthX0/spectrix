@@ -3,6 +3,7 @@ import type { UrlLookup } from '../../types';
 import { makeEdge, makeEntity, makeEvidence, stepsFromProviders } from '../ids';
 import { reliabilityOf, SRC } from '../sources';
 import type { Basis, Edge, Entity, GraphDelta, NormalizeCtx, Relation } from '../types';
+import { upstreamTags } from './tags';
 
 /** The entity for a URL's own host: an IP for a literal address, otherwise a domain. */
 function hostEntity(url: Entity): Entity | null {
@@ -17,7 +18,7 @@ function hostEntity(url: Entity): Entity | null {
 
 export function normalizeUrlLookup(data: UrlLookup, ctx: NormalizeCtx): GraphDelta {
   const urlhaus = data.intel.urlhaus;
-  const tags = [...(urlhaus?.threat ? [`threat:${urlhaus.threat}`] : []), ...(urlhaus?.tags ?? [])];
+  const tags = [...(urlhaus?.threat ? [`threat:${urlhaus.threat}`] : []), ...upstreamTags(urlhaus?.tags)];
   const root = makeEntity('url', data.url, { attrs: { verdict: data.verdict, score: data.score }, tags: [...new Set(tags)] });
   const steps = stepsFromProviders(data.providers, root?.id ?? null, ctx.collectedAt);
   if (!root) return { entities: [], edges: [], steps };

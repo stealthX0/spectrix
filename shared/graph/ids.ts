@@ -1,7 +1,7 @@
 /** Canonical entity / edge ids and the make* helpers for the investigation graph (pure). */
 import { normalizeDomain, parseEmail } from '../domain';
 import { normalizeHash } from '../fileHash';
-import { normalizeIP } from '../ip';
+import { formatIP, parseIP } from '../ip';
 import type { ProviderStatus } from '../types';
 import type { Edge, Entity, EntityType, Evidence, GraphStep, Relation } from './types';
 
@@ -14,8 +14,13 @@ function canonical(type: EntityType, raw: string): string | null {
   switch (type) {
     case 'domain':
       return normalizeDomain(s.replace(/^\*\./, ''));
-    case 'ip':
-      return normalizeIP(s);
+    case 'ip': {
+      const p = parseIP(s);
+      if (!p) return null;
+      // An IPv4-mapped IPv6 address (::ffff:a.b.c.d) is the same host as a.b.c.d.
+      if (p.version === 6 && p.value >> 32n === 0xffffn) return formatIP(4, p.value & 0xffffffffn);
+      return formatIP(p.version, p.value);
+    }
     case 'url': {
       let u: URL;
       try {
@@ -27,6 +32,9 @@ function canonical(type: EntityType, raw: string): string | null {
       u.username = '';
       u.password = '';
       u.hash = '';
+      // `example.com.` and `example.com` are the same host; a bare `?` is no query at all.
+      if (u.hostname.endsWith('.') && !u.hostname.startsWith('[')) u.hostname = u.hostname.replace(/\.+$/, '');
+      if (u.search === '') u.search = '';
       return u.href;
     }
     case 'hash':
