@@ -9,8 +9,18 @@ const time = (s: string): number => {
   const t = Date.parse(s);
   return Number.isNaN(t) ? 0 : t;
 };
-const earliest = (a: string | null, b: string | null): string | null => (a === null ? b : b === null ? a : time(b) < time(a) ? b : a);
-const latest = (a: string | null, b: string | null): string | null => (a === null ? b : b === null ? a : time(b) > time(a) ? b : a);
+/** A date that cannot be read counts as unknown, so it never wins a comparison. */
+const known = (s: string | null): string | null => (s !== null && !Number.isNaN(Date.parse(s)) ? s : null);
+const earliest = (x: string | null, y: string | null): string | null => {
+  const a = known(x), b = known(y);
+  return a === null ? b : b === null ? a : time(b) < time(a) ? b : a;
+};
+const latest = (x: string | null, y: string | null): string | null => {
+  const a = known(x), b = known(y);
+  return a === null ? b : b === null ? a : time(b) > time(a) ? b : a;
+};
+/** Own keys only: an id such as "constructor" must not find a prototype member. */
+const own = <T>(rec: Record<string, T>, id: string): T | undefined => (Object.hasOwn(rec, id) ? rec[id] : undefined);
 
 const cloneEntity = (e: Entity): Entity => ({ ...e, attrs: { ...e.attrs }, tags: [...new Set(e.tags)], expanded: { ...e.expanded } });
 
@@ -34,7 +44,8 @@ function mergeEvidence(old: Evidence[], next: Evidence[]): Evidence[] {
   for (const ev of next) {
     const i = out.findIndex((o) => o.source === ev.source && o.basis === ev.basis);
     if (i < 0) out.push({ ...ev });
-    else out[i] = { ...ev, firstSeen: earliest(out[i].firstSeen, ev.firstSeen), lastSeen: latest(out[i].lastSeen, ev.lastSeen) };
+    // A later answer without a detail or link does not erase the earlier one.
+    else out[i] = { ...ev, detail: ev.detail ?? out[i].detail, link: ev.link ?? out[i].link, firstSeen: earliest(out[i].firstSeen, ev.firstSeen), lastSeen: latest(out[i].lastSeen, ev.lastSeen) };
   }
   return out;
 }
@@ -54,7 +65,7 @@ export function mergeDelta(graph: Graph, delta: GraphDelta, now: number): { grap
   const dropped = new Set<string>();
 
   for (const e of delta.entities) {
-    const old = entities[e.id];
+    const old = own(entities, e.id);
     if (old) entities[e.id] = mergeEntity(old, e);
     else if (count < GRAPH_LIMITS.maxEntities) {
       entities[e.id] = cloneEntity(e);
@@ -65,8 +76,8 @@ export function mergeDelta(graph: Graph, delta: GraphDelta, now: number): { grap
   let edgeCount = Object.keys(edges).length;
   let droppedEdges = 0;
   for (const e of delta.edges) {
-    if (!entities[e.from] || !entities[e.to]) continue;
-    const old = edges[e.id];
+    if (!own(entities, e.from) || !own(entities, e.to)) continue;
+    const old = own(edges, e.id);
     if (!old && edgeCount >= GRAPH_LIMITS.maxEdges) {
       droppedEdges++;
       continue;
@@ -88,4 +99,17 @@ export function mergeDelta(graph: Graph, delta: GraphDelta, now: number): { grap
     steps.push(makeStep({ id: 'graph-cap', label: 'Graph size limit', source: SRC.spectrix, status: 'failed', detail: detail[0].toUpperCase() + detail.slice(1), at }));
   }
   return { graph: { entities, edges }, steps };
+}
+
+/**
+ * At most `GRAPH_LIMITS.maxSteps`, oldest first. When the log is over the cap, the oldest complete steps go first: a failed
+ * or skipped source stays visible for as long as possible, since it is the one an analyst may need to retry.
+ */
+export function trimSteps(log: GraphStep[], max: number = GRAPH_LIMITS.maxSteps): GraphStep[] {
+  if (log.length <= max) return log;
+  let drop = log.length - max;
+  const gone = new Set<number>();
+  for (let i = 0; i < log.length && drop > 0; i++) if (log[i].status === 'complete' || log[i].status === 'not_applicable') { gone.add(i); drop--; }
+  for (let i = 0; i < log.length && drop > 0; i++) if (!gone.has(i)) { gone.add(i); drop--; }
+  return log.filter((_, i) => !gone.has(i));
 }

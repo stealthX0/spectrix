@@ -25,13 +25,13 @@ On top of these, every expand runs the pivot sources that cover the entity type.
 
 | Pivot source | Asked about | Adds | Needs |
 |---|---|---|---|
-| ThreatFox | IP, domain, URL, hash | `member_of_family` to a malware family, dated, with the ThreatFox confidence as the attribute `threatfoxConfidence` | `ABUSECH_AUTH_KEY`; 500 pivots a day |
+| ThreatFox | IP, domain, URL, hash | `member_of_family` to a malware family, dated, with the ThreatFox confidence as the attribute `threatfoxConfidence`; any listing, named family or not, also tags the indicator `threatfox:listed` | `ABUSECH_AUTH_KEY`; 500 pivots a day |
 | URLhaus | IP, domain, URL, hash | hash → URLs that delivered it; domain or IP → listed URLs hosted there; URL → hashes it served. At most 25 results | `ABUSECH_AUTH_KEY` |
 | RIPEstat | ASN | attributes `holder` and `prefixes` (up to 25 announced prefixes). No connections | nothing |
-| urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the 20 a minute urlscan budget |
+| urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the urlscan budget with the URL lookup: 20 a minute and 900 a day (a free key allows 120 searches a minute and 1,000 a day) |
 | OTX | IP, domain | dated `resolves_to` from passive DNS (up to 50 rows); `pulse:<name>` tags (up to 10) and the attribute `otxPulses`; an actor claim per pulse adversary (see "Actors and campaigns") | `OTX_API_KEY`; 1,000 requests a day, two per pivot |
 
-| VirusTotal passive DNS (`vt-resolutions`) | IP, domain | dated `resolves_to`, up to 40 rows. **Deep pivot only** | `VIRUSTOTAL_API_KEY`; one request from the shared VirusTotal budget (4 a minute, 450 a day) |
+| VirusTotal passive DNS (`vt-resolutions`) | IP, domain | dated `resolves_to`, up to 40 rows. **Deep pivot only** | `VIRUSTOTAL_API_KEY`; one request from the VirusTotal pivot budget (100 a day, `VTPIVOT_DAILY`), then one from the shared VirusTotal budget (4 a minute, 450 a day) |
 | VirusTotal communicating files (`vt-files`) | IP, domain | `communicates_with` from each file (SHA-256) that contacted it when run, up to 40; the file gets the attributes `name`, `vtMalicious` and `vtThreatLabel`. **Deep pivot only** | same key and budget, one request |
 
 A source expanded successfully in the last 24 hours is not called again for the same entity.
@@ -104,12 +104,9 @@ An actor or campaign node is a strong statement, so the graph makes one only in 
 
 **A malware family that MITRE ATT&CK lists for a group.** When a response contains a malware family whose name matches an ATT&CK software name or alias (letter case ignored), the family is connected to each group that uses it. The connection is always inferred, sourced to MITRE ATT&CK, and carries the fixed detail "family is used by this group; this does not attribute the sample". It runs from the family, never from your indicator. A widely shared tool gives many groups: Cobalt Strike is listed for 30, Mimikatz for 51.
 
-**A corroborated claim.** A source can claim that an indicator belongs to a named actor or campaign (today: the adversary field of an OTX pulse, which any OTX user can fill in). A claim becomes a node with an inferred `attributed_to` connection only when:
+**A corroborated claim.** A source can claim that an indicator belongs to a named actor or campaign (today: the adversary field of an OTX pulse, which any OTX user can fill in). A claim becomes a node with an inferred `attributed_to` connection only when two different sources claim the same name for the same indicator, in the same or in separate lookups. Only OTX pulses emit claims today, so in practice a claim stays a tag until a second claiming source is added; a single claim never makes a node, whatever its confidence.
 
-- two different sources claim the same name for the same indicator, in the same or in separate lookups, or
-- the claim comes from ThreatFox with a confidence of 75 or more.
-
-Otherwise it is kept as a tag on the indicator, such as `actor?:Example Group (OTX pulses)`, and counts as the first source if another one agrees later. Names are compared exactly after lower-casing and collapsing spaces: aliases of the same group are not matched to each other.
+Otherwise it is kept as a tag on the indicator, such as `actor?:Example Group (OTX pulses)`, and counts as the first source if another one agrees later. Only tags that name OTX pulses or ThreatFox are read back this way; a tag of that shape from URLhaus, MalwareBazaar or an imported file is not counted, and the normalizers drop upstream tags shaped like a claim. Names are compared exactly after lower-casing and collapsing spaces: aliases of the same group are not matched to each other.
 
 Every `attributed_to` connection is inferred, so its confidence never exceeds 0.75 and it is drawn dashed.
 
@@ -171,7 +168,9 @@ An entity that also appears in another saved investigation is a shared indicator
 - CSV follows RFC 4180 quoting. A cell that starts with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet does not run it as a formula.
 - File names carry the investigation id, not an indicator.
 - **Import** accepts a JSON export. `parseStoredGraph` (`shared/graph/export.ts`) rebuilds it field by field: unknown fields are dropped at every level, strings are clipped (values 2,048 characters, labels and title 200, evidence detail 500, notes 5,000), entities whose id does not match their type and value are dropped, and so are connections with an unknown relation or a missing end. A file that is not a version 1 investigation, or that has more than 2,000 entities or 10,000 connections, is refused.
-- An imported investigation is opened and, when saving is on, saved. It replaces a saved investigation with the same id.
+- An imported investigation is opened and, when saving is on, saved. If an investigation with the same id is already saved, the import gets a new id and is kept as a copy; nothing is overwritten.
+- Reliability and confidence are recomputed on import, never read from the file: reliability from the source name (an unknown source is low), confidence from the evidence. Dates that cannot be read become unknown. Every `attributed_to` connection is made inferred.
+- An evidence link is clickable only on the hosts Spectrix builds links to (threatfox.abuse.ch, urlhaus.abuse.ch, bazaar.abuse.ch, urlscan.io, www.virustotal.com, attack.mitre.org, www.hybrid-analysis.com); any other link, from a file or from ThreatFox's free-text reference, is shown as defanged text.
 - Treat an imported file like any other untrusted input: the validator makes it safe to load, not true.
 
 ## Reading the graph

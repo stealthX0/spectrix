@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { api } from '../../lib/api';
-import { browserGraphStore, saveInvestigation } from '../../lib/graphStore';
+import { browserGraphStore, newInvestigationId, saveInvestigation } from '../../lib/graphStore';
 import attackGroups from '../../data/attack-groups.json';
 import { applyAttribution, type AttackData } from '../../../shared/graph/attribution';
 import { makeEntity, makeStep } from '../../../shared/graph/ids';
-import { mergeDelta } from '../../../shared/graph/merge';
+import { refreshConfidence } from '../../../shared/graph/confidence';
+import { mergeDelta, trimSteps } from '../../../shared/graph/merge';
 import { normalize } from '../../../shared/graph/normalize';
 import { detectSeed, messagePlan, planFor } from '../../../shared/graph/plan';
 import { SRC } from '../../../shared/graph/sources';
@@ -30,10 +31,8 @@ const DEPS: RunnerDeps = {
 function appendSteps(log: GraphStep[], added: GraphStep[]): GraphStep[] {
   if (added.length === 0) return log;
   const ids = new Set(added.map((s) => s.id));
-  return [...log.filter((s) => !ids.has(s.id)), ...added].slice(-GRAPH_LIMITS.maxSteps);
+  return trimSteps([...log.filter((s) => !ids.has(s.id)), ...added]);
 }
-
-const newInvestigationId = (now: number): string => `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** What identifies the investigation on screen in the store. `title` and `notes` are set when a saved one is opened. */
 interface Meta { id: string; createdAt: string; title: string | null; notes: string }
@@ -158,10 +157,10 @@ export function useInvestigation() {
     meta.current = { id: saved.id, createdAt: saved.createdAt, title: saved.title, notes: saved.notes };
     setId(saved.id);
     putSeed({ kind: saved.seed.kind, value: saved.seed.value });
-    stepsRef.current = saved.steps.slice(-GRAPH_LIMITS.maxSteps);
+    stepsRef.current = trimSteps(saved.steps);
     setSteps(stepsRef.current);
-    graphRef.current = saved.graph;
-    setGraph(saved.graph);
+    graphRef.current = refreshConfidence(saved.graph, Date.now());
+    setGraph(graphRef.current);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seedEntity = (kind: SeedKind, type: EntityType, value: string, attrs: Record<string, AttrValue> = {}): boolean => {

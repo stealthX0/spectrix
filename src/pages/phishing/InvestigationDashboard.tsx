@@ -27,9 +27,9 @@ import { labelOf } from '../../../shared/phishing/sender';
 import attackGroups from '../../data/attack-groups.json';
 import { applyAttribution, type AttackData } from '../../../shared/graph/attribution';
 import { makeStep } from '../../../shared/graph/ids';
-import { mergeDelta } from '../../../shared/graph/merge';
+import { mergeDelta, trimSteps } from '../../../shared/graph/merge';
 import { phishingToDeltas, type PhishingLookups } from '../../../shared/graph/normalize/phishing';
-import { emptyGraph, GRAPH_LIMITS } from '../../../shared/graph/types';
+import { emptyGraph } from '../../../shared/graph/types';
 import type { Graph, GraphStep, Investigation } from '../../../shared/graph/types';
 
 /* ─── colour maps ─── */
@@ -157,7 +157,7 @@ export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' 
   for (const s of extra) s.entityId = message.id;
   return {
     schemaVersion: 1, id, title: message.label.slice(0, 200), seed: { kind: 'message', value: message.value },
-    createdAt: at, updatedAt: at, graph, steps: [...steps, ...extra].slice(-GRAPH_LIMITS.maxSteps), notes: '',
+    createdAt: at, updatedAt: at, graph, steps: trimSteps([...steps, ...extra]), notes: '',
   };
 }
 

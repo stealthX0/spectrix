@@ -6,8 +6,11 @@
  * drops every field that is not part of one, so none can come back in through an import either.
  */
 import { defangText } from '../phishing/report';
-import type { CheckStatus, Exactness, Reliability, TrustLevel } from '../phishing/types';
+import type { CheckStatus, Exactness, TrustLevel } from '../phishing/types';
+import { edgeConfidence } from './confidence';
 import { edgeId, entityId } from './ids';
+import { trimSteps } from './merge';
+import { reliabilityOf } from './sources';
 import { ENTITY_TYPES, GRAPH_LIMITS, RELATIONS } from './types';
 import type { AttrValue, Basis, Edge, Entity, EntityType, Evidence, Graph, GraphStep, Investigation, Relation, SeedKind } from './types';
 
@@ -48,10 +51,12 @@ export function edgesCsv(inv: Investigation): string {
 
 /* ---------------------------------------------------------------- Markdown */
 
-/** A defanged value on one line. */
-const md = (value: string | number): string => defangText(String(value)).replace(/\s*[\r\n]+\s*/g, ' ');
-/** The same, as inline code. */
-const code = (value: string): string => `\`${md(value).replace(/`/g, "'")}\``;
+/** A defanged value on one line, with Markdown and HTML markup escaped so upstream text cannot become a link, image or tag. */
+const md = (value: string | number): string => flat(value).replace(/[\\<>[\]|]/g, (c) => `\\${c}`);
+/** Defanged and on one line, without escaping (inline code shows backslashes literally). */
+const flat = (value: string | number): string => defangText(String(value)).replace(/\s*[\r\n]+\s*/g, ' ');
+/** The same, as inline code: nothing inside a code span is rendered as markup. */
+const code = (value: string): string => `\`${flat(value).replace(/`/g, "'")}\``;
 
 export function toMarkdown(inv: Investigation): string {
   const entities = Object.values(inv.graph.entities);
@@ -110,7 +115,6 @@ export function toMarkdown(inv: Investigation): string {
 
 const SEED_KINDS: readonly SeedKind[] = ['ip', 'domain', 'url', 'hash', 'email', 'asn', 'message', 'file'];
 const BASES: readonly Basis[] = ['observed', 'reported', 'inferred'];
-const RELIABILITIES: readonly Reliability[] = ['high', 'medium', 'low'];
 const TRUSTS: readonly TrustLevel[] = ['receiver_reported', 'unverified', 'independently_verified', 'derived'];
 const EXACTNESSES: readonly Exactness[] = ['exact', 'related', 'contextual'];
 const STATUSES: readonly CheckStatus[] = ['complete', 'failed', 'skipped', 'not_applicable'];
@@ -122,7 +126,8 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const str = (x: unknown, n: number): string => (typeof x === 'string' ? x.slice(0, n) : '');
 const strOrNull = (x: unknown, n: number): string | null => (typeof x === 'string' ? x.slice(0, n) : null);
 const oneOf = <T extends string>(x: unknown, allowed: readonly T[]): T | null => (allowed.includes(x as T) ? (x as T) : null);
-const when = (x: unknown): string => (typeof x === 'string' && x.length <= MAX.date && !Number.isNaN(Date.parse(x)) ? x : EPOCH);
+const whenOrNull = (x: unknown): string | null => (typeof x === 'string' && x.length <= MAX.date && !Number.isNaN(Date.parse(x)) ? x : null);
+const when = (x: unknown): string => whenOrNull(x) ?? EPOCH;
 /** Own keys that are safe to assign onto a plain object. */
 const entries = (x: unknown): [string, unknown][] => (isObj(x) ? Object.entries(x).filter(([k]) => k !== '__proto__') : []);
 
@@ -141,32 +146,40 @@ function parseEntity(raw: unknown): Entity | null {
   return {
     id: raw.id, type, value, label: str(raw.label, MAX.label) || value.slice(0, MAX.label), attrs,
     tags: (Array.isArray(raw.tags) ? raw.tags : []).filter((t): t is string => typeof t === 'string').slice(0, MAX.tags).map((t) => t.slice(0, MAX.name)),
-    firstSeen: strOrNull(raw.firstSeen, MAX.date), lastSeen: strOrNull(raw.lastSeen, MAX.date), expanded,
+    firstSeen: whenOrNull(raw.firstSeen), lastSeen: whenOrNull(raw.lastSeen), expanded,
   };
 }
 
-function parseEvidence(raw: unknown): Evidence | null {
+/**
+ * Reliability is never read from the file: it is set from the source name, as the app sets it. An `attributed_to` edge is
+ * always inferred, whatever the file says.
+ */
+function parseEvidence(raw: unknown, relation: Relation): Evidence | null {
   if (!isObj(raw)) return null;
-  const basis = oneOf<Basis>(raw.basis, BASES);
+  const written = oneOf<Basis>(raw.basis, BASES);
+  const basis: Basis | null = written && relation === 'attributed_to' ? 'inferred' : written;
   const source = str(raw.source, MAX.name);
   if (!basis || !source) return null;
   return {
     source, basis,
-    reliability: oneOf<Reliability>(raw.reliability, RELIABILITIES) ?? 'medium',
+    reliability: reliabilityOf(source),
     trust: oneOf<TrustLevel>(raw.trust, TRUSTS) ?? 'derived',
     exactness: oneOf<Exactness>(raw.exactness, EXACTNESSES) ?? 'related',
-    firstSeen: strOrNull(raw.firstSeen, MAX.date), lastSeen: strOrNull(raw.lastSeen, MAX.date), collectedAt: when(raw.collectedAt),
+    firstSeen: whenOrNull(raw.firstSeen), lastSeen: whenOrNull(raw.lastSeen), collectedAt: when(raw.collectedAt),
     detail: strOrNull(raw.detail, MAX.detail), link: strOrNull(raw.link, MAX.value),
   };
 }
 
-function parseEdge(raw: unknown, entities: Record<string, Entity>): Edge | null {
+/** Confidence is never read from the file: it is recomputed from the evidence at `now`. */
+function parseEdge(raw: unknown, entities: Record<string, Entity>, now: number): Edge | null {
   if (!isObj(raw)) return null;
   const relation = oneOf<Relation>(raw.relation, RELATIONS);
-  if (!relation || typeof raw.from !== 'string' || typeof raw.to !== 'string' || !entities[raw.from] || !entities[raw.to]) return null;
-  const evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).map(parseEvidence).filter((ev): ev is Evidence => ev !== null).slice(0, GRAPH_LIMITS.maxEvidencePerEdge);
-  const confidence = typeof raw.confidence === 'number' && Number.isFinite(raw.confidence) ? Math.max(0, Math.min(1, raw.confidence)) : 0;
-  return { id: edgeId(raw.from, relation, raw.to), from: raw.from, to: raw.to, relation, evidence, confidence };
+  // Own keys only: "constructor" or "__proto__" must not pass as an endpoint.
+  if (!relation || typeof raw.from !== 'string' || typeof raw.to !== 'string' || !Object.hasOwn(entities, raw.from) || !Object.hasOwn(entities, raw.to)) return null;
+  const evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).map((ev) => parseEvidence(ev, relation)).filter((ev): ev is Evidence => ev !== null).slice(0, GRAPH_LIMITS.maxEvidencePerEdge);
+  const edge: Edge = { id: edgeId(raw.from, relation, raw.to), from: raw.from, to: raw.to, relation, evidence, confidence: 0 };
+  edge.confidence = edgeConfidence(edge, now);
+  return edge;
 }
 
 function parseStep(raw: unknown): GraphStep | null {
@@ -182,8 +195,10 @@ function parseStep(raw: unknown): GraphStep | null {
  * Rebuilds an Investigation from untrusted, already-parsed JSON (an imported file, a stored record). Every object is
  * rebuilt field by field, so unknown fields are dropped at every level, strings are clipped, and entities or connections
  * that do not hold together are left out. Returns null when the input is not an investigation or is too large.
+ * Reliability and confidence are recomputed rather than trusted; `now` (epoch ms) dates the confidence and defaults to the
+ * file's own `updatedAt`, since this module takes no clock.
  */
-export function parseStoredGraph(raw: unknown): Investigation | null {
+export function parseStoredGraph(raw: unknown, now?: number): Investigation | null {
   if (!isObj(raw) || raw.schemaVersion !== 1 || typeof raw.id !== 'string' || !raw.id || !isObj(raw.graph)) return null;
   const kind = isObj(raw.seed) ? oneOf<SeedKind>(raw.seed.kind, SEED_KINDS) : null;
   if (!isObj(raw.seed) || !kind) return null;
@@ -191,19 +206,21 @@ export function parseStoredGraph(raw: unknown): Investigation | null {
   const rawEdges = isObj(raw.graph.edges) ? Object.values(raw.graph.edges) : [];
   if (rawEntities.length > GRAPH_LIMITS.maxEntities || rawEdges.length > GRAPH_LIMITS.maxEdges) return null;
 
+  const updatedAt = when(raw.updatedAt);
+  const at = now ?? Date.parse(updatedAt);
   const graph: Graph = { entities: {}, edges: {} };
   for (const item of rawEntities) {
     const e = parseEntity(item);
     if (e) graph.entities[e.id] = e;
   }
   for (const item of rawEdges) {
-    const e = parseEdge(item, graph.entities);
+    const e = parseEdge(item, graph.entities, at);
     if (e) graph.edges[e.id] = e;
   }
   return {
     schemaVersion: 1, id: raw.id.slice(0, MAX.name), title: str(raw.title, MAX.title), seed: { kind, value: str(raw.seed.value, MAX.value) },
-    createdAt: when(raw.createdAt), updatedAt: when(raw.updatedAt), graph,
-    steps: (Array.isArray(raw.steps) ? raw.steps : []).map(parseStep).filter((s): s is GraphStep => s !== null).slice(0, GRAPH_LIMITS.maxSteps),
+    createdAt: when(raw.createdAt), updatedAt, graph,
+    steps: trimSteps((Array.isArray(raw.steps) ? raw.steps : []).slice(0, GRAPH_LIMITS.maxSteps * 2).map(parseStep).filter((s): s is GraphStep => s !== null)),
     notes: str(raw.notes, MAX.notes),
   };
 }

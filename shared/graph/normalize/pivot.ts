@@ -35,6 +35,10 @@ const time = (s: string): number => Date.parse(s);
 const earliest = (a: string | null, b: string | null): string | null => (a === null ? b : b === null ? a : time(b) < time(a) ? b : a);
 const latest = (a: string | null, b: string | null): string | null => (a === null ? b : b === null ? a : time(b) > time(a) ? b : a);
 const httpLink = (raw: unknown, prefix: string): string | null => (typeof raw === 'string' && raw.startsWith(prefix) ? raw : null);
+const clean = (raw: unknown): string => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
+/** Upstream free text kept on an entity or as a tag: collapsed and clipped. */
+const TEXT_MAX = 120;
+const text = (raw: unknown): string | null => clean(raw).slice(0, TEXT_MAX) || null;
 
 /** Collects entities and dated edges; a repeated edge keeps the widest date range and the first link. */
 function collector(root: Entity, source: string, ctx: NormalizeCtx) {
@@ -74,19 +78,24 @@ export interface ThreatfoxIoc {
   confidence_level?: number | null; first_seen?: string | null; last_seen?: string | null; reference?: string | null;
 }
 
+/** Tag on any indicator ThreatFox lists, named family or not. */
+export const THREATFOX_LISTED_TAG = 'threatfox:listed';
+
 /**
  * ThreatFox IOCs for the indicator → `member_of_family` edges to malware entities.
  * `threatfoxConfidence` (0–100, the highest of the matching IOCs) is set on the indicator: it rates the IOC, not the family.
+ * Any listing at all tags the indicator `threatfox:listed`, so an IOC without a named family is not mistaken for a clean result.
  */
 export function threatfoxDelta(entity: PivotRoot, iocs: ThreatfoxIoc[], ctx: NormalizeCtx): GraphDelta {
-  const named = iocs.filter((i) => typeof i.malware_printable === 'string' && i.malware_printable.trim() !== '' && !/^unknown( malware)?$/i.test(i.malware_printable.trim()));
-  if (named.length === 0) return EMPTY();
-  const levels = iocs.map((i) => i.confidence_level).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
-  const root = makeEntity(entity.type, entity.value, { attrs: levels.length ? { threatfoxConfidence: Math.max(...levels) } : {} });
+  const listed = iocs.filter((i) => typeof i === 'object' && i !== null);
+  if (listed.length === 0) return EMPTY();
+  const named = listed.filter((i) => typeof i.malware_printable === 'string' && i.malware_printable.trim() !== '' && !/^unknown( malware)?$/i.test(i.malware_printable.trim()));
+  const levels = listed.map((i) => i.confidence_level).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+  const root = makeEntity(entity.type, entity.value, { attrs: levels.length ? { threatfoxConfidence: Math.max(...levels) } : {}, tags: [THREATFOX_LISTED_TAG] });
   if (!root) return EMPTY();
   const c = collector(root, SRC.threatfox, ctx);
   for (const i of named) {
-    const name = i.malware_printable!.trim();
+    const name = clean(i.malware_printable);
     const malware = c.put(makeEntity('malware', name, { label: name, attrs: { malpedia: httpLink(i.malware_malpedia, 'https://malpedia.caad.fkie.fraunhofer.de/') } }));
     const detail = [i.threat_type_desc, typeof i.confidence_level === 'number' ? `confidence ${i.confidence_level}%` : null].filter(Boolean).join(', ') || null;
     const link = httpLink(i.reference, 'https://') ?? (i.id !== undefined && /^\d+$/.test(String(i.id)) ? `https://threatfox.abuse.ch/ioc/${i.id}/` : null);
@@ -124,14 +133,15 @@ export function urlhausDelta(entity: PivotRoot, answer: UrlhausAnswer, ctx: Norm
     for (const p of rows(answer.payloads)) {
       const digest = p.response_sha256 || p.response_md5;
       if (typeof digest !== 'string') continue;
-      const hash = c.put(makeEntity('hash', digest, { attrs: { fileType: p.file_type ?? null, signature: p.signature ?? null } }));
-      c.link(root.id, 'delivers', hash, { first: abusechDate(p.firstseen), detail: p.signature ?? null, link: urlhausRef(answer.urlhaus_reference) });
+      const hash = c.put(makeEntity('hash', digest, { attrs: { fileType: text(p.file_type), signature: text(p.signature) } }));
+      c.link(root.id, 'delivers', hash, { first: abusechDate(p.firstseen), detail: text(p.signature), link: urlhausRef(answer.urlhaus_reference) });
     }
   } else {
     for (const u of rows(answer.urls)) {
       if (typeof u.url !== 'string') continue;
-      const url = c.put(makeEntity('url', u.url, { attrs: { urlhausStatus: u.url_status ?? null }, tags: u.threat ? [`threat:${u.threat}`] : [] }));
-      const seen = { first: abusechDate(u.firstseen ?? u.date_added), last: abusechDate(u.lastseen), detail: u.threat ?? null, link: urlhausRef(u.urlhaus_reference) };
+      const threat = text(u.threat);
+      const url = c.put(makeEntity('url', u.url, { attrs: { urlhausStatus: text(u.url_status) }, tags: threat ? [`threat:${threat}`] : [] }));
+      const seen = { first: abusechDate(u.firstseen ?? u.date_added), last: abusechDate(u.lastseen), detail: threat, link: urlhausRef(u.urlhaus_reference) };
       c.link(url, root.type === 'hash' ? 'delivers' : 'hosted_on', root.id, seen);
     }
   }
@@ -186,7 +196,7 @@ export function urlscanDelta(entity: PivotRoot, hits: UrlscanHit[], ctx: Normali
     const uuid = h.task?.uuid;
     const seen = { first: at, last: at, link: typeof uuid === 'string' && /^[0-9a-f-]{36}$/i.test(uuid) ? `https://urlscan.io/result/${uuid}/` : null };
     c.link(c.put(domain), 'resolves_to', c.put(ip), seen);
-    const asn = ip && typeof h.page.asn === 'string' ? makeEntity('asn', h.page.asn, { attrs: { org: h.page.asnname ?? null } }) : null;
+    const asn = ip && typeof h.page.asn === 'string' ? makeEntity('asn', h.page.asn, { attrs: { org: text(h.page.asnname) } }) : null;
     if (asn) c.link(ip!.id, 'announced_by', c.put(asn), seen);
   }
   const delta = c.delta();
@@ -212,7 +222,6 @@ const otxDate = (raw: unknown): string | null => {
   const s = raw.trim();
   return isoDate(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s.replace(' ', 'T')}Z`);
 };
-const clean = (raw: unknown): string => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
 
 /**
  * Passive DNS rows → dated `resolves_to` (host → address); rows that involve neither the domain nor the IP asked about are ignored.

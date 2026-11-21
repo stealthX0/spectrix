@@ -136,4 +136,14 @@ describe('urlscan pivot', () => {
     assert.match(spent.detail ?? '', /budget/i);
     assert.equal(mf.calls.length, 1);
   });
+
+  it('has a daily cap under the free key\'s 1,000 searches a day', async () => {
+    mf = mockFetch([scan([])]);
+    const env = { ...KEY, URLSCAN_DAILY: '1' };
+    assert.equal(steps((await call('urlscan', 'domain', 'one.example', env)).data)[0].status, 'complete');
+    const spent = steps((await call('urlscan', 'domain', 'two.example', env)).data)[0];
+    assert.equal(spent.status, 'skipped');
+    assert.match(spent.detail ?? '', /daily request budget reached \(1\/day\)/i);
+    assert.equal(mf.calls.length, 1);
+  });
 });

@@ -73,7 +73,7 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/phishing/parse')) return 2; // CPU-heavy parsing, no outbound requests
   if (pathname.startsWith('/api/phishing/urls')) return 8; // OpenPhish feed + up to 3 full URL lookups (each fans out to many providers)
   if (pathname.startsWith('/api/phishing/attachments')) return 2; // one hash per request (fans out to up to four providers)
-  if (pathname.startsWith('/api/graph/pivot')) return 2; // one source per call
+  if (pathname.startsWith('/api/graph/pivot')) return 4; // one source per call, but each draws on a shared daily quota
   if (pathname.startsWith('/api/health')) return 0;
   return 1;
 }
@@ -96,12 +96,18 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   apilayer: {}, // WHOIS fallback: no built-in cap (free plan is 3,000/month); set APILAYER_DAILY to add one
   hybridanalysis: { daily: 180 }, // conservative: Hybrid Analysis free keys are quota-limited and vary by account
   safebrowsing: { daily: 9000 }, // Lookup API: 10,000 requests/day
-  urlscan: { rpm: 20 }, // anonymous search is limited to ~30/min per source address
+  // Search quota of a free key (GET /api/v1/quotas, checked 2026-11-21): 120/min, 1,000/hour, 1,000/day, shared by the URL
+  // lookup and the graph pivot. 20/min also stays under the lower anonymous limit; 900/day leaves headroom for the
+  // approximate KV counter. Raise with URLSCAN_RPM / URLSCAN_DAILY for a paid key.
+  urlscan: { rpm: 20, daily: 900 },
   usercheck: {}, // plan quotas differ; set USERCHECK_DAILY to add a cap
   ipqs: { daily: 35 }, // when spent, the sender address check falls back to UserCheck; raise with IPQS_DAILY on a paid plan
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL
   threatfox: { daily: 500 }, // graph pivots; daily only, so each call costs a single KV write
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
+  // Graph pivots to VirusTotal relationships, drawn before `virustotal`: pivots alone cannot spend the VirusTotal quota
+  // that URL and file lookups rely on. The browser plans them for a deep expand only, but the worker cannot tell.
+  vtpivot: { daily: 100 },
   // Azure Translator free tier (F0): 2,000,000 characters a month, enforced by Azure (it refuses, never bills, once spent;
   // the browser's translator is offered). No cap of our own; set AZURETRANSLATOR_DAILY to add a daily character cap (cost = characters).
   azuretranslator: { unit: 'characters' },

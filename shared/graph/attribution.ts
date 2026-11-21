@@ -1,7 +1,8 @@
 /**
  * Actors and campaigns (pure). Two rules keep a name from becoming a node too easily:
  *  - a malware family that ATT&CK lists for a group links to that group, as an inference about the family only;
- *  - a source's claim that "this indicator belongs to X" becomes a node only when it is corroborated; until then it is a tag.
+ *  - a source's claim that "this indicator belongs to X" becomes a node only when two distinct sources make it; until then
+ *    it is a tag. Today only OTX pulses emit claims, so in practice every claim stays a tag (the gate fails safe).
  */
 import { makeEdge, makeEntity, makeEvidence } from './ids';
 import { reliabilityOf, SRC } from './sources';
@@ -14,8 +15,11 @@ export interface AttackData {
 }
 
 export const FAMILY_DETAIL = 'family is used by this group; this does not attribute the sample';
-/** A single ThreatFox claim at or above this confidence (0–100) is enough for a node. */
-export const THREATFOX_CLAIM_MIN = 75;
+/**
+ * Sources whose claims are read back from tags. A tag is plain text that also arrives from upstream tag lists and imported
+ * files, so a tag naming any other source is not counted as a corroborating claim.
+ */
+const CLAIM_TAG_SOURCES: ReadonlySet<string> = new Set([SRC.otxPulse, SRC.threatfox]);
 
 const fold = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -79,7 +83,7 @@ export function applyAttribution(graph: Graph, delta: GraphDelta, attack: Attack
   }
 
   /* 2. Claims: a node when corroborated, a tag on the subject otherwise. */
-  interface Tally { kind: AttributionClaim['kind']; name: string; subjectId: string; sources: Set<string>; strong: boolean; fresh: AttributionClaim[] }
+  interface Tally { kind: AttributionClaim['kind']; name: string; subjectId: string; sources: Set<string>; fresh: AttributionClaim[] }
   const tallies = new Map<string, Tally>();
   for (const claim of claims) {
     const name = claim.name.replace(/\s+/g, ' ').trim();
@@ -89,21 +93,21 @@ export function applyAttribution(graph: Graph, delta: GraphDelta, attack: Attack
     const key = `${claim.subjectId}\n${target.id}`;
     let tally = tallies.get(key);
     if (!tally) {
-      tally = { kind: claim.kind, name, subjectId: claim.subjectId, sources: new Set(), strong: false, fresh: [] };
+      tally = { kind: claim.kind, name, subjectId: claim.subjectId, sources: new Set(), fresh: [] };
       // Claims from earlier deltas were kept as tags on the subject.
       for (const tag of graph.entities[claim.subjectId]?.tags ?? []) {
         const earlier = parseClaimTag(tag);
-        if (earlier && earlier.kind === claim.kind && makeEntity(earlier.kind, earlier.name)?.id === target.id) tally.sources.add(earlier.source);
+        if (!earlier || !CLAIM_TAG_SOURCES.has(earlier.source)) continue;
+        if (earlier.kind === claim.kind && makeEntity(earlier.kind, earlier.name)?.id === target.id) tally.sources.add(earlier.source);
       }
       tallies.set(key, tally);
     }
     if (!tally.fresh.some((c) => c.source === claim.source)) tally.fresh.push({ ...claim, name });
     tally.sources.add(claim.source);
-    if (claim.source === SRC.threatfox && claim.confidence !== null && claim.confidence >= THREATFOX_CLAIM_MIN) tally.strong = true;
   }
 
   for (const tally of tallies.values()) {
-    if (tally.sources.size >= 2 || tally.strong) {
+    if (tally.sources.size >= 2) {
       const node = put(makeEntity(tally.kind, tally.name, { label: tally.name }));
       if (!node) continue;
       // The subject must be in the delta for the edge to merge, even when it only exists in the graph so far.

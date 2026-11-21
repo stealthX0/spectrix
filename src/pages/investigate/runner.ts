@@ -68,9 +68,10 @@ export async function runSteps(graph: Graph, entityId: string | null, steps: Pla
         const delta = deps.attribute ? deps.attribute(current, normalized) : normalized;
         const merged = mergeDelta(current, delta, deps.now());
         let next = merged.graph;
-        // A response in which every source was skipped or failed (a pivot without its key, a spent budget) is not a
-        // successful expand: leave the entity unstamped so the source is planned again next time.
-        const answered = delta.steps.length === 0 || delta.steps.some((s) => s.status === 'complete');
+        // Stamp only a full answer: at least one source complete and none failed. A response in which a provider failed is
+        // planned again next time, so the analyst can retry it. Skipped providers (no key, spent budget) do not block the
+        // stamp, or an unconfigured provider would keep the entity unstamped forever.
+        const answered = delta.steps.length === 0 || (delta.steps.some((s) => s.status === 'complete') && !delta.steps.some((s) => s.status === 'failed'));
         const entity = entityId === null || !answered ? undefined : next.entities[entityId];
         if (entity) next = { ...next, entities: { ...next.entities, [entity.id]: { ...entity, expanded: { ...entity.expanded, [step.sourceId]: at } } } };
         current = next;

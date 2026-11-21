@@ -175,9 +175,9 @@ export function GraphCanvas({
     const wantNodes = new Map<string, cytoscape.ElementDefinition>();
     const wantEdges = new Map<string, cytoscape.ElementDefinition>();
     for (const e of Object.values(graph.entities)) wantNodes.set(e.id, { group: 'nodes', data: nodeData(e) });
-    for (const e of Object.values(graph.edges)) if (graph.entities[e.from] && graph.entities[e.to]) wantEdges.set(e.id, { group: 'edges', data: edgeData(e) });
+    for (const e of Object.values(graph.edges)) if (Object.hasOwn(graph.entities, e.from) && Object.hasOwn(graph.entities, e.to)) wantEdges.set(e.id, { group: 'edges', data: edgeData(e) });
     for (const b of bundles) {
-      if (!graph.entities[b.hub]) continue;
+      if (!Object.hasOwn(graph.entities, b.hub)) continue;
       wantNodes.set(b.id, { group: 'nodes', data: { id: b.id, label: `+${b.count}` }, classes: 'bundle' });
       wantEdges.set(`${b.id}|edge`, { group: 'edges', data: { id: `${b.id}|edge`, source: b.hub, target: b.id, line: 'dotted', opacity: 0.5 }, classes: 'bundle' });
     }
