@@ -96,7 +96,10 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   apilayer: {}, // WHOIS fallback: no built-in cap (free plan is 3,000/month); set APILAYER_DAILY to add one
   hybridanalysis: { daily: 180 }, // conservative: Hybrid Analysis free keys are quota-limited and vary by account
   safebrowsing: { daily: 9000 }, // Lookup API: 10,000 requests/day
-  urlscan: { rpm: 20 }, // anonymous search is limited to ~30/min per source address
+  // Search quota of a free key (GET /api/v1/quotas, checked 2026-11-21): 120/min, 1,000/hour, 1,000/day, shared by the URL
+  // lookup and the graph pivot. 20/min also stays under the lower anonymous limit; 900/day leaves headroom for the
+  // approximate KV counter. Raise with URLSCAN_RPM / URLSCAN_DAILY for a paid key.
+  urlscan: { rpm: 20, daily: 900 },
   usercheck: {}, // plan quotas differ; set USERCHECK_DAILY to add a cap
   ipqs: { daily: 35 }, // when spent, the sender address check falls back to UserCheck; raise with IPQS_DAILY on a paid plan
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL

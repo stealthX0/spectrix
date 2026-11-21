@@ -28,7 +28,7 @@ On top of these, every expand runs the pivot sources that cover the entity type.
 | ThreatFox | IP, domain, URL, hash | `member_of_family` to a malware family, dated, with the ThreatFox confidence as the attribute `threatfoxConfidence`; any listing, named family or not, also tags the indicator `threatfox:listed` | `ABUSECH_AUTH_KEY`; 500 pivots a day |
 | URLhaus | IP, domain, URL, hash | hash → URLs that delivered it; domain or IP → listed URLs hosted there; URL → hashes it served. At most 25 results | `ABUSECH_AUTH_KEY` |
 | RIPEstat | ASN | attributes `holder` and `prefixes` (up to 25 announced prefixes). No connections | nothing |
-| urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the 20 a minute urlscan budget |
+| urlscan.io | IP, domain | `resolves_to` and `announced_by` from past scans, dated by scan time. Search API only; a scan is never started and no result page is fetched | `URLSCAN_API_KEY`; shares the urlscan budget with the URL lookup: 20 a minute and 900 a day (a free key allows 120 searches a minute and 1,000 a day) |
 | OTX | IP, domain | dated `resolves_to` from passive DNS (up to 50 rows); `pulse:<name>` tags (up to 10) and the attribute `otxPulses`; an actor claim per pulse adversary (see "Actors and campaigns") | `OTX_API_KEY`; 1,000 requests a day, two per pivot |
 
 | VirusTotal passive DNS (`vt-resolutions`) | IP, domain | dated `resolves_to`, up to 40 rows. **Deep pivot only** | `VIRUSTOTAL_API_KEY`; one request from the VirusTotal pivot budget (100 a day, `VTPIVOT_DAILY`), then one from the shared VirusTotal budget (4 a minute, 450 a day) |
