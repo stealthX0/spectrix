@@ -1,0 +1,197 @@
+# URL sandbox (Browserless.io)
+
+The URL Intelligence page can render a link in a remote, isolated browser run by [Browserless.io](https://www.browserless.io),
+analyse the rendered page, and let the analyst browse it through an embedded live view. The analyst's own browser and
+network never contact the site: they only receive a screenshot, derived data, and the Browserless live-view stream.
+
+It is opt-in per URL, after the normal lookup, behind a warning that it actively visits the link.
+
+## Setup
+
+1. Create a Browserless account (the free plan works) and copy the API token from the dashboard.
+2. Store it as a Worker secret, never anywhere else:
+
+   ```bash
+   npx wrangler secret put BROWSERLESS_API_KEY
+   ```
+
+   For local development put `BROWSERLESS_API_KEY=` in `.dev.vars` (see `.dev.vars.example`; `.dev.vars` is not committed).
+3. Optional `[vars]` in `wrangler.toml`:
+   * `BROWSERLESS_REGION`: `sfo` (default), `lon` or `ams`. All three hosts are already allowed in the `frame-src` of
+     `public/_headers`.
+   * `BROWSERLESS_DAILY`: the daily cap on estimated units (default 30). Raise it on a paid plan.
+
+Without the secret the panel still appears, the capture shows a visible "not configured" step, and the link is never
+visited.
+
+## Free-plan limits and how Spectrix handles them
+
+Checked in the Browserless docs on 2026-11-22. The pricing page itself could not be fetched from the build environment,
+so the plan's concurrency limit is **unverified** (the account dashboard shows it; reported as 2).
+
+| Limit (docs) | What Spectrix does |
+| --- | --- |
+| Sessions last at most **2 minutes** (`baas/best-practices#session-duration-limits`) | The live view shows a countdown to the browser's end, a warning 20 s before, takes a final screenshot automatically about 8 s before, then closes the browser. "Start new session" is one click. |
+| **1,000 units a month**; 1 unit per started 30 s of browser time; Free plans refuse new requests once spent (`overview/unit-consumption`) | A provider budget `browserless: { daily: 30, unit: 'units' }` (about 1,000 a month) in `worker/_lib/ratelimit.ts`. Each call draws its worst-case estimate (`shared/sandbox.ts` `UNIT_COST`): capture 2, capture kept for the live view 3, live view on the kept browser +1, fresh live view 4. The panel shows the units left today. A spent budget is a visible skipped state. |
+| **429** when the concurrency limit is reached or the units are spent (`browserql/writing-bql/error-handling`) | Shown as "Sandbox busy", with the reason. Per client: at most 6 captures per 10 minutes and one live browser at a time (two staggered fixed windows), so one client cannot hold both slots. |
+| Live URL timeout does not keep the browser alive; `reconnect(timeout)` does, capped by the session deadline; on Free use `liveURL(timeout: 90000)` with `reconnect(timeout: 115000)` (`browserql/session-management/live-url`) | Exactly those values, capped to what remains of the 2 minutes. |
+| `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`) | `/api/url/sandbox/end` sends `Browser.close`. It is called on "End session", at the countdown's end, when the kept browser's window passes, on every server error path that leaves a browser behind, and with `fetch(…, { keepalive: true })` when the tab is closed. If none of those arrive, Browserless ends the browser at its keep-alive timeout. |
+| Proxies cost 2 to 6 units per MB | Not used. |
+| Request logs are searchable for 8 hours on Free (`overview/request-logs`) | Stated in the panel's warning. How long Browserless retains its logs beyond that is not documented. |
+
+## Architecture
+
+The Worker cannot run Puppeteer or Playwright, so it talks to Browserless with **BrowserQL over HTTPS** and, only to
+close a browser, one outbound WebSocket for CDP `Browser.close`.
+
+```
+analyst browser ──POST──▶ Worker /api/url/sandbox/capture ──▶ validate URL (public host, every redirect hop)
+                                                          ──▶ BrowserQL: goto, network idle, responses, evaluate(extract), screenshot[, reconnect]
+                         ◀── derived capture + findings + checked screenshot (+ sealed handle if kept)
+analyst browser ──POST──▶ /api/url/sandbox/live {handle | q} ──▶ BrowserQL: liveURL(interactive, detached) + reconnect
+                         ◀── Live URL + expiry + new sealed handle
+iframe (cross-origin, sandboxed) ◀═══ Browserless live viewer (HTTPS + WSS on the region host)
+analyst browser ──POST──▶ /api/url/sandbox/snapshot {handle}  (screenshot + current URL, refreshed keep-alive)
+analyst browser ──POST──▶ /api/url/sandbox/end {handle}       (CDP Browser.close)
+```
+
+| File | Role |
+| --- | --- |
+| `worker/_lib/browserless.ts` | BrowserQL client, error mapping (429 → busy, 401/403, 404, 408), token scrubbing, `Browser.close`, sealed handles |
+| `worker/_lib/sandbox.ts` | URL validation and redirect pre-trace, per-client limits, page binding |
+| `worker/_lib/pageExtract.ts` | The extraction script run inside the remote page |
+| `worker/api/url/sandbox/*.ts` | `capture`, `live`, `snapshot`, `end` (all POST, all behind the page token) |
+| `shared/pageCapture.ts` | Capture model and the sanitiser that re-validates everything the page returned |
+| `shared/pageAnalysis.ts` | Detection rules and the combined verdict |
+| `shared/imageCheck.ts` | Screenshot check by magic bytes, size and dimensions |
+| `shared/graph/normalize/capture.ts` | Capture → graph delta |
+| `shared/captureRecord.ts`, `src/lib/captureStore.ts` | Derived-only record and the opt-in on-device store |
+| `src/pages/url/*` | Panel, results, live view, storage settings |
+
+**Why BrowserQL for every data point.** One mutation does the whole capture in a single short session (one browser,
+one unit or two): `goto` gives the status, `response(wait: false)` the documents and resources the browser loaded with
+their headers, one `evaluate` returns the page structure as JSON (forms, scripts, frames, links, meta, favicon hash, DOM
+hash, visible text), `screenshot` a JPEG, and `reconnect` keeps the same browser for the live view. The REST APIs
+(`/content`, `/scrape`, `/screenshot`, `/function`) would each start their own browser and bill their own session, and
+none of them can hand the browser over to a live view. `response(wait: false)` returning the responses already
+recorded is documented in prose ("records HTTP responses made by the browser") but its exact semantics are
+**unverified**; when it returns nothing the contacted hosts come from the page's resource timing and the step is
+marked failed.
+
+**Stateless server.** The server stores nothing. The `reconnect` endpoints (which, with the token appended, control the
+browser) go back to the analyst's page only inside an AES-GCM "handle" keyed from `SESSION_SECRET` and bound to the
+page token's nonce: the page cannot read it, and another page (another analyst or tab) cannot use it. A page-token
+renewal during a live session (only in the last minute of its hour) makes the handle unusable; the browser then ends
+at its keep-alive timeout.
+
+**Worker limits.** Each request is one BrowserQL call (at most 55 s of waiting, which is wall time, not CPU) plus a few
+subrequests (DoH lookups and the redirect pre-trace, at most 8 hops). The CPU-heavy parts (DOM extraction) run in the
+remote browser; the Worker parses at most 6 MB of JSON and runs the rules over capped data. On the Workers Free plan
+(10 ms CPU per request) a very large page can still exceed the CPU limit; the request then fails visibly.
+
+## Security
+
+* **API key:** a Worker secret, sent only to the configured region host (in the query string, the only place BrowserQL
+  accepts it). Endpoints returned by Browserless are used only when they are https/wss on that host. Every message
+  that could carry a URL is scrubbed; responses never contain the key (tested). Worker logs and traces are off in
+  `wrangler.toml`; if they are turned on, outbound subrequest URLs could include the token, so keep them off or add a
+  log filter.
+* **Live URLs** are bearer links with a viewer id, never the API token (docs). One is minted per request, it is never
+  logged, stored, put in the address bar or exported, it expires within 90 s, and the browser it controls within 2
+  minutes.
+* **SSRF, what is enforced:** before Browserless is called, the URL must be http(s) on ports 80/443/8080/8443 without
+  credentials, its host must resolve only to globally routable addresses (private, loopback, link-local, metadata,
+  CGNAT and reserved ranges refused, including IPv4-mapped IPv6), and a server-side pre-trace follows up to 8 redirects
+  re-checking every hop the same way. The pre-trace requests the link once from Cloudflare (headers only).
+* **SSRF, what is not enforceable:** the remote browser resolves names itself, so DNS can change between the check and
+  its visit (rebinding), and it follows JavaScript and meta-refresh redirects the pre-trace does not see. In the live
+  view the analyst can click anything or type any address. All of this happens in Browserless's network, not in
+  Spectrix's or the analyst's: the residual risk is to Browserless's environment, plus the analyst's own actions inside
+  the session. Captured hosts that are private addresses are reported as a finding.
+* **Isolation:** the iframe is cross-origin (a Browserless host), `sandbox="allow-same-origin allow-scripts"` as the
+  Browserless embedding guide requires and nothing more (no top navigation, popups, forms, modals or downloads),
+  `referrerpolicy="no-referrer"`, clipboard allowed only as the guide documents. `allow-same-origin` there means the
+  viewer's own origin; it shares no cookies or storage with Spectrix. CSP `frame-src` lists only the three
+  shared-fleet hosts; nothing else in the CSP changed. File uploads from the analyst's machine are switched off in the
+  live view (`fileUpload: false`).
+* **Hostile content:** the extraction script runs in the page under investigation, so its output is untrusted and
+  re-validated field by field. Script sources are analysed in the Worker and dropped (only hashes, sizes and flags
+  leave it). Nothing captured is rendered as HTML, executed, or fetched: no `innerHTML`, `srcdoc` or `eval` in the UI
+  (tested), URLs and hosts are shown defanged and are never links, the favicon is never loaded (only its hash, computed
+  in the remote browser), downloads are recorded by name, type and size only (never fetched, opened or hashed),
+  screenshots are accepted only as PNG/JPEG/WebP whose magic bytes and dimensions check out and are shown via
+  `<img src="data:…">`. Hashes computed in the page (DOM, favicon, scripts) can be forged by the page; treat them as
+  pivots, not proof.
+* **Limits:** goto 15 s, network idle 4 s, extraction 8 s, screenshot 6 s; response 6 MB; 150 contacted hosts, 300
+  requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 20,000 characters of text. Whatever is cut is
+  listed as "capture truncated", in the panel and as an info finding.
+* **No LLM step.** All findings come from deterministic rules.
+
+## Detection rules
+
+`shared/pageAnalysis.ts`, each a small function `(ctx) => UrlSignal[]` registered in `PAGE_RULES`:
+
+| Rule | Finds |
+| --- | --- |
+| `credential-forms` | Password, card or one-time-code forms posting to another site (high), over HTTP, by script, to a raw IP; such fields outside any form |
+| `brand` | A brand (the URL heuristics' brand table) named in the title or site name on a host the brand does not own; high with a credential form |
+| `lookalike` | The URL look-alike, homoglyph and abused-TLD checks run on the final host and every cross-site form destination |
+| `scripts` | Packed, `eval`/`new Function`-heavy, decoder-heavy or obfuscator-style JavaScript |
+| `frames` | Hidden or zero-size frames, medium when they load another site |
+| `redirects` | Meta refresh to another site; the browser ending on a domain the server redirects never reached |
+| `downloads` | A download triggered by the visit; high for executables and scripts |
+| `wording` | Tech-support scam patterns (two or more: high), account-threat and recovery-phrase lures |
+| `network` | Over 50 third-party domains, private addresses contacted, clusters of abused TLDs |
+| `limits` | Capture truncated |
+
+**Verdict.** Page findings have the source `sandbox`, which `assessUrl` treats like the URL heuristics (`LOCAL_SOURCES`):
+they can make a URL suspicious, never malicious without external evidence, and all local findings together add at most
+60 points. `combinedAssessment` folds the capture into the lookup's verdict (duplicates counted once) and adds one
+combined rule: a credential form on a domain registered days ago. No rule ever lowers a score: assurance text, security
+badges and brand logos on the page are never credited (tested with a hostile fixture). The UI states that a clean
+capture does not mean the site is safe, because sites can detect headless and datacenter browsers and cloak.
+
+### Adding a rule
+
+1. Write `function myRule(ctx: PageContext): UrlSignal[]` in `shared/pageAnalysis.ts`. Use `sig('my-id', severity,
+   confidence, title, detail, evidence)`: ids become `sandbox-my-id`; keep evidence to short excerpts (`excerpt()`
+   caps at 300 characters). Read only `ctx.capture` (already sanitised) and `ctx.scripts` (in memory); never fetch.
+2. Never return a negative or "reassuring" result: rules only add findings.
+3. Add it to `PAGE_RULES`.
+4. Add tests to `tests/sandbox-analysis.test.ts` with a small inline capture: one that fires, one that must not.
+5. If the rule needs a new field, add it to `shared/pageCapture.ts` (with a cap), the extraction script in
+   `worker/_lib/pageExtract.ts`, and decide whether it may be stored (`shared/captureRecord.ts` is an allow-list).
+
+## Graph
+
+`shared/graph/normalize/capture.ts` (normaliser key `capture`, source `Sandbox capture`, medium reliability):
+
+* `redirects_to` (observed): the chain the browser followed, and an in-page redirect to the final page.
+* `loads_from` (observed): final URL → each contacted domain or IP (at most 150).
+* `references` (observed, detail "page references it: …"): form actions (with what they ask for), frames, meta-refresh
+  targets (at most 40). A reference is what the page names, not a request and never attribution.
+* `has_hash` (observed): rendered DOM, favicon and up to 20 script SHA-256 hashes, as `hash` entities tagged
+  `sandbox:page-dom`, `sandbox:favicon` or `sandbox:script`.
+* The URL entity carries `captureId` when the capture was saved on the device. Live-session events become steps.
+
+"Open in investigation graph" saves the investigation only when "Save investigations on this device" is on (the
+existing setting); otherwise it opens in memory.
+
+## Storage
+
+Default: **nothing** from a capture or a live session is stored, on the server or in the browser. See the README's
+privacy notes for the three switches (capture details, screenshot on click, raw HTML), what each stores, and how to
+delete it.
+
+## Verified and not verified
+
+* Verified against the docs (2026-11-22): BrowserQL endpoint and token parameter, `goto`/`html`/`evaluate`/
+  `screenshot`/`response`/`waitForNetworkIdle`/`liveURL`/`reconnect` signatures, Live URL and reconnect timeouts,
+  `Browser.close` for teardown, embedding attributes and `frame-src`, error statuses, unit pricing, Free session length.
+* Tested with Browserless mocked: validation and SSRF gating, budget and per-client limits, unconfigured key, 429,
+  timeouts, failed steps, keep-alive hand-off, handle binding, teardown on every failure path, every rule, graph
+  deltas, storage switches and hostile fixtures.
+* **Not verified against a live Browserless account** (no key in the build environment): the exact live response
+  shapes, `response(wait: false)` returning earlier responses, `liveComplete` (not used: Spectrix polls nothing and
+  relies on its own countdown), how the live viewer behaves when a BrowserQL reconnect call runs while it is open, the
+  Free plan's concurrency number, and Workers' outbound WebSocket upgrade to Browserless in production.

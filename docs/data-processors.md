@@ -59,6 +59,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | UserCheck.com | Sender e-mail address | Fallback for IPQS | `USERCHECK_API_KEY` | Unset the key |
 | CIRCL hashlookup | File hash | File analysis | none | Keyless |
 | Hybrid Analysis (CrowdStrike) | File hash (SHA-256) | File analysis | `HYBRID_ANALYSIS_API_KEY` | Unset the key |
+| Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
 | The investigated site itself | A request to the link (headers only, up to 8 redirects) | URL page always; phishing and graph only when the analyst opts in | none | Active check, labelled in the UI |
 
 ## Review status
@@ -91,6 +92,7 @@ provider processes the data; "Retention / sharing" is what the provider says it 
 | UserCheck.com | | | | | | |
 | CIRCL hashlookup | | | | | | |
 | Hybrid Analysis | | | | | | |
+| Browserless.io | | | | | | |
 
 Open points from the technical and privacy review (revision 3): the free or non-commercial terms of several keys
 (VirusTotal public API, Google Safe Browsing) need a check with legal or procurement, and the IPQS relay exists to get
