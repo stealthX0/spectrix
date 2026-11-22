@@ -12,6 +12,9 @@
  *    that is not refused (429, 401 or 403, all answered before anything runs, so the link is not visited and no unit is
  *    spent). A browser belongs to the account that started it, so every later call on it uses that key; the sealed
  *    handle records the key's slot number (never the key).
+ *  - A refused key is remembered for KEY_REFUSED_MS (KV when bound, per-isolate memory otherwise): new browsers start on
+ *    the next key without asking the refused one first. Remembered keys are still tried, last, when no other key is
+ *    left, so a key is never given up on without Browserless being asked. A remembered key that works is forgotten.
  *  - `reconnect` returns browserQLEndpoint / browserWSEndpoint WITHOUT the token; it is appended for later calls.
  *  - `closeLiveURL` only closes the viewer link. The browser is ended by sending CDP `Browser.close` over a WebSocket to
  *    browserWSEndpoint?token=…, otherwise it keeps a concurrency slot (and keeps billing) until its keep-alive runs out.
@@ -21,6 +24,7 @@
  * only inside a sealed, page-bound handle (sealHandle / openHandle) it cannot read.
  */
 import { ApiError } from './errors';
+import { holdSlot, readSlot, releaseSlot } from './ratelimit';
 import type { Env } from './env';
 import { regionHost } from '../../shared/sandbox';
 
@@ -154,31 +158,66 @@ export async function runBql<T>(env: Env, endpoint: string, query: string, varia
 
 /** A key that refused to start a browser, as shown to the analyst (slot number and status only, never the key). */
 export interface KeyRefused { key: number; status: number; ms: number }
+/** A key skipped because it was refused recently: its slot, the status it refused with and when. */
+export interface KeySkipped { key: number; status: number; refusedAt: number; retryAt: number }
+
+/**
+ * How long a refused key is skipped. A 429 cannot tell spent monthly units (lasting) from busy slots (seconds), so this
+ * stays short: while slots were only busy, the next account's units are used instead for a few minutes.
+ */
+export const KEY_REFUSED_MS = 10 * 60_000;
+const refusedSlot = (slot: number) => `browserless-key-refused:${slot}`;
+const refusedOwner = (status: number, at: number) => `${status}@${at}`;
+
+async function recentRefusal(env: Env, slot: number, now: number): Promise<KeySkipped | null> {
+  const held = await readSlot(env, refusedSlot(slot), now);
+  const m = held?.owner.match(/^(\d{3})@(\d+)$/);
+  return held && m ? { key: slot, status: Number(m[1]), refusedAt: Number(m[2]), retryAt: held.until } : null;
+}
 
 /**
  * Starts a new browser: runs the mutation on the region's new-session endpoint with the first configured key that is
  * not refused. Only refusals answered before anything ran (429, 401, 403) move on to the next key, so the link is visited
- * at most once; any other failure is thrown as is. Each refusal is reported through `onRefused`. When every key refused,
- * the last refusal is thrown (a 429 then says so for all keys). The result carries the key slot that started the browser.
+ * at most once; any other failure is thrown as is. Each refusal is reported through `onRefused`, each key skipped
+ * because it refused recently through `onSkipped`. When every key refused, the last refusal is thrown (a 429 then says
+ * so for all keys). The result carries the key slot that started the browser.
  */
-export async function runBqlNewBrowser<T>(env: Env, query: string, variables: Record<string, unknown>, opts: { timeoutMs: number; sessionTimeoutMs?: number; maxBytes?: number; onRefused?: (r: KeyRefused) => void }): Promise<BqlResult<T> & { key: number }> {
+export async function runBqlNewBrowser<T>(env: Env, query: string, variables: Record<string, unknown>, opts: { timeoutMs: number; sessionTimeoutMs?: number; maxBytes?: number; onRefused?: (r: KeyRefused) => void; onSkipped?: (s: KeySkipped) => void }): Promise<BqlResult<T> & { key: number }> {
   const seen = new Set<string>();
-  let last: BrowserlessRefusal | null = null;
-  let tried = 0;
+  const now = Date.now();
+  const fresh: number[] = [];
+  const remembered: KeySkipped[] = [];
   for (const [slot, key] of browserlessKeys(env).entries()) {
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    tried++;
+    const r = await recentRefusal(env, slot, now);
+    if (r) remembered.push(r);
+    else fresh.push(slot);
+  }
+  // Recently refused keys go last: they are only asked once every fresh key refused too.
+  const order = [...fresh, ...remembered.map((r) => r.key)];
+  let last: BrowserlessRefusal | null = null;
+  for (const slot of order) {
+    const wasRemembered = remembered.some((r) => r.key === slot);
     const t0 = Date.now();
     try {
       const r = await runBql<T>(env, newSessionEndpoint(env), query, variables, { ...opts, key: slot });
+      if (wasRemembered) {
+        const held = await readSlot(env, refusedSlot(slot));
+        if (held) await releaseSlot(env, refusedSlot(slot), held.owner);
+      } else {
+        for (const k of remembered) opts.onSkipped?.(k);
+      }
       return { ...r, key: slot };
     } catch (e) {
       if (!(e instanceof BrowserlessRefusal)) throw e;
-      opts.onRefused?.({ key: slot, status: e.upstreamStatus, ms: Date.now() - t0 });
+      const at = Date.now();
+      opts.onRefused?.({ key: slot, status: e.upstreamStatus, ms: at - t0 });
+      await holdSlot(env, refusedSlot(slot), refusedOwner(e.upstreamStatus, at), at + KEY_REFUSED_MS, at);
       last = e;
     }
   }
+  const tried = order.length;
   if (!last) throw new ApiError(503, 'NOT_CONFIGURED', 'No BROWSERLESS_API_KEY configured');
   if (tried > 1 && last.code === 'SANDBOX_BUSY') throw new BrowserlessRefusal(429, 'SANDBOX_BUSY', BUSY_ALL_MESSAGE, 429, { 'retry-after': '60' });
   throw last;

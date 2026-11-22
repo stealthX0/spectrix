@@ -4,7 +4,7 @@ import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
 import { claimSlot, holdSlot, releaseSlot, takeProviderBudget } from '../../../_lib/ratelimit';
 import { hasBrowserlessKey, runBql, runBqlNewBrowser, sealHandle, type SandboxHandle } from '../../../_lib/browserless';
-import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, keyRefusedStep, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { DEADLINE_SAFETY_MS, FREE_SESSION_MS, LIVE_MIN_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
@@ -117,7 +117,7 @@ export const onRequestPost = route(async (ctx) => {
     const vars = { ...(p ? { url: p.lookupUrl } : {}), timeout: Math.min(LIVE_TIMEOUT_MS, remaining - 5_000) };
     const r = kept
       ? { ...(await runBql<LiveData>(env, kept.bql, mutation, vars, { timeoutMs: 30_000, key: keySlot })), key: keySlot }
-      : await runBqlNewBrowser<LiveData>(env, mutation, vars, { timeoutMs: 30_000, onRefused: (k) => providers.push(keyRefusedStep(k)) });
+      : await runBqlNewBrowser<LiveData>(env, mutation, vars, { timeoutMs: 30_000, onRefused: (k) => providers.push(keyRefusedStep(k)), onSkipped: (k) => providers.push(keySkippedStep(k, Date.now())) });
     data = r.data;
     stepError = r.errors[0]?.message;
     keySlot = r.key;

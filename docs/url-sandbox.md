@@ -32,8 +32,11 @@ It is opt-in per URL, after the normal lookup, behind a warning that it actively
    spent and the link is not visited; a timeout or any other failure is not retried on another key. Each refused key is
    a visible step ("Browserless key 1: refused…"), and "Sandbox busy" is shown only when every key refused. A browser
    belongs to the account that started it, so the live-view hand-over, snapshots and "End session" use that same key
-   (the sealed handle records its slot number, never the key). There is no memory of a spent key: each new browser
-   tries the main key first, which costs one quick refused request while it stays spent.
+   (the sealed handle records its slot number, never the key). A refused key is remembered for 10 minutes (KV when
+   `RATE_LIMIT` is bound, per-isolate memory otherwise): new browsers start on the next key without asking it, shown as
+   a skipped step ("Browserless key 1: skipped, refused N min ago"). It is still asked, last, when every other key
+   refuses, and forgotten as soon as it works. The pause is short because a 429 may only mean that account's slots were
+   busy for a moment.
 3. Optional `[vars]` in `wrangler.toml`:
    * `BROWSERLESS_REGION`: `sfo` (default), `lon` or `ams`. All three hosts are already allowed in the `frame-src` of
      `public/_headers`.

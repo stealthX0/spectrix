@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { jsonRes, mockFetch } from './helpers';
-import { closeBrowser, hasBrowserlessKey, newSessionEndpoint, openHandle, runBql, runBqlNewBrowser, scrub, sealHandle, type KeyRefused, type SandboxHandle } from '../worker/_lib/browserless';
+import { KEY_REFUSED_MS, closeBrowser, hasBrowserlessKey, newSessionEndpoint, openHandle, runBql, runBqlNewBrowser, scrub, sealHandle, type KeyRefused, type KeySkipped, type SandboxHandle } from '../worker/_lib/browserless';
+import { keySkippedStep } from '../worker/_lib/sandbox';
 import { ApiError } from '../worker/_lib/errors';
-import { costFor, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
+import { costFor, readSlot, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
 import { sessionNonce } from '../worker/_lib/session';
 import { BROWSERLESS_HOSTS, isBrowserlessLiveUrl, regionHost } from '../shared/sandbox';
 
@@ -221,6 +222,7 @@ describe('Browserless client: fallback keys', () => {
       assert.deepEqual(mf.calls.map(tokenOf), [KEY, K2]);
       assert.deepEqual(refused.map((x) => [x.key, x.status]), [[0, status]]);
       mf.restore();
+      resetRateLimitMemory();
     }
     mf = byToken({ [KEY]: 429, [K2]: 429 });
     assert.equal((await start(three)).key, 2, 'the third key after two refusals');
@@ -253,9 +255,45 @@ describe('Browserless client: fallback keys', () => {
     mf = byToken({});
     assert.equal((await start({ BROWSERLESS_API_KEY_3: K3 } as never)).key, 2);
     mf.restore();
+    resetRateLimitMemory();
     mf = byToken({ [KEY]: 429 });
     await reject(start({ BROWSERLESS_API_KEY: KEY, BROWSERLESS_API_KEY_2: KEY } as never));
     assert.equal(mf.calls.length, 1, 'the same key is not tried twice');
+  });
+
+  it('a refused key is skipped for 10 minutes (a visible step), then asked first again', async () => {
+    const t = Date.now();
+    mf = byToken({ [KEY]: 429 });
+    await start(three);
+    mf.restore();
+    mf = byToken({});
+    const skipped: KeySkipped[] = [];
+    const r = await runBqlNewBrowser(three, 'q', {}, { timeoutMs: 1000, onSkipped: (k) => skipped.push(k) });
+    assert.equal(r.key, 1, 'starts straight on key 2');
+    assert.deepEqual(mf.calls.map(tokenOf), [K2], 'the refused key is not asked again');
+    assert.deepEqual(skipped.map((k) => [k.key, k.status]), [[0, 429]]);
+    assert.ok(skipped[0].retryAt >= t + KEY_REFUSED_MS && skipped[0].retryAt <= Date.now() + KEY_REFUSED_MS);
+    const step = keySkippedStep(skipped[0], Date.now());
+    assert.equal(step.skipped, true);
+    assert.match(step.error ?? '', /^Skipped: refused 1 min ago \(HTTP 429\); asked again in 10 min/);
+    mf.restore();
+    mf = byToken({});
+    assert.equal((await start(three)).key, 1);
+    // After the pause the main key is asked first again (memory read at a later "now").
+    assert.equal(await readSlot(three, 'browserless-key-refused:0', Date.now() + KEY_REFUSED_MS + 1), null);
+  });
+
+  it('remembered keys are still asked, last, when every other key refuses; one that works is forgotten', async () => {
+    mf = byToken({ [KEY]: 429 });
+    await start(three);
+    mf.restore();
+    mf = byToken({ [K2]: 429, [K3]: 429 });
+    const skipped: KeySkipped[] = [];
+    const r = await runBqlNewBrowser(three, 'q', {}, { timeoutMs: 1000, onSkipped: (k) => skipped.push(k) });
+    assert.equal(r.key, 0, 'the main key is asked again as the last resort, and works');
+    assert.deepEqual(mf.calls.map(tokenOf), [K2, K3, KEY]);
+    assert.equal(skipped.length, 0, 'it was asked, so it is not reported as skipped');
+    assert.equal(await readSlot(three, 'browserless-key-refused:0'), null, 'forgotten once it works');
   });
 
   it('calls on a running browser use the key that started it', async () => {

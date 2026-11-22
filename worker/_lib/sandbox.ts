@@ -8,7 +8,7 @@ import { assertPublicTarget } from './safeFetch';
 import { traceUrl, type TraceResult } from './trace';
 import { rateLimit, readSlot, releaseSlot, type HeldSlot } from './ratelimit';
 import { SESSION_HEADER, sessionNonce, sessionSecret } from './session';
-import { closeBrowser, openHandle, type KeyRefused, type SandboxHandle } from './browserless';
+import { closeBrowser, openHandle, type KeyRefused, type KeySkipped, type SandboxHandle } from './browserless';
 import { parseTargetUrl, type ParsedUrl } from '../../shared/url';
 import type { ProviderStatus } from '../../shared/types';
 import type { SandboxStatus } from '../../shared/pageCapture';
@@ -29,6 +29,13 @@ export const STEP = {
 export function keyRefusedStep(r: KeyRefused): ProviderStatus {
   const why = r.status === 429 ? 'monthly units used up or all its browser slots in use' : 'the key was rejected';
   return { name: `Browserless key ${r.key + 1}`, ok: false, ms: r.ms, error: `Refused before a browser started (HTTP ${r.status}: ${why}); the next configured key is tried.` };
+}
+
+/** The visible step for a key skipped because it refused recently (asked again once its pause has passed). */
+export function keySkippedStep(k: KeySkipped, now: number): ProviderStatus {
+  const ago = Math.max(1, Math.round((now - k.refusedAt) / 60_000));
+  const left = Math.max(1, Math.ceil((k.retryAt - now) / 60_000));
+  return { name: `Browserless key ${k.key + 1}`, ok: false, ms: 0, skipped: true, error: `Skipped: refused ${ago} min ago (HTTP ${k.status}); asked again in ${left} min, or sooner if no other key is left.` };
 }
 
 export const NOT_CONFIGURED = 'No BROWSERLESS_API_KEY configured';

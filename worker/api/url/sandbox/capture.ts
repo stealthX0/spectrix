@@ -4,7 +4,7 @@ import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
 import { hasBrowserlessKey, runBqlNewBrowser, sealHandle } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import { takeProviderBudget } from '../../../_lib/ratelimit';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
@@ -87,7 +87,7 @@ export const onRequestPost = route(async (ctx) => {
   try {
     const r = await runBqlNewBrowser<CaptureData>(env, captureMutation({ keep, rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
       timeoutMs: 55_000,
-      onRefused: (k) => providers.push(keyRefusedStep(k)),
+      onRefused: (k) => providers.push(keyRefusedStep(k)), onSkipped: (k) => providers.push(keySkippedStep(k, Date.now())),
       // Without keep-alive the browser may not outlive this request. With it, `reconnect` keeps it for the live view, but
       // the session timeout still caps it at the Free session length, so an aborted request cannot leave it running
       // beyond the time its units were budgeted for.
