@@ -19,7 +19,8 @@ import { CaptureResults } from './CaptureResults';
 import { CaptureSettings, markSaved, useCaptureFlags } from './CaptureSettings';
 import { LiveView, type LiveActivity } from './LiveView';
 import { btn, btnPrimary, small } from './common';
-import { captureInvestigation, endOnUnload, endSession, liveActivitySteps, startCapture } from './sandboxApi';
+import { captureInvestigation, endOnUnload, endSession, liveActivitySteps, liveButtonText, startCapture, type Received } from './sandboxApi';
+import { keptClock, keptStatus } from '../../../shared/sandbox';
 
 const VERDICT_TONE = { malicious: 'bad', suspicious: 'warn', no_detections: 'neutral', unknown: 'info' } as const;
 const VERDICT_LABEL = { malicious: 'Malicious', suspicious: 'Suspicious', no_detections: 'No detections', unknown: 'Not assessed' } as const;
@@ -41,7 +42,19 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
   const [storeKey, setStoreKey] = useState(0);
   const [graphNote, setGraphNote] = useState('');
   const kept = useRef<string | null>(null);
-  const result: SandboxCaptureResult | null = cap.data;
+  const result: Received<SandboxCaptureResult> | null = cap.data;
+  // The kept browser's countdown on this device's clock, anchored to when the capture answer arrived.
+  const clock = useMemo(() => (result?.kept ? keptClock(result.kept, result.receivedAt) : null), [result]);
+  const [now, setNow] = useState(() => Date.now());
+  const status = clock ? keptStatus(clock, now) : null;
+  // Ticks only while the kept browser is on offer; once it closes the button text no longer changes.
+  const ticking = !!clock && !live && !!status && now <= status.closeAt + 500;
+  useEffect(() => {
+    if (!ticking) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [ticking]);
 
   // A new URL starts from nothing: results, live view and activity of the previous one are dropped.
   useEffect(() => {
@@ -61,7 +74,9 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
     if (result?.quota) setQuota(result.quota);
     if (!handle || !result?.kept) return;
     const release = () => { if (kept.current === handle) { void endSession(handle); kept.current = null; } };
-    const t = setTimeout(release, Math.max(0, result.kept.expiresAt - Date.now()));
+    // Closed at the same moment the button stops offering it (keptStatus.closeAt), on this device's clock.
+    const closeAt = keptStatus(keptClock(result.kept, result.receivedAt), Date.now()).closeAt;
+    const t = setTimeout(release, Math.max(0, closeAt - Date.now()));
     const onHide = () => { if (kept.current === handle) endOnUnload(handle); };
     window.addEventListener('pagehide', onHide);
     return () => {
@@ -91,10 +106,14 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
   const combined = useMemo(() => (result?.status === 'captured' ? combinedAssessment(lookup, result.signals, result.capture) : null), [lookup, result]);
 
   const openLive = () => {
-    const handle = kept.current;
+    // Only hand over a kept browser that is still usable; one past its window is closed and a new browser started.
+    const usable = !!clock && keptStatus(clock, Date.now()).usable;
+    const handle = usable ? kept.current : null;
+    if (!handle && kept.current) void endSession(kept.current);
     kept.current = null; // handed to the live view, which now owns closing it
     setLive({ key: Date.now(), from: handle ? { handle } : { q: lookup.lookupUrl } });
   };
+  const liveText = liveButtonText(status && result?.kept ? { status, elapsedMs: result.kept.elapsedMs } : null);
   const onActivity = useCallback((a: LiveActivity) => setActivity((list) => [...list, a].slice(-100)), []);
 
   const openGraph = async () => {
@@ -173,12 +192,13 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
             </div>
             <CaptureResults result={result} />
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={btnPrimary} onClick={openLive} disabled={!!live}><Icon name="arrow" size={14} /> Open the live sandbox{result.kept ? ' (same browser)' : ''}</button>
+              <button type="button" className={btnPrimary} onClick={openLive} disabled={!!live} aria-describedby="live-open-detail"><Icon name="arrow" size={14} /> <span className="tabular-nums">{liveText.label}</span></button>
               <button type="button" className={btn} onClick={() => void openGraph()}><Icon name="network" size={14} /> Open in investigation graph</button>
               <button type="button" className={btn} onClick={() => void copyMarkdown()}><Icon name="copy" size={14} /> Copy Markdown summary</button>
               {saved.id && result.screenshot && <button type="button" className={btn} onClick={() => void saveShot()}><Icon name="file" size={14} /> Save screenshot</button>}
               <button type="button" className={small} onClick={() => { if (kept.current) { void endSession(kept.current); kept.current = null; } cap.reset(); setLive(null); }}>New capture</button>
             </div>
+            {!live && <p id="live-open-detail" className={`text-xs ${liveText.same ? 'text-muted' : 'text-amber'}`}>{liveText.detail}</p>}
             {(saved.note || graphNote) && <p role="status" aria-live="polite" className="text-xs text-muted">{[saved.note, graphNote].filter(Boolean).join(' ')}</p>}
           </>
         )}

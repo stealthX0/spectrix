@@ -422,8 +422,13 @@ export interface SandboxCaptureResult {
   /** Every step, including skipped and failed ones. */
   providers: ProviderStatus[];
   trace: { hops: UrlTraceHop[]; finalUrl: string | null; error?: string } | null;
-  /** The browser kept open for the live view: an opaque sealed handle (bound to this page) and when the browser ends. */
-  kept: { handle: string; expiresAt: number } | null;
+  /**
+   * The browser kept open for the live view: an opaque sealed handle (bound to this page) and its times. `expiresAt`
+   * is the server's clock; the `…Ms` fields are relative to the moment the Worker answered, so the app can count down
+   * on its own clock (shared/sandbox.ts keptClock): how long the keep-alive window still runs, how long the browser's
+   * 2-minute session still runs, and how much of it the capture already used.
+   */
+  kept: { handle: string; expiresAt: number; expiresInMs: number; sessionEndsInMs: number; elapsedMs: number } | null;
   quota: SandboxQuota | null;
   /** Only when the analyst asked to keep raw HTML on this device; hostile text, shown escaped only. */
   rawHtml: string | null;
@@ -434,9 +439,12 @@ export interface SandboxLiveResult {
   reason: string | null;
   /** The interactive Live URL (a short-lived bearer link with a viewer id, never the API token). Never stored or logged. */
   liveUrl: string | null;
-  /** Epoch ms: when the link stops working and when the browser itself ends. */
+  /** Epoch ms (server clock): when the link stops working and when the browser itself ends. */
   linkExpiresAt: number | null;
   expiresAt: number | null;
+  /** The same two, as ms from the moment the Worker answered (count down from the app's own receipt time). */
+  linkExpiresInMs: number | null;
+  expiresInMs: number | null;
   handle: string | null;
   providers: ProviderStatus[];
   quota: SandboxQuota | null;

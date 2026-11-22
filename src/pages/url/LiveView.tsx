@@ -11,10 +11,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { dmyTimeLocal } from '../../../shared/dates';
-import { LIVE_WARN_MS, isBrowserlessLiveUrl } from '../../../shared/sandbox';
+import { LIVE_FINISH_EARLY_MS, LIVE_WARN_MS, isBrowserlessLiveUrl } from '../../../shared/sandbox';
 import type { SandboxQuota, SandboxScreenshot } from '../../../shared/pageCapture';
 import { btn, btnPrimary, Indicator } from './common';
-import { cleanActivity, cleanShot, endOnUnload, endSession, startLive, takeSnapshot, type LiveActivity } from './sandboxApi';
+import { cleanActivity, cleanShot, endOnUnload, endSession, liveDeadlines, startLive, takeSnapshot, type LiveActivity } from './sandboxApi';
 
 export type { LiveActivity };
 
@@ -57,7 +57,7 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
       if (r.status === 'skipped' && r.retryAfter) {
         // This client's previous live browser is still running: a wait, not an error.
         setNow(Date.now());
-        setPhase({ kind: 'wait', until: Date.now() + r.retryAfter * 1000, why: r.reason ?? 'A live sandbox from this client is still running.' });
+        setPhase({ kind: 'wait', until: r.receivedAt + r.retryAfter * 1000, why: r.reason ?? 'A live sandbox from this client is still running.' });
         return;
       }
       if (r.status !== 'captured' || !isBrowserlessLiveUrl(r.liveUrl) || !r.handle) {
@@ -66,12 +66,15 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
         return;
       }
       handle.current = r.handle;
-      startedAt.current = Date.now();
+      startedAt.current = r.receivedAt;
+      // Deadlines on this device's clock, anchored to when the answer arrived (no server/device clock skew).
+      const d = liveDeadlines(r);
       setLiveUrl(r.liveUrl);
-      setExpiresAt(r.expiresAt);
-      setLinkExpiresAt(r.linkExpiresAt);
+      setExpiresAt(d.expiresAt);
+      setLinkExpiresAt(d.linkExpiresAt);
+      setNow(Date.now());
       setPhase({ kind: 'live' });
-      log('started', null, `browser ends ${r.expiresAt ? dmyTimeLocal(new Date(r.expiresAt).toISOString()) : 'within 2 minutes'}`);
+      log('started', null, `browser ends ${d.expiresAt ? dmyTimeLocal(new Date(d.expiresAt).toISOString()) : 'within 2 minutes'}`);
     }, (e) => {
       if (e instanceof DOMException && e.name === 'AbortError') return;
       setPhase({ kind: 'error', why: e instanceof Error ? e.message : 'The live view could not be started.' });
@@ -119,11 +122,11 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
   // Countdown, warning and automatic final capture shortly before the browser's hard limit.
   useEffect(() => {
     if (phase.kind !== 'live' && phase.kind !== 'wait') return;
-    const t = setInterval(() => setNow(Date.now()), 500);
+    const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, [phase.kind]);
   useEffect(() => {
-    if (phase.kind === 'live' && expiresAt && expiresAt - now <= 8_000) void finish('Time limit reached (Browserless Free sessions last 2 minutes)', 'expired');
+    if (phase.kind === 'live' && expiresAt && expiresAt - now <= LIVE_FINISH_EARLY_MS) void finish('Time limit reached (Browserless Free sessions last 2 minutes)', 'expired');
   }, [now, expiresAt, phase.kind, finish]);
 
   // An iframe reports no errors from a cross-origin page; if it has not loaded after 15 s, say so.

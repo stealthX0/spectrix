@@ -11,7 +11,7 @@ import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { checkScreenshot } from '../../../../shared/imageCheck';
 import { sanitizeCapture, type CaptureBqlData, type SandboxCaptureResult } from '../../../../shared/pageCapture';
 import { analyzePage } from '../../../../shared/pageAnalysis';
-import { CAPTURE_KEEP_MS, FREE_SESSION_MS, UNIT_COST } from '../../../../shared/sandbox';
+import { CAPTURE_KEEP_MS, DEADLINE_SAFETY_MS, FREE_SESSION_MS, UNIT_COST } from '../../../../shared/sandbox';
 import type { ProviderStatus } from '../../../../shared/types';
 
 /**
@@ -125,8 +125,14 @@ export const onRequestPost = route(async (ctx) => {
 
     let kept: SandboxCaptureResult['kept'] = null;
     if (keep && binding && bqlEndpoint && wsEndpoint) {
-      const deadline = Math.min(t0 + FREE_SESSION_MS, Date.now() + CAPTURE_KEEP_MS) - 2_000;
-      kept = { handle: await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null }), expiresAt: deadline };
+      // t0 is taken just before the browser was requested, so these deadlines are never later than the real ones.
+      const keptAt = Date.now();
+      const deadline = Math.min(t0 + FREE_SESSION_MS, keptAt + CAPTURE_KEEP_MS) - DEADLINE_SAFETY_MS;
+      const sessionEnd = t0 + FREE_SESSION_MS - DEADLINE_SAFETY_MS;
+      const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null });
+      // Relative times are taken as late as possible, right before answering, so the app's countdown starts in step.
+      const sentAt = Date.now();
+      kept = { handle, expiresAt: deadline, expiresInMs: Math.max(0, deadline - sentAt), sessionEndsInMs: Math.max(0, sessionEnd - sentAt), elapsedMs: sentAt - t0 };
       handedOver = true;
     }
 

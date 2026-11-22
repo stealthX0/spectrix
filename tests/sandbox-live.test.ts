@@ -283,3 +283,23 @@ describe('sandbox live view: typed values never leave the Worker in live URLs (M
     assert.ok(!/secret|hunter2/.test(text));
   });
 });
+
+describe('relative times for the app countdowns', () => {
+  it('a slow capture shortens the kept window and the session left by exactly the time it took', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(async (b) => { if (/SpectrixCapture/.test(b.query)) await new Promise((r) => setTimeout(r, 300)); return ok({ reconnect: true })(); })]);
+    const headers = await sessionHeaders();
+    const k = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers)).body.data.kept!;
+    assert.ok(k.elapsedMs >= 300, String(k.elapsedMs));
+    assert.ok(Math.abs(k.sessionEndsInMs + k.elapsedMs - 118_000) <= 5, 'session left = 2:00 − safety − capture time');
+    assert.ok(k.expiresInMs <= 43_000 && k.expiresInMs >= 42_900, String(k.expiresInMs));
+  });
+
+  it('the live answer counts the remaining session of a kept browser, relative to the answer', async () => {
+    mf = mockFetch([browserless(liveAnswer())]);
+    const headers = await sessionHeaders();
+    // Kept browser started 40 s ago: the live view gets 120 − 40 − 2 = 78 s.
+    const d = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: await freshHandle(headers, { started: Date.now() - 40_000 }) }, headers)).body.data;
+    assert.ok(d.expiresInMs! <= 78_000 && d.expiresInMs! >= 77_900, String(d.expiresInMs));
+    assert.ok(d.linkExpiresInMs! <= d.expiresInMs!);
+  });
+});

@@ -36,6 +36,53 @@ export const CAPTURE_KEEP_MS = 45_000;
 export const LIVE_RECONNECT_MS = 115_000;
 /** Warn the analyst this long before the browser ends. */
 export const LIVE_WARN_MS = 20_000;
+/** The live view takes its final screenshot and closes the browser this long before the browser's deadline. */
+export const LIVE_FINISH_EARLY_MS = 8_000;
+/** Least browser time worth handing to the live view; with less left the kept browser is closed and a new one offered. */
+export const LIVE_MIN_MS = 15_000;
+/** Deadlines handed to the app end this long before Browserless's own limit, so nothing races the hard stop. */
+export const DEADLINE_SAFETY_MS = 2_000;
+
+/**
+ * Countdown for the browser the capture kept for the live view, on the analyst's own clock. The Worker sends times
+ * relative to the moment it answered (so the server's and the analyst's clocks never need to agree); `receivedAt` is
+ * the analyst's clock when the answer arrived. The only error left is the response's network time, which makes the
+ * countdown run late by well under a second; `marginMs` covers that and the live request's own trip.
+ */
+export interface KeptTimes { expiresInMs: number; sessionEndsInMs: number; elapsedMs: number }
+export interface KeptClock { windowEndsAt: number; sessionEndsAt: number; elapsedMs: number }
+export const KEPT_CLICK_MARGIN_MS = 2_000;
+
+export function keptClock(kept: KeptTimes, receivedAt: number): KeptClock {
+  return { windowEndsAt: receivedAt + kept.expiresInMs, sessionEndsAt: receivedAt + kept.sessionEndsInMs, elapsedMs: kept.elapsedMs };
+}
+
+export interface KeptStatus {
+  /** True while the live view can still take over this browser. */
+  usable: boolean;
+  /** Time left to click before the kept browser closes (0 once it has). */
+  windowLeftMs: number;
+  /** The live view's countdown if it took over now (what its "left" badge would show first). */
+  browserLeftMs: number;
+  /** Analyst's clock when the kept browser stops being usable (closed by the app at that moment). */
+  closeAt: number;
+  /** Why it is not usable: the 45-second window passed, or too little of the 2-minute session is left. */
+  why: 'window' | 'session' | null;
+}
+
+export function keptStatus(clock: KeptClock, now: number, marginMs = KEPT_CLICK_MARGIN_MS): KeptStatus {
+  const windowClose = clock.windowEndsAt - marginMs;
+  const sessionClose = clock.sessionEndsAt - LIVE_MIN_MS - marginMs;
+  const closeAt = Math.min(windowClose, sessionClose);
+  const usable = now < closeAt;
+  return {
+    usable,
+    windowLeftMs: Math.max(0, closeAt - now),
+    browserLeftMs: Math.max(0, clock.sessionEndsAt - now),
+    closeAt,
+    why: usable ? null : sessionClose <= windowClose ? 'session' : 'window',
+  };
+}
 
 /** Estimated units drawn from the provider budget (1 unit per started 30 s; worst case for each step). */
 export const UNIT_COST = {

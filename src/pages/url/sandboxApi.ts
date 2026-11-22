@@ -14,12 +14,46 @@ import { mergeDelta, trimSteps } from '../../../shared/graph/merge';
 import { normalizeUrlLookup } from '../../../shared/graph/normalize/url';
 import { normalizeCapture } from '../../../shared/graph/normalize/capture';
 import { emptyGraph } from '../../../shared/graph/types';
+import type { KeptStatus } from '../../../shared/sandbox';
 
-export const startCapture = (q: string, opts: { keep: boolean; raw: boolean }, signal?: AbortSignal) =>
-  api<SandboxCaptureResult>('/api/url/sandbox/capture', { method: 'POST', body: { q, ...(opts.keep ? { keep: '1' } : {}), ...(opts.raw ? { raw: '1' } : {}) }, signal }).then((r) => r.data);
+/** `receivedAt`: the analyst's clock when the answer arrived, the anchor for the Worker's relative times (…InMs). */
+export type Received<T> = T & { receivedAt: number };
 
-export const startLive = (from: { handle: string } | { q: string }, signal?: AbortSignal) =>
-  api<SandboxLiveResult>('/api/url/sandbox/live', { method: 'POST', body: from, signal }).then((r) => r.data);
+export const startCapture = (q: string, opts: { keep: boolean; raw: boolean }, signal?: AbortSignal): Promise<Received<SandboxCaptureResult>> =>
+  api<SandboxCaptureResult>('/api/url/sandbox/capture', { method: 'POST', body: { q, ...(opts.keep ? { keep: '1' } : {}), ...(opts.raw ? { raw: '1' } : {}) }, signal }).then((r) => ({ ...r.data, receivedAt: Date.now() }));
+
+export const startLive = (from: { handle: string } | { q: string }, signal?: AbortSignal): Promise<Received<SandboxLiveResult>> =>
+  api<SandboxLiveResult>('/api/url/sandbox/live', { method: 'POST', body: from, signal }).then((r) => ({ ...r.data, receivedAt: Date.now() }));
+
+/** The live view's deadlines on the analyst's clock: from the relative times when present, else the server's epoch. */
+export function liveDeadlines(r: Received<SandboxLiveResult>): { expiresAt: number | null; linkExpiresAt: number | null } {
+  return {
+    expiresAt: r.expiresInMs !== null && r.expiresInMs !== undefined ? r.receivedAt + r.expiresInMs : r.expiresAt,
+    linkExpiresAt: r.linkExpiresInMs !== null && r.linkExpiresInMs !== undefined ? r.receivedAt + r.linkExpiresInMs : r.linkExpiresAt,
+  };
+}
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/**
+ * What the "Open the live sandbox" control says. With a usable kept browser: the same browser, how long is left to
+ * click, how much of the 2-minute session the live view would get, and what the capture used. Otherwise a new browser,
+ * which visits the link again, and why the kept one is gone.
+ */
+export function liveButtonText(kept: { status: KeptStatus; elapsedMs: number } | null): { label: string; detail: string; same: boolean } {
+  if (kept?.status.usable) {
+    return {
+      label: `Open the live sandbox (same browser · ${clock(kept.status.windowLeftMs)} to open)`,
+      detail: `The capture used ${clock(kept.elapsedMs)} of the browser’s 2-minute session; the live view would start with ${clock(kept.status.browserLeftMs)} left. No second visit to the link.`,
+      same: true,
+    };
+  }
+  const why = !kept ? '' : kept.status.why === 'session' ? 'Too little of the kept browser’s 2-minute session was left, so it was closed. ' : 'The kept browser closed (its 45-second window passed). ';
+  return { label: 'Open the live sandbox (new browser)', detail: `${why}This starts a new browser with a full 2-minute session and visits the link again (about 4 units).`, same: false };
+}
 
 export const takeSnapshot = (handle: string) =>
   api<SandboxSnapshotResult>('/api/url/sandbox/snapshot', { method: 'POST', body: { handle } }).then((r) => r.data);

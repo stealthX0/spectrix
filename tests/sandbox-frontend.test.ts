@@ -102,3 +102,50 @@ describe('sandbox UI: investigation hand-off', () => {
     assert.match(json, /ref=campaign/, "the capture's own final URL (the analyst's indicator) is kept as is");
   });
 });
+
+describe('kept-browser countdown and the live button (synced to the capture)', async () => {
+  const { keptClock, keptStatus, LIVE_MIN_MS, KEPT_CLICK_MARGIN_MS } = await import('../shared/sandbox');
+  const { liveButtonText, liveDeadlines } = await import('../src/pages/url/sandboxApi');
+  // A capture that took 14 s: the Worker answered with 43 s of keep-alive window and 104 s of session left.
+  const kept = { expiresInMs: 43_000, sessionEndsInMs: 104_000, elapsedMs: 14_000 };
+  const T = 1_000_000; // analyst's clock when the answer arrived
+
+  it('counts down on the analyst clock from the moment the answer arrived', () => {
+    const c = keptClock(kept, T);
+    const s = keptStatus(c, T);
+    assert.equal(s.usable, true);
+    assert.equal(s.windowLeftMs, 43_000 - KEPT_CLICK_MARGIN_MS);
+    assert.equal(s.browserLeftMs, 104_000);
+    const later = keptStatus(c, T + 30_000); // the analyst clicks 30 s after the results appeared
+    assert.equal(later.windowLeftMs, 13_000 - KEPT_CLICK_MARGIN_MS);
+    assert.equal(later.browserLeftMs, 74_000, 'the live view would start with 2:00 minus capture minus waiting');
+  });
+
+  it('stops offering the kept browser when its window passes, or when too little session is left', () => {
+    const c = keptClock(kept, T);
+    const gone = keptStatus(c, T + 41_000);
+    assert.deepEqual([gone.usable, gone.windowLeftMs, gone.why], [false, 0, 'window']);
+    const slow = keptClock({ expiresInMs: 25_000, sessionEndsInMs: 25_000, elapsedMs: 93_000 }, T); // a 93 s capture
+    const s = keptStatus(slow, T);
+    assert.equal(s.closeAt, T + 25_000 - LIVE_MIN_MS - KEPT_CLICK_MARGIN_MS);
+    assert.equal(keptStatus(slow, s.closeAt).why, 'session');
+  });
+
+  it('the button says same browser with the time to open and what the capture used, else a new browser', () => {
+    const c = keptClock(kept, T);
+    const same = liveButtonText({ status: keptStatus(c, T + 30_000), elapsedMs: kept.elapsedMs });
+    assert.equal(same.same, true);
+    assert.equal(same.label, 'Open the live sandbox (same browser · 0:11 to open)');
+    assert.match(same.detail, /used 0:14 of the browser’s 2-minute session; the live view would start with 1:14 left/);
+    const expired = liveButtonText({ status: keptStatus(c, T + 60_000), elapsedMs: kept.elapsedMs });
+    assert.equal(expired.same, false);
+    assert.equal(expired.label, 'Open the live sandbox (new browser)');
+    assert.match(expired.detail, /45-second window passed.*visits the link again/);
+    assert.match(liveButtonText(null).detail, /^This starts a new browser/);
+  });
+
+  it('live deadlines come from the relative times, so a skewed server clock does not matter', () => {
+    const r = { receivedAt: T, expiresInMs: 70_000, linkExpiresInMs: 60_000, expiresAt: T + 999_999, linkExpiresAt: T + 999_999 } as never;
+    assert.deepEqual(liveDeadlines(r), { expiresAt: T + 70_000, linkExpiresAt: T + 60_000 });
+  });
+});
