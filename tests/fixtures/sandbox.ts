@@ -49,7 +49,7 @@ export const bqlData = (f: BqlFixture = {}) => ({
 });
 
 /** Browserless mock: answers BQL posts with `answer`, records the queries, and accepts Browser.close sockets. */
-export function browserless(answer: (body: { query: string; variables: Record<string, unknown> }, url: URL) => Response, log: { queries: string[]; closes: number; urls: string[] } = { queries: [], closes: 0, urls: [] }): Handler {
+export function browserless(answer: (body: { query: string; variables: Record<string, unknown> }, url: URL) => Response | Promise<Response>, log: { queries: string[]; closes: number; urls: string[] } = { queries: [], closes: 0, urls: [] }): Handler {
   return async (u, init) => {
     if (!u.hostname.endsWith('.browserless.io')) return undefined;
     log.urls.push(u.toString());

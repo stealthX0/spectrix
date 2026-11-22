@@ -7,12 +7,9 @@ import { newSessionEndpoint, runBql, sealHandle, type SandboxHandle } from '../.
 import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
-import { FREE_SESSION_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
+import { DEADLINE_SAFETY_MS, FREE_SESSION_MS, LIVE_MIN_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
 import type { SandboxLiveResult } from '../../../../shared/pageCapture';
 import type { ProviderStatus } from '../../../../shared/types';
-
-/** Least time worth handing to the analyst; with less left the browser is closed and a new session offered. */
-const MIN_LIVE_MS = 15_000;
 
 /**
  * The Live URL: interactive, its own viewer connection (detached, so it survives this request), the browser's tabs and
@@ -44,7 +41,7 @@ export const onRequestPost = route(async (ctx) => {
   const raw = param(body, 'q', MAX_URL_LENGTH + 64);
   const providers: ProviderStatus[] = [];
   const now = Date.now();
-  const result = (extra: Partial<SandboxLiveResult>): SandboxLiveResult => ({ status: 'skipped', reason: null, liveUrl: null, linkExpiresAt: null, expiresAt: null, handle: null, providers, quota: null, retryAfter: null, ...extra });
+  const result = (extra: Partial<SandboxLiveResult>): SandboxLiveResult => ({ status: 'skipped', reason: null, liveUrl: null, linkExpiresAt: null, expiresAt: null, linkExpiresInMs: null, expiresInMs: null, handle: null, providers, quota: null, retryAfter: null, ...extra });
 
   if (!sealed) {
     const parsed = parseTargetUrl(raw);
@@ -64,7 +61,7 @@ export const onRequestPost = route(async (ctx) => {
   if (sealed) {
     kept = await openRequestHandle(ctx.request, env, sealed, now);
     if (!kept) return ok(result({ status: 'failed', reason: 'That sandbox browser has already ended. Start a new session.' }));
-    if (kept.started + FREE_SESSION_MS - now < MIN_LIVE_MS) {
+    if (kept.started + FREE_SESSION_MS - now < LIVE_MIN_MS) {
       await closeQuietly(env, kept.ws);
       return ok(result({ status: 'failed', reason: 'Too little time was left on that browser, so it was closed. Start a new session.' }));
     }
@@ -140,9 +137,12 @@ export const onRequestPost = route(async (ctx) => {
   }
   const linkMs = typeof data?.liveURL?.timeout === 'number' && data.liveURL.timeout > 0 ? Math.min(data.liveURL.timeout, LIVE_TIMEOUT_MS) : Math.min(LIVE_TIMEOUT_MS, remaining - 5_000);
   const browserEnd = typeof data?.liveURL?.browserExpiresAt === 'number' && data.liveURL.browserExpiresAt > now ? Math.min(data.liveURL.browserExpiresAt, started + FREE_SESSION_MS) : started + FREE_SESSION_MS;
-  const deadline = browserEnd - 2_000;
+  const deadline = browserEnd - DEADLINE_SAFETY_MS;
   const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql, ws, deadline, started, live: true, liveId, id, slot: slotName });
   if (slotName) await holdSlot(env, slotName, id, deadline);
   providers.push({ name: STEP.live, ok: true, ms: Date.now() - t0 });
-  return ok(result({ status: 'captured', liveUrl, linkExpiresAt: Date.now() + linkMs, expiresAt: deadline, handle, quota }));
+  // The link's lifetime counts from when Browserless minted it (the BQL answer); relative times from right now.
+  const linkEnd = Math.min(t0 + linkMs, deadline);
+  const sentAt = Date.now();
+  return ok(result({ status: 'captured', liveUrl, linkExpiresAt: linkEnd, expiresAt: deadline, linkExpiresInMs: Math.max(0, linkEnd - sentAt), expiresInMs: Math.max(0, deadline - sentAt), handle, quota }));
 });
