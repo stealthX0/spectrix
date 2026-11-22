@@ -10,8 +10,9 @@ import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { checkScreenshot } from '../../../../shared/imageCheck';
 import { sanitizeCapture, type CaptureBqlData, type SandboxCaptureResult } from '../../../../shared/pageCapture';
+import { analyzePage } from '../../../../shared/pageAnalysis';
 import { CAPTURE_KEEP_MS, FREE_SESSION_MS, UNIT_COST } from '../../../../shared/sandbox';
-import type { ProviderStatus, UrlSignal } from '../../../../shared/types';
+import type { ProviderStatus } from '../../../../shared/types';
 
 /**
  * The capture mutation. Step timeouts bound the browser time (and so the units): goto 15 s, network idle 4 s,
@@ -105,9 +106,13 @@ export const onRequestPost = route(async (ctx) => {
       return ok(result(p.lookupUrl, { status: 'failed', reason: stepErrors[0]?.message ?? 'Browserless returned no data.', quota, trace: traceOut }));
     }
 
-    const { capture, rawHtml } = await sanitizeCapture(p.lookupUrl, data, { keepRawHtml: wantRaw });
+    const { capture: sanitized, scriptSources, rawHtml } = await sanitizeCapture(p.lookupUrl, data, { keepRawHtml: wantRaw });
     providers.push({ name: STEP.extract, ok: !!data.extract?.value, ms: 0, ...(errorOf('extract') ? { error: errorOf('extract') } : !data.extract?.value ? { error: 'The page did not return its structure.' } : {}) });
     providers.push({ name: STEP.network, ok: Array.isArray(data.responses), ms: 0, ...(Array.isArray(data.responses) ? {} : { error: errorOf('responses') ?? 'The network log was not available; hosts come from the page’s resource timing only.' }) });
+
+    // Script sources are analysed here and dropped: only hashes, sizes and feature flags leave the Worker.
+    const { signals, capture } = analyzePage(sanitized, scriptSources, { serverFinalUrl: trace.finalUrl });
+    scriptSources.clear();
 
     const shot = checkScreenshot(data.screenshot?.base64);
     providers.push({ name: STEP.screenshot, ok: shot.ok, ms: 0, ...(shot.ok ? {} : { error: errorOf('screenshot') ?? `Screenshot refused: ${shot.reason}` }) });
@@ -123,7 +128,7 @@ export const onRequestPost = route(async (ctx) => {
     }
 
     return ok(result(p.lookupUrl, {
-      status: 'captured', capture, signals: [] as UrlSignal[],  quota, trace: traceOut, kept, rawHtml,
+      status: 'captured', capture, signals, quota, trace: traceOut, kept, rawHtml,
       screenshot: shot.ok ? { dataUri: shot.dataUri, mime: shot.mime, width: shot.width, height: shot.height, bytes: shot.bytes, takenAt: new Date().toISOString(), pageUrl: capture.finalUrl } : null,
     }));
   } finally {

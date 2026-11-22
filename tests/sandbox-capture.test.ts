@@ -95,7 +95,10 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((b) => {
       assert.equal(b.variables.url, TARGET, 'the validated URL travels as a GraphQL variable');
       assert.match(String(b.variables.script), /JSON\.stringify\(out\)/);
-      return ok({ extract: extract({ forms: [{ action: 'https://collect.evil.example.com/p.php', method: 'post', inputs: [{ type: 'email', name: 'u' }, { type: 'password', name: 'p' }, { type: 'hidden', name: 'victim' }] }] }) })();
+      return ok({ extract: extract({
+        forms: [{ action: 'https://collect.evil.example.com/p.php', method: 'post', inputs: [{ type: 'email', name: 'u' }, { type: 'password', name: 'p' }, { type: 'hidden', name: 'victim' }] }],
+        scripts: [{ inline: true, text: 'var SECRET_SCRIPT_SOURCE = eval(atob("YQ==")) + eval(atob("Yg==")) + eval(x);', bytes: 80 }],
+      }) })();
     }, log)]);
     const r = await call(TARGET);
     const d = r.body.data;
@@ -107,6 +110,10 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.deepEqual(d.capture?.forms[0].hiddenNames, ['victim']);
     assert.deepEqual(d.capture?.cookies, [{ name: 'sid', secure: true, httpOnly: true, sameSite: null }]);
     assert.ok(!r.text.includes('SECRETVALUE'), 'cookie values are dropped');
+    assert.ok(!r.text.includes('SECRET_SCRIPT_SOURCE'), 'script sources never leave the Worker');
+    assert.match(d.capture?.scripts[0].sha256 ?? '', /^[a-f0-9]{64}$/);
+    assert.ok(d.capture?.scripts[0].flags.some((f) => f.startsWith('eval')));
+    assert.ok(d.signals.some((x) => x.id === 'sandbox-form-cross-site' && x.severity === 'high'));
     assert.match(d.screenshot?.dataUri ?? '', /^data:image\/jpeg;base64,/);
     assert.equal(d.kept, null);
     assert.equal(d.rawHtml, null);

@@ -208,6 +208,10 @@ export interface UrlSignal {
   /** true when an authoritative source confirms the exact URL (enough on its own for a "malicious" verdict) */
   confirmed?: boolean;
   link?: string;
+  /** How sure the rule is of what it saw (page findings set it). */
+  confidence?: 'low' | 'medium' | 'high';
+  /** Short plain-text evidence (capped excerpts, hosts, form structure). Hostile text: rendered escaped, never as HTML. */
+  evidence?: string[];
 }
 
 export interface UrlTraceHop { url: string; status: number | null; location: string | null; ip: string | null; ms: number; contentType: string | null; download: boolean; error?: string }

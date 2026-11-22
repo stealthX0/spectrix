@@ -462,10 +462,20 @@ export interface Assessment { verdict: UrlVerdict; score: number; confidence: 'h
  * @param attempted     external sources that were configured and attempted
  * @param authoritative how many of the checked sources are authoritative blocklists (URLhaus, Safe Browsing)
  */
+/**
+ * Sources that are Spectrix's own analysis rather than an external intelligence source: the URL heuristics and the
+ * rendered-page (sandbox) rules. They can make a URL suspicious, never malicious, and together add at most
+ * LOCAL_POINTS_CAP to the score, so a pile of weak local findings cannot outweigh the external evidence.
+ */
+export const LOCAL_SOURCES: ReadonlySet<string> = new Set(['heuristic', 'sandbox']);
+const LOCAL_POINTS_CAP = 60;
+
 export function assessUrl(signals: UrlSignal[], checked: number, attempted: number, authoritative = checked): Assessment {
   const sorted = sortSignals(signals);
-  const score = Math.min(100, sorted.reduce((n, s) => n + POINTS[s.severity], 0));
-  const external = sorted.filter((s) => s.source !== 'heuristic');
+  const points = (list: UrlSignal[]) => list.reduce((n, s) => n + POINTS[s.severity], 0);
+  const localPoints = Math.min(LOCAL_POINTS_CAP, points(sorted.filter((s) => LOCAL_SOURCES.has(s.source))));
+  const score = Math.min(100, localPoints + points(sorted.filter((s) => !LOCAL_SOURCES.has(s.source))));
+  const external = sorted.filter((s) => !LOCAL_SOURCES.has(s.source));
   const critical = sorted.filter((s) => s.severity === 'critical');
   const confirmed = sorted.filter((s) => s.confirmed);
   const highSources = new Set(external.filter((s) => s.severity === 'high' || s.severity === 'critical').map((s) => s.source));
@@ -476,7 +486,7 @@ export function assessUrl(signals: UrlSignal[], checked: number, attempted: numb
   const top = (n: number) => sorted.filter((s) => s.severity !== 'info').slice(0, n).map((s) => s.title).join('; ');
 
   // Malicious: only on external evidence
-  if (critical.some((s) => s.source !== 'heuristic') || confirmed.length || highSources.size >= 2) {
+  if (critical.some((s) => !LOCAL_SOURCES.has(s.source)) || confirmed.length || highSources.size >= 2) {
     const sources = [...new Set(external.filter((s) => s.severity === 'critical' || s.severity === 'high' || s.confirmed).map((s) => s.source))];
     return {
       verdict: 'malicious',
