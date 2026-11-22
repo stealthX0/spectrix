@@ -4,7 +4,7 @@ import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
 import { claimSlot, holdSlot, releaseSlot, takeProviderBudget } from '../../../_lib/ratelimit';
 import { newSessionEndpoint, runBql, sealHandle, type SandboxHandle } from '../../../_lib/browserless';
-import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, takeSandboxBudget, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { FREE_SESSION_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
@@ -71,7 +71,7 @@ export const onRequestPost = route(async (ctx) => {
   }
 
   // The browser kept by the capture already passed the capture's per-client limits: handing it over is not limited by
-  // the per-client live slot or daily cap (and does not take the slot), only by the global unit budget. For a fresh
+  // the per-client live slot (and does not take it). For a fresh
   // browser the slot is only READ here (a client with a running live browser is told how long to wait, and the link is
   // not visited); it is taken after validation and the pre-trace, and given back if the budget refuses.
   const client = clientOf(ctx.request);
@@ -99,7 +99,7 @@ export const onRequestPost = route(async (ctx) => {
     }
   }
 
-  const budget = kept ? await takeProviderBudget(env, 'browserless', now, UNIT_COST.liveOnKept) : await takeSandboxBudget(env, client, now, UNIT_COST.live);
+  const budget = await takeProviderBudget(env, 'browserless', now, kept ? UNIT_COST.liveOnKept : UNIT_COST.live);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   if (!budget.ok) {
     if (kept) await closeQuietly(env, kept.ws);

@@ -4,7 +4,8 @@ import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
 import { newSessionEndpoint, runBql, sealHandle } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, newBrowserId, pageBinding, preTrace, takeSandboxBudget, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { takeProviderBudget } from '../../../_lib/ratelimit';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { checkScreenshot } from '../../../../shared/imageCheck';
@@ -71,7 +72,7 @@ export const onRequestPost = route(async (ctx) => {
   const trace = await preTrace(p, providers);
   const binding = pageBinding(ctx.request, env);
   const keep = keepAsked && !!binding;
-  const budget = await takeSandboxBudget(env, client, now, keep ? UNIT_COST.captureKept : UNIT_COST.capture);
+  const budget = await takeProviderBudget(env, 'browserless', now, keep ? UNIT_COST.captureKept : UNIT_COST.capture);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   const traceOut = { hops: trace.hops, finalUrl: trace.finalUrl, ...(trace.error ? { error: trace.error } : {}) };
   if (!budget.ok) {

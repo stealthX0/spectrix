@@ -51,7 +51,7 @@ describe('sandbox live view: routes and gating', () => {
   it('a fresh live view validates and pre-traces the URL, then returns only the Live URL and a sealed handle', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer(), log)]);
-    const r = await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, await sessionHeaders());
+    const r = await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, await sessionHeaders(), { ...ENV, BROWSERLESS_DAILY: '30' });
     const d = r.body.data;
     assert.equal(d.status, 'captured');
     assert.equal(d.liveUrl, LIVE);
@@ -113,8 +113,9 @@ describe('sandbox live view: capture hand-off, snapshot, end', () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((b) => (/SpectrixCapture/.test(b.query) ? ok({ reconnect: true })() : liveAnswer()()), log)]);
     const headers = await sessionHeaders();
-    const cap = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers)).body.data;
-    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, headers)).body.data;
+    const env = { ...ENV, BROWSERLESS_DAILY: '30' };
+    const cap = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers, env)).body.data;
+    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, headers, env)).body.data;
     assert.equal(r.status, 'captured');
     assert.doesNotMatch(log.queries[1], /goto/, 'no second visit');
     assert.equal(new URL(log.urls[1]).pathname, '/e/1/chromium/bql/abc', 'sent to the kept browser');

@@ -167,15 +167,18 @@ describe('Browserless client: sealed browser handles', () => {
 });
 
 describe('Browserless budget and limits', () => {
-  it('draws estimated units from a daily budget sized to the Free monthly allowance and reports what is left', async () => {
-    const a = await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
-    assert.deepEqual([a.ok, a.remaining, a.limit], [true, 26, 30]);
-    for (let i = 0; i < 6; i++) await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
-    const b = await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
-    assert.equal(b.ok, false);
-    assert.match(b.why ?? '', /units budget reached/);
-    const c = await takeProviderBudget({ BROWSERLESS_DAILY: '100' } as never, 'browserless', Date.UTC(2026, 0, 2), 4);
-    assert.equal(c.limit, 100);
+  it('has no daily unit cap by default; BROWSERLESS_DAILY adds one and reports what is left', async () => {
+    for (let i = 0; i < 50; i++) {
+      const a = await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
+      assert.deepEqual([a.ok, a.limit], [true, undefined]);
+    }
+    const env = { BROWSERLESS_DAILY: '30' } as never;
+    const c = await takeProviderBudget(env, 'browserless', Date.UTC(2026, 0, 2), 4);
+    assert.deepEqual([c.ok, c.remaining, c.limit], [true, 26, 30]);
+    for (let i = 0; i < 6; i++) await takeProviderBudget(env, 'browserless', Date.UTC(2026, 0, 2), 4);
+    const d = await takeProviderBudget(env, 'browserless', Date.UTC(2026, 0, 2), 4);
+    assert.equal(d.ok, false);
+    assert.match(d.why ?? '', /units budget reached/);
   });
 
   it('weights the sandbox endpoints in the per-client limiter, keeping "end" cheap', () => {

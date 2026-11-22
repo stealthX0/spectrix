@@ -80,5 +80,5 @@ enabled = false
 #   npx wrangler secret put IPQS_RELAY_SECRET    # shared secret for the IPQS relay (same value as RELAY_SECRET in Vercel)
 #   npx wrangler secret put BROWSERLESS_API_KEY  # Browserless.io (free plan): URL sandbox capture + live view (docs/url-sandbox.md)
 # Optional vars for the sandbox: BROWSERLESS_REGION = "sfo" | "lon" | "ams" (default sfo; all three are in the frame-src of
-# public/_headers), BROWSERLESS_DAILY = estimated units a day (default 30, about the Free plan's 1,000 a month).
+# public/_headers), BROWSERLESS_DAILY = optional daily cap on estimated units (unset: no cap; Browserless enforces the month).
 # Optional: OPENPHISH_FEED_URL overrides the OpenPhish feed (https only). The free community feed needs no key.

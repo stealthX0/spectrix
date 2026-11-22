@@ -82,26 +82,16 @@ describe('/api/url/sandbox/capture: gating before Browserless', () => {
     assert.ok(!mf.calls.some((u) => u.includes('169.254.169.254')), 'the unchecked hop was never requested');
   });
 
-  it('per-client daily unit cap: a client over its units gets a visible skipped step, another client is unaffected', async () => {
+  it('no daily unit cap by default and no per-client unit cap: one client is limited only by 6 captures per 10 minutes', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok(), log)]);
-    const env = { BROWSERLESS_DAILY: '1000', BROWSERLESS_CLIENT_DAILY: '4' };
-    const a = { 'cf-connecting-ip': '198.51.100.20' };
-    for (let i = 0; i < 2; i++) assert.equal((await call(TARGET, { env, headers: a })).body.data.status, 'captured');
-    const over = (await call(TARGET, { env, headers: a })).body.data;
-    assert.equal(over.status, 'skipped');
-    assert.match(over.reason ?? '', /daily sandbox allowance/);
-    assert.ok(over.providers.some((p) => p.name === 'Browserless capture' && p.skipped && /daily sandbox allowance/.test(p.error ?? '')));
-    assert.equal(log.queries.length, 2, 'the refused capture never reached Browserless');
-    assert.equal((await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.21' } })).body.data.status, 'captured');
-  });
-
-  it('the default per-client cap is 8 units a day', async () => {
-    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok())]);
-    const env = { BROWSERLESS_DAILY: '1000' };
-    const h = { 'cf-connecting-ip': '198.51.100.22' };
-    for (let i = 0; i < 4; i++) assert.equal((await call(TARGET, { env, headers: h })).body.data.status, 'captured');
-    assert.equal((await call(TARGET, { env, headers: h })).body.data.status, 'skipped');
+    for (let i = 0; i < 6; i++) {
+      const d = (await call(TARGET, { headers: { 'cf-connecting-ip': '198.51.100.22' } })).body.data;
+      assert.equal(d.status, 'captured', d.reason ?? '');
+      assert.equal(d.quota?.limit, null, 'no daily budget unless BROWSERLESS_DAILY is set');
+    }
+    for (let i = 0; i < 10; i++) assert.equal((await call(TARGET, { headers: { 'cf-connecting-ip': `198.51.100.${30 + i}` } })).body.data.status, 'captured', 'well past the old 30-unit day');
+    assert.equal(log.queries.length, 16);
   });
 
   it('a spent unit budget is a visible skipped step and Browserless is not called', async () => {
@@ -116,7 +106,7 @@ describe('/api/url/sandbox/capture: gating before Browserless', () => {
 
   it('limits one client to 6 captures per 10 minutes', async () => {
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok())]);
-    const env = { BROWSERLESS_DAILY: '1000', BROWSERLESS_CLIENT_DAILY: '1000' };
+    const env = {};
     for (let i = 0; i < 6; i++) assert.equal((await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.7' } })).body.data.status, 'captured');
     const r = await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.7' } });
     assert.equal(r.body.data.status, 'skipped');
@@ -195,7 +185,7 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
   it('keep=1 keeps the browser for the live view behind a sealed handle; raw=1 returns capped raw HTML', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok({ reconnect: true, rawhtml: '<html><script>alert(1)</script></html>' }), log)]);
-    const r = await call(TARGET, { extra: { keep: '1', raw: '1' }, env: { SESSION_SECRET: TEST_SESSION_SECRET }, headers: await sessionHeaders() });
+    const r = await call(TARGET, { extra: { keep: '1', raw: '1' }, env: { SESSION_SECRET: TEST_SESSION_SECRET, BROWSERLESS_DAILY: '30' }, headers: await sessionHeaders() });
     const d = r.body.data;
     assert.ok(d.kept?.handle);
     assert.ok(!r.text.includes('chromium/reconnect'), 'the reconnect endpoints are not readable in the response');
@@ -204,7 +194,7 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.match(log.queries[0], /reconnect\(timeout: 45000\)/);
     assert.equal(new URL(log.urls[0]).searchParams.get('timeout'), '120000', 'a kept browser is still capped at the Free session length');
     assert.equal(log.closes, 0);
-    assert.equal(d.quota?.remaining, 27, 'a kept capture draws 3 units');
+    assert.equal(d.quota?.remaining, 27, 'with BROWSERLESS_DAILY=30, a kept capture draws 3 units');
   });
 
   it('keep=1 without a page binding does not keep the browser alive', async () => {

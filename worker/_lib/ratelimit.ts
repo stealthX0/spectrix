@@ -190,10 +190,10 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   // the browser's translator is offered). No cap of our own; set AZURETRANSLATOR_DAILY to add a daily character cap (cost = characters).
   azuretranslator: { unit: 'characters' },
   observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
-  // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), and new sessions are refused once spent.
-  // 30 estimated units a day keeps a month inside the allowance; the cost of each call is its worst-case unit estimate
-  // (shared/sandbox.ts UNIT_COST). Raise with BROWSERLESS_DAILY on a paid plan.
-  browserless: { daily: 30, unit: 'units' },
+  // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), enforced by Browserless (new sessions are
+  // refused once spent). No daily cap of our own; set BROWSERLESS_DAILY to add one (cost = the call's worst-case unit
+  // estimate, shared/sandbox.ts UNIT_COST).
+  browserless: { unit: 'units' },
 };
 
 /** `cost` is what this call draws: 1 request by default, or e.g. the characters sent for a character-budgeted provider. */

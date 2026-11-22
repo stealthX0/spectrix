@@ -6,7 +6,7 @@ import { ApiError, badInput } from './errors';
 import type { Env } from './env';
 import { assertPublicTarget } from './safeFetch';
 import { traceUrl, type TraceResult } from './trace';
-import { rateLimit, readSlot, releaseSlot, takeProviderBudget, type HeldSlot } from './ratelimit';
+import { rateLimit, readSlot, releaseSlot, type HeldSlot } from './ratelimit';
 import { SESSION_HEADER, sessionNonce, sessionSecret } from './session';
 import { BUSY_MESSAGE, closeBrowser, openHandle, type SandboxHandle } from './browserless';
 import { parseTargetUrl, type ParsedUrl } from '../../shared/url';
@@ -83,32 +83,13 @@ export async function preTrace(p: ParsedUrl, providers: ProviderStatus[]): Promi
 
 /**
  * Per-client limits on top of the global unit budget, so one client cannot take every browser slot or the day's units.
- * capture: 6 per 10 minutes, plus the per-client daily unit cap (clientUnits). The live view's limit is about what is
- * running, not how often it started: see liveSlotState.
+ * capture: 6 per 10 minutes. The live view's limit is about what is running, not how often it started: see
+ * liveSlotState. There is no daily unit cap per client.
  * Counters are shared through KV when bound (approximate: KV is eventually consistent).
  */
 export async function clientAllowance(env: Env, client: string, now: number): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
   const r = await rateLimit(env, `sbx:capture:${client}`, 1, now, { limit: 6, windowSeconds: 600, store: 'shared' });
   return r.allowed ? { ok: true } : { ok: false, why: `Sandbox capture limit for this client reached (6 per 10 minutes); retry in ${r.resetSeconds}s`, retryAfter: r.resetSeconds };
-}
-
-/** Default per-client daily unit cap (BROWSERLESS_CLIENT_DAILY overrides it). */
-export const CLIENT_DAILY_UNITS = 8;
-
-/**
- * Draws `units` from this client's daily unit cap and then from the global Browserless budget (takeProviderBudget), so
- * one anonymous client cannot spend the whole day's units. Uses the same fixed-window counters; resets at 00:00 UTC.
- * Trade-off: a client that hits its cap after the global draw failed has still used up its own allowance for those
- * units (the counters cannot be refunded), and clients behind one shared IP share one cap.
- */
-export async function takeSandboxBudget(env: Env, client: string, now: number, units: number): Promise<{ ok: boolean; why?: string; remaining?: number; limit?: number }> {
-  const n = Number((env as unknown as Record<string, string | undefined>).BROWSERLESS_CLIENT_DAILY);
-  const cap = Number.isFinite(n) && n > 0 ? Math.floor(n) : CLIENT_DAILY_UNITS;
-  const mine = await rateLimit(env, `sbx:units:${client}`, units, now, { limit: cap, windowSeconds: 86_400, store: 'shared' });
-  if (!mine.allowed) {
-    return { ok: false, why: `This client’s daily sandbox allowance is used up (${mine.remaining} of ${cap} units left, ${units} needed); resets at 00:00 UTC` };
-  }
-  return takeProviderBudget(env, 'browserless', now, units);
 }
 
 /** The shared-store slot a client's fresh live browser holds while it runs. */
