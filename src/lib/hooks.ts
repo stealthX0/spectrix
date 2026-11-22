@@ -48,6 +48,9 @@ export function useApi<T>(path: string, params: Record<string, string | number |
 export function useAction<T, A>(fn: (arg: A, signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'success' | 'error'; data: T | null; error: ApiClientError | null }>({ status: 'idle', data: null, error: null });
   const ctrl = useRef<AbortController | null>(null);
+  // run is stable, so it calls the latest fn: options the caller closes over (a checkbox, a setting) are read at click time.
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
   const run = useCallback(
     async (arg: A) => {
       ctrl.current?.abort();
@@ -55,7 +58,7 @@ export function useAction<T, A>(fn: (arg: A, signal: AbortSignal) => Promise<T>)
       ctrl.current = c;
       setState({ status: 'loading', data: null, error: null });
       try {
-        const data = await fn(arg, c.signal);
+        const data = await fnRef.current(arg, c.signal);
         if (!c.signal.aborted) setState({ status: 'success', data, error: null });
       } catch (e) {
         if (c.signal.aborted) return;

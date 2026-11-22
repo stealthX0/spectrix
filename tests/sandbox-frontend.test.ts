@@ -149,3 +149,13 @@ describe('kept-browser countdown and the live button (synced to the capture)', a
     assert.deepEqual(liveDeadlines(r), { expiresAt: T + 70_000, linkExpiresAt: T + 60_000 });
   });
 });
+
+describe('sandbox UI: capture options reach the request', () => {
+  it('useAction calls the latest function, so unticking "keep the browser open" is honoured', () => {
+    const hooks = readFileSync(new URL('../src/lib/hooks.ts', import.meta.url), 'utf8');
+    const body = hooks.slice(hooks.indexOf('export function useAction'));
+    assert.match(body, /fnRef\.current = fn;/);
+    assert.match(body, /await fnRef\.current\(arg, c\.signal\)/);
+    assert.match(sources['SandboxPanel.tsx'], /startCapture\(q, \{ keep, raw: flags\.raw \}/);
+  });
+});

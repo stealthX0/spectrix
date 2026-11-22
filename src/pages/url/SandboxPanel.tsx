@@ -151,8 +151,6 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
             <div className="rounded-lg border border-amber/40 bg-amber/10 p-3 text-sm text-amber">
               <p className="font-medium">This actively visits the link.</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
-                <li>It can trigger one-time or recipient-specific links, and the site owner may see a visit from a Browserless datacenter. The Spectrix server also requests the link once to check its redirects.</li>
-                <li>Browserless keeps request logs for its own service (searchable for 8 hours on the Free plan, per its docs). The page content is not stored by Spectrix unless you switch storage on.</li>
                 <li>Never enter real credentials or personal data in the sandbox.</li>
               </ul>
             </div>
@@ -162,9 +160,7 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
             </label>
             <label className="flex cursor-pointer items-start gap-2 text-sm">
               <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="mt-1 accent-teal" />
-              <span>Keep the browser open briefly so the live view can take over without visiting the link again
-                <span className="block text-xs text-faint">Uses about 1 extra unit; the browser closes by itself after 45 seconds if you do not open the live view.</span>
-              </span>
+              <span>Keep the browser open briefly so the live view can take over without visiting the link again</span>
             </label>
             <button type="button" className={btnPrimary} disabled={!consent} onClick={() => void cap.run(lookup.lookupUrl)}><Icon name="eye" size={14} /> Capture and analyse the page</button>
           </div>
