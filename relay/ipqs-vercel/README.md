@@ -38,7 +38,7 @@ Spectrix Worker ──POST {email} + x-relay-secret──▶ this relay (Vercel)
    ```
    Expect JSON with `"success":true`. `{"success":false,"message":"Unauthorized."}` means the secret differs.
 
-5. **Point Spectrix at the relay.** Cloudflare → Workers & Pages → `threatlens` → Settings → Variables and Secrets:
+5. **Point Spectrix at the relay.** Cloudflare → Workers & Pages → `nx` → Settings → Variables and Secrets:
    - `IPQS_RELAY_URL` = `https://YOUR-PROJECT.vercel.app/api/ipqs`
    - `IPQS_RELAY_SECRET` = the same secret as `RELAY_SECRET` (add it as a Secret)
 

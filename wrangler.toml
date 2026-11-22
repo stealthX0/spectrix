@@ -1,6 +1,6 @@
-# NOTE: this is the deployed Worker's identity (it sets the *.workers.dev URL and owns the secrets).
-# Keep it as is even though the product is called Spectrix; renaming creates a brand-new Worker.
-name = "threatlens"
+# NOTE: this is the deployed Worker's identity (it sets the *.workers.dev URL and owns the secrets). It must match the
+# Worker name in the Cloudflare dashboard (Workers Builds deploys there); renaming it here deploys to a different Worker.
+name = "nx"
 main = "worker/index.ts"
 compatibility_date = "2025-09-01"
 
