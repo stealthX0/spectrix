@@ -121,6 +121,24 @@ export function webUrl(raw: unknown, base?: string): string | null {
     return null;
   }
 }
+
+/**
+ * A URL seen inside the interactive live session, reduced to scheme + host + path. The query and fragment are dropped
+ * because after a form submit (GET) they carry what the analyst typed in the remote browser, which is never stored.
+ */
+export function liveSessionUrl(raw: unknown): string | null {
+  const u = webUrl(raw);
+  if (!u) return null;
+  try {
+    const x = new URL(u);
+    x.search = '';
+    x.hash = '';
+    return x.href;
+  } catch {
+    return null;
+  }
+}
+
 export const hostOf = (url: string | null): string | null => {
   if (!url) return null;
   try {
@@ -217,9 +235,10 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
   const responses = arr(data.responses).map(obj);
   if (responses.length > CAPTURE_LIMITS.requests) truncated.add(`network responses (kept ${CAPTURE_LIMITS.requests} of ${responses.length})`);
   const requests: CaptureRequest[] = [];
-  const documents: CaptureHop[] = [];
   const downloads: CaptureDownload[] = [];
-  let finalHeaders: { name: string; value: string }[] = [];
+  // Every `document` response, frames included (Chromium reports iframe navigations as documents too); the main chain
+  // is picked out of these below.
+  const docResponses: { url: string; status: number | null; headers: { name: string; value: string }[]; location: string | null }[] = [];
   for (const r of responses.slice(0, CAPTURE_LIMITS.requests)) {
     const url = webUrl(r.url);
     const host = hostOf(url);
@@ -229,11 +248,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     requests.push({ url, host, type, method: str(r.method, 10).toUpperCase() || 'GET', status });
     const headers = arr(r.headers).map(obj).slice(0, CAPTURE_LIMITS.headers).map((h) => ({ name: str(h.name, 80).toLowerCase(), value: str(h.value, 600) })).filter((h) => h.name);
     const get = (n: string) => headers.find((h) => h.name === n)?.value ?? null;
-    if (type === 'document') {
-      if (documents.length < CAPTURE_LIMITS.documents) documents.push({ url, status });
-      else truncated.add(`document responses (over ${CAPTURE_LIMITS.documents})`);
-      finalHeaders = headers;
-    }
+    if (type === 'document') docResponses.push({ url, status, headers, location: get('location') });
     const disposition = get('content-disposition') ?? '';
     const ctype = get('content-type')?.split(';')[0].trim().toLowerCase() ?? null;
     if (/attachment/i.test(disposition) || (ctype && /^application\/(octet-stream|x-msdownload|x-dosexec|x-msdos-program|vnd\.microsoft\.portable-executable|x-msi|java-archive|vnd\.android\.package-archive|zip|x-zip-compressed|x-rar-compressed|x-7z-compressed|x-iso9660-image)$/.test(ctype))) {
@@ -243,6 +258,9 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
       } else truncated.add(`downloads (over ${CAPTURE_LIMITS.downloads})`);
     }
   }
+  const { documents, main } = mainDocumentChain(webUrl(requestedUrl) ?? requestedUrl, finalUrl, docResponses, truncated);
+  // Status, security headers and cookies come from the main document that matches the final URL, never from a frame.
+  const finalHeaders = main?.headers ?? [];
   // Fall back to the goto status / URL when the response list was not available.
   if (!documents.length && finalUrl) documents.push({ url: finalUrl, status: num(data.goto?.status) });
 
@@ -313,8 +331,15 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     domBytes = html.length;
     domSha256 = await sha256Hex(html);
     if (opts.keepRawHtml) {
-      if (html.length > CAPTURE_LIMITS.rawHtmlBytes) truncated.add(`raw HTML (kept the first ${CAPTURE_LIMITS.rawHtmlBytes / 1000} KB)`);
-      rawHtml = html.slice(0, CAPTURE_LIMITS.rawHtmlBytes);
+      // Capped in UTF-8 bytes, like saveRawHtml on the device, so a capture that fits here also fits there.
+      const bytes = new TextEncoder().encode(html);
+      if (bytes.length > CAPTURE_LIMITS.rawHtmlBytes) {
+        truncated.add(`raw HTML (kept the first ${CAPTURE_LIMITS.rawHtmlBytes / 1000} KB)`);
+        // Cut on a character boundary: back off continuation bytes (10xxxxxx) so no character is split.
+        let end = CAPTURE_LIMITS.rawHtmlBytes;
+        while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--;
+        rawHtml = new TextDecoder().decode(bytes.subarray(0, end));
+      } else rawHtml = html;
     }
   }
 
@@ -323,7 +348,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
   if (ex.truncated === true) truncated.add('page extraction (the page is larger than the in-browser limits)');
 
   const capture: PageCapture = {
-    requestedUrl, finalUrl, finalHost, status: documents[documents.length - 1]?.status ?? num(data.goto?.status),
+    requestedUrl, finalUrl, finalHost, status: main?.status ?? documents[documents.length - 1]?.status ?? num(data.goto?.status),
     documents, title: str(ex.title, CAPTURE_LIMITS.title).replace(/\s+/g, ' ').trim(), lang: strOrNull(ex.lang, 20),
     meta, metaRefresh, canonical: webUrl(ex.canonical),
     // Cookie values are session material of whoever visits the page: only the cookie name is kept.
@@ -336,6 +361,38 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     requests, hosts, downloads, tls: null, truncated: [...truncated],
   };
   return { capture, scriptSources, rawHtml };
+}
+
+/**
+ * The main-frame redirect chain out of all document responses: starting at the requested URL, a document response
+ * belongs to it only if it is the next expected URL (the requested one, then each hop's Location), in order. Document
+ * responses that are not on the chain are frames (iframe navigations): they stay in the request list (loads_from) and
+ * never become redirects. `main` is the response for the final URL (a later client-side navigation included), else the
+ * end of the chain; its status and headers describe the page.
+ */
+export function mainDocumentChain<T extends { url: string; status: number | null; location: string | null }>(requestedUrl: string, finalUrl: string | null, docs: T[], truncated: Set<string>): { documents: CaptureHop[]; main: T | null } {
+  const chain: T[] = [];
+  let expected: string | null = requestedUrl;
+  let from = 0;
+  while (expected && chain.length < CAPTURE_LIMITS.documents) {
+    const i = docs.findIndex((d, k) => k >= from && d.url === expected);
+    if (i < 0) break;
+    const d = docs[i];
+    chain.push(d);
+    from = i + 1;
+    expected = d.status !== null && d.status >= 300 && d.status < 400 && d.location ? webUrl(d.location, d.url) : null;
+    if (expected === d.url) break;
+  }
+  if (expected && chain.length >= CAPTURE_LIMITS.documents && docs.slice(from).some((d) => d.url === expected)) truncated.add(`document responses (over ${CAPTURE_LIMITS.documents})`);
+  const end = chain[chain.length - 1] ?? null;
+  let main: T | null = finalUrl ? [...chain].reverse().find((d) => d.url === finalUrl) ?? null : null;
+  if (!main && finalUrl) {
+    // A client-side navigation after the chain: the last document response for the final URL (not added to the chain,
+    // so the graph shows it as an in-page redirect).
+    for (let k = docs.length - 1; k >= from; k--) if (docs[k].url === finalUrl) { main = docs[k]; break; }
+  }
+  main ??= end;
+  return { documents: chain.map((d) => ({ url: d.url, status: d.status })), main };
 }
 
 function decodeURIComponentSafe(s: string): string {
@@ -383,6 +440,8 @@ export interface SandboxLiveResult {
   handle: string | null;
   providers: ProviderStatus[];
   quota: SandboxQuota | null;
+  /** Seconds until this client may start another fresh live browser (its current one still runs); null otherwise. */
+  retryAfter: number | null;
 }
 
 export interface SandboxSnapshotResult { screenshot: SandboxScreenshot | null; pageUrl: string | null; handle: string | null; expiresAt: number | null; reason: string | null }

@@ -29,6 +29,8 @@ export interface CaptureStore {
   clear(): Promise<void>;
   putScreenshot(id: string, img: StoredImage): Promise<void>;
   getScreenshot(id: string): Promise<StoredImage | null>;
+  /** Removes the screenshot bytes only (the record is updated by the caller). */
+  deleteScreenshot(id: string): Promise<void>;
   putRawHtml(id: string, gz: Uint8Array): Promise<void>;
   getRawHtml(id: string): Promise<Uint8Array | null>;
   deleteRawHtml(id: string): Promise<void>;
@@ -49,6 +51,7 @@ export function memoryCaptureStore(): CaptureStore & { writes: number } {
     async clear() { recs.clear(); shots.clear(); html.clear(); },
     async putScreenshot(id: string, img: StoredImage) { store.writes++; shots.set(id, { mime: img.mime, bytes: img.bytes.slice() }); },
     async getScreenshot(id: string) { return shots.get(id) ?? null; },
+    async deleteScreenshot(id: string) { shots.delete(id); },
     async putRawHtml(id: string, gz: Uint8Array) { store.writes++; html.set(id, gz.slice()); },
     async getRawHtml(id: string) { return html.get(id) ?? null; },
     async deleteRawHtml(id: string) { html.delete(id); },
@@ -111,6 +114,7 @@ export function indexedDbCaptureStore(): CaptureStore {
     clear: () => run(ALL, 'readwrite', async (tx) => { for (const s of ALL) tx.objectStore(s).clear(); }),
     putScreenshot: (id, img) => run([SHOTS], 'readwrite', async (tx) => { tx.objectStore(SHOTS).put({ mime: img.mime, bytes: img.bytes }, id); }),
     getScreenshot: (id) => run([SHOTS], 'readonly', async (tx) => ((await req<unknown>(tx.objectStore(SHOTS).get(id))) as StoredImage | undefined) ?? null),
+    deleteScreenshot: (id) => run([SHOTS], 'readwrite', async (tx) => { tx.objectStore(SHOTS).delete(id); }),
     putRawHtml: (id, gz) => run([HTML], 'readwrite', async (tx) => { tx.objectStore(HTML).put(gz, id); }),
     getRawHtml: (id) => run([HTML], 'readonly', async (tx) => ((await req<unknown>(tx.objectStore(HTML).get(id))) as Uint8Array | undefined) ?? null),
     deleteRawHtml: (id) => run([HTML], 'readwrite', async (tx) => { tx.objectStore(HTML).delete(id); }),
@@ -190,7 +194,9 @@ export async function saveScreenshot(id: string, shot: SandboxScreenshot, opts: 
     if (!rec) return { ok: false, reason: 'nothing' };
     const all = await opts.store.list();
     const withShots = all.filter((r) => r.screenshotId && r.id !== id).sort((a, b) => (a.savedAt < b.savedAt ? -1 : 1));
+    // Evicted screenshots are deleted, not just unlinked: bytes first, then the record.
     for (const old of withShots.slice(0, Math.max(0, withShots.length + 1 - CAPTURE_LIMITS.screenshots))) {
+      await opts.store.deleteScreenshot(old.screenshotId ?? old.id);
       await opts.store.put({ ...old, screenshotId: null });
     }
     await opts.store.putScreenshot(id, { mime: check.mime, bytes });
@@ -307,6 +313,20 @@ export async function clearRawHtml(store: CaptureStore): Promise<boolean> {
       if (!r.rawHtmlId) continue;
       await store.deleteRawHtml(r.id);
       await store.put({ ...r, rawHtmlId: null });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Drops every saved screenshot (bytes and the record's link), like clearRawHtml. */
+export async function clearScreenshots(store: CaptureStore): Promise<boolean> {
+  try {
+    for (const r of await store.list()) {
+      if (!r.screenshotId) continue;
+      await store.deleteScreenshot(r.screenshotId);
+      await store.put({ ...r, screenshotId: null });
     }
     return true;
   } catch {

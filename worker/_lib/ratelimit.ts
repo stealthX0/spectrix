@@ -82,9 +82,83 @@ export function costFor(pathname: string): number {
   return 1;
 }
 
-/** Test hook: clears the in-memory fallback counters. */
+/** Test hook: clears the in-memory fallback counters and held slots. */
 export function resetRateLimitMemory(): void {
   memory.clear();
+  slots.clear();
+}
+
+/* ------------------------------------------------------------------ held slots */
+
+/**
+ * A slot held until a deadline, in the same store as the counters (KV when bound, per-isolate memory otherwise or when KV
+ * fails). Used where a limit is about what is RUNNING rather than how often something started: the sandbox holds one
+ * slot per client while that client's fresh live browser runs. `owner` identifies the holder, so only it can release the
+ * slot early; otherwise the slot frees itself at `until`. Approximate across isolates, like the counters.
+ */
+export interface HeldSlot { owner: string; until: number }
+const slots = new Map<string, HeldSlot>();
+const slotKey = (name: string) => `slot:${name}`;
+
+export async function readSlot(env: Env, name: string, now = Date.now()): Promise<HeldSlot | null> {
+  let held: HeldSlot | null = slots.get(slotKey(name)) ?? null;
+  if (env.RATE_LIMIT) {
+    try {
+      // With KV readable, KV is the truth (another isolate may have released the slot).
+      const raw = await env.RATE_LIMIT.get(slotKey(name));
+      const v = raw ? (JSON.parse(raw) as Partial<HeldSlot>) : null;
+      held = v && typeof v.owner === 'string' && typeof v.until === 'number' ? { owner: v.owner, until: v.until } : null;
+    } catch (e) {
+      console.warn(`[ratelimit] KV unavailable, reading slot per isolate: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return held && held.until > now ? held : null;
+}
+
+export async function holdSlot(env: Env, name: string, owner: string, until: number, now = Date.now()): Promise<void> {
+  if (slots.size > 5000) for (const [k, v] of slots) if (v.until < now) slots.delete(k);
+  slots.set(slotKey(name), { owner, until });
+  if (env.RATE_LIMIT) {
+    try {
+      // KV's shortest TTL is 60 s; `until` inside the value is what counts.
+      await env.RATE_LIMIT.put(slotKey(name), JSON.stringify({ owner, until }), { expirationTtl: Math.max(60, Math.ceil((until - now) / 1000) + 5) });
+    } catch (e) {
+      console.warn(`[ratelimit] KV unavailable, holding slot per isolate: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}
+
+/**
+ * Takes the slot for `owner` unless someone else holds it; returns the other holder when it is taken. The per-isolate
+ * check-and-set runs before any await, so concurrent requests in one isolate cannot both win; across isolates (KV) it is
+ * approximate, like everything else here.
+ */
+export async function claimSlot(env: Env, name: string, owner: string, until: number, now = Date.now()): Promise<HeldSlot | null> {
+  const local = slots.get(slotKey(name));
+  if (local && local.until > now && local.owner !== owner) return local;
+  slots.set(slotKey(name), { owner, until });
+  const held = env.RATE_LIMIT ? await readSlot(env, name, now) : null;
+  if (held && held.owner !== owner) {
+    if (slots.get(slotKey(name))?.owner === owner) slots.delete(slotKey(name));
+    return held;
+  }
+  await holdSlot(env, name, owner, until, now);
+  return null;
+}
+
+/** Releases the slot when `owner` holds it; returns whether it did. */
+export async function releaseSlot(env: Env, name: string, owner: string, now = Date.now()): Promise<boolean> {
+  const held = await readSlot(env, name, now);
+  if (!held || held.owner !== owner) return false;
+  slots.delete(slotKey(name));
+  if (env.RATE_LIMIT) {
+    try {
+      await env.RATE_LIMIT.delete(slotKey(name));
+    } catch (e) {
+      console.warn(`[ratelimit] KV unavailable, releasing slot per isolate: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return true;
 }
 
 /**
@@ -115,11 +189,11 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   // Azure Translator free tier (F0): 2,000,000 characters a month, enforced by Azure (it refuses, never bills, once spent;
   // the browser's translator is offered). No cap of our own; set AZURETRANSLATOR_DAILY to add a daily character cap (cost = characters).
   azuretranslator: { unit: 'characters' },
-  observatory: { daily: 500 },
-  // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), and new sessions are refused once spent.
-  // 30 estimated units a day keeps a month inside the allowance; the cost of each call is its worst-case unit estimate
-  // (shared/sandbox.ts UNIT_COST). Raise with BROWSERLESS_DAILY on a paid plan.
-  browserless: { daily: 30, unit: 'units' }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
+  observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
+  // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), enforced by Browserless (new sessions are
+  // refused once spent). No daily cap of our own; set BROWSERLESS_DAILY to add one (cost = the call's worst-case unit
+  // estimate, shared/sandbox.ts UNIT_COST).
+  browserless: { unit: 'units' },
 };
 
 /** `cost` is what this call draws: 1 request by default, or e.g. the characters sent for a character-budgeted provider. */

@@ -470,8 +470,15 @@ export interface Assessment { verdict: UrlVerdict; score: number; confidence: 'h
 export const LOCAL_SOURCES: ReadonlySet<string> = new Set(['heuristic', 'sandbox']);
 const LOCAL_POINTS_CAP = 60;
 
+/** Keeps only the strongest finding of each `group` (sorted input: the first one seen); ungrouped findings all count. */
+export function countedSignals(sorted: UrlSignal[]): UrlSignal[] {
+  const seen = new Set<string>();
+  return sorted.filter((s) => !s.group || (seen.has(s.group) ? false : (seen.add(s.group), true)));
+}
+
 export function assessUrl(signals: UrlSignal[], checked: number, attempted: number, authoritative = checked): Assessment {
-  const sorted = sortSignals(signals);
+  // Findings of one group (several page rules describing the same credential form) count once, at their strongest.
+  const sorted = countedSignals(sortSignals(signals));
   const points = (list: UrlSignal[]) => list.reduce((n, s) => n + POINTS[s.severity], 0);
   const localPoints = Math.min(LOCAL_POINTS_CAP, points(sorted.filter((s) => LOCAL_SOURCES.has(s.source))));
   const score = Math.min(100, localPoints + points(sorted.filter((s) => !LOCAL_SOURCES.has(s.source))));

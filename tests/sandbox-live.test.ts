@@ -6,15 +6,16 @@ import { onRequestPost as snapshot } from '../worker/api/url/sandbox/snapshot';
 import { onRequestPost as end } from '../worker/api/url/sandbox/end';
 import { onRequestPost as capture } from '../worker/api/url/sandbox/capture';
 import { sealHandle } from '../worker/_lib/browserless';
-import { resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
+import { holdSlot, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
 import { resolve } from '../worker/routes';
 import { browserless, jpeg, ok, site } from './fixtures/sandbox';
+import { liveSlotName } from '../worker/_lib/sandbox';
 import type { SandboxCaptureResult, SandboxEndResult, SandboxLiveResult, SandboxSnapshotResult } from '../shared/pageCapture';
 
 const KEY = 'bl-test-key-not-real-0003';
 const ENV = { BROWSERLESS_API_KEY: KEY, SESSION_SECRET: TEST_SESSION_SECRET };
 const TARGET = 'https://phish.example.net/login';
-const DNS = doh({ 'phish.example.net': { A: ['93.184.216.34'], AAAA: [] } });
+const DNS = doh({ 'phish.example.net': { A: ['93.184.216.34'], AAAA: [] }, 'bounce.example.net': { A: ['93.184.216.35'], AAAA: [] } });
 const LIVE = 'https://production-sfo.browserless.io/e/53b1/live/index.html?i=viewer123&t=90000&showBrowserInterface=true';
 const RECONNECT = { browserQLEndpoint: 'https://production-sfo.browserless.io/e/1/chromium/bql/n2', browserWSEndpoint: 'wss://production-sfo.browserless.io/e/1/chromium/reconnect/n2' };
 const liveAnswer = (x: Record<string, unknown> = {}) => () => jsonRes({ data: { goto: { status: 200 }, liveURL: { liveURL: LIVE, liveURLId: 'viewer123', timeout: 90000, browserExpiresAt: Date.now() + 115_000 }, reconnect: RECONNECT, ...x } });
@@ -50,7 +51,7 @@ describe('sandbox live view: routes and gating', () => {
   it('a fresh live view validates and pre-traces the URL, then returns only the Live URL and a sealed handle', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer(), log)]);
-    const r = await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, await sessionHeaders());
+    const r = await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, await sessionHeaders(), { ...ENV, BROWSERLESS_DAILY: '30' });
     const d = r.body.data;
     assert.equal(d.status, 'captured');
     assert.equal(d.liveUrl, LIVE);
@@ -75,7 +76,8 @@ describe('sandbox live view: routes and gating', () => {
     assert.equal((await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data.status, 'captured');
     const second = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data;
     assert.equal(second.status, 'skipped');
-    assert.match(second.reason ?? '', /One live sandbox per client/);
+    assert.match(second.reason ?? '', /still running/);
+    assert.ok(second.retryAfter! > 0 && second.retryAfter! <= 120, 'tells the analyst how long to wait');
     const other = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, { ...(await sessionHeaders()), 'cf-connecting-ip': '203.0.113.10' })).body.data;
     assert.equal(other.status, 'captured');
   });
@@ -111,8 +113,9 @@ describe('sandbox live view: capture hand-off, snapshot, end', () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((b) => (/SpectrixCapture/.test(b.query) ? ok({ reconnect: true })() : liveAnswer()()), log)]);
     const headers = await sessionHeaders();
-    const cap = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers)).body.data;
-    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, headers)).body.data;
+    const env = { ...ENV, BROWSERLESS_DAILY: '30' };
+    const cap = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers, env)).body.data;
+    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, headers, env)).body.data;
     assert.equal(r.status, 'captured');
     assert.doesNotMatch(log.queries[1], /goto/, 'no second visit');
     assert.equal(new URL(log.urls[1]).pathname, '/e/1/chromium/bql/abc', 'sent to the kept browser');
@@ -160,5 +163,123 @@ describe('sandbox live view: capture hand-off, snapshot, end', () => {
     assert.equal(d.closed, true);
     assert.equal(log.closes, 1);
     assert.equal(new URL(log.urls[0]).searchParams.get('token'), KEY, 'the token goes to Browserless only');
+  });
+});
+
+describe('sandbox live view: redirect hop limit (M1)', () => {
+  it('a fresh live view refuses 9 redirects ending at the metadata IP with 403 and no Browserless call', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    const routes: Record<string, { status: number; location?: string }> = {};
+    for (let i = 0; i < 9; i++) routes[`https://bounce.example.net/h${i}`] = { status: 302, location: i < 8 ? `https://bounce.example.net/h${i + 1}` : 'http://169.254.169.254/' };
+    mf = mockFetch([DNS, site(routes), browserless(liveAnswer(), log)]);
+    const r = await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: 'https://bounce.example.net/h0' }, await sessionHeaders());
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error?.code, 'TARGET_NOT_ALLOWED');
+    assert.equal(log.urls.length, 0);
+  });
+});
+
+describe('sandbox live view: one RUNNING live browser per client (M8)', () => {
+  const ip = (n: number) => ({ 'cf-connecting-ip': `203.0.113.${n}` });
+
+  it('start → end → start again succeeds immediately', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer(), log)]);
+    const h = { ...(await sessionHeaders()), ...ip(40) };
+    const first = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data;
+    assert.equal(first.status, 'captured');
+    const ended = (await post<SandboxEndResult>(end, '/api/url/sandbox/end', { handle: first.handle! }, h)).body.data;
+    assert.equal(ended.closed, true);
+    const again = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data;
+    assert.equal(again.status, 'captured', again.reason ?? '');
+  });
+
+  it('a failed start does not hold the slot', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(() => jsonRes({}, 429))]);
+    const h = { ...(await sessionHeaders()), ...ip(41) };
+    assert.equal((await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data.status, 'busy');
+    mf.restore();
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer())]);
+    assert.equal((await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data.status, 'captured');
+  });
+
+  it('two concurrent live starts from one client: the second is refused with retryAfter', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer(), log)]);
+    const h = { ...(await sessionHeaders()), ...ip(42) };
+    const both = await Promise.all([1, 2].map(() => post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)));
+    const statuses = both.map((r) => r.body.data.status).sort();
+    assert.deepEqual(statuses, ['captured', 'skipped']);
+    assert.ok(both.find((r) => r.body.data.status === 'skipped')!.body.data.retryAfter! > 0);
+    assert.equal(log.queries.length, 1, 'only one browser was started');
+  });
+
+  it('one client cannot release another client\'s slot', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer())]);
+    const a = { ...(await sessionHeaders()), ...ip(43) };
+    assert.equal((await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, a)).body.data.status, 'captured');
+    // Client B ends its own browser (a handle holding no slot of A's): A stays limited.
+    const b = { ...(await sessionHeaders()), ...ip(44) };
+    const bFirst = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, b)).body.data;
+    await post<SandboxEndResult>(end, '/api/url/sandbox/end', { handle: bFirst.handle! }, b);
+    assert.equal((await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, a)).body.data.status, 'skipped');
+  });
+
+  it('the kept-browser hand-over is not refused while a fresh live view of the client holds the slot, and is not closed', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([browserless(liveAnswer(), log)]);
+    const h = { ...(await sessionHeaders()), ...ip(45) };
+    await holdSlot(ENV as never, liveSlotName('203.0.113.45'), 'someone-else', Date.now() + 100_000);
+    const d = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: await freshHandle(h) }, h)).body.data;
+    assert.equal(d.status, 'captured', d.reason ?? '');
+    assert.equal(log.closes, 0, 'no Browser.close for the kept browser');
+    assert.equal(new URL(log.urls[0]).pathname, '/e/1/chromium/bql/n1');
+  });
+
+  it('kept-browser hand-over after a recent fresh live view that has ended is not refused', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((b) => (/SpectrixCapture/.test(b.query) ? ok({ reconnect: true })() : liveAnswer()()), log)]);
+    const h = { ...(await sessionHeaders()), ...ip(46) };
+    const fresh = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data;
+    await post<SandboxEndResult>(end, '/api/url/sandbox/end', { handle: fresh.handle! }, h);
+    const closesBefore = log.closes;
+    const cap = (await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, h)).body.data;
+    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, h)).body.data;
+    assert.equal(r.status, 'captured', r.reason ?? '');
+    assert.equal(log.closes, closesBefore, 'the kept browser was not closed');
+  });
+
+  it('a refused fresh start does not send Browser.close and does not visit the link', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(liveAnswer(), log)]);
+    const h = { ...(await sessionHeaders()), ...ip(47) };
+    await holdSlot(ENV as never, liveSlotName('203.0.113.47'), 'running', Date.now() + 50_000);
+    const d = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, h)).body.data;
+    assert.equal(d.status, 'skipped');
+    assert.ok(d.retryAfter! >= 49 && d.retryAfter! <= 50);
+    assert.equal(log.urls.length, 0);
+    assert.ok(!mf.calls.includes(TARGET), 'the pre-trace did not visit the link');
+  });
+
+  it('end reports an unconfirmed close (no answer in time) as not closed (L2)', async () => {
+    mf = mockFetch([(u, init) => {
+      if (!u.hostname.endsWith('.browserless.io') || new Headers(init?.headers).get('upgrade') !== 'websocket') return undefined;
+      return Object.assign(new Response(null, { status: 200 }), { webSocket: { accept() {}, close() {}, send() {}, addEventListener() {} } });
+    }]);
+    const { closeBrowser } = await import('../worker/_lib/browserless');
+    assert.equal(await closeBrowser(ENV as never, 'wss://production-sfo.browserless.io/e/1/chromium/reconnect/n1', 30), false);
+  });
+});
+
+describe('sandbox live view: typed values never leave the Worker in live URLs (M6)', () => {
+  it('snapshot returns the page URL without query or fragment', async () => {
+    mf = mockFetch([browserless(() => jsonRes({ data: { screenshot: { base64: jpeg() }, here: { value: 'https://x.example/search?q=secret&pw=hunter2#frag' }, reconnect: RECONNECT } }))]);
+    const headers = await sessionHeaders();
+    const res = await (snapshot as unknown as Fn)(postCtx(`/api/url/sandbox/snapshot?${new URLSearchParams({ handle: await freshHandle(headers) })}`, { env: ENV, headers }));
+    const text = await res.text();
+    const d = (JSON.parse(text) as { data: SandboxSnapshotResult }).data;
+    assert.equal(d.pageUrl, 'https://x.example/search');
+    assert.equal(d.screenshot?.pageUrl, 'https://x.example/search');
+    assert.ok(!/secret|hunter2/.test(text));
   });
 });

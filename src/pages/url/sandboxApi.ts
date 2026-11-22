@@ -5,8 +5,10 @@
  */
 import { api } from '../../lib/api';
 import { cachedSessionToken, SESSION_HEADER } from '../../lib/session';
-import type { SandboxCaptureResult, SandboxEndResult, SandboxLiveResult, SandboxSnapshotResult } from '../../../shared/pageCapture';
-import type { Investigation } from '../../../shared/graph/types';
+import { liveSessionUrl, type SandboxCaptureResult, type SandboxEndResult, type SandboxLiveResult, type SandboxScreenshot, type SandboxSnapshotResult } from '../../../shared/pageCapture';
+import type { GraphStep, Investigation } from '../../../shared/graph/types';
+import { entityId, makeStep } from '../../../shared/graph/ids';
+import { defang } from '../../../shared/domain';
 import type { UrlLookup } from '../../../shared/types';
 import { mergeDelta, trimSteps } from '../../../shared/graph/merge';
 import { normalizeUrlLookup } from '../../../shared/graph/normalize/url';
@@ -48,4 +50,26 @@ export function captureInvestigation(lookup: UrlLookup, result: SandboxCaptureRe
     steps.push(...merged.steps);
   }
   return { schemaVersion: 1, id, title: lookup.url.slice(0, 200), seed: { kind: 'url', value: lookup.url }, createdAt: at, updatedAt: at, graph, steps: trimSteps(steps), notes: '' };
+}
+
+/** One event of the interactive session, as the activity log and the investigation steps keep it. */
+export interface LiveActivity { at: string; kind: 'started' | 'snapshot' | 'ended' | 'expired' | 'error'; pageUrl: string | null; note: string | null; screenshot: SandboxScreenshot | null }
+
+/**
+ * An activity entry with every live-session URL reduced to scheme + host + path (the Worker already does this; repeated
+ * here so nothing the analyst typed into a form can reach the log, the graph or storage whatever the server sent).
+ */
+export function cleanActivity(a: LiveActivity): LiveActivity {
+  return { ...a, pageUrl: liveSessionUrl(a.pageUrl), screenshot: cleanShot(a.screenshot) };
+}
+export const cleanShot = (s: SandboxScreenshot | null): SandboxScreenshot | null => (s ? { ...s, pageUrl: liveSessionUrl(s.pageUrl) } : null);
+
+/** The live session as investigation steps: one per event, the visited address reduced and defanged. */
+export function liveActivitySteps(activity: LiveActivity[], seedUrl: string, at: string): GraphStep[] {
+  return activity.map(cleanActivity).map((a, i) => makeStep({
+    id: `live|${i}|${a.at}`, label: `Live sandbox: ${a.kind}`, source: 'Sandbox capture', status: a.kind === 'error' ? 'failed' : 'complete',
+    result: a.pageUrl ? defang(a.pageUrl).slice(0, 300) : null,
+    detail: [a.at, a.note, a.screenshot ? 'screenshot taken' : null].filter(Boolean).join(' · ').slice(0, 400),
+    entityId: entityId('url', seedUrl), at,
+  }));
 }

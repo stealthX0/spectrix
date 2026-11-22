@@ -114,9 +114,10 @@ export function normalizeCapture(data: CaptureGraphInput, ctx: NormalizeCtx): Gr
     hash(s.sha256, 'script', `${s.inline ? 'inline script' : `script from ${s.host ?? 'unknown host'}`}${s.flags.length ? ` · ${s.flags.slice(0, 4).join(', ')}` : ''}`);
   }
 
-  if (c.truncated.length || contacted < c.hosts.filter((h) => h !== finalHost).length) {
+  const hostsCapped = contacted < c.hosts.filter((h) => h !== finalHost).length;
+  if (c.truncated.length || hostsCapped) {
     steps.push(makeStep({ id: `Sandbox capture limits|${root.id}`, label: 'Sandbox capture limits', source: SRC.sandbox, status: 'complete', result: 'truncated', entityId: root.id, at: ctx.collectedAt,
-      detail: [...c.truncated, contacted < c.hosts.length - 1 ? `graph keeps ${contacted} contacted hosts` : ''].filter(Boolean).join('; ').slice(0, 400) }));
+      detail: [...c.truncated, hostsCapped ? `graph keeps ${contacted} contacted hosts` : ''].filter(Boolean).join('; ').slice(0, 400) }));
   }
   return { entities: [...entities.values()], edges, steps };
 }

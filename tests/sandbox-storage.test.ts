@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CAPTURE_LIMITS, CAPTURE_RAW_HTML_ENABLED_DEFAULT, CAPTURE_SAVE_ENABLED_DEFAULT, captureSaveEnabled, clearCaptures, clearRawHtml, deleteCapture, gunzipCapped, gzip,
+  CAPTURE_LIMITS, CAPTURE_RAW_HTML_ENABLED_DEFAULT, CAPTURE_SAVE_ENABLED_DEFAULT, captureSaveEnabled, clearCaptures, clearRawHtml, clearScreenshots, deleteCapture, gunzipCapped, gzip,
   listCaptures, loadCapture, loadRawHtml, loadScreenshot, memoryCaptureStore, rawHtmlEnabled, saveCapture, saveRawHtml, saveScreenshot, setCaptureSaveEnabled, setRawHtmlEnabled,
   type CaptureStore,
 } from '../src/lib/captureStore';
@@ -140,6 +140,23 @@ describe('capture storage: screenshots and raw HTML', () => {
     assert.match((await loadScreenshot(id(), store)) ?? '', /^data:image\/jpeg;base64,/);
   });
 
+  it(`keeps at most ${CAPTURE_LIMITS.screenshots} screenshots and deletes the evicted bytes, not just the link`, async () => {
+    const flags = on();
+    const store = memoryCaptureStore();
+    const n = CAPTURE_LIMITS.screenshots + 1;
+    for (let i = 0; i < n; i++) {
+      await saveCapture(result(), { store, flags, id: id(i), now: NOW + i });
+      assert.equal((await saveScreenshot(id(i), result().screenshot!, { store, flags })).ok, true);
+    }
+    assert.equal(await store.getScreenshot(id(0)), null, 'the oldest screenshot bytes are gone');
+    assert.equal((await loadCapture(id(0), store))?.screenshotId, null);
+    assert.ok(await store.getScreenshot(id(1)), 'the newer ones stay');
+    assert.ok(await store.getScreenshot(id(n - 1)));
+    assert.equal(await clearScreenshots(store), true);
+    assert.equal(await store.getScreenshot(id(n - 1)), null);
+    assert.equal((await loadCapture(id(n - 1), store))?.screenshotId, null);
+  });
+
   it('raw HTML is compressed, capped, and refused when it decompresses past the cap (bomb)', async () => {
     const flags = on();
     const store = memoryCaptureStore();
@@ -165,5 +182,18 @@ describe('capture export', () => {
     assert.match(md, /does not mean the site is safe/);
     assert.ok(md.includes('c'.repeat(64)));
     for (const banned of ['FULL_PAGE_TEXT_MUST_NOT_BE_STORED', 'RAW_HTML_BODY', 'base64']) assert.ok(!md.includes(banned), banned);
+  });
+});
+
+describe('raw HTML is capped by bytes in the Worker too', () => {
+  it('multi-byte HTML is cut to rawHtmlBytes UTF-8 bytes, on a character boundary, and fits the device cap', async () => {
+    const { sanitizeCapture, CAPTURE_LIMITS: SL } = await import('../shared/pageCapture');
+    const html = `<html>${'é'.repeat(SL.rawHtmlBytes)}</html>`; // ~2 bytes per character
+    const { rawHtml, capture } = await sanitizeCapture('https://login.example.net/', { rawhtml: { html } }, { keepRawHtml: true });
+    const bytes = new TextEncoder().encode(rawHtml!).length;
+    assert.ok(bytes <= SL.rawHtmlBytes && bytes >= SL.rawHtmlBytes - 3, String(bytes));
+    assert.ok(!rawHtml!.includes('�'), 'no split character');
+    assert.ok(bytes <= CAPTURE_LIMITS.rawHtmlDecompressed);
+    assert.ok(capture.truncated.some((t) => /raw HTML/.test(t)));
   });
 });

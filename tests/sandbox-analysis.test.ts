@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  analyzePage, brandImpersonation, captureLimits, clientRedirects, combinedAssessment, combinedFindings, credentialForms, excerpt, forcedDownloads,
+  CREDENTIAL_GROUP, analyzePage, brandImpersonation, captureLimits, clientRedirects, combinedAssessment, combinedFindings, credentialForms, excerpt, forcedDownloads,
   hiddenFrames, lookalikeHosts, obfuscatedScripts, scamLanguage, scriptFeatures, thirdPartyVolume, PAGE_RULES, type PageContext,
 } from '../shared/pageAnalysis';
 import { sanitizeCapture, type CaptureForm, type PageCapture } from '../shared/pageCapture';
@@ -68,8 +68,11 @@ describe('page rules: brand impersonation and look-alike hosts', () => {
     assert.deepEqual(brandImpersonation(ctx(own)), []);
   });
 
-  it('a brand in the title without a form is medium; a brand mentioned only in body text without a form is nothing', () => {
-    assert.equal(brandImpersonation(ctx(capture({ title: 'Microsoft 365 news' })))[0].severity, 'medium');
+  it('a brand in the title without a form is medium (its own id); a brand mentioned only in body text without a form is nothing', () => {
+    const t = brandImpersonation(ctx(capture({ title: 'Microsoft 365 news' })));
+    assert.equal(t[0].severity, 'medium');
+    assert.equal(t[0].id, 'sandbox-brand-title-microsoft', 'title-only mentions are told apart from the credential variant');
+    assert.equal(t[0].group, undefined);
     assert.deepEqual(brandImpersonation(ctx(capture({ text: 'We compare Microsoft and Google office suites.' }))), []);
     assert.deepEqual(brandImpersonation(ctx(capture({ title: 'Pineapple recipes' }))), [], 'whole words only');
   });
@@ -181,6 +184,23 @@ describe('combining with the URL verdict', () => {
     assert.equal(combinedFindings([age], [high('sandbox-form-cross-site')])[0].severity, 'high');
     assert.deepEqual(combinedFindings([age], [high('sandbox-obfuscated-js')]), []);
   });
+
+  it('M2: "credential form on a newly registered domain" needs a real credential form', () => {
+    const age: UrlSignal = { id: 'age-new', severity: 'high', source: 'rdap', title: 'Domain registered only 2 days ago' };
+    const young = (c: PageCapture) => ids(combinedFindings([age], analyzePage(c, new Map()).signals, c)).includes('sandbox-young-domain-login');
+    // Title-only brand mention, no form.
+    const titleOnly = capture({ title: 'PayPal news and offers' });
+    assert.ok(analyzePage(titleOnly, new Map()).signals.some((x) => x.id === 'sandbox-brand-title-paypal'));
+    assert.equal(young(titleOnly), false);
+    assert.deepEqual(combinedFindings([age], analyzePage(titleOnly, new Map()).signals), [], 'also without the capture (by id)');
+    // A cross-site newsletter signup (email only, no password, card or one-time code), even to a look-alike host.
+    const newsletter = capture({ forms: [form({ hasPassword: false, hasEmail: true, crossSite: true, actionHost: 'list.paypa1-mail.xyz', actionUrl: 'https://list.paypa1-mail.xyz/sub', inputs: [{ tag: 'input', type: 'email', name: 'email', autocomplete: null }] })] });
+    assert.ok(!analyzePage(newsletter, new Map()).signals.some((x) => x.id.startsWith('sandbox-form-')), 'no look-alike finding for a non-credential form');
+    assert.equal(young(newsletter), false);
+    // A password form, even a same-site one that no form rule flags.
+    assert.equal(young(capture({ forms: [form()] })), true);
+    assert.equal(young(capture({ forms: [form({ crossSite: true, actionHost: 'c.attacker.example.org', actionUrl: 'https://c.attacker.example.org/' })] })), true);
+  });
 });
 
 describe('hostile captures', () => {
@@ -195,10 +215,15 @@ describe('hostile captures', () => {
   });
 
   it('HTML, script and event-handler payloads in page text stay inert strings in evidence', () => {
-    const payload = '<img src=x onerror=alert(1)><script>alert(2)</script> Your computer has been infected. Do not close this window.';
+    const plain = 'Your computer has been infected. Do not close this window.';
+    const payload = `<img src=x onerror=alert(1)><script>alert(2)</script> ${plain}`;
     const s = scamLanguage(ctx(capture({ text: payload })));
+    const base = scamLanguage(ctx(capture({ text: plain })));
     assert.ok(s.length > 0);
-    for (const e of s.flatMap((x) => x.evidence ?? [])) assert.equal(typeof e, 'string');
+    assert.deepEqual(s.map((x) => [x.id, x.severity]), base.map((x) => [x.id, x.severity]), 'the markup changed no rule');
+    const evidence = s.flatMap((x) => x.evidence ?? []);
+    for (const e of evidence) assert.equal(typeof e, 'string');
+    assert.ok(evidence.some((e) => e.includes('<img src=x onerror=alert(1)>')), 'the markup is kept verbatim as text, not parsed or stripped');
   });
 
   it('the sanitiser keeps only http(s) URLs and caps hosts, forms and text even for absurd input', async () => {
@@ -236,5 +261,56 @@ describe('hostile captures', () => {
     const broken = capture({ downloads: [{ url: 'not a url', host: 'x', fileName: null, contentType: null, bytes: null }] });
     const { signals } = analyzePage(broken, new Map());
     assert.ok(signals.some((s) => s.id === 'sandbox-rule-error-downloads'));
+  });
+});
+
+describe('M4: common legitimate pages do not tip into Suspicious', () => {
+  const lookup = { signals: [] as UrlSignal[], checked: 3, attempted: 4 };
+  const verdict = (c: PageCapture) => combinedAssessment(lookup, analyzePage(c, new Map()).signals, c).verdict;
+  const sso = (host: string) => form({ crossSite: true, actionHost: host, actionUrl: `https://${host}/common/login`, actionPath: '/common/login' });
+
+  it('an SSO form posting to login.microsoftonline.com on a non-brand site is low, not Suspicious', () => {
+    const c = capture({ finalUrl: 'https://intranet.example-corp.com/', finalHost: 'intranet.example-corp.com', title: 'Example Corp staff portal', forms: [sso('login.microsoftonline.com')] });
+    const s = credentialForms(ctx(c));
+    assert.deepEqual(s.map((x) => [x.id, x.severity]), [['sandbox-form-cross-site', 'low']]);
+    assert.match(s[0].detail ?? '', /identity or payment provider|sign-in or payment provider/);
+    assert.notEqual(verdict(c), 'suspicious');
+  });
+
+  it('a card form posting to a payment processor is low; matching is on the action host, not on page text', () => {
+    assert.equal(credentialForms(ctx(capture({ forms: [form({ hasPassword: false, hasCard: true, crossSite: true, actionHost: 'checkout.stripe.com', actionUrl: 'https://checkout.stripe.com/pay' })] })))[0].severity, 'low');
+    const fake = capture({ text: 'Payments processed securely by Stripe and PayPal', forms: [form({ crossSite: true, actionHost: 'stripe.com.collect.example.org', actionUrl: 'https://stripe.com.collect.example.org/' })] });
+    assert.equal(credentialForms(ctx(fake))[0].severity, 'high', 'a look-alike host or page text earns no discount');
+    assert.equal(credentialForms(ctx(capture({ forms: [form({ crossSite: true, actionHost: 'mail.google.com', actionUrl: 'https://mail.google.com/x' })] })))[0].severity, 'high', 'only accounts.google.com, not all of google.com');
+  });
+
+  it('a brand in the title plus a hidden doubleclick.net frame is not Suspicious', () => {
+    const c = capture({ finalUrl: 'https://news.example.org/a', finalHost: 'news.example.org', title: 'PayPal raises fees, analysts say', iframes: [{ src: 'https://ad.doubleclick.net/x', host: 'ad.doubleclick.net', hidden: true, width: 0, height: 0, sandboxed: false }] });
+    const s = analyzePage(c, new Map()).signals;
+    assert.equal(s.find((x) => x.id.startsWith('sandbox-hidden-iframe'))?.severity, 'low');
+    assert.equal(verdict(c), 'no_detections');
+  });
+
+  it('an unknown hidden foreign frame is still medium', () => {
+    const s = hiddenFrames(ctx(capture({ iframes: [{ src: 'https://ad.doubleclick.net/x', host: 'ad.doubleclick.net', hidden: true, width: 0, height: 0, sandboxed: false }, { src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }] })));
+    assert.deepEqual(s.map((x) => [x.id, x.severity]), [['sandbox-hidden-iframe', 'medium']]);
+  });
+
+  it('a phishing-shaped capture (brand title + password form posting to an unknown host) is still Suspicious', () => {
+    const c = capture({ title: 'PayPal: Log in to your account', forms: [form({ crossSite: true, actionHost: 'collect.attacker.example.org', actionUrl: 'https://collect.attacker.example.org/p.php' })] });
+    assert.equal(verdict(c), 'suspicious');
+  });
+
+  it('findings about the same credential form count once toward the score, at the strongest', () => {
+    const c = capture({ title: 'PayPal: Log in', forms: [form({ crossSite: true, actionHost: 'login.paypa1.com', actionUrl: 'https://login.paypa1.com/p' })] });
+    const signals = analyzePage(c, new Map()).signals;
+    const grouped = signals.filter((x) => x.group === CREDENTIAL_GROUP);
+    assert.ok(grouped.length >= 2, grouped.map((x) => x.id).join());
+    const age: UrlSignal = { id: 'age-new', severity: 'high', source: 'rdap', title: 'Domain registered only 2 days ago' };
+    const withAge = combinedAssessment({ ...lookup, signals: [age] }, signals, c);
+    assert.ok(withAge.signals.some((x) => x.id === 'sandbox-young-domain-login' && x.group === CREDENTIAL_GROUP));
+    const onlyStrongest = combinedAssessment(lookup, [grouped[0]], c).score;
+    assert.equal(combinedAssessment(lookup, grouped, c).score, onlyStrongest, 'the extra findings of the group add nothing');
+    assert.equal(withAge.verdict, 'suspicious', 'grouping never removes the strongest finding; page findings alone are still never malicious');
   });
 });

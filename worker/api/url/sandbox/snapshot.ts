@@ -1,10 +1,10 @@
 import { ok, route } from '../../../_lib/respond';
 import { bodyParams, param } from '../../../_lib/input';
 import { runBql, sealHandle } from '../../../_lib/browserless';
-import { closeQuietly, failureOf, openRequestHandle, pageBinding } from '../../../_lib/sandbox';
+import { closeQuietly, failureOf, openRequestHandle, pageBinding, releaseLiveSlot } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { checkScreenshot } from '../../../../shared/imageCheck';
-import { webUrl, type SandboxSnapshotResult } from '../../../../shared/pageCapture';
+import { liveSessionUrl, type SandboxSnapshotResult } from '../../../../shared/pageCapture';
 
 /** Screenshot of what the live browser shows now, the address it is on, and a fresh keep-alive up to the deadline. */
 export function snapshotMutation(reconnectMs: number): string {
@@ -23,7 +23,8 @@ interface SnapshotData {
 
 /**
  * POST /api/url/sandbox/snapshot with { handle }: a screenshot of the running sandbox browser (size and type checked) and
- * the URL it is on, for the analyst's activity log. Costs no extra units: the browser's time is already budgeted.
+ * the URL it is on (scheme, host and path only: never the query or fragment, which can carry what the analyst typed),
+ * for the analyst's activity log. Costs no extra units: the browser's time is already budgeted.
  */
 export const onRequestPost = route(async (ctx) => {
   const env: Env = ctx.env;
@@ -47,11 +48,13 @@ export const onRequestPost = route(async (ctx) => {
   if (!bql || !ws) {
     // Without a fresh reconnect endpoint the app can no longer reach this browser: close it rather than orphan it.
     await closeQuietly(env, ws ?? h.ws);
+    await releaseLiveSlot(env, h, now);
     return ok({ ...empty, reason: 'The sandbox browser could not be kept open, so it was closed.' });
   }
   const handle = await sealHandle(binding.secret, binding.nonce, { ...h, bql, ws });
   const shot = checkScreenshot(data?.screenshot?.base64);
-  const pageUrl = webUrl(data?.here?.value);
+  // Reduced to scheme + host + path: after a GET form submit the query string holds what the analyst typed.
+  const pageUrl = liveSessionUrl(data?.here?.value);
   return ok({
     screenshot: shot.ok ? { dataUri: shot.dataUri, mime: shot.mime, width: shot.width, height: shot.height, bytes: shot.bytes, takenAt: new Date().toISOString(), pageUrl } : null,
     pageUrl, handle, expiresAt: h.deadline, reason: shot.ok ? null : `Screenshot refused: ${shot.reason}`,

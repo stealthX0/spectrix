@@ -12,7 +12,6 @@ import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvest
 import { SAVE_MESSAGES, browserCaptureStore, saveCapture, saveRawHtml, saveScreenshot } from '../../lib/captureStore';
 import { combinedAssessment } from '../../../shared/pageAnalysis';
 import { captureMarkdown, newCaptureId, toCaptureRecord } from '../../../shared/captureRecord';
-import { entityId, makeStep } from '../../../shared/graph/ids';
 import { defang } from '../../../shared/domain';
 import type { SandboxCaptureResult, SandboxQuota } from '../../../shared/pageCapture';
 import type { UrlLookup } from '../../../shared/types';
@@ -20,7 +19,7 @@ import { CaptureResults } from './CaptureResults';
 import { CaptureSettings, markSaved, useCaptureFlags } from './CaptureSettings';
 import { LiveView, type LiveActivity } from './LiveView';
 import { btn, btnPrimary, small } from './common';
-import { captureInvestigation, endSession, startCapture } from './sandboxApi';
+import { captureInvestigation, endOnUnload, endSession, liveActivitySteps, startCapture } from './sandboxApi';
 
 const VERDICT_TONE = { malicious: 'bad', suspicious: 'warn', no_detections: 'neutral', unknown: 'info' } as const;
 const VERDICT_LABEL = { malicious: 'Malicious', suspicious: 'Suspicious', no_detections: 'No detections', unknown: 'Not assessed' } as const;
@@ -54,14 +53,23 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
   }, [lookup.lookupUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A browser kept for the live view but not used is closed when its window passes or the panel goes away.
+  // Also closed when the result is replaced (another URL, "Back", a new capture) and, with a keepalive request, when the
+  // tab is closed; once handed to the live view, kept.current is null and LiveView owns closing it.
   useEffect(() => {
-    kept.current = result?.kept?.handle ?? null;
+    const handle = result?.kept?.handle ?? null;
+    kept.current = handle;
     if (result?.quota) setQuota(result.quota);
-    if (!result?.kept) return;
-    const t = setTimeout(() => { if (kept.current) { void endSession(kept.current); kept.current = null; } }, Math.max(0, result.kept.expiresAt - Date.now()));
-    return () => clearTimeout(t);
+    if (!handle || !result?.kept) return;
+    const release = () => { if (kept.current === handle) { void endSession(handle); kept.current = null; } };
+    const t = setTimeout(release, Math.max(0, result.kept.expiresAt - Date.now()));
+    const onHide = () => { if (kept.current === handle) endOnUnload(handle); };
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('pagehide', onHide);
+      release();
+    };
   }, [result]);
-  useEffect(() => () => { if (kept.current) void endSession(kept.current); }, []);
 
   // Saving follows the switch: off by default, derived data only (and raw HTML only with its own switch).
   useEffect(() => {
@@ -80,7 +88,7 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
     });
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const combined = useMemo(() => (result?.status === 'captured' ? combinedAssessment(lookup, result.signals) : null), [lookup, result]);
+  const combined = useMemo(() => (result?.status === 'captured' ? combinedAssessment(lookup, result.signals, result.capture) : null), [lookup, result]);
 
   const openLive = () => {
     const handle = kept.current;
@@ -94,8 +102,8 @@ export function SandboxPanel({ lookup }: { lookup: UrlLookup }) {
     const now = Date.now();
     const inv = captureInvestigation(lookup, result, now, newInvestigationId(now), saved.id);
     const at = new Date(now).toISOString();
-    // The live session is evidence too: one step per event, with the visited address defanged.
-    inv.steps.push(...activity.map((a, i) => makeStep({ id: `live|${i}|${a.at}`, label: `Live sandbox: ${a.kind}`, source: 'Sandbox capture', status: a.kind === 'error' ? 'failed' : 'complete', result: a.pageUrl ? defang(a.pageUrl).slice(0, 300) : null, detail: [a.at, a.note, a.screenshot ? 'screenshot taken' : null].filter(Boolean).join(' · ').slice(0, 400), entityId: entityId('url', lookup.url), at })));
+    // The live session is evidence too: one step per event, the visited address reduced to host + path and defanged.
+    inv.steps.push(...liveActivitySteps(activity, lookup.url, at));
     handOffInvestigation(inv);
     const stored = await saveInvestigation(inv, { store: browserGraphStore });
     setGraphNote(stored ? '' : 'Opened in memory only (saving investigations is off or unavailable).');

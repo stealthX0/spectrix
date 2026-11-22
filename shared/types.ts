@@ -212,6 +212,11 @@ export interface UrlSignal {
   confidence?: 'low' | 'medium' | 'high';
   /** Short plain-text evidence (capped excerpts, hosts, form structure). Hostile text: rendered escaped, never as HTML. */
   evidence?: string[];
+  /**
+   * Findings that describe the same thing (e.g. one credential form seen by several page rules) share a group: all are
+   * shown, but assessUrl counts only the strongest of each group toward the score and verdict.
+   */
+  group?: string;
 }
 
 export interface UrlTraceHop { url: string; status: number | null; location: string | null; ip: string | null; ms: number; contentType: string | null; download: boolean; error?: string }
