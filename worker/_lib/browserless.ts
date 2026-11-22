@@ -162,10 +162,10 @@ export interface KeyRefused { key: number; status: number; ms: number }
 export interface KeySkipped { key: number; status: number; refusedAt: number; retryAt: number }
 
 /**
- * How long a refused key is skipped. A 429 cannot tell spent monthly units (lasting) from busy slots (seconds), so this
- * stays short: while slots were only busy, the next account's units are used instead for a few minutes.
+ * How long a refused key is skipped: 24 hours. A 429 cannot tell spent monthly units from busy slots, so after a busy
+ * moment the next account's units are used for a day; the skipped key is still asked, last, if every other key refuses.
  */
-export const KEY_REFUSED_MS = 10 * 60_000;
+export const KEY_REFUSED_MS = 24 * 60 * 60_000;
 const refusedSlot = (slot: number) => `browserless-key-refused:${slot}`;
 const refusedOwner = (status: number, at: number) => `${status}@${at}`;
 

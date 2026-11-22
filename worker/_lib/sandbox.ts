@@ -33,9 +33,11 @@ export function keyRefusedStep(r: KeyRefused): ProviderStatus {
 
 /** The visible step for a key skipped because it refused recently (asked again once its pause has passed). */
 export function keySkippedStep(k: KeySkipped, now: number): ProviderStatus {
-  const ago = Math.max(1, Math.round((now - k.refusedAt) / 60_000));
-  const left = Math.max(1, Math.ceil((k.retryAt - now) / 60_000));
-  return { name: `Browserless key ${k.key + 1}`, ok: false, ms: 0, skipped: true, error: `Skipped: refused ${ago} min ago (HTTP ${k.status}); asked again in ${left} min, or sooner if no other key is left.` };
+  const span = (ms: number) => {
+    const min = Math.max(1, Math.round(ms / 60_000));
+    return min < 60 ? `${min} min` : `${Math.round(min / 60)} h`;
+  };
+  return { name: `Browserless key ${k.key + 1}`, ok: false, ms: 0, skipped: true, error: `Skipped: refused ${span(now - k.refusedAt)} ago (HTTP ${k.status}); asked again in ${span(k.retryAt - now)}, or sooner if no other key is left.` };
 }
 
 export const NOT_CONFIGURED = 'No BROWSERLESS_API_KEY configured';

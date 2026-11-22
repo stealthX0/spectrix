@@ -261,7 +261,7 @@ describe('Browserless client: fallback keys', () => {
     assert.equal(mf.calls.length, 1, 'the same key is not tried twice');
   });
 
-  it('a refused key is skipped for 10 minutes (a visible step), then asked first again', async () => {
+  it('a refused key is skipped for 24 hours (a visible step), then asked first again', async () => {
     const t = Date.now();
     mf = byToken({ [KEY]: 429 });
     await start(three);
@@ -275,7 +275,8 @@ describe('Browserless client: fallback keys', () => {
     assert.ok(skipped[0].retryAt >= t + KEY_REFUSED_MS && skipped[0].retryAt <= Date.now() + KEY_REFUSED_MS);
     const step = keySkippedStep(skipped[0], Date.now());
     assert.equal(step.skipped, true);
-    assert.match(step.error ?? '', /^Skipped: refused 1 min ago \(HTTP 429\); asked again in 10 min/);
+    assert.match(step.error ?? '', /^Skipped: refused 1 min ago \(HTTP 429\); asked again in 24 h/);
+    assert.match(keySkippedStep({ ...skipped[0], refusedAt: Date.now() - 30 * 60_000, retryAt: Date.now() + 90_000 }, Date.now()).error ?? '', /refused 30 min ago .*asked again in 2 min/);
     mf.restore();
     mf = byToken({});
     assert.equal((await start(three)).key, 1);
