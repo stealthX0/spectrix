@@ -13,6 +13,9 @@ import * as emailUsercheck from './api/email/usercheck';
 import * as emailIpqs from './api/email/ipqs';
 import * as urlLookup from './api/url/lookup';
 import * as sandboxCapture from './api/url/sandbox/capture';
+import * as sandboxLive from './api/url/sandbox/live';
+import * as sandboxSnapshot from './api/url/sandbox/snapshot';
+import * as sandboxEnd from './api/url/sandbox/end';
 import * as latency from './api/network/latency';
 import * as subnet from './api/network/subnet';
 import * as ipConvert from './api/util/ip-convert';
@@ -44,6 +47,9 @@ export const ROUTES: Record<string, Methods> = {
   '/api/email/ipqs': emailIpqs,
   '/api/url/lookup': urlLookup,
   '/api/url/sandbox/capture': sandboxCapture,
+  '/api/url/sandbox/live': sandboxLive,
+  '/api/url/sandbox/snapshot': sandboxSnapshot,
+  '/api/url/sandbox/end': sandboxEnd,
   '/api/network/latency': latency,
   '/api/network/subnet': subnet,
   '/api/util/ip-convert': ipConvert,
