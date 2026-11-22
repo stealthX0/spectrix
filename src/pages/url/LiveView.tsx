@@ -14,11 +14,11 @@ import { dmyTimeLocal } from '../../../shared/dates';
 import { LIVE_WARN_MS, isBrowserlessLiveUrl } from '../../../shared/sandbox';
 import type { SandboxQuota, SandboxScreenshot } from '../../../shared/pageCapture';
 import { btn, btnPrimary, Indicator } from './common';
-import { endOnUnload, endSession, startLive, takeSnapshot } from './sandboxApi';
+import { cleanActivity, cleanShot, endOnUnload, endSession, startLive, takeSnapshot, type LiveActivity } from './sandboxApi';
 
-export interface LiveActivity { at: string; kind: 'started' | 'snapshot' | 'ended' | 'expired' | 'error'; pageUrl: string | null; note: string | null; screenshot: SandboxScreenshot | null }
+export type { LiveActivity };
 
-type Phase = { kind: 'starting' } | { kind: 'live' } | { kind: 'ended'; why: string } | { kind: 'error'; why: string };
+type Phase = { kind: 'starting' } | { kind: 'live' } | { kind: 'ended'; why: string } | { kind: 'error'; why: string } | { kind: 'wait'; until: number; why: string };
 
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -45,7 +45,7 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
   const finishing = useRef(false);
 
   const log = useCallback((kind: LiveActivity['kind'], pageUrl: string | null, note: string | null, screenshot: SandboxScreenshot | null = null) => {
-    onActivity({ at: new Date().toISOString(), kind, pageUrl, note, screenshot });
+    onActivity(cleanActivity({ at: new Date().toISOString(), kind, pageUrl, note, screenshot }));
   }, [onActivity]);
 
   // Start once. (Under React strict mode in development the first request is aborted; a browser it already started ends
@@ -54,6 +54,12 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
     const ctrl = new AbortController();
     startLive(from, ctrl.signal).then((r) => {
       if (r.quota) onQuota(r.quota);
+      if (r.status === 'skipped' && r.retryAfter) {
+        // This client's previous live browser is still running: a wait, not an error.
+        setNow(Date.now());
+        setPhase({ kind: 'wait', until: Date.now() + r.retryAfter * 1000, why: r.reason ?? 'A live sandbox from this client is still running.' });
+        return;
+      }
       if (r.status !== 'captured' || !isBrowserlessLiveUrl(r.liveUrl) || !r.handle) {
         setPhase({ kind: 'error', why: r.reason ?? 'The live view could not be started.' });
         log('error', null, r.reason ?? 'not started');
@@ -89,7 +95,7 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
     try {
       const r = await takeSnapshot(handle.current);
       if (r.handle) handle.current = r.handle;
-      if (r.screenshot) setLastShot(r.screenshot);
+      if (r.screenshot) setLastShot(cleanShot(r.screenshot));
       log('snapshot', r.pageUrl, final ? 'final screenshot before the session ended' : r.reason, r.screenshot);
     } catch (e) {
       log('error', null, e instanceof Error ? e.message : 'screenshot failed');
@@ -112,7 +118,7 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
 
   // Countdown, warning and automatic final capture shortly before the browser's hard limit.
   useEffect(() => {
-    if (phase.kind !== 'live') return;
+    if (phase.kind !== 'live' && phase.kind !== 'wait') return;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, [phase.kind]);
@@ -130,6 +136,7 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
   const left = expiresAt ? expiresAt - now : null;
   const linkLeft = linkExpiresAt ? linkExpiresAt - now : null;
   const warn = left !== null && left <= LIVE_WARN_MS;
+  const waitLeft = phase.kind === 'wait' ? phase.until - now : null;
 
   return (
     <div className="space-y-3">
@@ -139,14 +146,17 @@ export function LiveView({ from, onActivity, onQuota, onRestart }: {
         {phase.kind === 'live' && left !== null && <Badge tone={warn ? 'bad' : 'neutral'} title="When the remote browser is shut down"><Icon name="clock" size={12} /> {mmss(left)} left</Badge>}
         {phase.kind === 'live' && linkLeft !== null && linkLeft < (left ?? Infinity) && <span className="text-xs text-faint">view link valid {mmss(linkLeft)}</span>}
         {phase.kind === 'ended' && <Badge>ended</Badge>}
+        {phase.kind === 'wait' && waitLeft !== null && <Badge tone="info" title="Your previous live browser is still running"><Icon name="clock" size={12} /> wait {waitLeft > 0 ? `${Math.ceil(waitLeft / 1000)} s` : 'over'}</Badge>}
         <span className="ml-auto flex flex-wrap gap-2">
           {phase.kind === 'live' && <button type="button" className={btn} disabled={busy} onClick={() => void snapshot()}><Icon name="eye" size={14} /> Screenshot</button>}
           {phase.kind === 'live' && <button type="button" className={btn} onClick={() => void finish('Ended by the analyst', 'ended')}><Icon name="x" size={14} /> End session</button>}
+          {phase.kind === 'wait' && <button type="button" className={btnPrimary} disabled={(waitLeft ?? 0) > 0} onClick={onRestart}><Icon name="refresh" size={14} /> {(waitLeft ?? 0) > 0 ? `Try again in ${mmss(waitLeft!)}` : 'Try again'}</button>}
           {(phase.kind === 'ended' || phase.kind === 'error') && <button type="button" className={btnPrimary} onClick={onRestart}><Icon name="refresh" size={14} /> Start new session</button>}
         </span>
       </div>
 
       {warn && phase.kind === 'live' && <p role="alert" className="rounded-lg border border-amber/40 bg-amber/10 p-2 text-sm text-amber">The remote browser shuts down in {mmss(left!)}. A final screenshot is taken automatically.</p>}
+      {phase.kind === 'wait' && <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm text-muted">{phase.why}. Only one live sandbox per client runs at a time; it ends on its own within 2 minutes, or when you end it.</p>}
       {phase.kind === 'error' && <p role="alert" className="rounded-lg border border-rose/40 bg-rose/10 p-3 text-sm text-rose">{phase.why}</p>}
       {phase.kind === 'ended' && <p className="text-sm text-muted">{phase.why}. The remote browser was closed.</p>}
 

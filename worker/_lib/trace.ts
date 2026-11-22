@@ -7,7 +7,12 @@ import { ApiError } from './errors';
 import { USER_AGENT, assertPublicTarget } from './safeFetch';
 import type { UrlTraceHop } from '../../shared/types';
 
-export interface TraceResult { hops: UrlTraceHop[]; finalUrl: string | null; error?: string }
+/**
+ * `hopLimitReached`: the trace stopped at `maxHops` while the last hop was still redirecting. `finalUrl` is then the next
+ * Location, which was NOT requested or SSRF-checked; callers that hand the URL to something that follows redirects on its
+ * own (the sandbox) must refuse rather than trust it.
+ */
+export interface TraceResult { hops: UrlTraceHop[]; finalUrl: string | null; error?: string; hopLimitReached?: boolean }
 
 export async function traceUrl(start: string, opts: { maxHops?: number; timeoutMs?: number } = {}): Promise<TraceResult> {
   const { maxHops = 8, timeoutMs = 10_000 } = opts;
@@ -71,5 +76,5 @@ export async function traceUrl(start: string, opts: { maxHops?: number; timeoutM
     }
     return { hops, finalUrl: target.url.toString() };
   }
-  return { hops, finalUrl: current, error: `Stopped after ${maxHops} redirects.` };
+  return { hops, finalUrl: current, error: `Stopped after ${maxHops} redirects.`, hopLimitReached: true };
 }

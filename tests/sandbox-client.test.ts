@@ -58,12 +58,14 @@ describe('Browserless client: error mapping', () => {
   const answer = (status: number, body: unknown = {}) => { mf = mockFetch([() => jsonRes(body, status)]); };
   const run = () => runBql(env, newSessionEndpoint(env), 'mutation { title { title } }', {}, { timeoutMs: 1000 });
 
-  it('429 is a visible "sandbox busy" (slots full or units spent) with Retry-After', async () => {
+  it('429 is a visible "sandbox busy" (slots busy, or the plan refused new sessions) with Retry-After', async () => {
     answer(429);
     const e = await reject(run());
     assert.equal(e.status, 429);
     assert.equal(e.code, 'SANDBOX_BUSY');
     assert.match(e.message, /busy/);
+    assert.match(e.message, /slots are in use or the plan is not accepting new sessions/);
+    assert.doesNotMatch(e.message, /units are spent/, 'the docs do not say 429 means the units are spent');
     assert.equal(e.headers['retry-after'], '60');
   });
 

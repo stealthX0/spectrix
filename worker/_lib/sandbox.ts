@@ -6,7 +6,7 @@ import { ApiError, badInput } from './errors';
 import type { Env } from './env';
 import { assertPublicTarget } from './safeFetch';
 import { traceUrl, type TraceResult } from './trace';
-import { rateLimit } from './ratelimit';
+import { rateLimit, readSlot, releaseSlot, takeProviderBudget, type HeldSlot } from './ratelimit';
 import { SESSION_HEADER, sessionNonce, sessionSecret } from './session';
 import { BUSY_MESSAGE, closeBrowser, openHandle, type SandboxHandle } from './browserless';
 import { parseTargetUrl, type ParsedUrl } from '../../shared/url';
@@ -54,11 +54,17 @@ export async function validateTarget(raw: string): Promise<ParsedUrl> {
 /**
  * The server-side redirect pre-trace, run before any Browserless call: every hop is checked like the submitted URL
  * (worker/_lib/trace.ts), and a hop that resolves to a private, loopback, link-local or metadata address refuses the
- * whole request.
+ * whole request. A chain that is still redirecting at the tracer's hop limit (8) is refused too: its remaining hops
+ * were never checked, and the remote browser would follow them.
  */
 export async function preTrace(p: ParsedUrl, providers: ProviderStatus[]): Promise<TraceResult> {
   const t0 = Date.now();
   const trace = await traceUrl(p.lookupUrl);
+  if (trace.hopLimitReached) {
+    // The chain goes on beyond what was checked, and the remote browser would keep following it: refuse rather than
+    // hand Browserless a chain whose later hops were never SSRF-checked.
+    throw new ApiError(403, 'TARGET_NOT_ALLOWED', `The redirect chain is longer than ${trace.hops.length} hops, so the sandbox cannot check where it ends and will not open it.`);
+  }
   if (!trace.finalUrl) {
     // The trace stops without a destination either because the server could not be reached (the remote browser may
     // still reach it) or because a hop was refused by the SSRF guard. Re-check the last hop to tell the two apart.
@@ -77,21 +83,63 @@ export async function preTrace(p: ParsedUrl, providers: ProviderStatus[]): Promi
 
 /**
  * Per-client limits on top of the global unit budget, so one client cannot take every browser slot or the day's units.
- * capture: 6 per 10 minutes. live: one fresh live browser per client at a time, approximated with two staggered 4-minute
- * fixed windows (two starts less than 2 minutes apart always share a window, and a Free browser lives 2 minutes).
+ * capture: 6 per 10 minutes, plus the per-client daily unit cap (clientUnits). The live view's limit is about what is
+ * running, not how often it started: see liveSlotState.
  * Counters are shared through KV when bound (approximate: KV is eventually consistent).
  */
-export async function clientAllowance(env: Env, client: string, kind: 'capture' | 'live', now: number): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
-  if (kind === 'capture') {
-    const r = await rateLimit(env, `sbx:capture:${client}`, 1, now, { limit: 6, windowSeconds: 600, store: 'shared' });
-    return r.allowed ? { ok: true } : { ok: false, why: `Sandbox capture limit for this client reached (6 per 10 minutes); retry in ${r.resetSeconds}s`, retryAfter: r.resetSeconds };
-  }
-  const a = await rateLimit(env, `sbx:live:a:${client}`, 1, now, { limit: 1, windowSeconds: 240, store: 'shared' });
-  if (!a.allowed) return { ok: false, why: `One live sandbox per client at a time; retry in ${a.resetSeconds}s`, retryAfter: a.resetSeconds };
-  const b = await rateLimit(env, `sbx:live:b:${client}`, 1, now + 120_000, { limit: 1, windowSeconds: 240, store: 'shared' });
-  if (!b.allowed) return { ok: false, why: `One live sandbox per client at a time; retry in ${Math.max(1, b.resetSeconds - 120)}s`, retryAfter: Math.max(1, b.resetSeconds - 120) };
-  return { ok: true };
+export async function clientAllowance(env: Env, client: string, now: number): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
+  const r = await rateLimit(env, `sbx:capture:${client}`, 1, now, { limit: 6, windowSeconds: 600, store: 'shared' });
+  return r.allowed ? { ok: true } : { ok: false, why: `Sandbox capture limit for this client reached (6 per 10 minutes); retry in ${r.resetSeconds}s`, retryAfter: r.resetSeconds };
 }
+
+/** Default per-client daily unit cap (BROWSERLESS_CLIENT_DAILY overrides it). */
+export const CLIENT_DAILY_UNITS = 8;
+
+/**
+ * Draws `units` from this client's daily unit cap and then from the global Browserless budget (takeProviderBudget), so
+ * one anonymous client cannot spend the whole day's units. Uses the same fixed-window counters; resets at 00:00 UTC.
+ * Trade-off: a client that hits its cap after the global draw failed has still used up its own allowance for those
+ * units (the counters cannot be refunded), and clients behind one shared IP share one cap.
+ */
+export async function takeSandboxBudget(env: Env, client: string, now: number, units: number): Promise<{ ok: boolean; why?: string; remaining?: number; limit?: number }> {
+  const n = Number((env as unknown as Record<string, string | undefined>).BROWSERLESS_CLIENT_DAILY);
+  const cap = Number.isFinite(n) && n > 0 ? Math.floor(n) : CLIENT_DAILY_UNITS;
+  const mine = await rateLimit(env, `sbx:units:${client}`, units, now, { limit: cap, windowSeconds: 86_400, store: 'shared' });
+  if (!mine.allowed) {
+    return { ok: false, why: `This client’s daily sandbox allowance is used up (${mine.remaining} of ${cap} units left, ${units} needed); resets at 00:00 UTC` };
+  }
+  return takeProviderBudget(env, 'browserless', now, units);
+}
+
+/** The shared-store slot a client's fresh live browser holds while it runs. */
+export const liveSlotName = (client: string): string => `sbx:live:${client}`;
+
+/**
+ * One fresh live browser per client at a time: free unless the client has one running (its slot expires at the
+ * browser's deadline and is released by /end). Reading does not take the slot; live.ts holds it only once validation,
+ * the pre-trace and the budget have passed.
+ */
+export async function liveSlotState(env: Env, client: string, now: number): Promise<{ ok: true } | { ok: false; why: string; retryAfter: number }> {
+  const held = await readSlot(env, liveSlotName(client), now);
+  return held ? liveSlotRefusal(held, now) : { ok: true };
+}
+
+/** The refusal shown while another live browser of this client holds the slot. */
+export function liveSlotRefusal(held: HeldSlot, now: number): { ok: false; why: string; retryAfter: number } {
+  const retryAfter = Math.max(1, Math.ceil((held.until - now) / 1000));
+  return { ok: false, why: `A live sandbox from this client is still running; end it or wait ${retryAfter}s`, retryAfter };
+}
+
+/** Releases the live slot named in a handle, if that handle's browser holds it. */
+export async function releaseLiveSlot(env: Env, h: SandboxHandle, now: number): Promise<boolean> {
+  return h.slot && h.id ? releaseSlot(env, h.slot, h.id, now) : false;
+}
+
+/** A random id for a new browser handle (binds the live slot to the browser that holds it). */
+export const newBrowserId = (): string => {
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+};
 
 /** Maps a Browserless failure to the visible sandbox status. */
 export function failureOf(e: unknown): { status: SandboxStatus; reason: string } {

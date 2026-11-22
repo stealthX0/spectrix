@@ -2,9 +2,9 @@ import { ok, route } from '../../../_lib/respond';
 import { badInput } from '../../../_lib/errors';
 import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
-import { takeProviderBudget } from '../../../_lib/ratelimit';
+import { claimSlot, holdSlot, releaseSlot, takeProviderBudget } from '../../../_lib/ratelimit';
 import { newSessionEndpoint, runBql, sealHandle, type SandboxHandle } from '../../../_lib/browserless';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, takeSandboxBudget, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { FREE_SESSION_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
@@ -44,7 +44,7 @@ export const onRequestPost = route(async (ctx) => {
   const raw = param(body, 'q', MAX_URL_LENGTH + 64);
   const providers: ProviderStatus[] = [];
   const now = Date.now();
-  const result = (extra: Partial<SandboxLiveResult>): SandboxLiveResult => ({ status: 'skipped', reason: null, liveUrl: null, linkExpiresAt: null, expiresAt: null, handle: null, providers, quota: null, ...extra });
+  const result = (extra: Partial<SandboxLiveResult>): SandboxLiveResult => ({ status: 'skipped', reason: null, liveUrl: null, linkExpiresAt: null, expiresAt: null, handle: null, providers, quota: null, retryAfter: null, ...extra });
 
   if (!sealed) {
     const parsed = parseTargetUrl(raw);
@@ -70,19 +70,40 @@ export const onRequestPost = route(async (ctx) => {
     }
   }
 
+  // The browser kept by the capture already passed the capture's per-client limits: handing it over is not limited by
+  // the per-client live slot or daily cap (and does not take the slot), only by the global unit budget. For a fresh
+  // browser the slot is only READ here (a client with a running live browser is told how long to wait, and the link is
+  // not visited); it is taken after validation and the pre-trace, and given back if the budget refuses.
+  const client = clientOf(ctx.request);
   const p = kept ? null : await validateTarget(raw);
-  const allowance = await clientAllowance(env, clientOf(ctx.request), 'live', now);
-  if (!allowance.ok) {
-    if (kept) await closeQuietly(env, kept.ws);
-    skipped(providers, STEP.live, allowance.why!);
-    return ok(result({ reason: allowance.why! }));
+  if (p) {
+    const slot = await liveSlotState(env, client, now);
+    if (!slot.ok) {
+      skipped(providers, STEP.live, slot.why);
+      return ok(result({ reason: slot.why, retryAfter: slot.retryAfter }));
+    }
+    await preTrace(p, providers);
   }
-  if (p) await preTrace(p, providers);
 
-  const budget = await takeProviderBudget(env, 'browserless', now, kept ? UNIT_COST.liveOnKept : UNIT_COST.live);
+  const id = kept?.id ?? newBrowserId();
+  const slotName = kept ? null : liveSlotName(client);
+  const freeSlot = async () => { if (slotName) await releaseSlot(env, slotName, id); };
+  // Taken atomically (per isolate) before the budget so two concurrent starts from one client cannot both get a browser;
+  // released again if the budget refuses or the browser does not start, moved to the real deadline once it runs.
+  if (slotName) {
+    const other = await claimSlot(env, slotName, id, now + FREE_SESSION_MS, now);
+    if (other) {
+      const refused = liveSlotRefusal(other, now);
+      skipped(providers, STEP.live, refused.why);
+      return ok(result({ reason: refused.why, retryAfter: refused.retryAfter }));
+    }
+  }
+
+  const budget = kept ? await takeProviderBudget(env, 'browserless', now, UNIT_COST.liveOnKept) : await takeSandboxBudget(env, client, now, UNIT_COST.live);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   if (!budget.ok) {
     if (kept) await closeQuietly(env, kept.ws);
+    await freeSlot();
     skipped(providers, STEP.live, budget.why ?? 'Browserless unit budget reached');
     return ok(result({ reason: budget.why ?? 'Browserless unit budget reached', quota }));
   }
@@ -99,6 +120,7 @@ export const onRequestPost = route(async (ctx) => {
     stepError = r.errors[0]?.message;
   } catch (e) {
     if (kept) await closeQuietly(env, kept.ws);
+    await freeSlot();
     const f = failureOf(e);
     providers.push({ name: STEP.live, ok: false, ms: Date.now() - t0, error: f.reason });
     return ok(result({ status: f.status, reason: f.reason, quota }));
@@ -111,6 +133,7 @@ export const onRequestPost = route(async (ctx) => {
   if (!isBrowserlessLiveUrl(liveUrl) || !bql || !ws) {
     // Every exit that leaves a browser behind closes it.
     await closeQuietly(env, ws);
+    await freeSlot();
     const reason = stepError ?? 'Browserless did not return a usable Live URL.';
     providers.push({ name: STEP.live, ok: false, ms: Date.now() - t0, error: reason });
     return ok(result({ status: 'failed', reason, quota }));
@@ -118,7 +141,8 @@ export const onRequestPost = route(async (ctx) => {
   const linkMs = typeof data?.liveURL?.timeout === 'number' && data.liveURL.timeout > 0 ? Math.min(data.liveURL.timeout, LIVE_TIMEOUT_MS) : Math.min(LIVE_TIMEOUT_MS, remaining - 5_000);
   const browserEnd = typeof data?.liveURL?.browserExpiresAt === 'number' && data.liveURL.browserExpiresAt > now ? Math.min(data.liveURL.browserExpiresAt, started + FREE_SESSION_MS) : started + FREE_SESSION_MS;
   const deadline = browserEnd - 2_000;
-  const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql, ws, deadline, started, live: true, liveId });
+  const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql, ws, deadline, started, live: true, liveId, id, slot: slotName });
+  if (slotName) await holdSlot(env, slotName, id, deadline);
   providers.push({ name: STEP.live, ok: true, ms: Date.now() - t0 });
   return ok(result({ status: 'captured', liveUrl, linkExpiresAt: Date.now() + linkMs, expiresAt: deadline, handle, quota }));
 });

@@ -4,7 +4,7 @@
  * Verified against docs.browserless.io (2026-11-22):
  *  - BQL is POST {query, variables} to https://<region>/chromium/bql?token=…; the token can only go in the query string.
  *  - A mutation that runs returns HTTP 200 even when steps failed (per-step `errors`); 400/401/404/429 are refused before
- *    running (429: concurrency limit reached, or a Free plan out of units), 408 means the whole session timed out.
+ *    running (429: the concurrency limit is reached; what Browserless answers once a plan's units are spent is not documented), 408 means the whole session timed out.
  *  - `reconnect` returns browserQLEndpoint / browserWSEndpoint WITHOUT the token; it is appended for later calls.
  *  - `closeLiveURL` only closes the viewer link. The browser is ended by sending CDP `Browser.close` over a WebSocket to
  *    browserWSEndpoint?token=…, otherwise it keeps a concurrency slot (and keeps billing) until its keep-alive runs out.
@@ -73,7 +73,7 @@ export async function readCapped(res: Response, max: number): Promise<{ text: st
   return { text: new TextDecoder().decode(all), truncated };
 }
 
-export const BUSY_MESSAGE = 'The sandbox is busy: both Browserless browser slots are in use, or this month’s Browserless units are spent (Browserless answers both with HTTP 429). Try again in a minute.';
+export const BUSY_MESSAGE = 'The sandbox is busy: Browserless refused a new browser (HTTP 429), because its browser slots are in use or the plan is not accepting new sessions right now. Try again in a minute.';
 
 /**
  * Runs one BrowserQL mutation. `endpoint` is newSessionEndpoint(env) or a browserQLEndpoint from `reconnect`.
@@ -137,7 +137,8 @@ interface SocketLike {
 
 /**
  * Ends a Browserless browser: CDP Browser.close over its browserWSEndpoint. Resolves true once Browserless acknowledged
- * or closed the socket, false when it could not be reached (the browser then ends at its keep-alive timeout).
+ * or closed the socket, false when it could not be reached or did not answer within `timeoutMs` (unconfirmed: the
+ * browser then ends at its keep-alive timeout at the latest).
  */
 export async function closeBrowser(env: Env, wsEndpoint: string, timeoutMs = 4000): Promise<boolean> {
   if (!env.BROWSERLESS_API_KEY) return false;
@@ -167,7 +168,8 @@ export async function closeBrowser(env: Env, wsEndpoint: string, timeoutMs = 400
       try { ws.close(1000, 'done'); } catch { /* already closed */ }
       resolve(v);
     };
-    const timer = setTimeout(() => done(true), timeoutMs);
+    // No acknowledgement in time: the close was sent but is unconfirmed, so do not report it as done.
+    const timer = setTimeout(() => done(false), timeoutMs);
     try {
       ws.accept();
       ws.addEventListener('message', () => done(true));
@@ -197,6 +199,10 @@ export interface SandboxHandle {
   live: boolean;
   /** liveURLId, to close the viewer link. Not a bearer secret on its own. */
   liveId: string | null;
+  /** Random id of this browser; binds the per-client live slot to it (worker/_lib/sandbox.ts). */
+  id?: string;
+  /** The per-client live slot this browser holds, released by /end; null for a browser kept by the capture. */
+  slot?: string | null;
 }
 
 const enc = new TextEncoder();

@@ -6,7 +6,10 @@
  *
  * The page can tamper with anything this script calls (it shares the page's JavaScript world), so its output is
  * untrusted and shared/pageCapture.ts re-validates all of it. Fetches made here (external scripts, favicon) are made by
- * the remote browser with `cache: 'force-cache'`, so they normally come from the cache it filled while loading the page.
+ * the remote browser with `cache: 'force-cache'`, so they normally come from the cache it filled while loading the page;
+ * a URL that was not cached is requested again from Browserless's network. To keep page-chosen URLs from steering those
+ * extra requests: at most 50 script URLs, never a host that is an IP literal or a local name (localhost, *.local,
+ * *.internal, *.localhost), and the favicon only when the page actually requested it (it appears in resource timing).
  */
 export const EXTRACT_SCRIPT = String.raw`
 const L = { text: 20000, script: 262144, scriptsTotal: 786432, scripts: 50, forms: 20, inputs: 40, iframes: 30, meta: 40, linkHosts: 200, resources: 1000, favicon: 524288 };
@@ -22,6 +25,15 @@ const limited = async (res, max) => {
   for (;;) { const r = await reader.read(); if (r.done) break; total += r.value.byteLength; if (total > max) { try { await reader.cancel(); } catch (e) {} return null; } parts.push(r.value); }
   const all = new Uint8Array(total); let o = 0; for (const p of parts) { all.set(p, o); o += p.byteLength; }
   return all;
+};
+const fetchable = (url) => {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol)) return false;
+    const h = u.hostname.toLowerCase().replace(/\.$/, '');
+    if (h.startsWith('[') || /^\d+(\.\d+){0,3}$/.test(h) || /^0x[0-9a-f]+$/.test(h)) return false;
+    return !(h === 'localhost' || /\.(local|internal|localhost)$/.test(h) || !h.includes('.'));
+  } catch (e) { return false; }
 };
 const input = (i) => ({ tag: i.tagName.toLowerCase(), type: at(i, 'type', 30).toLowerCase(), name: at(i, 'name', 80) || at(i, 'id', 80), autocomplete: at(i, 'autocomplete', 40), placeholder: at(i, 'placeholder', 80) });
 
@@ -62,7 +74,7 @@ for (const s of scripts.slice(0, L.scripts)) {
   }
   const url = abs(src);
   const entry = { inline: false, src: url, bytes: null, text: null };
-  if (/^https?:/i.test(url) && scriptBytes < L.scriptsTotal) {
+  if (fetchable(url) && scriptBytes < L.scriptsTotal) {
     try {
       const res = await fetch(url, { cache: 'force-cache', credentials: 'omit' });
       const bytes = res.ok ? await limited(res, L.script) : null;
@@ -99,7 +111,9 @@ try {
   const icon = document.querySelector('link[rel~="icon"], link[rel="shortcut icon"], link[rel~="apple-touch-icon"]');
   const url = abs(icon ? icon.getAttribute('href') : '/favicon.ico');
   out.favicon = { url };
-  if (/^https?:/i.test(url)) {
+  // Only an icon the page already loaded (so the fetch is a cache hit); otherwise its URL is reported unhashed.
+  const loaded = (out.resources || []).some((r) => r.u === url);
+  if (loaded && fetchable(url)) {
     const res = await fetch(url, { cache: 'force-cache', credentials: 'omit' });
     const bytes = res.ok ? await limited(res, L.favicon) : null;
     if (bytes && bytes.byteLength) Object.assign(out.favicon, { sha256: await hex(bytes), bytes: bytes.byteLength, type: (res.headers.get('content-type') || '').slice(0, 80) });

@@ -70,6 +70,40 @@ describe('/api/url/sandbox/capture: gating before Browserless', () => {
     assert.equal(log.urls.length, 0);
   });
 
+  it('refuses a redirect chain longer than the hop limit (9 hops ending at the metadata IP) before any Browserless call', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    const routes: Record<string, { status: number; location?: string }> = {};
+    for (let i = 0; i < 9; i++) routes[`https://bounce.example.net/h${i}`] = { status: 302, location: i < 8 ? `https://bounce.example.net/h${i + 1}` : 'http://169.254.169.254/' };
+    mf = mockFetch([DNS, site(routes), browserless(ok(), log)]);
+    const r = await call('https://bounce.example.net/h0');
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error?.code, 'TARGET_NOT_ALLOWED');
+    assert.equal(log.urls.length, 0, 'Browserless was never called');
+    assert.ok(!mf.calls.some((u) => u.includes('169.254.169.254')), 'the unchecked hop was never requested');
+  });
+
+  it('per-client daily unit cap: a client over its units gets a visible skipped step, another client is unaffected', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok(), log)]);
+    const env = { BROWSERLESS_DAILY: '1000', BROWSERLESS_CLIENT_DAILY: '4' };
+    const a = { 'cf-connecting-ip': '198.51.100.20' };
+    for (let i = 0; i < 2; i++) assert.equal((await call(TARGET, { env, headers: a })).body.data.status, 'captured');
+    const over = (await call(TARGET, { env, headers: a })).body.data;
+    assert.equal(over.status, 'skipped');
+    assert.match(over.reason ?? '', /daily sandbox allowance/);
+    assert.ok(over.providers.some((p) => p.name === 'Browserless capture' && p.skipped && /daily sandbox allowance/.test(p.error ?? '')));
+    assert.equal(log.queries.length, 2, 'the refused capture never reached Browserless');
+    assert.equal((await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.21' } })).body.data.status, 'captured');
+  });
+
+  it('the default per-client cap is 8 units a day', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok())]);
+    const env = { BROWSERLESS_DAILY: '1000' };
+    const h = { 'cf-connecting-ip': '198.51.100.22' };
+    for (let i = 0; i < 4; i++) assert.equal((await call(TARGET, { env, headers: h })).body.data.status, 'captured');
+    assert.equal((await call(TARGET, { env, headers: h })).body.data.status, 'skipped');
+  });
+
   it('a spent unit budget is a visible skipped step and Browserless is not called', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok(), log)]);
@@ -82,8 +116,9 @@ describe('/api/url/sandbox/capture: gating before Browserless', () => {
 
   it('limits one client to 6 captures per 10 minutes', async () => {
     mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok())]);
-    for (let i = 0; i < 6; i++) assert.equal((await call(TARGET, { env: { BROWSERLESS_DAILY: '1000' }, headers: { 'cf-connecting-ip': '198.51.100.7' } })).body.data.status, 'captured');
-    const r = await call(TARGET, { env: { BROWSERLESS_DAILY: '1000' }, headers: { 'cf-connecting-ip': '198.51.100.7' } });
+    const env = { BROWSERLESS_DAILY: '1000', BROWSERLESS_CLIENT_DAILY: '1000' };
+    for (let i = 0; i < 6; i++) assert.equal((await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.7' } })).body.data.status, 'captured');
+    const r = await call(TARGET, { env, headers: { 'cf-connecting-ip': '198.51.100.7' } });
     assert.equal(r.body.data.status, 'skipped');
     assert.match(r.body.data.reason ?? '', /6 per 10 minutes/);
   });
@@ -167,6 +202,7 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.ok(d.kept!.expiresAt > Date.now());
     assert.equal(d.rawHtml, '<html><script>alert(1)</script></html>');
     assert.match(log.queries[0], /reconnect\(timeout: 45000\)/);
+    assert.equal(new URL(log.urls[0]).searchParams.get('timeout'), '120000', 'a kept browser is still capped at the Free session length');
     assert.equal(log.closes, 0);
     assert.equal(d.quota?.remaining, 27, 'a kept capture draws 3 units');
   });

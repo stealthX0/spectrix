@@ -83,3 +83,51 @@ describe('graph: rendered-page capture normaliser', () => {
     assert.equal(Object.keys(back!.graph.edges).length, Object.keys(merged.graph.edges).length);
   });
 });
+
+describe('M3: frame documents are not the redirect chain', () => {
+  const hdr = (name: string, value: string) => ({ name, value });
+  const responses = [
+    { url: 'https://short.example.com/a', status: 302, type: 'document', method: 'GET', headers: [hdr('location', 'https://login.example.net/signin'), hdr('set-cookie', 'track=1')] },
+    { url: 'https://login.example.net/signin', status: 200, type: 'document', method: 'GET', headers: [hdr('content-type', 'text/html'), hdr('strict-transport-security', 'max-age=63072000'), hdr('set-cookie', 'sid=SECRET; Secure; HttpOnly')] },
+    { url: 'https://cdn.example.org/a.js', status: 200, type: 'script', method: 'GET', headers: [] },
+    // A video/ad iframe, reported by Chromium as a document too, arriving after the main page.
+    { url: 'https://ads.example-adnet.com/frame.html', status: 404, type: 'document', method: 'GET', headers: [hdr('content-type', 'text/html'), hdr('set-cookie', 'adid=1')] },
+  ];
+
+  it('documents are only the chain; status, headers and cookies come from the final main document; no redirects_to the frame', async () => {
+    const { sanitizeCapture } = await import('../shared/pageCapture');
+    const { capture: c } = await sanitizeCapture('https://short.example.com/a', {
+      goto: { status: 200, url: 'https://login.example.net/signin' }, responses,
+      extract: { value: JSON.stringify({ url: 'https://login.example.net/signin', title: 't', iframes: [{ src: 'https://ads.example-adnet.com/frame.html', w: 300, h: 250, hidden: false }] }) },
+    });
+    assert.deepEqual(c.documents, [{ url: 'https://short.example.com/a', status: 302 }, { url: 'https://login.example.net/signin', status: 200 }]);
+    assert.equal(c.status, 200);
+    assert.ok(c.headers.some((h) => h.name === 'strict-transport-security'));
+    assert.deepEqual(c.cookies.map((k) => k.name), ['sid']);
+    assert.ok(c.requests.some((r) => r.url === 'https://ads.example-adnet.com/frame.html'), 'the frame stays a request');
+    const d = normalizeCapture({ url: 'https://short.example.com/a', capture: c, signals: [], providers: [], captureId: null }, { collectedAt: at });
+    assert.ok(!d.edges.some((e) => e.relation === 'redirects_to' && e.to.includes('ads.example-adnet.com')), 'no redirect edge to the frame');
+    assert.ok(edge(d, 'url:https://short.example.com/a', 'redirects_to', 'url:https://login.example.net/signin'));
+    assert.ok(!d.edges.some((e) => e.relation === 'redirects_to' && /in-page/.test(e.evidence[0].detail ?? '')), 'no bogus in-page redirect');
+    assert.ok(edge(d, 'url:https://login.example.net/signin', 'loads_from', 'domain:ads.example-adnet.com'));
+  });
+
+  it('a client-side navigation after the chain takes its status and headers from the new page, shown as in-page redirect', async () => {
+    const { sanitizeCapture } = await import('../shared/pageCapture');
+    const nav = [...responses.slice(0, 2), { url: 'https://final.example.net/', status: 200, type: 'document', method: 'GET', headers: [hdr('set-cookie', 'fin=1')] }];
+    const { capture: c } = await sanitizeCapture('https://short.example.com/a', { goto: { status: 200, url: 'https://login.example.net/signin' }, responses: nav, extract: { value: JSON.stringify({ url: 'https://final.example.net/' }) } });
+    assert.equal(c.documents.length, 2);
+    assert.deepEqual(c.cookies.map((k) => k.name), ['fin']);
+    const d = normalizeCapture({ url: 'https://short.example.com/a', capture: c, signals: [], providers: [], captureId: null }, { collectedAt: at });
+    assert.match(edge(d, 'url:https://login.example.net/signin', 'redirects_to', 'url:https://final.example.net/')?.evidence[0].detail ?? '', /in-page/);
+  });
+});
+
+describe('capture limits step: one condition for "hosts were capped"', () => {
+  it('says the graph kept fewer hosts whenever it did, also when the final host is not in the host list', () => {
+    const hosts = Array.from({ length: CAPTURE_GRAPH_LIMITS.contactedHosts + 1 }, (_, i) => `h${i}.example${i}.com`);
+    const d = normalizeCapture(input({ capture: capture({ hosts }) }), { collectedAt: at });
+    const step = d.steps.find((s) => s.label === 'Sandbox capture limits');
+    assert.match(step?.detail ?? '', new RegExp(`graph keeps ${CAPTURE_GRAPH_LIMITS.contactedHosts} contacted hosts`));
+  });
+});

@@ -2,10 +2,9 @@ import { ok, route } from '../../../_lib/respond';
 import { badInput } from '../../../_lib/errors';
 import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
-import { takeProviderBudget } from '../../../_lib/ratelimit';
 import { newSessionEndpoint, runBql, sealHandle } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, newBrowserId, pageBinding, preTrace, takeSandboxBudget, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { checkScreenshot } from '../../../../shared/imageCheck';
@@ -63,7 +62,8 @@ export const onRequestPost = route(async (ctx) => {
   }
 
   const p = await validateTarget(raw);
-  const allowance = await clientAllowance(env, clientOf(ctx.request), 'capture', now);
+  const client = clientOf(ctx.request);
+  const allowance = await clientAllowance(env, client, now);
   if (!allowance.ok) {
     skipped(providers, STEP.capture, allowance.why!);
     return ok(result(p.lookupUrl, { reason: allowance.why! }));
@@ -71,7 +71,7 @@ export const onRequestPost = route(async (ctx) => {
   const trace = await preTrace(p, providers);
   const binding = pageBinding(ctx.request, env);
   const keep = keepAsked && !!binding;
-  const budget = await takeProviderBudget(env, 'browserless', now, keep ? UNIT_COST.captureKept : UNIT_COST.capture);
+  const budget = await takeSandboxBudget(env, client, now, keep ? UNIT_COST.captureKept : UNIT_COST.capture);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   const traceOut = { hops: trace.hops, finalUrl: trace.finalUrl, ...(trace.error ? { error: trace.error } : {}) };
   if (!budget.ok) {
@@ -85,8 +85,10 @@ export const onRequestPost = route(async (ctx) => {
   try {
     const r = await runBql<CaptureData>(env, newSessionEndpoint(env), captureMutation({ keep, rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
       timeoutMs: 55_000,
-      // Without keep-alive the browser may not outlive this request; with it, `reconnect` decides.
-      ...(keep ? {} : { sessionTimeoutMs: 60_000 }),
+      // Without keep-alive the browser may not outlive this request. With it, `reconnect` keeps it for the live view, but
+      // the session timeout still caps it at the Free session length, so an aborted request cannot leave it running
+      // beyond the time its units were budgeted for.
+      sessionTimeoutMs: keep ? FREE_SESSION_MS : 60_000,
     });
     data = r.data;
     stepErrors = r.errors;
@@ -123,7 +125,7 @@ export const onRequestPost = route(async (ctx) => {
     let kept: SandboxCaptureResult['kept'] = null;
     if (keep && binding && bqlEndpoint && wsEndpoint) {
       const deadline = Math.min(t0 + FREE_SESSION_MS, Date.now() + CAPTURE_KEEP_MS) - 2_000;
-      kept = { handle: await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null }), expiresAt: deadline };
+      kept = { handle: await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null }), expiresAt: deadline };
       handedOver = true;
     }
 

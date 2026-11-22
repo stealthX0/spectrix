@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { BROWSERLESS_HOSTS } from '../shared/sandbox';
-import { captureInvestigation } from '../src/pages/url/sandboxApi';
+import { captureInvestigation, cleanActivity, liveActivitySteps } from '../src/pages/url/sandboxApi';
 import type { SandboxCaptureResult } from '../shared/pageCapture';
 import type { UrlLookup } from '../shared/types';
 
@@ -80,5 +80,25 @@ describe('sandbox UI: investigation hand-off', () => {
     assert.equal(inv.seed.kind, 'url');
     assert.ok(Object.values(inv.graph.edges).some((e) => e.relation === 'loads_from'));
     assert.equal(inv.graph.entities['url:https://short.example.com/a'].attrs.captureId, 'c-test-0001');
+  });
+
+  it('live-session URLs lose their query and fragment in the activity log and the investigation steps (M6)', () => {
+    const lookup = { url: 'https://short.example.com/a', lookupUrl: 'https://short.example.com/a', verdict: 'suspicious', score: 40, providers: [], trace: null, domain: null, intel: { urlhaus: null } } as unknown as UrlLookup;
+    const result = {
+      status: 'captured', url: 'https://short.example.com/a', signals: [], providers: [],
+      capture: { requestedUrl: 'https://short.example.com/a', finalUrl: 'https://short.example.com/a?ref=campaign', finalHost: 'short.example.com', documents: [], hosts: [], requests: [], forms: [], iframes: [], scripts: [], metaRefresh: null, domSha256: null, domBytes: 0, favicon: null, truncated: [] },
+    } as unknown as SandboxCaptureResult;
+    const typed = 'https://x.example/search?q=secret&pw=hunter2#hunter2';
+    const shot = { dataUri: 'data:image/jpeg;base64,AA', mime: 'image/jpeg', width: 1, height: 1, bytes: 1, takenAt: '2026-11-22T00:00:00Z', pageUrl: typed } as const;
+    const activity = [cleanActivity({ at: '2026-11-22T00:00:01Z', kind: 'snapshot', pageUrl: typed, note: null, screenshot: shot })];
+    assert.equal(activity[0].pageUrl, 'https://x.example/search');
+    assert.equal(activity[0].screenshot?.pageUrl, 'https://x.example/search');
+    const inv = captureInvestigation(lookup, result, Date.UTC(2026, 10, 22), 'g-test-2', null);
+    // Even a raw (unclean) activity entry is reduced when it becomes a step.
+    inv.steps.push(...liveActivitySteps([...activity, { at: '2026-11-22T00:00:02Z', kind: 'snapshot', pageUrl: typed, note: null, screenshot: null }], lookup.url, '2026-11-22T00:00:03Z'));
+    const json = JSON.stringify(inv);
+    assert.doesNotMatch(json, /secret|hunter2/);
+    assert.ok(inv.steps.some((st) => st.result === 'hxxps://x[.]example/search' || /x\[\.\]example\/search/.test(st.result ?? '')));
+    assert.match(json, /ref=campaign/, "the capture's own final URL (the analyst's indicator) is kept as is");
   });
 });

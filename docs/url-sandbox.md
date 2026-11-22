@@ -33,9 +33,10 @@ so the plan's concurrency limit is **unverified** (the account dashboard shows i
 | --- | --- |
 | Sessions last at most **2 minutes** (`baas/best-practices#session-duration-limits`) | The live view shows a countdown to the browser's end, a warning 20 s before, takes a final screenshot automatically about 8 s before, then closes the browser. "Start new session" is one click. |
 | **1,000 units a month**; 1 unit per started 30 s of browser time; Free plans refuse new requests once spent (`overview/unit-consumption`) | A provider budget `browserless: { daily: 30, unit: 'units' }` (about 1,000 a month) in `worker/_lib/ratelimit.ts`. Each call draws its worst-case estimate (`shared/sandbox.ts` `UNIT_COST`): capture 2, capture kept for the live view 3, live view on the kept browser +1, fresh live view 4. The panel shows the units left today. A spent budget is a visible skipped state. |
-| **429** when the concurrency limit is reached or the units are spent (`browserql/writing-bql/error-handling`) | Shown as "Sandbox busy", with the reason. Per client: at most 6 captures per 10 minutes and one live browser at a time (two staggered fixed windows), so one client cannot hold both slots. |
+| **429** when the concurrency limit is reached (`browserql/writing-bql/error-handling`); what Browserless answers once a plan's units are spent is not documented | Shown as "Sandbox busy: the browser slots are in use or the plan is not accepting new sessions". A 429 is refused before anything runs, so per the docs it costs no units; Spectrix's own budget has already drawn the estimate and is not refunded (the fixed-window counters cannot be decremented), so a 429 makes the daily budget slightly conservative. |
+| Per-client limits (Spectrix's own, on top of the global budget) | **Captures:** at most 6 per 10 minutes per client. **Units:** at most 8 units per client per day (`BROWSERLESS_CLIENT_DAILY` overrides it), drawn with the global budget, so one anonymous client cannot spend the whole day's 30 units; the trade-off is that several analysts behind one IP share one cap, and a refused capture still counts toward the cap if the global budget refused after it. **Live view:** one *running* fresh live browser per client. The slot (KV when bound, per-isolate memory otherwise) is taken only after the URL is validated and pre-traced, given back if the budget refuses or the browser does not start, expires at that browser's deadline and is released at once by "End session" (`/end`; the sealed handle names the slot and the browser that holds it, so one client cannot release another's). While it is held, a new start returns `retryAfter` and the live view shows "wait N s" instead of an error. Handing the capture's kept browser to the live view is not limited by the slot or the per-client cap (the capture already passed them), only by the global budget, and a refused request never closes the kept browser. |
 | Live URL timeout does not keep the browser alive; `reconnect(timeout)` does, capped by the session deadline; on Free use `liveURL(timeout: 90000)` with `reconnect(timeout: 115000)` (`browserql/session-management/live-url`) | Exactly those values, capped to what remains of the 2 minutes. |
-| `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`) | `/api/url/sandbox/end` sends `Browser.close`. It is called on "End session", at the countdown's end, when the kept browser's window passes, on every server error path that leaves a browser behind, and with `fetch(…, { keepalive: true })` when the tab is closed. If none of those arrive, Browserless ends the browser at its keep-alive timeout. |
+| `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`) | `/api/url/sandbox/end` sends `Browser.close` and reports `closed: true` only when Browserless acknowledged it (no answer within 4 s is reported as unconfirmed). It is called on "End session", at the countdown's end, when the kept browser's window passes or the capture result is replaced (another URL, "Back", "New capture"), on every server error path that leaves a browser behind, and with `fetch(…, { keepalive: true })` when the tab is closed (for both the live browser and the kept one). A kept capture browser is also launched with the Free session length as its session timeout. If none of those arrive, Browserless ends the browser at its keep-alive timeout. |
 | Proxies cost 2 to 6 units per MB | Not used. |
 | Request logs are searchable for 8 hours on Free (`overview/request-logs`) | Stated in the panel's warning. How long Browserless retains its logs beyond that is not documented. |
 
@@ -102,7 +103,10 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
 * **SSRF, what is enforced:** before Browserless is called, the URL must be http(s) on ports 80/443/8080/8443 without
   credentials, its host must resolve only to globally routable addresses (private, loopback, link-local, metadata,
   CGNAT and reserved ranges refused, including IPv4-mapped IPv6), and a server-side pre-trace follows up to 8 redirects
-  re-checking every hop the same way. The pre-trace requests the link once from Cloudflare (headers only).
+  re-checking every hop the same way. A chain that is still redirecting after 8 hops is refused (403
+  `TARGET_NOT_ALLOWED`): its later hops were never checked and the remote browser would follow them. (The URL lookup's
+  own trace keeps its old behaviour and just reports "Stopped after 8 redirects".) The pre-trace requests the link once
+  from Cloudflare (headers only).
 * **SSRF, what is not enforceable:** the remote browser resolves names itself, so DNS can change between the check and
   its visit (rebinding), and it follows JavaScript and meta-refresh redirects the pre-trace does not see. In the live
   view the analyst can click anything or type any address. All of this happens in Browserless's network, not in
@@ -117,11 +121,19 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
 * **Hostile content:** the extraction script runs in the page under investigation, so its output is untrusted and
   re-validated field by field. Script sources are analysed in the Worker and dropped (only hashes, sizes and flags
   leave it). Nothing captured is rendered as HTML, executed, or fetched: no `innerHTML`, `srcdoc` or `eval` in the UI
-  (tested), URLs and hosts are shown defanged and are never links, the favicon is never loaded (only its hash, computed
-  in the remote browser), downloads are recorded by name, type and size only (never fetched, opened or hashed),
+  (tested), URLs and hosts are shown defanged and are never links, the favicon is never loaded in the analyst's browser
+  (only its hash, computed in the remote browser), downloads are recorded by name, type and size only (never fetched, opened or hashed),
   screenshots are accepted only as PNG/JPEG/WebP whose magic bytes and dimensions check out and are shown via
   `<img src="data:…">`. Hashes computed in the page (DOM, favicon, scripts) can be forged by the page; treat them as
   pivots, not proof.
+* **Extra requests from the remote browser:** the extraction script re-reads external scripts (at most 50) and the
+  favicon with `fetch(…, { cache: 'force-cache' })`. Normally these are cache hits from the page load, but a URL that
+  was not cached is requested again, from Browserless's network. Page-chosen URLs on an IP literal or a local name
+  (`localhost`, `*.local`, `*.internal`, single-label names) are never fetched, and the favicon is fetched only when the
+  page itself requested it (it appears in resource timing); otherwise only its URL is reported.
+* **Live-session addresses:** the URL the live browser is on (snapshot) is reduced to scheme + host + path in the
+  Worker, and again in the app, before it is shown, logged or added to investigation steps: after a GET form submit
+  the query string holds what the analyst typed. The capture's own final URL (the analyst's indicator) is kept as is.
 * **Limits:** goto 15 s, network idle 4 s, extraction 8 s, screenshot 6 s; response 6 MB; 150 contacted hosts, 300
   requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 20,000 characters of text. Whatever is cut is
   listed as "capture truncated", in the panel and as an info finding.
@@ -133,11 +145,11 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
 
 | Rule | Finds |
 | --- | --- |
-| `credential-forms` | Password, card or one-time-code forms posting to another site (high), over HTTP, by script, to a raw IP; such fields outside any form |
-| `brand` | A brand (the URL heuristics' brand table) named in the title or site name on a host the brand does not own; high with a credential form |
-| `lookalike` | The URL look-alike, homoglyph and abused-TLD checks run on the final host and every cross-site form destination |
+| `credential-forms` | Password, card or one-time-code forms posting to another site (high; low when the action host is a listed identity provider or payment processor, `FORM_PROVIDERS`), over HTTP, by script, to a raw IP; such fields outside any form |
+| `brand` | A brand (the URL heuristics' brand table) named in the title or site name on a host the brand does not own: `sandbox-brand-<x>` (high) with a credential form, `sandbox-brand-title-<x>` (medium) without one |
+| `lookalike` | The URL look-alike, homoglyph and abused-TLD checks run on the final host and every cross-site credential-form destination |
 | `scripts` | Packed, `eval`/`new Function`-heavy, decoder-heavy or obfuscator-style JavaScript |
-| `frames` | Hidden or zero-size frames, medium when they load another site |
+| `frames` | Hidden or zero-size frames: medium when they load another site, low when every foreign one is a listed analytics/ad host (`TRACKER_FRAMES`) |
 | `redirects` | Meta refresh to another site; the browser ending on a domain the server redirects never reached |
 | `downloads` | A download triggered by the visit; high for executables and scripts |
 | `wording` | Tech-support scam patterns (two or more: high), account-threat and recovery-phrase lures |
@@ -146,8 +158,13 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
 
 **Verdict.** Page findings have the source `sandbox`, which `assessUrl` treats like the URL heuristics (`LOCAL_SOURCES`):
 they can make a URL suspicious, never malicious without external evidence, and all local findings together add at most
-60 points. `combinedAssessment` folds the capture into the lookup's verdict (duplicates counted once) and adds one
-combined rule: a credential form on a domain registered days ago. No rule ever lowers a score: assurance text, security
+60 points. Findings about the credential forms (`credential-forms`, the credential `brand-*`, look-alike form
+destinations, the young-domain rule) share the group `sandbox-credential-form`: all are shown, but `assessUrl` counts
+only the strongest of the group, so one form is not counted four times. `combinedAssessment` folds the capture into the
+lookup's verdict (duplicates counted once) and adds one combined rule: a credential form (a password, card or
+one-time-code field in the capture itself; never a title-only brand mention or a newsletter form) on a domain
+registered days ago. The provider and tracker allow-lists only ever choose between adding a low or a higher finding;
+they match the host reported by the browser, never page text, and nothing on the page removes a finding. No rule ever lowers a score: assurance text, security
 badges and brand logos on the page are never credited (tested with a hostile fixture). The UI states that a clean
 capture does not mean the site is safe, because sites can detect headless and datacenter browsers and cloak.
 
@@ -166,7 +183,10 @@ capture does not mean the site is safe, because sites can detect headless and da
 
 `shared/graph/normalize/capture.ts` (normaliser key `capture`, source `Sandbox capture`, medium reliability):
 
-* `redirects_to` (observed): the chain the browser followed, and an in-page redirect to the final page.
+* `redirects_to` (observed): the main-frame chain the browser followed (from the requested URL, each hop's
+  `Location`), and an in-page redirect to the final page. Other document responses are frames: they appear as
+  `loads_from` hosts, never as redirects, and the page status, security headers and cookie flags come from the main
+  document of the final URL.
 * `loads_from` (observed): final URL → each contacted domain or IP (at most 150).
 * `references` (observed, detail "page references it: …"): form actions (with what they ask for), frames, meta-refresh
   targets (at most 40). A reference is what the page names, not a request and never attribution.
@@ -185,13 +205,18 @@ delete it.
 
 ## Verified and not verified
 
+* **Verified live** (Browserless Free, through a local Worker): capture, live view, snapshot and end all worked. The
+  `liveURL` arguments (`interactable`, `detached`, `resizable`, `showBrowserInterface`, `fileUpload`, `type`,
+  `quality`) were accepted, the capture mutation (`waitForNetworkIdle(idleTime, timeout)`, `screenshot(type: jpeg …)`,
+  `response(wait: false)`, `evaluate` with top-level `return`/`await`) ran, and in a real browser the iframe loaded
+  under the CSP, the countdown and warning appeared and the session ended on its own. Whether `fileUpload: false`
+  actually blocks uploads in the viewer is still a manual check.
 * Verified against the docs (2026-11-22): BrowserQL endpoint and token parameter, `goto`/`html`/`evaluate`/
   `screenshot`/`response`/`waitForNetworkIdle`/`liveURL`/`reconnect` signatures, Live URL and reconnect timeouts,
   `Browser.close` for teardown, embedding attributes and `frame-src`, error statuses, unit pricing, Free session length.
 * Tested with Browserless mocked: validation and SSRF gating, budget and per-client limits, unconfigured key, 429,
   timeouts, failed steps, keep-alive hand-off, handle binding, teardown on every failure path, every rule, graph
   deltas, storage switches and hostile fixtures.
-* **Not verified against a live Browserless account** (no key in the build environment): the exact live response
-  shapes, `response(wait: false)` returning earlier responses, `liveComplete` (not used: Spectrix polls nothing and
+* **Not verified live:** `liveComplete` (not used: Spectrix polls nothing and
   relies on its own countdown), how the live viewer behaves when a BrowserQL reconnect call runs while it is open, the
   Free plan's concurrency number, and Workers' outbound WebSocket upgrade to Browserless in production.

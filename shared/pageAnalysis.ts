@@ -30,10 +30,41 @@ export interface PageContext {
 }
 
 type Confidence = NonNullable<UrlSignal['confidence']>;
-const sig = (id: string, severity: UrlSeverity, confidence: Confidence, title: string, detail: string, evidence: string[] = []): UrlSignal => ({
+const sig = (id: string, severity: UrlSeverity, confidence: Confidence, title: string, detail: string, evidence: string[] = [], group?: string): UrlSignal => ({
   id: `sandbox-${id}`, severity, source: SANDBOX_SOURCE, title, detail, confidence,
   evidence: evidence.filter(Boolean).slice(0, 8).map((e) => clip(e, EXCERPT_MAX)),
+  ...(group ? { group } : {}),
 });
+
+/**
+ * Group of every finding about the page's credential forms (where they post, the brand they wear, a look-alike
+ * destination, a young domain): shown separately, counted once toward the verdict, at the strongest severity.
+ */
+export const CREDENTIAL_GROUP = 'sandbox-credential-form';
+
+/**
+ * Identity providers and payment processors whose sign-in or payment endpoints legitimately receive forms from other
+ * sites (SSO, hosted checkout). Matched on the form ACTION host reported by the browser, never on page text: an entry
+ * matches that host and its subdomains (accounts.google.com is listed as a host so the rest of google.com is not).
+ * A form posting here hands what is typed to the provider, not to a collection server, so `form-cross-site` is low.
+ */
+export const FORM_PROVIDERS: readonly string[] = [
+  'microsoftonline.com', 'login.live.com', 'okta.com', 'oktapreview.com', 'auth0.com', 'accounts.google.com', 'onelogin.com',
+  'pingidentity.com', 'duosecurity.com', 'stripe.com', 'adyen.com', 'paypal.com', 'braintreegateway.com', 'checkout.com', 'squareup.com',
+];
+
+/** Well-known analytics and ad frame hosts: a hidden frame from these is routine (low); any other foreign one is medium. */
+export const TRACKER_FRAMES: readonly string[] = [
+  'doubleclick.net', 'googletagmanager.com', 'google-analytics.com', 'googlesyndication.com', 'googleadservices.com',
+  'adnxs.com', 'criteo.com', 'criteo.net', 'rubiconproject.com', 'pubmatic.com', 'casalemedia.com', 'facebook.com', 'hotjar.com', 'demdex.net',
+];
+
+/** True when `host` is an entry of `list` or a subdomain of one. */
+export function hostInList(host: string | null | undefined, list: readonly string[]): boolean {
+  if (!host) return false;
+  const h = host.toLowerCase().replace(/\.$/, '');
+  return list.some((e) => h === e || h.endsWith(`.${e}`));
+}
 const clip = (s: string, n: number): string => {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
@@ -58,16 +89,18 @@ export function credentialForms(ctx: PageContext): UrlSignal[] {
   for (const f of ctx.capture.forms.filter(sensitive)) {
     const kind = formKind(f);
     if (!f.real) {
-      out.push(sig('orphan-inputs', 'low', 'medium', `${kind} field outside any form`, 'The field is not inside a <form>, so whatever is typed is sent by the page’s own script to a destination that cannot be read from the page.', [formEvidence(f)]));
+      out.push(sig('orphan-inputs', 'low', 'medium', `${kind} field outside any form`, 'The field is not inside a <form>, so whatever is typed is sent by the page’s own script to a destination that cannot be read from the page.', [formEvidence(f)], CREDENTIAL_GROUP));
     } else if (f.scriptedAction) {
-      out.push(sig('form-scripted', 'medium', 'medium', `${kind} form submitted by script`, 'The form action is a javascript:/data: URL or unreadable, so the real destination is hidden from the page markup.', [formEvidence(f)]));
+      out.push(sig('form-scripted', 'medium', 'medium', `${kind} form submitted by script`, 'The form action is a javascript:/data: URL or unreadable, so the real destination is hidden from the page markup.', [formEvidence(f)], CREDENTIAL_GROUP));
+    } else if (f.crossSite && hostInList(f.actionHost, FORM_PROVIDERS) && f.actionUrl?.startsWith('https:')) {
+      out.push(sig('form-cross-site', 'low', 'medium', `${kind} form posts to an identity or payment provider (${f.actionHost})`, `The page is on ${page ?? 'an unknown host'} and the form sends what is typed to ${f.actionHost}, a known sign-in or payment provider (single sign-on, hosted checkout). That is how legitimate SSO and payment forms work, so it is listed as context; the brand and look-alike checks still apply.`, [formEvidence(f)], CREDENTIAL_GROUP));
     } else if (f.crossSite) {
-      out.push(sig('form-cross-site', 'high', 'high', `${kind} form posts to another site (${f.actionHost})`, `The page is on ${page ?? 'an unknown host'} but the form sends what is typed to ${f.actionHost}. Credential-harvesting kits commonly post to a separate collection server.`, [formEvidence(f)]));
+      out.push(sig('form-cross-site', 'high', 'high', `${kind} form posts to another site (${f.actionHost})`, `The page is on ${page ?? 'an unknown host'} but the form sends what is typed to ${f.actionHost}. Credential-harvesting kits commonly post to a separate collection server.`, [formEvidence(f)], CREDENTIAL_GROUP));
     } else if (f.actionUrl?.startsWith('http:')) {
-      out.push(sig('form-insecure', 'medium', 'high', `${kind} form submits over plain HTTP`, 'What is typed would cross the network unencrypted. Legitimate sign-in pages submit over HTTPS.', [formEvidence(f)]));
+      out.push(sig('form-insecure', 'medium', 'high', `${kind} form submits over plain HTTP`, 'What is typed would cross the network unencrypted. Legitimate sign-in pages submit over HTTPS.', [formEvidence(f)], CREDENTIAL_GROUP));
     }
     if (f.actionHost && parseIP(f.actionHost)) {
-      out.push(sig('form-to-ip', 'medium', 'high', `${kind} form posts to a raw IP address (${f.actionHost})`, 'Legitimate services post to a named host, not a bare address.', [formEvidence(f)]));
+      out.push(sig('form-to-ip', 'medium', 'high', `${kind} form posts to a raw IP address (${f.actionHost})`, 'Legitimate services post to a named host, not a bare address.', [formEvidence(f)], CREDENTIAL_GROUP));
     }
   }
   return out;
@@ -77,12 +110,12 @@ export function credentialForms(ctx: PageContext): UrlSignal[] {
 export function lookalikeHosts(ctx: PageContext): UrlSignal[] {
   const out: UrlSignal[] = [];
   const seen = new Set<string>();
-  const check = (p: ParsedUrl | null, where: string, key: string) => {
+  const check = (p: ParsedUrl | null, where: string, key: string, group?: string) => {
     if (!p || seen.has(p.host)) return;
     seen.add(p.host);
     for (const s of analyzeUrlHeuristics(p)) {
       if (s.severity === 'info' || s.severity === 'low') continue;
-      out.push(sig(`${key}-${s.id}`, s.severity === 'critical' ? 'high' : s.severity, 'medium', `${where}: ${s.title}`, s.detail ?? `Raised by the URL checks on ${p.host}.`, [p.host]));
+      out.push(sig(`${key}-${s.id}`, s.severity === 'critical' ? 'high' : s.severity, 'medium', `${where}: ${s.title}`, s.detail ?? `Raised by the URL checks on ${p.host}.`, [p.host], group));
     }
   };
   if (ctx.requested) seen.add(ctx.requested.host); // the URL lookup already ran these checks on the submitted host
@@ -90,7 +123,9 @@ export function lookalikeHosts(ctx: PageContext): UrlSignal[] {
   for (const f of ctx.capture.forms) {
     if (!f.actionUrl || !f.crossSite) continue;
     const r = parseTargetUrl(f.actionUrl);
-    check(r.ok ? r.value : null, 'Form destination', 'form');
+    // Only credential forms: a newsletter or search form posting elsewhere is not what this rule is about.
+    if (!sensitive(f)) continue;
+    check(r.ok ? r.value : null, 'Form destination', 'form', CREDENTIAL_GROUP);
   }
   return out;
 }
@@ -115,8 +150,9 @@ export function brandImpersonation(ctx: PageContext): UrlSignal[] {
     if (!inHead && !(inLead && credential)) continue;
     if (isOfficial(brand, host, registrable)) continue;
     const evidence = [inHead ? `title: ${ctx.capture.title}` : '', siteName ? `site name: ${siteName}` : '', `host: ${host}`];
-    if (credential) out.push(sig(`brand-${brand}`, 'high', inHead ? 'high' : 'medium', `Page presents itself as ${brand} and asks for credentials, on ${host}`, `${brand} does not operate ${registrable ?? host}. A sign-in or payment form wearing another organisation’s name on an unrelated domain is the core pattern of credential phishing.`, evidence));
-    else out.push(sig(`brand-${brand}`, 'medium', 'medium', `Page title names ${brand} but the host is ${host}`, `${brand} does not operate ${registrable ?? host}. Resellers and news sites also name brands, so on its own this is a lead, not proof.`, evidence));
+    // Distinct ids: `brand-<x>` is the credential variant, `brand-title-<x>` a name in the title with no credential form.
+    if (credential) out.push(sig(`brand-${brand}`, 'high', inHead ? 'high' : 'medium', `Page presents itself as ${brand} and asks for credentials, on ${host}`, `${brand} does not operate ${registrable ?? host}. A sign-in or payment form wearing another organisation’s name on an unrelated domain is the core pattern of credential phishing.`, evidence, CREDENTIAL_GROUP));
+    else out.push(sig(`brand-title-${brand}`, 'medium', 'medium', `Page title names ${brand} but the host is ${host}`, `${brand} does not operate ${registrable ?? host}. Resellers and news sites also name brands, so on its own this is a lead, not proof.`, evidence));
     if (out.length >= 3) break;
   }
   return out;
@@ -174,10 +210,11 @@ export function hiddenFrames(ctx: PageContext): UrlSignal[] {
   const hidden = ctx.capture.iframes.filter((f) => f.hidden);
   if (!hidden.length) return [];
   const foreign = hidden.filter((f) => f.host && reg(f.host) !== pageReg);
+  const unknown = foreign.filter((f) => !hostInList(f.host, TRACKER_FRAMES));
   const ev = hidden.map((f) => `${f.src ?? '(no src)'} ${f.width ?? '?'}×${f.height ?? '?'}${f.sandboxed ? ' sandboxed' : ''}`);
-  return foreign.length
-    ? [sig('hidden-iframe', 'medium', 'medium', `${foreign.length} hidden or zero-size frame${foreign.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are used to load exploit kits, trackers or click fraud without the visitor seeing them.', ev)]
-    : [sig('hidden-iframe-local', 'low', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
+  if (unknown.length) return [sig('hidden-iframe', 'medium', 'medium', `${unknown.length} hidden or zero-size frame${unknown.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are used to load exploit kits, trackers or click fraud without the visitor seeing them.', ev)];
+  if (foreign.length) return [sig('hidden-iframe-tracker', 'low', 'low', `${foreign.length} hidden frame${foreign.length === 1 ? '' : 's'} from well-known analytics or ad services`, `Hidden frames from ${[...new Set(foreign.map((f) => reg(f.host) ?? f.host))].slice(0, 4).join(', ')} are routine tracking and advertising, listed for completeness.`, ev)];
+  return [sig('hidden-iframe-local', 'low', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
 }
 
 export function clientRedirects(ctx: PageContext): UrlSignal[] {
@@ -299,22 +336,31 @@ export function analyzePage(capture: PageCapture, scripts: Map<number, string>, 
   return { signals: sortSignals(signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)))), capture: copy };
 }
 
+/** Page findings that are about a credential (password, card or one-time-code) form, by id. */
+export const CREDENTIAL_FINDING = /^sandbox-(?:form-(?:cross-site|scripted|insecure|to-ip)|orphan-inputs|brand-(?!title-)[a-z0-9]+)$/;
+
 /**
- * Findings that need both the lookup and the capture: a credential form on a domain registered days ago.
+ * Findings that need both the lookup and the capture: a credential form on a domain registered days ago. With the
+ * capture it is based on the forms themselves (a password, card or one-time-code field, wherever the form posts);
+ * without it, on the credential finding ids above (never on a title-only brand mention or a non-credential form).
  */
-export function combinedFindings(lookupSignals: UrlSignal[], pageSignals: UrlSignal[]): UrlSignal[] {
+export function combinedFindings(lookupSignals: UrlSignal[], pageSignals: UrlSignal[], capture?: PageCapture | null): UrlSignal[] {
   const young = lookupSignals.find((s) => s.id === 'age-new' || s.id === 'age-young');
-  const credential = pageSignals.find((s) => /^sandbox-(form-|brand-|orphan-inputs)/.test(s.id));
-  if (!young || !credential) return [];
-  return [sig('young-domain-login', young.id === 'age-new' ? 'high' : 'medium', 'high', 'Credential form on a newly registered domain', `${young.title}, and the rendered page asks for credentials (${credential.title}). Legitimate sign-in pages are almost never on domains this young.`, [young.title, credential.title])];
+  if (!young) return [];
+  const finding = pageSignals.find((s) => CREDENTIAL_FINDING.test(s.id));
+  const form = capture?.forms.find(sensitive);
+  if (capture ? !form : !finding) return [];
+  const what = finding?.title ?? `${formKind(form!)} form`;
+  return [sig('young-domain-login', young.id === 'age-new' ? 'high' : 'medium', 'high', 'Credential form on a newly registered domain', `${young.title}, and the rendered page asks for credentials (${what}). Legitimate sign-in pages are almost never on domains this young.`, [young.title, what], CREDENTIAL_GROUP)];
 }
 
 /**
  * The URL verdict with the capture folded in: the lookup's findings plus the page findings, deduplicated by id, through
- * the same assessUrl rules (page findings count as local evidence, like the URL heuristics).
+ * the same assessUrl rules (page findings count as local evidence, like the URL heuristics; findings about the same
+ * credential form share CREDENTIAL_GROUP and count once).
  */
-export function combinedAssessment(lookup: { signals: UrlSignal[]; checked: number; attempted: number }, pageSignals: UrlSignal[]): Assessment & { signals: UrlSignal[] } {
-  const all = [...lookup.signals, ...pageSignals, ...combinedFindings(lookup.signals, pageSignals)];
+export function combinedAssessment(lookup: { signals: UrlSignal[]; checked: number; attempted: number }, pageSignals: UrlSignal[], capture?: PageCapture | null): Assessment & { signals: UrlSignal[] } {
+  const all = [...lookup.signals, ...pageSignals, ...combinedFindings(lookup.signals, pageSignals, capture)];
   const seen = new Set<string>();
   const signals = sortSignals(all.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true))));
   return { ...assessUrl(signals, lookup.checked, lookup.attempted), signals };
