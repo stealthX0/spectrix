@@ -40,6 +40,17 @@ AZURE_TRANSLATOR_ENDPOINT = "https://api-eur.cognitive.microsofttranslator.com"
 #   openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET
 SESSION_TTL_MIN = "60"
 
+# Worker Previews (`npx wrangler preview`, run by Workers Builds for non-production branches) need a `previews` block.
+# Same non-secret vars as production. No KV binding on purpose: previews count limits per isolate and never touch the
+# production RATE_LIMIT counters or the remembered Browserless key refusals. Previews do not get production secrets; set
+# any a preview needs with `npx wrangler preview base-config secret put <NAME>` (SESSION_SECRET for the API to answer).
+[previews.vars]
+RATE_LIMIT_PER_MIN = "120"
+IPQS_RELAY_URL = "https://soc-osint-ipqs-vercel.vercel.app/api/ipqs"
+AZURE_TRANSLATOR_REGION = "global"
+AZURE_TRANSLATOR_ENDPOINT = "https://api-eur.cognitive.microsofttranslator.com"
+SESSION_TTL_MIN = "60"
+
 [observability]
 enabled = true
 head_sampling_rate = 1
