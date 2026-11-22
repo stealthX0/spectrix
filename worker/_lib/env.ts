@@ -48,6 +48,16 @@ export interface Env {
   AZURETRANSLATOR_DAILY?: string;
   /** "false" switches server translation (Azure Translator) off. */
   TRANSLATE_CONTENT?: string;
+  /**
+   * Browserless.io API token (secret): the URL sandbox (rendered capture + interactive live view). Optional; without it the
+   * sandbox is shown as not configured. It is only ever sent to the Browserless region host, in the query string the
+   * BrowserQL API requires, and never appears in a response, a log line or an error message. https://www.browserless.io
+   */
+  BROWSERLESS_API_KEY?: string;
+  /** Browserless shared-fleet region: sfo (default), lon or ams. public/_headers allows all three in frame-src. */
+  BROWSERLESS_REGION?: string;
+  /** Daily cap on estimated Browserless units (default 30, about 1,000 a month: the Free allowance). */
+  BROWSERLESS_DAILY?: string;
   /** URL intelligence sources (all optional) */
   /** abuse.ch Auth-Key (free, https://auth.abuse.ch): one key serves URLhaus (URL Intelligence) and MalwareBazaar (File Analysis). */
   ABUSECH_AUTH_KEY?: string;

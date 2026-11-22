@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { jsonRes, mockFetch } from './helpers';
+import { closeBrowser, newSessionEndpoint, openHandle, runBql, scrub, sealHandle, type SandboxHandle } from '../worker/_lib/browserless';
+import { ApiError } from '../worker/_lib/errors';
+import { costFor, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
+import { sessionNonce } from '../worker/_lib/session';
+import { BROWSERLESS_HOSTS, isBrowserlessLiveUrl, regionHost } from '../shared/sandbox';
+
+const KEY = 'bl-test-key-not-real-0001';
+const env = { BROWSERLESS_API_KEY: KEY } as never;
+let mf: ReturnType<typeof mockFetch> | undefined;
+beforeEach(() => resetRateLimitMemory());
+afterEach(() => mf?.restore());
+
+const reject = async (p: Promise<unknown>): Promise<ApiError> => {
+  try {
+    await p;
+  } catch (e) {
+    assert.ok(e instanceof ApiError);
+    assert.ok(!e.message.includes(KEY), 'the key never appears in an error');
+    return e;
+  }
+  throw new Error('expected a rejection');
+};
+
+describe('Browserless client: configuration and endpoints', () => {
+  it('uses the configured region host, sfo by default, and only shared-fleet hosts', () => {
+    assert.equal(newSessionEndpoint({} as never), 'https://production-sfo.browserless.io/chromium/bql');
+    assert.equal(newSessionEndpoint({ BROWSERLESS_REGION: 'lon' } as never), 'https://production-lon.browserless.io/chromium/bql');
+    assert.equal(regionHost('evil.example'), 'production-sfo.browserless.io');
+    assert.deepEqual([...BROWSERLESS_HOSTS].sort(), ['production-ams.browserless.io', 'production-lon.browserless.io', 'production-sfo.browserless.io']);
+  });
+
+  it('refuses to run without a key and never calls out', async () => {
+    mf = mockFetch([]);
+    const e = await reject(runBql({} as never, newSessionEndpoint({} as never), 'mutation { title { title } }', {}, { timeoutMs: 1000 }));
+    assert.equal(e.code, 'NOT_CONFIGURED');
+    assert.equal(mf.calls.length, 0);
+  });
+
+  it('sends the token only to the region host and never to an endpoint on another host', async () => {
+    mf = mockFetch([(u) => (u.hostname === 'production-sfo.browserless.io' ? jsonRes({ data: { title: { title: 'x' } } }) : undefined)]);
+    const r = await runBql<{ title: { title: string } }>(env, newSessionEndpoint(env), 'mutation { title { title } }', {}, { timeoutMs: 1000, sessionTimeoutMs: 60000 });
+    assert.equal(r.data?.title.title, 'x');
+    const sent = new URL(mf.calls[0]);
+    assert.equal(sent.searchParams.get('token'), KEY);
+    assert.equal(sent.searchParams.get('timeout'), '60000');
+    for (const bad of ['https://attacker.example/chromium/bql/1', 'http://production-sfo.browserless.io/x', 'https://production-sfo.browserless.io.evil.example/x', 'https://u:p@production-sfo.browserless.io/x']) {
+      const e = await reject(runBql(env, bad, 'mutation { title { title } }', {}, { timeoutMs: 1000 }));
+      assert.equal(e.code, 'UPSTREAM_ERROR', bad);
+    }
+    assert.equal(mf.calls.length, 1, 'no request went to a foreign endpoint');
+  });
+});
+
+describe('Browserless client: error mapping', () => {
+  const answer = (status: number, body: unknown = {}) => { mf = mockFetch([() => jsonRes(body, status)]); };
+  const run = () => runBql(env, newSessionEndpoint(env), 'mutation { title { title } }', {}, { timeoutMs: 1000 });
+
+  it('429 is a visible "sandbox busy" (slots full or units spent) with Retry-After', async () => {
+    answer(429);
+    const e = await reject(run());
+    assert.equal(e.status, 429);
+    assert.equal(e.code, 'SANDBOX_BUSY');
+    assert.match(e.message, /busy/);
+    assert.equal(e.headers['retry-after'], '60');
+  });
+
+  it('401/403, 404, 408 and 5xx are upstream errors that do not echo the token', async () => {
+    for (const [status, code] of [[401, 'UPSTREAM_ERROR'], [403, 'UPSTREAM_ERROR'], [404, 'UPSTREAM_ERROR'], [408, 'UPSTREAM_TIMEOUT'], [500, 'UPSTREAM_ERROR']] as const) {
+      answer(status, { errors: [{ message: `bad thing at https://production-sfo.browserless.io/chromium/bql?token=${KEY}` }] });
+      const e = await reject(run());
+      assert.equal(e.code, code, String(status));
+      mf!.restore();
+    }
+  });
+
+  it('a timeout or network failure is reported without the URL', async () => {
+    mf = mockFetch([() => { throw Object.assign(new Error(`timed out ${KEY}`), { name: 'TimeoutError' }); }]);
+    assert.equal((await reject(run())).code, 'UPSTREAM_TIMEOUT');
+    mf.restore();
+    mf = mockFetch([() => { throw new Error(`connect failed https://x/?token=${KEY}`); }]);
+    assert.equal((await reject(run())).code, 'UPSTREAM_ERROR');
+  });
+
+  it('per-step errors in a 200 are returned, scrubbed, next to the data that succeeded', async () => {
+    answer(200, { data: { title: null, html: { html: '<p>' } }, errors: [{ message: `Timed out token=${KEY} (requestId: 1)`, path: ['title'] }] });
+    const r = await run();
+    assert.equal(r.errors.length, 1);
+    assert.equal(r.errors[0].path, 'title');
+    assert.ok(!r.errors[0].message.includes(KEY));
+  });
+
+  it('an oversized or malformed body is refused', async () => {
+    mf = mockFetch([() => new Response('x'.repeat(2000), { status: 200 })]);
+    assert.equal((await reject(runBql(env, newSessionEndpoint(env), 'q', {}, { timeoutMs: 1000, maxBytes: 1000 }))).code, 'UPSTREAM_ERROR');
+    mf.restore();
+    mf = mockFetch([() => new Response('not json', { status: 200 })]);
+    assert.equal((await reject(run())).code, 'UPSTREAM_ERROR');
+  });
+
+  it('scrub removes the key and any token parameter', () => {
+    assert.equal(scrub(`a ${KEY} b ?token=abc&x=1`, KEY), 'a [redacted] b ?token=[redacted]&x=1');
+  });
+});
+
+describe('Browserless client: closing a browser', () => {
+  const fakeSocket = () => {
+    const sent: string[] = [];
+    const listeners: Record<string, ((e: unknown) => void)[]> = {};
+    return {
+      sent,
+      ws: {
+        accept() {},
+        send(d: string) { sent.push(d); setTimeout(() => listeners.message?.forEach((f) => f({ data: '{"id":1,"result":{}}' })), 1); },
+        close() {},
+        addEventListener(t: string, f: (e: unknown) => void) { (listeners[t] ??= []).push(f); },
+      },
+    };
+  };
+
+  it('sends CDP Browser.close over the reconnect WebSocket with the token appended', async () => {
+    const s = fakeSocket();
+    mf = mockFetch([(u, init) => {
+      assert.equal(new Headers(init?.headers).get('upgrade'), 'websocket');
+      return Object.assign(new Response(null, { status: 200 }), { webSocket: s.ws });
+    }]);
+    assert.equal(await closeBrowser(env, 'wss://production-sfo.browserless.io/e/1/chromium/stealth/reconnect/abc'), true);
+    assert.deepEqual(JSON.parse(s.sent[0]), { id: 1, method: 'Browser.close' });
+    const u = new URL(mf.calls[0]);
+    assert.equal(u.protocol, 'https:');
+    assert.equal(u.searchParams.get('token'), KEY);
+  });
+
+  it('does nothing for a foreign host and reports false when Browserless cannot be reached', async () => {
+    mf = mockFetch([() => { throw new Error('down'); }]);
+    assert.equal(await closeBrowser(env, 'wss://attacker.example/e/1'), false);
+    assert.equal(mf.calls.length, 0);
+    assert.equal(await closeBrowser(env, 'wss://production-sfo.browserless.io/e/1'), false);
+  });
+});
+
+describe('Browserless client: sealed browser handles', () => {
+  const secret = 'test-session-secret-0123456789abcdef';
+  const h: SandboxHandle = { v: 1, bql: 'https://production-sfo.browserless.io/e/1/chromium/bql/2', ws: 'wss://production-sfo.browserless.io/e/1/r/2', deadline: 10_000, started: 0, live: false, liveId: null };
+
+  it('opens only for the page that sealed it, before the browser deadline, and untampered', async () => {
+    const sealed = await sealHandle(secret, 'nonceA', h);
+    assert.ok(!sealed.includes('browserless'), 'the endpoints are not readable by the browser app');
+    assert.deepEqual(await openHandle(secret, 'nonceA', sealed, 5_000), h);
+    assert.equal(await openHandle(secret, 'nonceB', sealed, 5_000), null);
+    assert.equal(await openHandle(secret, 'nonceA', sealed, 10_000), null);
+    assert.equal(await openHandle('another-secret-0123456789abcdef!!', 'nonceA', sealed, 5_000), null);
+    const flipped = sealed.slice(0, -2) + (sealed.endsWith('A') ? 'BB' : 'AA');
+    assert.equal(await openHandle(secret, 'nonceA', flipped, 5_000), null);
+    assert.equal(await openHandle(secret, 'nonceA', 'garbage', 5_000), null);
+  });
+
+  it('sessionNonce reads the middle part of a page token', () => {
+    assert.equal(sessionNonce('123.abc.sig'), 'abc');
+    assert.equal(sessionNonce('bad'), null);
+    assert.equal(sessionNonce(null), null);
+  });
+});
+
+describe('Browserless budget and limits', () => {
+  it('draws estimated units from a daily budget sized to the Free monthly allowance and reports what is left', async () => {
+    const a = await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
+    assert.deepEqual([a.ok, a.remaining, a.limit], [true, 26, 30]);
+    for (let i = 0; i < 6; i++) await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
+    const b = await takeProviderBudget({} as never, 'browserless', Date.UTC(2026, 0, 1), 4);
+    assert.equal(b.ok, false);
+    assert.match(b.why ?? '', /units budget reached/);
+    const c = await takeProviderBudget({ BROWSERLESS_DAILY: '100' } as never, 'browserless', Date.UTC(2026, 0, 2), 4);
+    assert.equal(c.limit, 100);
+  });
+
+  it('weights the sandbox endpoints in the per-client limiter, keeping "end" cheap', () => {
+    assert.equal(costFor('/api/url/sandbox/capture'), 10);
+    assert.equal(costFor('/api/url/sandbox/live'), 10);
+    assert.equal(costFor('/api/url/sandbox/snapshot'), 3);
+    assert.equal(costFor('/api/url/sandbox/end'), 1);
+  });
+
+  it('isBrowserlessLiveUrl accepts only https Live URLs on the shared-fleet hosts without a token', () => {
+    assert.ok(isBrowserlessLiveUrl('https://production-sfo.browserless.io/e/53b1/live/index.html?i=abc&t=90000'));
+    for (const bad of ['http://production-sfo.browserless.io/e/1/live/index.html', 'https://evil.example/e/1/live/index.html', 'https://production-sfo.browserless.io/e/1/live/index.html?token=x',
+      'javascript:alert(1)', 'https://production-sfo.browserless.io:444/live/x', 'https://production-sfo.browserless.io/other', 42]) assert.equal(isBrowserlessLiveUrl(bad), false, String(bad));
+  });
+});

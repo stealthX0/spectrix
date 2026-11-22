@@ -66,6 +66,10 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/file/upload')) return 15;
   if (pathname.startsWith('/api/file/')) return 3;
   if (pathname.startsWith('/api/url/lookup')) return 3;
+  if (pathname.startsWith('/api/url/sandbox/capture')) return 10; // starts a remote browser (scarce monthly units)
+  if (pathname.startsWith('/api/url/sandbox/live')) return 10; // starts or extends a remote browser
+  if (pathname.startsWith('/api/url/sandbox/snapshot')) return 3; // one screenshot on a running browser
+  if (pathname.startsWith('/api/url/sandbox/end')) return 1; // closing must stay cheap so it is never refused
   if (pathname.startsWith('/api/email/auth')) return 2;
   if (pathname.startsWith('/api/email/usercheck')) return 2;
   if (pathname.startsWith('/api/email/ipqs')) return 2;
@@ -111,11 +115,15 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   // Azure Translator free tier (F0): 2,000,000 characters a month, enforced by Azure (it refuses, never bills, once spent;
   // the browser's translator is offered). No cap of our own; set AZURETRANSLATOR_DAILY to add a daily character cap (cost = characters).
   azuretranslator: { unit: 'characters' },
-  observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
+  observatory: { daily: 500 },
+  // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), and new sessions are refused once spent.
+  // 30 estimated units a day keeps a month inside the allowance; the cost of each call is its worst-case unit estimate
+  // (shared/sandbox.ts UNIT_COST). Raise with BROWSERLESS_DAILY on a paid plan.
+  browserless: { daily: 30, unit: 'units' }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
 };
 
 /** `cost` is what this call draws: 1 request by default, or e.g. the characters sent for a character-budgeted provider. */
-export async function takeProviderBudget(env: Env, provider: string, now = Date.now(), cost = 1): Promise<{ ok: boolean; why?: string; retryAfter?: number }> {
+export async function takeProviderBudget(env: Env, provider: string, now = Date.now(), cost = 1): Promise<{ ok: boolean; why?: string; retryAfter?: number; remaining?: number; limit?: number }> {
   const base = PROVIDER_BUDGETS[provider] ?? {};
   const vars = env as unknown as Record<string, string | undefined>;
   const override = (suffix: string): number | undefined => {
@@ -132,7 +140,8 @@ export async function takeProviderBudget(env: Env, provider: string, now = Date.
   }
   if (daily) {
     const r = await rateLimit(env, `pb:${provider}:day`, cost, now, { limit: daily, windowSeconds: 86_400 });
-    if (!r.allowed) return { ok: false, why: unit === 'request' ? `Daily request budget reached (${daily}/day); resets at 00:00 UTC` : `Daily ${unit} budget reached (${r.remaining.toLocaleString('en')} of ${daily.toLocaleString('en')} left, ${cost.toLocaleString('en')} needed); resets at 00:00 UTC` };
+    if (!r.allowed) return { ok: false, remaining: r.remaining, limit: daily, why: unit === 'request' ? `Daily request budget reached (${daily}/day); resets at 00:00 UTC` : `Daily ${unit} budget reached (${r.remaining.toLocaleString('en')} of ${daily.toLocaleString('en')} left, ${cost.toLocaleString('en')} needed); resets at 00:00 UTC` };
+    return { ok: true, remaining: r.remaining, limit: daily };
   }
   return { ok: true };
 }

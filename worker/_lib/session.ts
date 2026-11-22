@@ -58,6 +58,16 @@ export async function issueSession(secret: string, now: number, ttlMs: number): 
   return { token: `${payload}.${b64url(sig)}`, expiresAt };
 }
 
+/**
+ * The nonce of a page token: a per-page-load identifier. The sandbox binds its sealed browser handles to it, so a handle
+ * copied into another page (another analyst, another tab) cannot drive or end that browser. Call only on a token the
+ * middleware has already verified.
+ */
+export function sessionNonce(token: string | null): string | null {
+  const parts = token?.split('.') ?? [];
+  return parts.length === 3 && parts[1] ? parts[1] : null;
+}
+
 export type SessionCheck = 'ok' | 'missing' | 'invalid' | 'expired';
 
 export async function verifySession(secret: string, token: string | null, now: number): Promise<SessionCheck> {
