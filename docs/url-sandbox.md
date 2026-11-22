@@ -16,6 +16,24 @@ It is opt-in per URL, after the normal lookup, behind a warning that it actively
    ```
 
    For local development put `BROWSERLESS_API_KEY=` in `.dev.vars` (see `.dev.vars.example`; `.dev.vars` is not committed).
+
+   Optional fallback keys, each from a **separate** Browserless account, used in order when the key before is refused:
+
+   ```bash
+   npx wrangler secret put BROWSERLESS_API_KEY_2
+   ```
+
+   ```bash
+   npx wrangler secret put BROWSERLESS_API_KEY_3
+   ```
+
+   A new browser starts on the first key that Browserless does not refuse with 429 (monthly units used up, or that
+   account's browser slots in use) or 401/403 (key rejected). Those refusals happen before anything runs, so no unit is
+   spent and the link is not visited; a timeout or any other failure is not retried on another key. Each refused key is
+   a visible step ("Browserless key 1: refused…"), and "Sandbox busy" is shown only when every key refused. A browser
+   belongs to the account that started it, so the live-view hand-over, snapshots and "End session" use that same key
+   (the sealed handle records its slot number, never the key). There is no memory of a spent key: each new browser
+   tries the main key first, which costs one quick refused request while it stays spent.
 3. Optional `[vars]` in `wrangler.toml`:
    * `BROWSERLESS_REGION`: `sfo` (default), `lon` or `ams`. All three hosts are already allowed in the `frame-src` of
      `public/_headers`.
@@ -33,7 +51,7 @@ so the plan's concurrency limit is **unverified** (the account dashboard shows i
 | --- | --- |
 | Sessions last at most **2 minutes** (`baas/best-practices#session-duration-limits`) | The live view shows a countdown to the browser's end, a warning 20 s before, takes a final screenshot automatically about 8 s before, then closes the browser. "Start new session" is one click. With "Keep the browser open" ticked, the 2 minutes start when the capture starts: the "Open the live sandbox" button then counts down the time left to take over the same browser (the 45-second keep-alive window, or until less than 15 s of the session would be left) and says how much of the session the capture used and how much the live view would start with. When that runs out the app closes the kept browser and the button switches to "new browser", which visits the link again with a full 2-minute session. |
 | **1,000 units a month**; 1 unit per started 30 s of browser time; Free plans refuse new requests once spent (`overview/unit-consumption`) | No daily unit cap of Spectrix's own: the monthly allowance is enforced by Browserless, which refuses new sessions once it is spent (shown as "Sandbox busy" or a failed step, never a clean result). Every call still goes through the provider budget `browserless: { unit: 'units' }` in `worker/_lib/ratelimit.ts`, so setting `BROWSERLESS_DAILY` adds a daily cap: each call then draws its worst-case estimate (`shared/sandbox.ts` `UNIT_COST`: capture 2, capture kept for the live view 3, live view on the kept browser +1, fresh live view 4), the panel shows the units left today, and a spent budget is a visible skipped state. Without a cap, a busy day can use a large part of the month's 1,000 units. |
-| **429** when the concurrency limit is reached (`browserql/writing-bql/error-handling`); what Browserless answers once a plan's units are spent is not documented | Shown as "Sandbox busy: the browser slots are in use or the plan is not accepting new sessions". A 429 is refused before anything runs, so per the docs it costs no units; Spectrix's own budget has already drawn the estimate and is not refunded (the fixed-window counters cannot be decremented), so a 429 makes an optional `BROWSERLESS_DAILY` budget slightly conservative. |
+| **429** when the concurrency limit is reached (`browserql/writing-bql/error-handling`) **or** a Free plan's monthly units are used up (`llms.txt`: "A 429 from Browserless itself means the account is out of units or over its concurrency limit"; `overview/dashboard`: "Free plans have no overages, so requests are rejected once your units run out"). No status or body tells the two apart. Paid plans bill overage instead, and pause new sessions at an optional spend limit (`overview/unit-consumption`) | With fallback keys configured (`BROWSERLESS_API_KEY_2`, `_3`), the next key is tried and the refusal is a visible step. Otherwise, or once every key refused, shown as "Sandbox busy" (browser slots in use or monthly units used up). A 429 is refused before anything runs, so per the docs it costs no units; Spectrix's own budget has already drawn the estimate and is not refunded (the fixed-window counters cannot be decremented), so a 429 makes an optional `BROWSERLESS_DAILY` budget slightly conservative. |
 | Per-client limits (Spectrix's own) | **Captures:** at most 6 per 10 minutes per client. There is no per-client unit cap. **Live view:** one *running* fresh live browser per client. The slot (KV when bound, per-isolate memory otherwise) is taken only after the URL is validated and pre-traced, given back if the budget refuses or the browser does not start, expires at that browser's deadline and is released at once by "End session" (`/end`; the sealed handle names the slot and the browser that holds it, so one client cannot release another's). While it is held, a new start returns `retryAfter` and the live view shows "wait N s" instead of an error. Handing the capture's kept browser to the live view is not limited by the slot (the capture already passed its limits), and a refused request never closes the kept browser. |
 | Live URL timeout does not keep the browser alive; `reconnect(timeout)` does, capped by the session deadline; on Free use `liveURL(timeout: 90000)` with `reconnect(timeout: 115000)` (`browserql/session-management/live-url`) | Exactly those values, capped to what remains of the 2 minutes. |
 | `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`) | `/api/url/sandbox/end` sends `Browser.close` and reports `closed: true` only when Browserless acknowledged it (no answer within 4 s is reported as unconfirmed). It is called on "End session", at the countdown's end, when the kept browser's window passes or the capture result is replaced (another URL, "Back", "New capture"), on every server error path that leaves a browser behind, and with `fetch(…, { keepalive: true })` when the tab is closed (for both the live browser and the kept one). A kept capture browser is also launched with the Free session length as its session timeout. If none of those arrive, Browserless ends the browser at its keep-alive timeout. |
@@ -58,7 +76,7 @@ analyst browser ──POST──▶ /api/url/sandbox/end {handle}       (CDP Bro
 
 | File | Role |
 | --- | --- |
-| `worker/_lib/browserless.ts` | BrowserQL client, error mapping (429 → busy, 401/403, 404, 408), token scrubbing, `Browser.close`, sealed handles |
+| `worker/_lib/browserless.ts` | BrowserQL client, fallback keys (`runBqlNewBrowser`), error mapping (429 → busy, 401/403, 404, 408), token scrubbing, `Browser.close`, sealed handles |
 | `worker/_lib/sandbox.ts` | URL validation and redirect pre-trace, per-client limits, page binding |
 | `worker/_lib/pageExtract.ts` | The extraction script run inside the remote page |
 | `worker/api/url/sandbox/*.ts` | `capture`, `live`, `snapshot`, `end` (all POST, all behind the page token) |

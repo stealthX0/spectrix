@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { jsonRes, mockFetch } from './helpers';
-import { closeBrowser, newSessionEndpoint, openHandle, runBql, scrub, sealHandle, type SandboxHandle } from '../worker/_lib/browserless';
+import { closeBrowser, hasBrowserlessKey, newSessionEndpoint, openHandle, runBql, runBqlNewBrowser, scrub, sealHandle, type KeyRefused, type SandboxHandle } from '../worker/_lib/browserless';
 import { ApiError } from '../worker/_lib/errors';
 import { costFor, resetRateLimitMemory, takeProviderBudget } from '../worker/_lib/ratelimit';
 import { sessionNonce } from '../worker/_lib/session';
@@ -64,8 +64,7 @@ describe('Browserless client: error mapping', () => {
     assert.equal(e.status, 429);
     assert.equal(e.code, 'SANDBOX_BUSY');
     assert.match(e.message, /busy/);
-    assert.match(e.message, /slots are in use or the plan is not accepting new sessions/);
-    assert.doesNotMatch(e.message, /units are spent/, 'the docs do not say 429 means the units are spent');
+    assert.match(e.message, /slots are in use or the account has used up its monthly units/, 'per the docs a 429 covers both');
     assert.equal(e.headers['retry-after'], '60');
   });
 
@@ -192,5 +191,86 @@ describe('Browserless budget and limits', () => {
     assert.ok(isBrowserlessLiveUrl('https://production-sfo.browserless.io/e/53b1/live/index.html?i=abc&t=90000'));
     for (const bad of ['http://production-sfo.browserless.io/e/1/live/index.html', 'https://evil.example/e/1/live/index.html', 'https://production-sfo.browserless.io/e/1/live/index.html?token=x',
       'javascript:alert(1)', 'https://production-sfo.browserless.io:444/live/x', 'https://production-sfo.browserless.io/other', 42]) assert.equal(isBrowserlessLiveUrl(bad), false, String(bad));
+  });
+});
+
+describe('Browserless client: fallback keys', () => {
+  const K2 = 'bl-test-key-not-real-0001-b';
+  const K3 = 'bl-test-key-not-real-0001-c';
+  const three = { BROWSERLESS_API_KEY: KEY, BROWSERLESS_API_KEY_2: K2, BROWSERLESS_API_KEY_3: K3 } as never;
+  const tokenOf = (u: string) => new URL(u).searchParams.get('token');
+  const byToken = (answers: Record<string, number>) => mockFetch([(u) => {
+    const status = answers[tokenOf(u.toString())!] ?? 200;
+    return status === 200 ? jsonRes({ data: { title: { title: 'x' } } }) : jsonRes({}, status);
+  }]);
+  const start = (e: never, refused: KeyRefused[] = []) => runBqlNewBrowser(e, 'mutation { title { title } }', {}, { timeoutMs: 1000, onRefused: (r) => refused.push(r) });
+
+  it('the main key is used alone when it is not refused', async () => {
+    mf = byToken({});
+    const r = await start(three);
+    assert.equal(r.key, 0);
+    assert.deepEqual(mf.calls.map(tokenOf), [KEY]);
+  });
+
+  it('a 429 (units used up or slots busy) or a 401/403 moves on to the next key and is reported', async () => {
+    for (const status of [429, 401, 403]) {
+      mf = byToken({ [KEY]: status });
+      const refused: KeyRefused[] = [];
+      const r = await start(three, refused);
+      assert.equal(r.key, 1, `HTTP ${status}`);
+      assert.deepEqual(mf.calls.map(tokenOf), [KEY, K2]);
+      assert.deepEqual(refused.map((x) => [x.key, x.status]), [[0, status]]);
+      mf.restore();
+    }
+    mf = byToken({ [KEY]: 429, [K2]: 429 });
+    assert.equal((await start(three)).key, 2, 'the third key after two refusals');
+  });
+
+  it('every key refused: busy for all keys, with Retry-After', async () => {
+    mf = byToken({ [KEY]: 429, [K2]: 429, [K3]: 429 });
+    const refused: KeyRefused[] = [];
+    const e = await reject(start(three, refused));
+    assert.equal(e.code, 'SANDBOX_BUSY');
+    assert.match(e.message, /every configured key/);
+    assert.equal(e.headers['retry-after'], '60');
+    assert.equal(refused.length, 3);
+    for (const k of [K2, K3]) assert.ok(!e.message.includes(k));
+  });
+
+  it('a failure after the browser may have started (5xx, timeout) is not retried on another key: no second visit', async () => {
+    mf = byToken({ [KEY]: 500 });
+    assert.equal((await reject(start(three))).code, 'UPSTREAM_ERROR');
+    assert.deepEqual(mf.calls.map(tokenOf), [KEY]);
+    mf.restore();
+    mf = mockFetch([() => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); }]);
+    assert.equal((await reject(start(three))).code, 'UPSTREAM_TIMEOUT');
+    assert.equal(mf.calls.length, 1);
+  });
+
+  it('works with only a fallback key, skips empty and repeated keys', async () => {
+    assert.equal(hasBrowserlessKey({ BROWSERLESS_API_KEY_3: K3 } as never), true);
+    assert.equal(hasBrowserlessKey({ BROWSERLESS_API_KEY: ' ' } as never), false);
+    mf = byToken({});
+    assert.equal((await start({ BROWSERLESS_API_KEY_3: K3 } as never)).key, 2);
+    mf.restore();
+    mf = byToken({ [KEY]: 429 });
+    await reject(start({ BROWSERLESS_API_KEY: KEY, BROWSERLESS_API_KEY_2: KEY } as never));
+    assert.equal(mf.calls.length, 1, 'the same key is not tried twice');
+  });
+
+  it('calls on a running browser use the key that started it', async () => {
+    mf = byToken({});
+    await runBql(three, 'https://production-sfo.browserless.io/e/1/chromium/bql/abc', 'q', {}, { timeoutMs: 1000, key: 2 });
+    assert.deepEqual(mf.calls.map(tokenOf), [K3]);
+    mf.restore();
+    mf = mockFetch([() => { throw new Error('down'); }]);
+    await closeBrowser(three, 'wss://production-sfo.browserless.io/e/1', 50, 1);
+    assert.equal(tokenOf(mf.calls[0]), K2);
+  });
+
+  it('a handle naming an unknown key slot is refused', async () => {
+    const h: SandboxHandle = { v: 1, bql: 'https://production-sfo.browserless.io/e/1/chromium/bql/x', ws: 'wss://production-sfo.browserless.io/e/1/x', deadline: Date.now() + 60_000, started: Date.now(), live: false, liveId: null };
+    assert.equal((await openHandle('s'.repeat(32), 'n'.repeat(16), await sealHandle('s'.repeat(32), 'n'.repeat(16), { ...h, k: 1 }), Date.now()))?.k, 1);
+    assert.equal(await openHandle('s'.repeat(32), 'n'.repeat(16), await sealHandle('s'.repeat(32), 'n'.repeat(16), { ...h, k: 7 }), Date.now()), null);
   });
 });

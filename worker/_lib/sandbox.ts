@@ -8,7 +8,7 @@ import { assertPublicTarget } from './safeFetch';
 import { traceUrl, type TraceResult } from './trace';
 import { rateLimit, readSlot, releaseSlot, type HeldSlot } from './ratelimit';
 import { SESSION_HEADER, sessionNonce, sessionSecret } from './session';
-import { BUSY_MESSAGE, closeBrowser, openHandle, type SandboxHandle } from './browserless';
+import { closeBrowser, openHandle, type KeyRefused, type SandboxHandle } from './browserless';
 import { parseTargetUrl, type ParsedUrl } from '../../shared/url';
 import type { ProviderStatus } from '../../shared/types';
 import type { SandboxStatus } from '../../shared/pageCapture';
@@ -24,6 +24,12 @@ export const STEP = {
   rawHtml: 'Raw HTML',
   live: 'Browserless live view',
 } as const;
+
+/** The visible step for a Browserless key that refused to start a browser (its slot number, never the key). */
+export function keyRefusedStep(r: KeyRefused): ProviderStatus {
+  const why = r.status === 429 ? 'monthly units used up or all its browser slots in use' : 'the key was rejected';
+  return { name: `Browserless key ${r.key + 1}`, ok: false, ms: r.ms, error: `Refused before a browser started (HTTP ${r.status}: ${why}); the next configured key is tried.` };
+}
 
 export const NOT_CONFIGURED = 'No BROWSERLESS_API_KEY configured';
 
@@ -124,16 +130,16 @@ export const newBrowserId = (): string => {
 
 /** Maps a Browserless failure to the visible sandbox status. */
 export function failureOf(e: unknown): { status: SandboxStatus; reason: string } {
-  if (e instanceof ApiError && e.code === 'SANDBOX_BUSY') return { status: 'busy', reason: BUSY_MESSAGE };
+  if (e instanceof ApiError && e.code === 'SANDBOX_BUSY') return { status: 'busy', reason: e.message };
   if (e instanceof ApiError && e.code === 'NOT_CONFIGURED') return { status: 'skipped', reason: NOT_CONFIGURED };
   return { status: 'failed', reason: e instanceof ApiError ? e.message : 'The sandbox failed unexpectedly.' };
 }
 
 /** Best-effort close used on every exit path that leaves a browser behind. */
-export async function closeQuietly(env: Env, ws: string | null | undefined): Promise<boolean> {
+export async function closeQuietly(env: Env, ws: string | null | undefined, keySlot = 0): Promise<boolean> {
   if (!ws) return false;
   try {
-    return await closeBrowser(env, ws);
+    return await closeBrowser(env, ws, undefined, keySlot);
   } catch {
     return false;
   }

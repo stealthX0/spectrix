@@ -1,6 +1,6 @@
 import { ok, route } from '../../../_lib/respond';
 import { bodyParams, param } from '../../../_lib/input';
-import { runBql, sealHandle } from '../../../_lib/browserless';
+import { hasBrowserlessKey, runBql, sealHandle } from '../../../_lib/browserless';
 import { closeQuietly, failureOf, openRequestHandle, pageBinding, releaseLiveSlot } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { checkScreenshot } from '../../../../shared/imageCheck';
@@ -33,13 +33,13 @@ export const onRequestPost = route(async (ctx) => {
   const empty: SandboxSnapshotResult = { screenshot: null, pageUrl: null, handle: null, expiresAt: null, reason: null };
   const h = await openRequestHandle(ctx.request, env, param(body, 'handle', 4096), now);
   const binding = pageBinding(ctx.request, env);
-  if (!env.BROWSERLESS_API_KEY || !h || !binding) return ok({ ...empty, reason: 'That sandbox browser has already ended.' });
+  if (!hasBrowserlessKey(env) || !h || !binding) return ok({ ...empty, reason: 'That sandbox browser has already ended.' });
   const remaining = h.deadline - now;
   if (remaining < 3_000) return ok({ ...empty, reason: 'That sandbox browser is about to end.' });
 
   let data: SnapshotData | null = null;
   try {
-    data = (await runBql<SnapshotData>(env, h.bql, snapshotMutation(Math.max(1_000, remaining)), {}, { timeoutMs: 15_000 })).data;
+    data = (await runBql<SnapshotData>(env, h.bql, snapshotMutation(Math.max(1_000, remaining)), {}, { timeoutMs: 15_000, key: h.k })).data;
   } catch (e) {
     return ok({ ...empty, handle: null, reason: failureOf(e).reason });
   }
@@ -47,7 +47,7 @@ export const onRequestPost = route(async (ctx) => {
   const ws = typeof data?.reconnect?.browserWSEndpoint === 'string' ? data.reconnect.browserWSEndpoint : null;
   if (!bql || !ws) {
     // Without a fresh reconnect endpoint the app can no longer reach this browser: close it rather than orphan it.
-    await closeQuietly(env, ws ?? h.ws);
+    await closeQuietly(env, ws ?? h.ws, h.k);
     await releaseLiveSlot(env, h, now);
     return ok({ ...empty, reason: 'The sandbox browser could not be kept open, so it was closed.' });
   }

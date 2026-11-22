@@ -58,6 +58,8 @@ npx wrangler secret put GOOGLE_SAFE_BROWSING_API_KEY # optional: URL Intelligenc
 npx wrangler secret put URLSCAN_API_KEY              # optional: URL Intelligence, urlscan.io (search works without a key at a lower rate limit)
 npx wrangler secret put OTX_API_KEY                  # optional: Investigation Graph, OTX passive DNS and pulses (free account: otx.alienvault.com)
 npx wrangler secret put BROWSERLESS_API_KEY          # optional: URL sandbox, Browserless.io (free plan): rendered capture + live view (docs/url-sandbox.md)
+npx wrangler secret put BROWSERLESS_API_KEY_2        # optional: fallback Browserless key (another account), used when the main one is refused (429: units used up or busy)
+npx wrangler secret put BROWSERLESS_API_KEY_3        # optional: second fallback Browserless key
 ```
 
 Or use Workers Builds (dashboard → Workers & Pages → Create → Import a repository): build command `npm run build`,

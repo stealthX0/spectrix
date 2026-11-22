@@ -166,6 +166,49 @@ describe('sandbox live view: capture hand-off, snapshot, end', () => {
   });
 });
 
+describe('sandbox live view: fallback keys', () => {
+  const K2 = 'bl-test-key-not-real-0003-b';
+  const env2 = { ...ENV, BROWSERLESS_API_KEY_2: K2 };
+  const tokenOf = (u: string) => new URL(u).searchParams.get('token');
+
+  it('a capture refused on the main key runs on key 2 once; the kept browser, live view and end stay on key 2', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((b, u) => {
+      if (tokenOf(u.toString()) === KEY) return jsonRes({}, 429);
+      return /SpectrixCapture/.test(b.query) ? ok({ reconnect: true })() : liveAnswer()();
+    }, log)]);
+    const headers = await sessionHeaders();
+    const capRes = await post<SandboxCaptureResult>(capture, '/api/url/sandbox/capture', { q: TARGET, keep: '1' }, headers, env2);
+    const cap = capRes.body.data;
+    assert.ok(!JSON.stringify(capRes.body).includes(K2), 'no key in the response');
+    assert.equal(cap.status, 'captured');
+    const step = cap.providers.find((p) => p.name === 'Browserless key 1');
+    assert.equal(step?.ok, false);
+    assert.match(step?.error ?? '', /HTTP 429: monthly units used up or all its browser slots in use/);
+    assert.deepEqual(log.urls.map(tokenOf), [KEY, K2], 'the refused request ran nothing, so the link is visited once');
+
+    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { handle: cap.kept!.handle }, headers, env2)).body.data;
+    assert.equal(r.status, 'captured');
+    assert.equal(tokenOf(log.urls[2]), K2, 'the kept browser is reached with the key that started it');
+    await post<SandboxEndResult>(end, '/api/url/sandbox/end', { handle: r.handle! }, headers, env2);
+    assert.equal(tokenOf(log.urls[3]), K2, 'and closed with it');
+  });
+
+  it('a fresh live view falls back too, and is "busy" only when every key refused', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless((_b, u) => (tokenOf(u.toString()) === KEY ? jsonRes({}, 429) : liveAnswer()()))]);
+    const headers = await sessionHeaders();
+    const r = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, headers, env2)).body.data;
+    assert.equal(r.status, 'captured');
+    assert.ok(r.providers.some((p) => p.name === 'Browserless key 1' && !p.ok));
+    mf.restore();
+    resetRateLimitMemory();
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(() => jsonRes({}, 429))]);
+    const busy = (await post<SandboxLiveResult>(live, '/api/url/sandbox/live', { q: TARGET }, await sessionHeaders(), env2)).body.data;
+    assert.equal(busy.status, 'busy');
+    assert.match(busy.reason ?? '', /every configured key/);
+  });
+});
+
 describe('sandbox live view: redirect hop limit (M1)', () => {
   it('a fresh live view refuses 9 redirects ending at the metadata IP with 403 and no Browserless call', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };

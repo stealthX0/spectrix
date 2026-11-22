@@ -16,7 +16,7 @@ export const onRequestPost = route(async (ctx) => {
   const now = Date.now();
   const h = await openRequestHandle(ctx.request, env, param(body, 'handle', 4096), now);
   if (!h) return ok({ closed: false, reason: 'Already ended.' } satisfies SandboxEndResult);
-  const closed = await closeQuietly(env, h.ws);
+  const closed = await closeQuietly(env, h.ws, h.k);
   // The analyst ended it: free this client's live slot (only the handle of the browser holding it can).
   await releaseLiveSlot(env, h, now);
   return ok({ closed, reason: closed ? null : 'Browserless did not confirm the close (unreachable or no answer in time); the browser ends by itself within its time limit.' } satisfies SandboxEndResult);

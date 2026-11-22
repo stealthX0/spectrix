@@ -9,3 +9,5 @@ VIRUSTOTAL_API_KEY=
 # Browserless.io token (free plan works): enables the URL sandbox (rendered capture + interactive live view).
 # Server-side only: never put it in the browser app, a commit, a log or a ticket.
 BROWSERLESS_API_KEY=
+BROWSERLESS_API_KEY_2=
+BROWSERLESS_API_KEY_3=

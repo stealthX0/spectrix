@@ -4,7 +4,14 @@
  * Verified against docs.browserless.io (2026-11-22):
  *  - BQL is POST {query, variables} to https://<region>/chromium/bql?token=…; the token can only go in the query string.
  *  - A mutation that runs returns HTTP 200 even when steps failed (per-step `errors`); 400/401/404/429 are refused before
- *    running (429: the concurrency limit is reached; what Browserless answers once a plan's units are spent is not documented), 408 means the whole session timed out.
+ *    running and cost no units, 408 means the whole session timed out.
+ *  - 429 means the account is over its concurrency limit OR a Free plan has used up its monthly units (llms.txt: "A 429
+ *    from Browserless itself means the account is out of units or over its concurrency limit"; dashboard: "Free plans have
+ *    no overages, so requests are rejected once your units run out"). No other status or body tells the two apart.
+ *  - Up to three keys (BROWSERLESS_API_KEY, _2, _3), each its own account: a new browser is started with the first key
+ *    that is not refused (429, 401 or 403, all answered before anything runs, so the link is not visited and no unit is
+ *    spent). A browser belongs to the account that started it, so every later call on it uses that key; the sealed
+ *    handle records the key's slot number (never the key).
  *  - `reconnect` returns browserQLEndpoint / browserWSEndpoint WITHOUT the token; it is appended for later calls.
  *  - `closeLiveURL` only closes the viewer link. The browser is ended by sending CDP `Browser.close` over a WebSocket to
  *    browserWSEndpoint?token=…, otherwise it keeps a concurrency slot (and keeps billing) until its keep-alive runs out.
@@ -21,6 +28,22 @@ export const BQL_MAX_BYTES = 6_000_000;
 
 export interface BqlResult<T> { data: T | null; errors: { message: string; path: string | null }[] }
 
+/** The configured keys by fixed slot (0 = BROWSERLESS_API_KEY, 1 = _2, 2 = _3); a handle stores the slot number. */
+export const browserlessKeys = (env: Env): (string | undefined)[] =>
+  [env.BROWSERLESS_API_KEY, env.BROWSERLESS_API_KEY_2, env.BROWSERLESS_API_KEY_3].map((k) => k?.trim() || undefined);
+
+/** True when at least one Browserless key is configured. */
+export const hasBrowserlessKey = (env: Env): boolean => browserlessKeys(env).some(Boolean);
+
+const keyAt = (env: Env, slot: number): string | undefined => browserlessKeys(env)[slot];
+
+/** A refusal answered before anything ran (429, 401, 403): the next configured key may be tried. */
+export class BrowserlessRefusal extends ApiError {
+  constructor(status: number, code: 'SANDBOX_BUSY' | 'UPSTREAM_ERROR', message: string, public readonly upstreamStatus: number, headers: Record<string, string> = {}) {
+    super(status, code, message, headers);
+  }
+}
+
 /** Removes the API key and any token query parameter from text that may be shown, logged or returned. */
 export function scrub(text: string, key: string | undefined): string {
   let s = String(text ?? '');
@@ -29,7 +52,7 @@ export function scrub(text: string, key: string | undefined): string {
 }
 
 /** The endpoint to call, with the token appended, or a refusal when it is not https on the configured region host. */
-function authorised(env: Env, endpoint: string, scheme: 'https:' | 'wss:', extra: Record<string, string> = {}): URL {
+function authorised(env: Env, key: string, endpoint: string, scheme: 'https:' | 'wss:', extra: Record<string, string> = {}): URL {
   let u: URL;
   try {
     u = new URL(endpoint);
@@ -41,7 +64,7 @@ function authorised(env: Env, endpoint: string, scheme: 'https:' | 'wss:', extra
   }
   u.search = '';
   u.hash = '';
-  u.searchParams.set('token', env.BROWSERLESS_API_KEY ?? '');
+  u.searchParams.set('token', key);
   for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
   return u;
 }
@@ -73,16 +96,18 @@ export async function readCapped(res: Response, max: number): Promise<{ text: st
   return { text: new TextDecoder().decode(all), truncated };
 }
 
-export const BUSY_MESSAGE = 'The sandbox is busy: Browserless refused a new browser (HTTP 429), because its browser slots are in use or the plan is not accepting new sessions right now. Try again in a minute.';
+export const BUSY_MESSAGE = 'The sandbox is busy: Browserless refused a new browser (HTTP 429), because its browser slots are in use or the account has used up its monthly units. Try again in a minute.';
+export const BUSY_ALL_MESSAGE = 'The sandbox is busy: Browserless refused a new browser on every configured key (HTTP 429: browser slots in use or monthly units used up, or the key was rejected). Try again in a minute.';
 
 /**
  * Runs one BrowserQL mutation. `endpoint` is newSessionEndpoint(env) or a browserQLEndpoint from `reconnect`.
  * `sessionTimeoutMs` sets the `timeout` launch parameter of a new browser (how long the BQL session may run).
+ * `key` is the key slot to use (default 0): for a reconnect endpoint, the slot of the key that started that browser.
  */
-export async function runBql<T>(env: Env, endpoint: string, query: string, variables: Record<string, unknown>, opts: { timeoutMs: number; sessionTimeoutMs?: number; maxBytes?: number }): Promise<BqlResult<T>> {
-  const key = env.BROWSERLESS_API_KEY;
+export async function runBql<T>(env: Env, endpoint: string, query: string, variables: Record<string, unknown>, opts: { timeoutMs: number; sessionTimeoutMs?: number; maxBytes?: number; key?: number }): Promise<BqlResult<T>> {
+  const key = keyAt(env, opts.key ?? 0);
   if (!key) throw new ApiError(503, 'NOT_CONFIGURED', 'No BROWSERLESS_API_KEY configured');
-  const url = authorised(env, endpoint, 'https:', opts.sessionTimeoutMs ? { timeout: String(opts.sessionTimeoutMs) } : {});
+  const url = authorised(env, key, endpoint, 'https:', opts.sessionTimeoutMs ? { timeout: String(opts.sessionTimeoutMs) } : {});
   let res: Response;
   try {
     res = await fetch(url.toString(), {
@@ -97,11 +122,11 @@ export async function runBql<T>(env: Env, endpoint: string, query: string, varia
   }
   if (res.status === 429) {
     await res.body?.cancel().catch(() => {});
-    throw new ApiError(429, 'SANDBOX_BUSY', BUSY_MESSAGE, { 'retry-after': '60' });
+    throw new BrowserlessRefusal(429, 'SANDBOX_BUSY', BUSY_MESSAGE, 429, { 'retry-after': '60' });
   }
   if (res.status === 401 || res.status === 403) {
     await res.body?.cancel().catch(() => {});
-    throw new ApiError(502, 'UPSTREAM_ERROR', `Browserless rejected the API key (HTTP ${res.status}).`);
+    throw new BrowserlessRefusal(502, 'UPSTREAM_ERROR', `Browserless rejected the API key (HTTP ${res.status}).`, res.status);
   }
   if (res.status === 408) {
     await res.body?.cancel().catch(() => {});
@@ -127,6 +152,38 @@ export async function runBql<T>(env: Env, endpoint: string, query: string, varia
   return { data: body?.data && typeof body.data === 'object' ? body.data : null, errors };
 }
 
+/** A key that refused to start a browser, as shown to the analyst (slot number and status only, never the key). */
+export interface KeyRefused { key: number; status: number; ms: number }
+
+/**
+ * Starts a new browser: runs the mutation on the region's new-session endpoint with the first configured key that is
+ * not refused. Only refusals answered before anything ran (429, 401, 403) move on to the next key, so the link is visited
+ * at most once; any other failure is thrown as is. Each refusal is reported through `onRefused`. When every key refused,
+ * the last refusal is thrown (a 429 then says so for all keys). The result carries the key slot that started the browser.
+ */
+export async function runBqlNewBrowser<T>(env: Env, query: string, variables: Record<string, unknown>, opts: { timeoutMs: number; sessionTimeoutMs?: number; maxBytes?: number; onRefused?: (r: KeyRefused) => void }): Promise<BqlResult<T> & { key: number }> {
+  const seen = new Set<string>();
+  let last: BrowserlessRefusal | null = null;
+  let tried = 0;
+  for (const [slot, key] of browserlessKeys(env).entries()) {
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    tried++;
+    const t0 = Date.now();
+    try {
+      const r = await runBql<T>(env, newSessionEndpoint(env), query, variables, { ...opts, key: slot });
+      return { ...r, key: slot };
+    } catch (e) {
+      if (!(e instanceof BrowserlessRefusal)) throw e;
+      opts.onRefused?.({ key: slot, status: e.upstreamStatus, ms: Date.now() - t0 });
+      last = e;
+    }
+  }
+  if (!last) throw new ApiError(503, 'NOT_CONFIGURED', 'No BROWSERLESS_API_KEY configured');
+  if (tried > 1 && last.code === 'SANDBOX_BUSY') throw new BrowserlessRefusal(429, 'SANDBOX_BUSY', BUSY_ALL_MESSAGE, 429, { 'retry-after': '60' });
+  throw last;
+}
+
 /** Workers' outbound WebSocket (fetch with Upgrade), typed loosely so tests can stand in for it. */
 interface SocketLike {
   accept(): void;
@@ -140,11 +197,12 @@ interface SocketLike {
  * or closed the socket, false when it could not be reached or did not answer within `timeoutMs` (unconfirmed: the
  * browser then ends at its keep-alive timeout at the latest).
  */
-export async function closeBrowser(env: Env, wsEndpoint: string, timeoutMs = 4000): Promise<boolean> {
-  if (!env.BROWSERLESS_API_KEY) return false;
+export async function closeBrowser(env: Env, wsEndpoint: string, timeoutMs = 4000, keySlot = 0): Promise<boolean> {
+  const key = keyAt(env, keySlot);
+  if (!key) return false;
   let url: URL;
   try {
-    url = authorised(env, wsEndpoint, 'wss:');
+    url = authorised(env, key, wsEndpoint, 'wss:');
   } catch {
     return false;
   }
@@ -203,6 +261,8 @@ export interface SandboxHandle {
   id?: string;
   /** The per-client live slot this browser holds, released by /end; null for a browser kept by the capture. */
   slot?: string | null;
+  /** Slot of the Browserless key that started this browser (0 = BROWSERLESS_API_KEY, 1 = _2, 2 = _3); every call on it uses that key. */
+  k?: number;
 }
 
 const enc = new TextEncoder();
@@ -248,6 +308,7 @@ export async function openHandle(secret: string, pageNonce: string, sealed: stri
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: enc.encode(pageNonce) }, await handleKey(secret), raw.slice(12));
     const h = JSON.parse(new TextDecoder().decode(pt)) as SandboxHandle;
     if (h?.v !== 1 || typeof h.bql !== 'string' || typeof h.ws !== 'string' || typeof h.deadline !== 'number') return null;
+    if (h.k !== undefined && !(h.k === 0 || h.k === 1 || h.k === 2)) return null;
     return h.deadline > now ? h : null;
   } catch {
     return null;

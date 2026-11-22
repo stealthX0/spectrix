@@ -3,8 +3,8 @@ import { badInput } from '../../../_lib/errors';
 import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
 import { claimSlot, holdSlot, releaseSlot, takeProviderBudget } from '../../../_lib/ratelimit';
-import { newSessionEndpoint, runBql, sealHandle, type SandboxHandle } from '../../../_lib/browserless';
-import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { hasBrowserlessKey, runBql, runBqlNewBrowser, sealHandle, type SandboxHandle } from '../../../_lib/browserless';
+import { NOT_CONFIGURED, STEP, clientOf, closeQuietly, failureOf, keyRefusedStep, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, openRequestHandle, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
 import { DEADLINE_SAFETY_MS, FREE_SESSION_MS, LIVE_MIN_MS, LIVE_RECONNECT_MS, LIVE_TIMEOUT_MS, UNIT_COST, isBrowserlessLiveUrl } from '../../../../shared/sandbox';
@@ -47,7 +47,7 @@ export const onRequestPost = route(async (ctx) => {
     const parsed = parseTargetUrl(raw);
     if (!parsed.ok) throw badInput(parsed.error);
   }
-  if (!env.BROWSERLESS_API_KEY) {
+  if (!hasBrowserlessKey(env)) {
     skipped(providers, STEP.live, NOT_CONFIGURED);
     return ok(result({ reason: NOT_CONFIGURED }));
   }
@@ -62,7 +62,7 @@ export const onRequestPost = route(async (ctx) => {
     kept = await openRequestHandle(ctx.request, env, sealed, now);
     if (!kept) return ok(result({ status: 'failed', reason: 'That sandbox browser has already ended. Start a new session.' }));
     if (kept.started + FREE_SESSION_MS - now < LIVE_MIN_MS) {
-      await closeQuietly(env, kept.ws);
+      await closeQuietly(env, kept.ws, kept.k);
       return ok(result({ status: 'failed', reason: 'Too little time was left on that browser, so it was closed. Start a new session.' }));
     }
   }
@@ -99,7 +99,7 @@ export const onRequestPost = route(async (ctx) => {
   const budget = await takeProviderBudget(env, 'browserless', now, kept ? UNIT_COST.liveOnKept : UNIT_COST.live);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   if (!budget.ok) {
-    if (kept) await closeQuietly(env, kept.ws);
+    if (kept) await closeQuietly(env, kept.ws, kept.k);
     await freeSlot();
     skipped(providers, STEP.live, budget.why ?? 'Browserless unit budget reached');
     return ok(result({ reason: budget.why ?? 'Browserless unit budget reached', quota }));
@@ -110,13 +110,19 @@ export const onRequestPost = route(async (ctx) => {
   const t0 = Date.now();
   let data: LiveData | null = null;
   let stepError: string | undefined;
+  // A kept browser stays on the account that started it; a fresh one starts on the first key that is not refused.
+  let keySlot = kept?.k ?? 0;
   try {
-    const r = await runBql<LiveData>(env, kept ? kept.bql : newSessionEndpoint(env), liveMutation({ navigate: !kept, reconnectMs: Math.min(LIVE_RECONNECT_MS, remaining - 2_000) }),
-      { ...(p ? { url: p.lookupUrl } : {}), timeout: Math.min(LIVE_TIMEOUT_MS, remaining - 5_000) }, { timeoutMs: 30_000 });
+    const mutation = liveMutation({ navigate: !kept, reconnectMs: Math.min(LIVE_RECONNECT_MS, remaining - 2_000) });
+    const vars = { ...(p ? { url: p.lookupUrl } : {}), timeout: Math.min(LIVE_TIMEOUT_MS, remaining - 5_000) };
+    const r = kept
+      ? { ...(await runBql<LiveData>(env, kept.bql, mutation, vars, { timeoutMs: 30_000, key: keySlot })), key: keySlot }
+      : await runBqlNewBrowser<LiveData>(env, mutation, vars, { timeoutMs: 30_000, onRefused: (k) => providers.push(keyRefusedStep(k)) });
     data = r.data;
     stepError = r.errors[0]?.message;
+    keySlot = r.key;
   } catch (e) {
-    if (kept) await closeQuietly(env, kept.ws);
+    if (kept) await closeQuietly(env, kept.ws, kept.k);
     await freeSlot();
     const f = failureOf(e);
     providers.push({ name: STEP.live, ok: false, ms: Date.now() - t0, error: f.reason });
@@ -129,7 +135,7 @@ export const onRequestPost = route(async (ctx) => {
   const liveId = typeof data?.liveURL?.liveURLId === 'string' ? data.liveURL.liveURLId.slice(0, 200) : null;
   if (!isBrowserlessLiveUrl(liveUrl) || !bql || !ws) {
     // Every exit that leaves a browser behind closes it.
-    await closeQuietly(env, ws);
+    await closeQuietly(env, ws, keySlot);
     await freeSlot();
     const reason = stepError ?? 'Browserless did not return a usable Live URL.';
     providers.push({ name: STEP.live, ok: false, ms: Date.now() - t0, error: reason });
@@ -138,7 +144,7 @@ export const onRequestPost = route(async (ctx) => {
   const linkMs = typeof data?.liveURL?.timeout === 'number' && data.liveURL.timeout > 0 ? Math.min(data.liveURL.timeout, LIVE_TIMEOUT_MS) : Math.min(LIVE_TIMEOUT_MS, remaining - 5_000);
   const browserEnd = typeof data?.liveURL?.browserExpiresAt === 'number' && data.liveURL.browserExpiresAt > now ? Math.min(data.liveURL.browserExpiresAt, started + FREE_SESSION_MS) : started + FREE_SESSION_MS;
   const deadline = browserEnd - DEADLINE_SAFETY_MS;
-  const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql, ws, deadline, started, live: true, liveId, id, slot: slotName });
+  const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql, ws, deadline, started, live: true, liveId, id, slot: slotName, k: keySlot });
   if (slotName) await holdSlot(env, slotName, id, deadline);
   providers.push({ name: STEP.live, ok: true, ms: Date.now() - t0 });
   // The link's lifetime counts from when Browserless minted it (the BQL answer); relative times from right now.

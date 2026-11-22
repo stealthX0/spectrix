@@ -2,9 +2,9 @@ import { ok, route } from '../../../_lib/respond';
 import { badInput } from '../../../_lib/errors';
 import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
-import { newSessionEndpoint, runBql, sealHandle } from '../../../_lib/browserless';
+import { hasBrowserlessKey, runBqlNewBrowser, sealHandle } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import { takeProviderBudget } from '../../../_lib/ratelimit';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
@@ -57,7 +57,7 @@ export const onRequestPost = route(async (ctx) => {
   const parsed = parseTargetUrl(raw);
   if (!parsed.ok) throw badInput(parsed.error);
   // Unconfigured: a visible skipped step, and the link is never visited (not even by the pre-trace).
-  if (!env.BROWSERLESS_API_KEY) {
+  if (!hasBrowserlessKey(env)) {
     skipped(providers, STEP.capture, NOT_CONFIGURED);
     return ok(result(parsed.value.lookupUrl, { reason: NOT_CONFIGURED }));
   }
@@ -83,9 +83,11 @@ export const onRequestPost = route(async (ctx) => {
   const t0 = Date.now();
   let data: CaptureData | null = null;
   let stepErrors: { message: string; path: string | null }[] = [];
+  let keySlot = 0;
   try {
-    const r = await runBql<CaptureData>(env, newSessionEndpoint(env), captureMutation({ keep, rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
+    const r = await runBqlNewBrowser<CaptureData>(env, captureMutation({ keep, rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
       timeoutMs: 55_000,
+      onRefused: (k) => providers.push(keyRefusedStep(k)),
       // Without keep-alive the browser may not outlive this request. With it, `reconnect` keeps it for the live view, but
       // the session timeout still caps it at the Free session length, so an aborted request cannot leave it running
       // beyond the time its units were budgeted for.
@@ -93,6 +95,7 @@ export const onRequestPost = route(async (ctx) => {
     });
     data = r.data;
     stepErrors = r.errors;
+    keySlot = r.key;
   } catch (e) {
     const f = failureOf(e);
     providers.push({ name: STEP.capture, ok: false, ms: Date.now() - t0, error: f.reason });
@@ -129,7 +132,7 @@ export const onRequestPost = route(async (ctx) => {
       const keptAt = Date.now();
       const deadline = Math.min(t0 + FREE_SESSION_MS, keptAt + CAPTURE_KEEP_MS) - DEADLINE_SAFETY_MS;
       const sessionEnd = t0 + FREE_SESSION_MS - DEADLINE_SAFETY_MS;
-      const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null });
+      const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null, k: keySlot });
       // Relative times are taken as late as possible, right before answering, so the app's countdown starts in step.
       const sentAt = Date.now();
       kept = { handle, expiresAt: deadline, expiresInMs: Math.max(0, deadline - sentAt), sessionEndsInMs: Math.max(0, sessionEnd - sentAt), elapsedMs: sentAt - t0 };
@@ -142,6 +145,6 @@ export const onRequestPost = route(async (ctx) => {
     }));
   } finally {
     // A kept browser that is not handed to the app (an error above, or no page binding) is closed right away.
-    if (!handedOver && wsEndpoint) await closeQuietly(env, wsEndpoint);
+    if (!handedOver && wsEndpoint) await closeQuietly(env, wsEndpoint, keySlot);
   }
 });

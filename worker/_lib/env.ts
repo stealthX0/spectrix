@@ -54,6 +54,13 @@ export interface Env {
    * BrowserQL API requires, and never appears in a response, a log line or an error message. https://www.browserless.io
    */
   BROWSERLESS_API_KEY?: string;
+  /**
+   * Fallback Browserless tokens (secrets, optional), each for a separate account: a new browser is started with the next
+   * key when the one before is refused with 429 (monthly units used up, or its browser slots in use) or 401/403. Same
+   * handling as BROWSERLESS_API_KEY; either fallback also works without the main key.
+   */
+  BROWSERLESS_API_KEY_2?: string;
+  BROWSERLESS_API_KEY_3?: string;
   /** Browserless shared-fleet region: sfo (default), lon or ams. public/_headers allows all three in frame-src. */
   BROWSERLESS_REGION?: string;
   /** Daily cap on estimated Browserless units (default 30, about 1,000 a month: the Free allowance). */
