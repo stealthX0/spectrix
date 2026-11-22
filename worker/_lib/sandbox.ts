@@ -23,6 +23,8 @@ export const STEP = {
   downloads: 'Download hashes',
   rawHtml: 'Raw HTML',
   live: 'Browserless live view',
+  closed: 'Browser closed',
+  reanalysis: 'Re-analysis of the current page',
 } as const;
 
 /** The visible step for a Browserless key that refused to start a browser (its slot number, never the key). */

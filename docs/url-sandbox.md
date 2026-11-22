@@ -1,10 +1,19 @@
 # URL sandbox (Browserless.io)
 
-The URL Intelligence page can render a link in a remote, isolated browser run by [Browserless.io](https://www.browserless.io),
-analyse the rendered page, and let the analyst browse it through an embedded live view. The analyst's own browser and
-network never contact the site: they only receive a screenshot, derived data, and the Browserless live-view stream.
+Spectrix renders links in a remote, isolated browser run by [Browserless.io](https://www.browserless.io) in two places.
+The analyst's own browser and network never contact the site: they only receive a screenshot, derived data, and the
+Browserless live-view stream.
 
-It is opt-in per URL, after the normal lookup, behind a warning that it actively visits the link.
+* **URL Intelligence (automatic capture).** When a URL lookup succeeds, the page is rendered once in a short Browserless
+  session, analysed, screenshotted, and the browser is closed right away (`/api/url/sandbox/capture`). No click, no live
+  view; a one-line notice says the link is visited from a remote browser. It runs exactly once per lookup, is aborted
+  when another lookup starts or the page is left, and never runs when the lookup failed or kept its target from
+  external services. A skipped, busy or failed capture is a visible "Capture skipped/failed: reason" line under the
+  lookup's own results, which are always shown on their own.
+* **URL Sandbox (`/sandbox`, below URL Intelligence in the sidebar).** The analyst submits a URL; Spectrix starts ONE
+  Browserless session of at most 2 minutes that analyses the first load and shows the interactive live view of that
+  same browser, then re-analyses the page as the analyst left it shortly before the end (`/api/url/sandbox/live`). The
+  warning and "never enter real credentials" notice are shown without a confirmation click.
 
 ## Setup
 
@@ -42,8 +51,8 @@ It is opt-in per URL, after the normal lookup, behind a warning that it actively
      `public/_headers`.
    * `BROWSERLESS_DAILY` (optional): a daily cap on estimated units. Unset by default: Browserless's own monthly allowance is the only limit.
 
-Without the secret the panel still appears, the capture shows a visible "not configured" step, and the link is never
-visited.
+Without the secret both pages still work: the automatic capture and the URL Sandbox show a visible "not configured"
+step, and the link is never visited.
 
 ## Free-plan limits and how Spectrix handles them
 
@@ -52,14 +61,24 @@ so the plan's concurrency limit is **unverified** (the account dashboard shows i
 
 | Limit (docs) | What Spectrix does |
 | --- | --- |
-| Sessions last at most **2 minutes** (`baas/best-practices#session-duration-limits`) | The live view shows a countdown to the browser's end, a warning 20 s before, takes a final screenshot automatically about 8 s before, then closes the browser. "Start new session" is one click. With "Keep the browser open" ticked, the 2 minutes start when the capture starts: the "Open the live sandbox" button then counts down the time left to take over the same browser (the 45-second keep-alive window, or until less than 15 s of the session would be left) and says how much of the session the capture used and how much the live view would start with. When that runs out the app closes the kept browser and the button switches to "new browser", which visits the link again with a full 2-minute session. |
-| **1,000 units a month**; 1 unit per started 30 s of browser time; Free plans refuse new requests once spent (`overview/unit-consumption`) | No daily unit cap of Spectrix's own: the monthly allowance is enforced by Browserless, which refuses new sessions once it is spent (shown as "Sandbox busy" or a failed step, never a clean result). Every call still goes through the provider budget `browserless: { unit: 'units' }` in `worker/_lib/ratelimit.ts`, so setting `BROWSERLESS_DAILY` adds a daily cap: each call then draws its worst-case estimate (`shared/sandbox.ts` `UNIT_COST`: capture 2, capture kept for the live view 3, live view on the kept browser +1, fresh live view 4), the panel shows the units left today, and a spent budget is a visible skipped state. Without a cap, a busy day can use a large part of the month's 1,000 units. |
+| Sessions last at most **2 minutes** (`baas/best-practices#session-duration-limits`) | URL Sandbox: the 2 minutes start when the browser is requested (the first-load analysis runs inside them). The live view counts down to the browser's end, warns 20 s before, takes the final screenshot and re-analysis about 16 s before (`LIVE_FINISH_EARLY_MS`, long enough for the snapshot's 5 s screenshot and 6 s extraction), then closes the browser. If the first load left less than 25 s (`LIVE_MIN_MS`) the browser is closed and only the analysis is shown. "Start a new session for this URL" is one click. Automatic capture: launched with a 60 s session timeout and closed as soon as its data is back. |
+| **1,000 units a month**; 1 unit per started 30 s of browser time; Free plans refuse new requests once spent (`overview/unit-consumption`) | No daily unit cap of Spectrix's own: the monthly allowance is enforced by Browserless, which refuses new sessions once it is spent (shown as "Sandbox busy" or a failed step, never a clean result). Every call still goes through the provider budget `browserless: { unit: 'units' }` in `worker/_lib/ratelimit.ts`, so setting `BROWSERLESS_DAILY` adds a daily cap: each call then draws its worst-case estimate (`shared/sandbox.ts` `UNIT_COST`, see the unit table below), the pages show the units left today, and a spent budget is a visible skipped state. Without a cap, a busy day can use a large part of the month's 1,000 units. |
 | **429** when the concurrency limit is reached (`browserql/writing-bql/error-handling`) **or** a Free plan's monthly units are used up (`llms.txt`: "A 429 from Browserless itself means the account is out of units or over its concurrency limit"; `overview/dashboard`: "Free plans have no overages, so requests are rejected once your units run out"). No status or body tells the two apart. Paid plans bill overage instead, and pause new sessions at an optional spend limit (`overview/unit-consumption`) | With fallback keys configured (`BROWSERLESS_API_KEY_2`, `_3`), the next key is tried and the refusal is a visible step. Otherwise, or once every key refused, shown as "Sandbox busy" (browser slots in use or monthly units used up). A 429 is refused before anything runs, so per the docs it costs no units; Spectrix's own budget has already drawn the estimate and is not refunded (the fixed-window counters cannot be decremented), so a 429 makes an optional `BROWSERLESS_DAILY` budget slightly conservative. |
-| Per-client limits (Spectrix's own) | **Captures:** at most 6 per 10 minutes per client. There is no per-client unit cap. **Live view:** one *running* fresh live browser per client. The slot (KV when bound, per-isolate memory otherwise) is taken only after the URL is validated and pre-traced, given back if the budget refuses or the browser does not start, expires at that browser's deadline and is released at once by "End session" (`/end`; the sealed handle names the slot and the browser that holds it, so one client cannot release another's). While it is held, a new start returns `retryAfter` and the live view shows "wait N s" instead of an error. Handing the capture's kept browser to the live view is not limited by the slot (the capture already passed its limits), and a refused request never closes the kept browser. |
+| Per-client limits (Spectrix's own) | **Browsers:** at most 6 per 10 minutes per client, automatic captures and URL Sandbox sessions together (`clientAllowance`). Because the capture is now automatic, a seventh URL lookup within 10 minutes still shows its own verdict and findings, with "Capture skipped: Sandbox capture limit for this client reached (6 per 10 minutes); retry in N s" below; the same for a spent `BROWSERLESS_DAILY` budget ("Capture skipped: Daily units budget reached…", quota badge on the card) and for the per-client request limiter (the capture endpoint weighs 5, a lookup 3, out of 60 a minute). There is no per-client unit cap. **URL Sandbox:** one *running* live browser per client. The slot (KV when bound, per-isolate memory otherwise) is taken only after the URL is validated and pre-traced, given back if the budget refuses or the browser does not start or is closed, expires at that browser's deadline and is released at once by "End session" (`/end`; the sealed handle names the slot and the browser that holds it, so one client cannot release another's). While it is held, a new start returns `retryAfter`. Submitting a new URL first closes the running session, so its slot is free. |
 | Live URL timeout does not keep the browser alive; `reconnect(timeout)` does, capped by the session deadline; on Free use `liveURL(timeout: 90000)` with `reconnect(timeout: 115000)` (`browserql/session-management/live-url`) | Exactly those values, capped to what remains of the 2 minutes. |
-| `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`) | `/api/url/sandbox/end` sends `Browser.close` and reports `closed: true` only when Browserless acknowledged it (no answer within 4 s is reported as unconfirmed). It is called on "End session", at the countdown's end, when the kept browser's window passes or the capture result is replaced (another URL, "Back", "New capture"), on every server error path that leaves a browser behind, and with `fetch(…, { keepalive: true })` when the tab is closed (for both the live browser and the kept one). A kept capture browser is also launched with the Free session length as its session timeout. If none of those arrive, Browserless ends the browser at its keep-alive timeout. |
+| `closeLiveURL` closes only the link; the browser is ended with CDP `Browser.close` over `browserWSEndpoint?token=` (`browserql/session-management/reconnect-to-browserless`). "Sessions that are not explicitly closed continue to occupy a concurrency slot until the timeout expires" (same page). The docs do **not** say a BrowserQL session without `reconnect` ends when its query returns. | **Automatic capture:** its mutation ends with `reconnect(timeout: 10000)` only to get the CDP endpoint; the Worker sends `Browser.close` as soon as the data is back (before the analysis) and reports a "Browser closed" step and `closed: true/false` (false when not acknowledged within 4 s or no endpoint came back: the browser then ends at that 10 s keep-alive, or the 60 s session timeout). A request that failed after the browser may have started is shown as "Browser closed: not confirmed". **URL Sandbox:** `/api/url/sandbox/end` sends `Browser.close` and reports `closed: true` only when acknowledged. It is called on "End session", at the countdown's end (after the final re-analysis), when a new URL is submitted, when the page is left (LiveView unmount) and with `fetch(…, { keepalive: true })` when the tab is closed; a session answer that arrives after a new URL was submitted or the page was left is closed at once and never shown. The Worker closes the browser itself on every path that does not hand it over (no usable Live URL, too little time left, any exception) and frees the slot. The browser is launched with the Free session length as its session timeout. |
 | Proxies cost 2 to 6 units per MB | Not used. |
-| Request logs are searchable for 8 hours on Free (`overview/request-logs`) | Stated in the panel's warning. How long Browserless retains its logs beyond that is not documented. |
+| Request logs are searchable for 8 hours on Free (`overview/request-logs`) | Stated in the URL Sandbox warning. How long Browserless retains its logs beyond that is not documented. |
+
+### Units per action (`UNIT_COST`, 1 unit per started 30 s)
+
+| Action | Browsers | Worst-case browser time | Units drawn |
+| --- | --- | --- | --- |
+| Automatic capture (every successful URL lookup) | 1, closed at once | goto 15 s + idle 4 s + extraction 8 s + screenshot 6 s, then `Browser.close` (at worst the 10 s keep-alive); 60 s session timeout | **2** |
+| URL Sandbox session (first-load analysis + live view + final re-analysis) | 1 | the whole 2-minute Free session | **4** |
+| Screenshot / final re-analysis in a running session | 0 (same browser, reconnect endpoint) | inside the session already paid for | 0 |
+
+With the Free plan's 1,000 units a month that is up to about 500 automatic captures, or 250 sandbox sessions.
 
 ## Architecture
 
@@ -67,14 +86,22 @@ The Worker cannot run Puppeteer or Playwright, so it talks to Browserless with *
 close a browser, one outbound WebSocket for CDP `Browser.close`.
 
 ```
-analyst browser ──POST──▶ Worker /api/url/sandbox/capture ──▶ validate URL (public host, every redirect hop)
-                                                          ──▶ BrowserQL: goto, network idle, responses, evaluate(extract), screenshot[, reconnect]
-                         ◀── derived capture + findings + checked screenshot (+ sealed handle if kept)
-analyst browser ──POST──▶ /api/url/sandbox/live {handle | q} ──▶ BrowserQL: liveURL(interactive, detached) + reconnect
-                         ◀── Live URL + expiry + new sealed handle
+URL Intelligence (automatic, once per successful lookup)
+analyst browser ──POST──▶ Worker /api/url/sandbox/capture {q} ──▶ validate URL (public host, every redirect hop), allowance, budget 2
+                                                              ──▶ BrowserQL (1 new browser): goto, network idle, responses,
+                                                                  evaluate(extract), screenshot, reconnect(10 s)
+                                                              ──▶ CDP Browser.close on that browser  ("Browser closed" step)
+                         ◀── derived capture + findings + checked screenshot + closed: true/false
+
+URL Sandbox (one 2-minute session per submitted URL)
+analyst browser ──POST──▶ /api/url/sandbox/live {q} ──▶ validate URL, live slot, allowance, pre-trace, budget 4
+                                                    ──▶ BrowserQL (1 new browser, ONE mutation): goto, network idle, responses,
+                                                        evaluate(extract), screenshot, liveURL(interactive, detached), reconnect
+                         ◀── first-load analysis + Live URL + expiry + sealed handle
 iframe (cross-origin, sandboxed) ◀═══ Browserless live viewer (HTTPS + WSS on the region host)
-analyst browser ──POST──▶ /api/url/sandbox/snapshot {handle}  (screenshot + current URL, refreshed keep-alive)
-analyst browser ──POST──▶ /api/url/sandbox/end {handle}       (CDP Browser.close)
+analyst browser ──POST──▶ /api/url/sandbox/snapshot {handle}             (screenshot + current URL, refreshed keep-alive)
+analyst browser ──POST──▶ /api/url/sandbox/snapshot {handle, analyse: 1} (≈16 s before the end: responses + extract on the SAME browser)
+analyst browser ──POST──▶ /api/url/sandbox/end {handle}                  (CDP Browser.close)
 ```
 
 | File | Role |
@@ -82,20 +109,40 @@ analyst browser ──POST──▶ /api/url/sandbox/end {handle}       (CDP Bro
 | `worker/_lib/browserless.ts` | BrowserQL client, fallback keys (`runBqlNewBrowser`), error mapping (429 → busy, 401/403, 404, 408), token scrubbing, `Browser.close`, sealed handles |
 | `worker/_lib/sandbox.ts` | URL validation and redirect pre-trace, per-client limits, page binding |
 | `worker/_lib/pageExtract.ts` | The extraction script run inside the remote page |
-| `worker/api/url/sandbox/*.ts` | `capture`, `live`, `snapshot`, `end` (all POST, all behind the page token) |
+| `worker/_lib/captureRun.ts` | The capture fields every mutation shares and the analysis of what they return (first load and re-analysis) |
+| `worker/api/url/sandbox/*.ts` | `capture` (automatic), `live` (URL Sandbox session), `snapshot` (screenshot, final re-analysis), `end` (all POST, all behind the page token) |
 | `shared/pageCapture.ts` | Capture model and the sanitiser that re-validates everything the page returned |
 | `shared/pageAnalysis.ts` | Detection rules and the combined verdict |
 | `shared/imageCheck.ts` | Screenshot check by magic bytes, size and dimensions |
 | `shared/graph/normalize/capture.ts` | Capture → graph delta |
 | `shared/captureRecord.ts`, `src/lib/captureStore.ts` | Derived-only record and the opt-in on-device store |
-| `src/pages/url/*` | Panel, results, live view, storage settings |
+| `src/components/sandbox/*` | Shared by both pages: `CaptureView` (state line, verdict, results, graph hand-off, Markdown, save screenshot), `CaptureResults`, `CaptureSettings`, `LiveView`, `sandboxApi`, `captureTrigger` (once-per-lookup trigger) |
+| `src/pages/url/AutoCapture.tsx`, `src/pages/SandboxPage.tsx` | URL Intelligence's automatic capture; the URL Sandbox page |
 
 **Why BrowserQL for every data point.** One mutation does the whole capture in a single short session (one browser,
 one unit or two): `goto` gives the status, `response(wait: false)` the documents and resources the browser loaded with
 their headers, one `evaluate` returns the page structure as JSON (forms, scripts, frames, links, meta, favicon hash, DOM
-hash, visible text), `screenshot` a JPEG, and `reconnect` keeps the same browser for the live view. The REST APIs
-(`/content`, `/scrape`, `/screenshot`, `/function`) would each start their own browser and bill their own session, and
-none of them can hand the browser over to a live view. `response(wait: false)` returning the responses already
+hash, visible text), `screenshot` a JPEG. The REST APIs (`/content`, `/scrape`, `/screenshot`, `/function`) would each
+start their own browser and bill their own session, and none of them can hand the browser over to a live view.
+
+**One session for the URL Sandbox.** The `live` mutation is the capture fields followed by `liveURL` and `reconnect`, in
+one BrowserQL call on one new browser: the link is visited once, the analysis and the live view show the same visit,
+and no second browser is started for the analysis. The docs' live-url guide combines `goto`, `liveURL` and `reconnect`
+in one mutation and returns the link immediately (`liveURL` does not block for the session); the screenshot and
+evaluate pages show those steps after `goto`. No doc page shows all of them in one mutation, so that combination is
+**unverified live** (each part was verified live separately). The Live URL is only returned once the analysis steps
+are done, so the live view appears together with the first-load results (up to about 35 s after submitting).
+
+**What "analysis" means while the analyst interacts.** Two states, each labelled with its time and page address
+(scheme + host + path): **First load**, from the session's own mutation, shown at once, saved like an automatic
+capture when storage is on; and **End of session**, a re-analysis of the page as it is when the final screenshot is
+taken (or on "End session"), through the browser's reconnect endpoint (`snapshot` with `analyse: '1'`: responses +
+extraction + screenshot, no navigation). That second result runs on a page the analyst may have typed into, so every
+URL in it is reduced to scheme + host + path, evidence URLs lose their query, the visible text is dropped, it is never
+stored and has no export actions. It shows findings for the page the analyst ended on, which may be another site than
+the submitted URL. Whether a BrowserQL call on the reconnect endpoint runs reliably while the live viewer is connected
+is **not documented** (the existing snapshot already did this and worked in manual tests); if it fails, the final
+re-analysis is shown as a failed step and the browser is still closed. `response(wait: false)` returning the responses already
 recorded is documented in prose ("records HTTP responses made by the browser") but its exact semantics are
 **unverified**; when it returns nothing the contacted hosts come from the page's resource timing and the step is
 marked failed.
@@ -152,16 +199,17 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
   was not cached is requested again, from Browserless's network. Page-chosen URLs on an IP literal or a local name
   (`localhost`, `*.local`, `*.internal`, single-label names) are never fetched, and the favicon is fetched only when the
   page itself requested it (it appears in resource timing); otherwise only its URL is reported.
-* **Countdowns:** the Worker sends every deadline also as milliseconds from the moment it answered (`kept.expiresInMs`,
-  `kept.sessionEndsInMs`, `kept.elapsedMs`, `expiresInMs`, `linkExpiresInMs`), and the app counts down from the moment
-  the answer arrived on its own clock, so a wrong clock on the analyst's machine or the server cannot shift them. The
-  browser start is taken just before the browser is requested, and each deadline ends 2 s before Browserless's own
-  limit, so the countdowns never run past the real end; the remaining error is the answer's network time (well under a
-  second), covered by a 2 s margin before the kept browser is handed over.
-* **Live-session addresses:** the URL the live browser is on (snapshot) is reduced to scheme + host + path in the
-  Worker, and again in the app, before it is shown, logged or added to investigation steps: after a GET form submit
-  the query string holds what the analyst typed. The capture's own final URL (the analyst's indicator) is kept as is.
-* **Limits:** goto 15 s, network idle 4 s, extraction 8 s, screenshot 6 s; response 6 MB; 150 contacted hosts, 300
+* **Countdowns:** the Worker sends every deadline also as milliseconds from the moment it answered (`expiresInMs`,
+  `linkExpiresInMs`), and the app counts down from the moment the answer arrived on its own clock, so a wrong clock on
+  the analyst's machine or the server cannot shift them. The browser start is taken just before the browser is
+  requested (so the first-load analysis counts against the 2 minutes), and each deadline ends 2 s before Browserless's
+  own limit, so the countdowns never run past the real end.
+* **Live-session addresses:** the URL the live browser is on (snapshot) and every URL of the end-of-session
+  re-analysis are reduced to scheme + host + path in the Worker, and again in the app, before they are shown, logged or
+  added to investigation steps: after a GET form submit the query string holds what the analyst typed. The first-load
+  capture's own final URL (the analyst's indicator) is kept as is in its data; the state line above each result shows
+  it reduced.
+* **Limits:** goto 15 s, network idle 4 s, extraction 8 s (6 s in the final re-analysis), screenshot 6 s (5 s); response 6 MB; 150 contacted hosts, 300
   requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 20,000 characters of text. Whatever is cut is
   listed as "capture truncated", in the panel and as an info finding.
 * **No LLM step.** All findings come from deterministic rules.
@@ -232,18 +280,28 @@ delete it.
 
 ## Verified and not verified
 
-* **Verified live** (Browserless Free, through a local Worker): capture, live view, snapshot and end all worked. The
+* **Verified live** (Browserless Free, through a local Worker, before the split into automatic capture and URL Sandbox):
+  capture, live view, snapshot and end all worked. The
   `liveURL` arguments (`interactable`, `detached`, `resizable`, `showBrowserInterface`, `fileUpload`, `type`,
   `quality`) were accepted, the capture mutation (`waitForNetworkIdle(idleTime, timeout)`, `screenshot(type: jpeg …)`,
   `response(wait: false)`, `evaluate` with top-level `return`/`await`) ran, and in a real browser the iframe loaded
   under the CSP, the countdown and warning appeared and the session ended on its own. Whether `fileUpload: false`
   actually blocks uploads in the viewer is still a manual check.
-* Verified against the docs (2026-11-22): BrowserQL endpoint and token parameter, `goto`/`html`/`evaluate`/
+* Verified against the docs (2026-11-22, re-checked for the split): `liveURL` returns its link without waiting for the
+  session (live-url guide, which combines `goto`, `liveURL` and `reconnect` in one mutation); `detached: true` gives the
+  viewer its own connection, not its own browser lifetime; Free sessions last at most 2 minutes, with
+  `liveURL(timeout: 90000)` and `reconnect(timeout: 115000)` recommended; sessions not explicitly closed keep their slot
+  until their timeout; `Browser.close` over `browserWSEndpoint` is the only documented way to end a browser (no BQL
+  close mutation); 1 unit per started 30 s. Also earlier: BrowserQL endpoint and token parameter, `goto`/`html`/`evaluate`/
   `screenshot`/`response`/`waitForNetworkIdle`/`liveURL`/`reconnect` signatures, Live URL and reconnect timeouts,
   `Browser.close` for teardown, embedding attributes and `frame-src`, error statuses, unit pricing, Free session length.
 * Tested with Browserless mocked: validation and SSRF gating, budget and per-client limits, unconfigured key, 429,
   timeouts, failed steps, keep-alive hand-off, handle binding, teardown on every failure path, every rule, graph
   deltas, storage switches and hostile fixtures.
-* **Not verified live:** `liveComplete` (not used: Spectrix polls nothing and
-  relies on its own countdown), how the live viewer behaves when a BrowserQL reconnect call runs while it is open, the
-  Free plan's concurrency number, and Workers' outbound WebSocket upgrade to Browserless in production.
+* **Not verified live, or not documented:** the capture steps and `liveURL` + `reconnect` in one mutation (the URL
+  Sandbox session); whether a BrowserQL session without `reconnect` ends when its query returns (not documented, which
+  is why the automatic capture closes its browser explicitly); whether the `timeout` query parameter of `/chromium/bql`
+  caps the whole session (documented only as "Override the system-level timeout for this request"); how the live viewer
+  behaves when a BrowserQL reconnect call (snapshot, final re-analysis) runs while it is open; what `response(wait:
+  false)` returns after the analyst navigated; `liveComplete` (not used: Spectrix relies on its own countdown); and
+  Workers' outbound WebSocket upgrade to Browserless in production. Free concurrency is documented as 2.

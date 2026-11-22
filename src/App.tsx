@@ -10,6 +10,7 @@ const IpPage = lazy(() => import('./pages/IpPage'));
 const DnsPage = lazy(() => import('./pages/DnsPage'));
 const DomainPage = lazy(() => import('./pages/DomainPage'));
 const UrlPage = lazy(() => import('./pages/UrlPage'));
+const SandboxPage = lazy(() => import('./pages/SandboxPage'));
 const EmailPage = lazy(() => import('./pages/EmailPage'));
 const PhishingPage = lazy(() => import('./pages/PhishingPage'));
 const InvestigatePage = lazy(() => import('./pages/InvestigatePage'));
@@ -66,6 +67,7 @@ export function App() {
             { path: '/dns', render: () => <DnsPage /> },
             { path: '/domain', render: () => <DomainPage /> },
             { path: '/url', render: () => <UrlPage /> },
+            { path: '/sandbox', render: () => <SandboxPage /> },
             { path: '/email', render: () => <EmailPage /> },
             { path: '/phishing', render: () => null }, // rendered by PersistentPhishingPage
             { path: '/investigate', render: () => <InvestigatePage /> },

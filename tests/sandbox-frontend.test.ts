@@ -2,12 +2,15 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { BROWSERLESS_HOSTS } from '../shared/sandbox';
-import { captureInvestigation, cleanActivity, liveActivitySteps } from '../src/pages/url/sandboxApi';
+import { captureInvestigation, cleanActivity, liveActivitySteps } from '../src/components/sandbox/sandboxApi';
 import type { SandboxCaptureResult } from '../shared/pageCapture';
 import type { UrlLookup } from '../shared/types';
 
-const dir = new URL('../src/pages/url/', import.meta.url);
-const sources = Object.fromEntries(readdirSync(dir).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
+// Every file of the sandbox UI: the shared components, URL Intelligence's automatic capture and the URL Sandbox page.
+const dirs = ['../src/components/sandbox/', '../src/pages/url/'].map((d) => new URL(d, import.meta.url));
+const sources: Record<string, string> = Object.fromEntries(dirs.flatMap((dir) => readdirSync(dir).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')])));
+sources['SandboxPage.tsx'] = readFileSync(new URL('../src/pages/SandboxPage.tsx', import.meta.url), 'utf8');
+const urlPage = readFileSync(new URL('../src/pages/UrlPage.tsx', import.meta.url), 'utf8');
 const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
 const csp = headers.match(/Content-Security-Policy: (.+)/)![1];
 const directive = (name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `));
@@ -35,7 +38,9 @@ describe('sandbox UI: captured content is never rendered or executed', () => {
     assert.match(iframes[0], /sandbox="allow-same-origin allow-scripts"/);
     assert.doesNotMatch(iframes[0], /allow-top-navigation|allow-popups|allow-forms|allow-modals|allow-downloads/);
     assert.match(iframes[0], /referrerPolicy="no-referrer"/);
-    assert.match(live, /isBrowserlessLiveUrl\(r\.liveUrl\)/, 'only a Live URL on a Browserless host is framed');
+    assert.match(live, /isBrowserlessLiveUrl\(live\.liveUrl\)/, 'only a Live URL on a Browserless host is framed');
+    assert.match(sources['SandboxPage.tsx'], /isBrowserlessLiveUrl\(result\.liveUrl\)/);
+    assert.equal(Object.entries(sources).filter(([, src]) => /<iframe/.test(src)).length, 1, 'LiveView holds the only iframe');
   });
 
   it('raw HTML downloads are plain text with a warning header', () => {
@@ -103,59 +108,138 @@ describe('sandbox UI: investigation hand-off', () => {
   });
 });
 
-describe('kept-browser countdown and the live button (synced to the capture)', async () => {
-  const { keptClock, keptStatus, LIVE_MIN_MS, KEPT_CLICK_MARGIN_MS } = await import('../shared/sandbox');
-  const { liveButtonText, liveDeadlines } = await import('../src/pages/url/sandboxApi');
-  // A capture that took 14 s: the Worker answered with 43 s of keep-alive window and 104 s of session left.
-  const kept = { expiresInMs: 43_000, sessionEndsInMs: 104_000, elapsedMs: 14_000 };
-  const T = 1_000_000; // analyst's clock when the answer arrived
-
-  it('counts down on the analyst clock from the moment the answer arrived', () => {
-    const c = keptClock(kept, T);
-    const s = keptStatus(c, T);
-    assert.equal(s.usable, true);
-    assert.equal(s.windowLeftMs, 43_000 - KEPT_CLICK_MARGIN_MS);
-    assert.equal(s.browserLeftMs, 104_000);
-    const later = keptStatus(c, T + 30_000); // the analyst clicks 30 s after the results appeared
-    assert.equal(later.windowLeftMs, 13_000 - KEPT_CLICK_MARGIN_MS);
-    assert.equal(later.browserLeftMs, 74_000, 'the live view would start with 2:00 minus capture minus waiting');
+describe('URL Intelligence: automatic capture, no live view, no consent click', () => {
+  it('the URL page renders the automatic capture; the consent, keep-open and live controls are gone from it', () => {
+    assert.match(urlPage, /<AutoCapture lookup=\{d\} \/>/);
+    const auto = sources['AutoCapture.tsx'];
+    for (const gone of [/type="checkbox"/, /I understand that this visits the link/, /Keep the browser open/, /Capture and analyse the page/, /LiveView/, /Open the live sandbox/, /Live session activity/]) assert.doesNotMatch(auto, gone);
+    assert.match(auto, /Rendering the page in a remote browser…/);
+    assert.match(auto, /onRetry/);
+    assert.equal(sources['SandboxPanel.tsx'], undefined, 'the old panel was removed');
   });
 
-  it('stops offering the kept browser when its window passes, or when too little session is left', () => {
-    const c = keptClock(kept, T);
-    const gone = keptStatus(c, T + 41_000);
-    assert.deepEqual([gone.usable, gone.windowLeftMs, gone.why], [false, 0, 'window']);
-    const slow = keptClock({ expiresInMs: 25_000, sessionEndsInMs: 25_000, elapsedMs: 93_000 }, T); // a 93 s capture
-    const s = keptStatus(slow, T);
-    assert.equal(s.closeAt, T + 25_000 - LIVE_MIN_MS - KEPT_CLICK_MARGIN_MS);
-    assert.equal(keptStatus(slow, s.closeAt).why, 'session');
-  });
-
-  it('the button says same browser with the time to open and what the capture used, else a new browser', () => {
-    const c = keptClock(kept, T);
-    const same = liveButtonText({ status: keptStatus(c, T + 30_000), elapsedMs: kept.elapsedMs });
-    assert.equal(same.same, true);
-    assert.equal(same.label, 'Open the live sandbox (same browser · 0:11 to open)');
-    assert.match(same.detail, /used 0:14 of the browser’s 2-minute session; the live view would start with 1:14 left/);
-    const expired = liveButtonText({ status: keptStatus(c, T + 60_000), elapsedMs: kept.elapsedMs });
-    assert.equal(expired.same, false);
-    assert.equal(expired.label, 'Open the live sandbox (new browser)');
-    assert.match(expired.detail, /45-second window passed.*visits the link again/);
-    assert.match(liveButtonText(null).detail, /^This starts a new browser/);
-  });
-
-  it('live deadlines come from the relative times, so a skewed server clock does not matter', () => {
-    const r = { receivedAt: T, expiresInMs: 70_000, linkExpiresInMs: 60_000, expiresAt: T + 999_999, linkExpiresAt: T + 999_999 } as never;
-    assert.deepEqual(liveDeadlines(r), { expiresAt: T + 70_000, linkExpiresAt: T + 60_000 });
+  it('the capture request never asks to keep the browser', () => {
+    assert.doesNotMatch(sources['sandboxApi.ts'], /keep: '1'/);
+    assert.match(sources['AutoCapture.tsx'], /startCapture\(l\.lookupUrl, \{ raw: rawRef\.current \}, signal\)/);
   });
 });
 
-describe('sandbox UI: capture options reach the request', () => {
-  it('useAction calls the latest function, so unticking "keep the browser open" is honoured', () => {
-    const hooks = readFileSync(new URL('../src/lib/hooks.ts', import.meta.url), 'utf8');
-    const body = hooks.slice(hooks.indexOf('export function useAction'));
-    assert.match(body, /fnRef\.current = fn;/);
-    assert.match(body, /await fnRef\.current\(arg, c\.signal\)/);
-    assert.match(sources['SandboxPanel.tsx'], /startCapture\(q, \{ keep, raw: flags\.raw \}/);
+describe('automatic capture trigger: once per lookup, dropped on URL change', async () => {
+  const { createCaptureTrigger, captureBlocked, requestFailure } = await import('../src/components/sandbox/captureTrigger');
+  type Deferred = { key: string; signal: AbortSignal; resolve: (v: string) => void; reject: (e: unknown) => void };
+  const setup = () => {
+    const pending: Deferred[] = [];
+    const states: { key: string | null; status: string; result: string | null }[] = [];
+    const queue: (() => void)[] = [];
+    const t = createCaptureTrigger<string, string>(
+      (key, signal) => new Promise((resolve, reject) => pending.push({ key, signal, resolve, reject })),
+      (s) => states.push({ key: s.key, status: s.status, result: s.result }),
+      (fn) => queue.push(fn),
+    );
+    const flush = () => { while (queue.length) queue.shift()!(); };
+    return { t, pending, states, flush };
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('fires once: re-renders and a StrictMode mount → unmount → mount start no second browser', async () => {
+    const { t, pending, states, flush } = setup();
+    assert.equal(t.want('lookup-1'), true);
+    t.release('lookup-1'); // StrictMode cleanup…
+    assert.equal(t.want('lookup-1'), false); // …and the second mount, before the deferred check
+    flush();
+    assert.equal(t.want('lookup-1'), false); // a re-render / tab switch
+    assert.equal(t.starts, 1);
+    assert.equal(pending[0].signal.aborted, false);
+    pending[0].resolve('result-1');
+    await tick();
+    assert.deepEqual(states.at(-1), { key: 'lookup-1', status: 'done', result: 'result-1' });
+    assert.equal(t.want('lookup-1'), false, 'a finished capture is not repeated for the same lookup');
+    assert.equal(t.starts, 1);
+  });
+
+  it('a new lookup aborts the old capture, and its late result is never shown for the new URL', async () => {
+    const { t, pending, states, flush } = setup();
+    t.want('lookup-a');
+    t.release('lookup-a');
+    t.want('lookup-b');
+    flush();
+    assert.equal(pending[0].signal.aborted, true, 'the old request is aborted');
+    pending[0].resolve('stale-a');
+    pending[1].resolve('fresh-b');
+    await tick();
+    assert.ok(!states.some((x) => x.result === 'stale-a'), 'the stale result is dropped');
+    assert.deepEqual(states.at(-1), { key: 'lookup-b', status: 'done', result: 'fresh-b' });
+  });
+
+  it('leaving the page aborts the capture and delivers nothing', async () => {
+    const { t, pending, states, flush } = setup();
+    t.want('lookup-x');
+    t.release('lookup-x');
+    flush();
+    assert.equal(pending[0].signal.aborted, true);
+    pending[0].resolve('late');
+    await tick();
+    assert.deepEqual(states.at(-1), { key: null, status: 'idle', result: null });
+  });
+
+  it('"Re-run capture" starts the current lookup again', async () => {
+    const { t, pending, states } = setup();
+    t.want('lookup-r');
+    pending[0].reject(new Error('boom'));
+    await tick();
+    assert.equal(states.at(-1)?.status, 'error');
+    assert.equal(t.rerun(), true);
+    assert.equal(t.starts, 2);
+    pending[1].resolve('ok');
+    await tick();
+    assert.deepEqual(states.at(-1), { key: 'lookup-r', status: 'done', result: 'ok' });
+  });
+
+  it('no capture for a lookup that kept its target from external services; limiter and refusals are "skipped"', () => {
+    assert.match(captureBlocked({ signals: [{ source: 'scope' }] }) ?? '', /not sent to external services/);
+    assert.equal(captureBlocked({ signals: [{ source: 'heuristic' }] }), null);
+    const limited = Object.assign(new Error('Too many requests; retry in 20s'), { status: 429 });
+    assert.deepEqual(requestFailure(limited), { status: 'skipped', reason: 'Too many requests; retry in 20s' });
+    assert.equal(requestFailure(Object.assign(new Error('Target refused'), { status: 403 })).status, 'skipped');
+    assert.equal(requestFailure(Object.assign(new Error('Upstream'), { status: 502 })).status, 'failed');
+    assert.equal(requestFailure('x').status, 'failed');
+  });
+
+  it('the URL page wires the trigger to the lookup object and releases it on cleanup', () => {
+    const auto = sources['AutoCapture.tsx'];
+    assert.match(auto, /t\.want\(lookup\);\s*return \(\) => t\.release\(lookup\);/);
+    assert.match(auto, /state\.key === lookup \? state : null/, 'only the current lookup’s result is shown');
+  });
+});
+
+describe('URL Sandbox page', () => {
+  it('is in the sidebar right after URL Intelligence, routed at /sandbox, and its input stays out of the address bar', async () => {
+    const { NAV } = await import('../src/config');
+    const tools = NAV.filter((n) => n.group === 'tools').map((n) => n.to);
+    assert.equal(tools[tools.indexOf('/url') + 1], '/sandbox');
+    assert.equal(NAV.find((n) => n.to === '/sandbox')?.label, 'URL Sandbox');
+    const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+    assert.match(app, /path: '\/sandbox', render: \(\) => <SandboxPage \/>/);
+    const { isPrivatePath } = await import('../src/lib/privateParams');
+    assert.equal(isPrivatePath('/sandbox'), true);
+  });
+
+  it('shows the warning and the credentials notice without a confirmation click, and both result states', () => {
+    const page = sources['SandboxPage.tsx'];
+    assert.match(page, /Never enter real credentials or personal data in the sandbox/);
+    assert.doesNotMatch(page, /type="checkbox"/);
+    assert.match(page, /'First load'/);
+    assert.match(page, /'End of session'/);
+    assert.match(page, /startLive\(url/, 'one request starts the session; the analysis comes with it');
+    assert.doesNotMatch(page, /startCapture/, 'no separate capture browser');
+  });
+
+  it('closes the browser on a new URL, on page leave and for stale answers', () => {
+    const page = sources['SandboxPage.tsx'];
+    assert.match(page, /if \(closeLive\.current\) await closeLive\.current\(\)/);
+    assert.match(page, /if \(result\.handle\) void endSession\(result\.handle\)/);
+    const live = sources['LiveView.tsx'];
+    assert.match(live, /endOnUnload\(handle\.current\)/);
+    assert.match(live, /takeSnapshot\(handle\.current, \{ analyse: final \}\)/, 'the final screenshot moment re-analyses the page');
   });
 });

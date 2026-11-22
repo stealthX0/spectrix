@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { to: '/dns', label: 'DNS Intelligence', icon: 'network', blurb: 'A, AAAA, MX, TXT, NS lookups and propagation', group: 'tools' },
   { to: '/domain', label: 'Domain Intelligence', icon: 'domain', blurb: 'WHOIS/RDAP, certificates and HTTP security', group: 'tools' },
   { to: '/url', label: 'URL Intelligence', icon: 'shield', blurb: 'Malicious URL, phishing and redirect analysis', group: 'tools' },
+  { to: '/sandbox', label: 'URL Sandbox', icon: 'lock', blurb: 'Browse a link live in an isolated remote browser, with page analysis', group: 'tools' },
   { to: '/email', label: 'Email Intelligence', icon: 'mail', blurb: 'SPF, DKIM, DMARC and header analysis', group: 'tools' },
   { to: '/phishing', label: 'Phishing Investigation', icon: 'eye', blurb: 'Headers, authentication, links and attachments of a suspicious email', group: 'tools' },
   { to: '/file', label: 'File Analysis', icon: 'file', blurb: 'Local static triage and hash reputation (VirusTotal, MalwareBazaar)', group: 'tools' },

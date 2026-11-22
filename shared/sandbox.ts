@@ -30,70 +30,41 @@ export function regionHost(region: string | undefined): string {
 export const FREE_SESSION_MS = 120_000;
 /** Live URL lifetime the docs recommend on Free (capped by Browserless to the session's remaining time). */
 export const LIVE_TIMEOUT_MS = 90_000;
-/** Idle keep-alive after the capture, so the same browser can be handed to the live view without visiting the link again. */
-export const CAPTURE_KEEP_MS = 45_000;
+/**
+ * The automatic capture asks for this short keep-alive only to get the browser's CDP endpoint, then closes the browser
+ * with Browser.close at once. The docs do not say a BrowserQL session without `reconnect` ends when the query returns
+ * ("Sessions that are not explicitly closed continue to occupy a concurrency slot until the timeout expires"), so it is
+ * ended explicitly; if the close is not confirmed, the browser ends at this keep-alive (or the session timeout).
+ */
+export const CAPTURE_CLOSE_KEEP_MS = 10_000;
+/** Session timeout of the automatic capture's browser (2 units at most: 1 unit per started 30 s). */
+export const CAPTURE_SESSION_MS = 60_000;
 /** Ask for the live view's keep-alive up to this long (Browserless caps it to the session deadline). */
 export const LIVE_RECONNECT_MS = 115_000;
 /** Warn the analyst this long before the browser ends. */
 export const LIVE_WARN_MS = 20_000;
-/** The live view takes its final screenshot and closes the browser this long before the browser's deadline. */
-export const LIVE_FINISH_EARLY_MS = 8_000;
-/** Least browser time worth handing to the live view; with less left the kept browser is closed and a new one offered. */
-export const LIVE_MIN_MS = 15_000;
+/**
+ * The sandbox takes its final screenshot and re-analyses the page this long before the browser's deadline, then closes
+ * the browser. Long enough for the snapshot's steps (screenshot 5 s, location 2 s, extraction 6 s).
+ */
+export const LIVE_FINISH_EARLY_MS = 16_000;
+/** Least browser time worth showing the live view; with less left after the initial analysis the browser is closed. */
+export const LIVE_MIN_MS = 25_000;
 /** Deadlines handed to the app end this long before Browserless's own limit, so nothing races the hard stop. */
 export const DEADLINE_SAFETY_MS = 2_000;
 
-/**
- * Countdown for the browser the capture kept for the live view, on the analyst's own clock. The Worker sends times
- * relative to the moment it answered (so the server's and the analyst's clocks never need to agree); `receivedAt` is
- * the analyst's clock when the answer arrived. The only error left is the response's network time, which makes the
- * countdown run late by well under a second; `marginMs` covers that and the live request's own trip.
- */
-export interface KeptTimes { expiresInMs: number; sessionEndsInMs: number; elapsedMs: number }
-export interface KeptClock { windowEndsAt: number; sessionEndsAt: number; elapsedMs: number }
-export const KEPT_CLICK_MARGIN_MS = 2_000;
-
-export function keptClock(kept: KeptTimes, receivedAt: number): KeptClock {
-  return { windowEndsAt: receivedAt + kept.expiresInMs, sessionEndsAt: receivedAt + kept.sessionEndsInMs, elapsedMs: kept.elapsedMs };
-}
-
-export interface KeptStatus {
-  /** True while the live view can still take over this browser. */
-  usable: boolean;
-  /** Time left to click before the kept browser closes (0 once it has). */
-  windowLeftMs: number;
-  /** The live view's countdown if it took over now (what its "left" badge would show first). */
-  browserLeftMs: number;
-  /** Analyst's clock when the kept browser stops being usable (closed by the app at that moment). */
-  closeAt: number;
-  /** Why it is not usable: the 45-second window passed, or too little of the 2-minute session is left. */
-  why: 'window' | 'session' | null;
-}
-
-export function keptStatus(clock: KeptClock, now: number, marginMs = KEPT_CLICK_MARGIN_MS): KeptStatus {
-  const windowClose = clock.windowEndsAt - marginMs;
-  const sessionClose = clock.sessionEndsAt - LIVE_MIN_MS - marginMs;
-  const closeAt = Math.min(windowClose, sessionClose);
-  const usable = now < closeAt;
-  return {
-    usable,
-    windowLeftMs: Math.max(0, closeAt - now),
-    browserLeftMs: Math.max(0, clock.sessionEndsAt - now),
-    closeAt,
-    why: usable ? null : sessionClose <= windowClose ? 'session' : 'window',
-  };
-}
-
 /** Estimated units drawn from the provider budget (1 unit per started 30 s; worst case for each step). */
 export const UNIT_COST = {
-  /** goto + extraction + screenshot: the step timeouts add up to just over 30 s, so up to 2 units. */
+  /**
+   * The automatic capture on URL Intelligence: goto 15 s + idle 4 s + extraction 8 s + screenshot 6 s, then closed at
+   * once (at worst its 10 s keep-alive): under 60 s, so up to 2 units.
+   */
   capture: 2,
-  /** The same plus the idle keep-alive (CAPTURE_KEEP_MS) when the browser is kept for the live view. */
-  captureKept: 3,
-  /** A fresh browser kept for the whole 2-minute Free session. */
+  /**
+   * One URL Sandbox session: one browser for the whole 2-minute Free session, which does the initial analysis, the live
+   * view and the final re-analysis. No second browser. 4 units.
+   */
   live: 4,
-  /** The live view on a kept browser: whatever remains of its 2 minutes beyond what the capture already paid for. */
-  liveOnKept: 1,
 } as const;
 
 /** True for an https Live URL on a Browserless shared-fleet host: the only thing the app will put in an iframe. */

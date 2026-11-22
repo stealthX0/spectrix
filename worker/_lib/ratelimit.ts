@@ -66,9 +66,9 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/file/upload')) return 15;
   if (pathname.startsWith('/api/file/')) return 3;
   if (pathname.startsWith('/api/url/lookup')) return 3;
-  if (pathname.startsWith('/api/url/sandbox/capture')) return 10; // starts a remote browser (scarce monthly units)
-  if (pathname.startsWith('/api/url/sandbox/live')) return 10; // starts or extends a remote browser
-  if (pathname.startsWith('/api/url/sandbox/snapshot')) return 3; // one screenshot on a running browser
+  if (pathname.startsWith('/api/url/sandbox/capture')) return 5; // automatic on every URL lookup; browsers are limited by the 6-per-10-min allowance and the unit budget
+  if (pathname.startsWith('/api/url/sandbox/live')) return 10; // starts one URL Sandbox session (one browser for analysis + live view)
+  if (pathname.startsWith('/api/url/sandbox/snapshot')) return 3; // one screenshot (and the final re-analysis) on a running browser
   if (pathname.startsWith('/api/url/sandbox/end')) return 1; // closing must stay cheap so it is never refused
   if (pathname.startsWith('/api/email/auth')) return 2;
   if (pathname.startsWith('/api/email/usercheck')) return 2;

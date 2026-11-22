@@ -7,7 +7,7 @@
  */
 
 /** Pages whose query values are analyst input. Other pages (e.g. /resources browsing) keep their query strings. */
-const PRIVATE_PATHS = new Set(['/ip', '/domain', '/url', '/dns', '/email', '/file', '/network', '/utilities', '/investigate']);
+const PRIVATE_PATHS = new Set(['/ip', '/domain', '/url', '/sandbox', '/dns', '/email', '/file', '/network', '/utilities', '/investigate']);
 
 /** View options that reveal nothing about the indicator, so they may stay visible. */
 const PUBLIC_KEYS = new Set(['tab', 'type', 'resolver', 'mode', 'scheme', 'samples']);

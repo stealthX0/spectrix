@@ -139,6 +139,30 @@ export function liveSessionUrl(raw: unknown): string | null {
   }
 }
 
+/**
+ * A capture of the page as it is after the analyst used the live view: every URL reduced to scheme + host + path (a GET
+ * form submit or a search request carries what was typed in its query) and the visible text dropped (the page may echo
+ * what was typed). Used for the URL Sandbox's final re-analysis, never for the first load.
+ */
+export function reduceLiveCapture(c: PageCapture): PageCapture {
+  const r = (u: string | null): string | null => (u === null ? null : liveSessionUrl(u));
+  return {
+    ...c,
+    requestedUrl: r(c.requestedUrl) ?? '',
+    finalUrl: r(c.finalUrl),
+    documents: c.documents.map((d) => ({ ...d, url: r(d.url) ?? '' })),
+    metaRefresh: c.metaRefresh ? { ...c.metaRefresh, url: r(c.metaRefresh.url) } : null,
+    canonical: r(c.canonical),
+    favicon: c.favicon ? { ...c.favicon, url: r(c.favicon.url) } : null,
+    forms: c.forms.map((f) => ({ ...f, actionUrl: r(f.actionUrl) })),
+    scripts: c.scripts.map((x) => ({ ...x, src: r(x.src) })),
+    iframes: c.iframes.map((x) => ({ ...x, src: r(x.src) })),
+    requests: c.requests.map((x) => ({ ...x, url: r(x.url) ?? '' })),
+    downloads: c.downloads.map((x) => ({ ...x, url: r(x.url) ?? '' })),
+    text: '',
+  };
+}
+
 export const hostOf = (url: string | null): string | null => {
   if (!url) return null;
   try {
@@ -423,12 +447,11 @@ export interface SandboxCaptureResult {
   providers: ProviderStatus[];
   trace: { hops: UrlTraceHop[]; finalUrl: string | null; error?: string } | null;
   /**
-   * The browser kept open for the live view: an opaque sealed handle (bound to this page) and its times. `expiresAt`
-   * is the server's clock; the `…Ms` fields are relative to the moment the Worker answered, so the app can count down
-   * on its own clock (shared/sandbox.ts keptClock): how long the keep-alive window still runs, how long the browser's
-   * 2-minute session still runs, and how much of it the capture already used.
+   * Whether the capture's browser was confirmed closed (CDP Browser.close acknowledged) as soon as the analysis data was
+   * back; false when it could not be confirmed (Browserless then ends it at its short keep-alive); null when no browser
+   * was started (skipped, refused) or, in a URL Sandbox session, while the browser runs on for the live view.
    */
-  kept: { handle: string; expiresAt: number; expiresInMs: number; sessionEndsInMs: number; elapsedMs: number } | null;
+  closed: boolean | null;
   quota: SandboxQuota | null;
   /** Only when the analyst asked to keep raw HTML on this device; hostile text, shown escaped only. */
   rawHtml: string | null;
@@ -450,7 +473,20 @@ export interface SandboxLiveResult {
   quota: SandboxQuota | null;
   /** Seconds until this client may start another fresh live browser (its current one still runs); null otherwise. */
   retryAfter: number | null;
+  /**
+   * The analysis of the first page load, from the same browser the live view shows (one session, one visit). Its
+   * `providers` are the same steps as the top-level ones. null when the session did not start.
+   */
+  analysis: SandboxCaptureResult | null;
 }
 
-export interface SandboxSnapshotResult { screenshot: SandboxScreenshot | null; pageUrl: string | null; handle: string | null; expiresAt: number | null; reason: string | null }
+export interface SandboxSnapshotResult {
+  screenshot: SandboxScreenshot | null;
+  pageUrl: string | null;
+  handle: string | null;
+  expiresAt: number | null;
+  reason: string | null;
+  /** With `analyse`: the page as it is now, re-analysed on the same browser (URLs reduced, see reduceLiveCapture). */
+  analysis?: SandboxCaptureResult | null;
+}
 export interface SandboxEndResult { closed: boolean; reason: string | null }

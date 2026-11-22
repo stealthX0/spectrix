@@ -1,6 +1,6 @@
 /** What one sandbox capture found. Every captured value is rendered as text (React escapes it); nothing is a link. */
-import { Badge, DataTable, ProviderStrip } from '../../components/ui';
-import { Icon } from '../../components/icons';
+import { Badge, DataTable, ProviderStrip } from '../ui';
+import { Icon } from '../icons';
 import { defang } from '../../../shared/domain';
 import type { SandboxCaptureResult } from '../../../shared/pageCapture';
 import { CLEAN_IS_NOT_SAFE, Indicator, PageFinding, Section } from './common';

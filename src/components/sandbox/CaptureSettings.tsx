@@ -3,7 +3,7 @@
  * switching a store off stops new writes and offers to delete what it already holds.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Empty, fmtDate } from '../../components/ui';
+import { Badge, Empty, fmtDate } from '../ui';
 import { readJSON, writeJSON } from '../../lib/storage';
 import { defang } from '../../../shared/domain';
 import { captureMarkdown } from '../../../shared/captureRecord';

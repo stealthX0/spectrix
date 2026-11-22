@@ -2,56 +2,47 @@ import { ok, route } from '../../../_lib/respond';
 import { badInput } from '../../../_lib/errors';
 import { bodyParams, param } from '../../../_lib/input';
 import { skipped } from '../../../_lib/providers';
-import { hasBrowserlessKey, runBqlNewBrowser, sealHandle } from '../../../_lib/browserless';
+import { BrowserlessRefusal, hasBrowserlessKey, runBqlNewBrowser } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
-import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
+import { analyseCapture, captureFields, type CaptureData } from '../../../_lib/captureRun';
+import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, preTrace, validateTarget } from '../../../_lib/sandbox';
 import { takeProviderBudget } from '../../../_lib/ratelimit';
+import { ApiError } from '../../../_lib/errors';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
-import { checkScreenshot } from '../../../../shared/imageCheck';
-import { sanitizeCapture, type CaptureBqlData, type SandboxCaptureResult } from '../../../../shared/pageCapture';
-import { analyzePage } from '../../../../shared/pageAnalysis';
-import { CAPTURE_KEEP_MS, DEADLINE_SAFETY_MS, FREE_SESSION_MS, UNIT_COST } from '../../../../shared/sandbox';
+import type { SandboxCaptureResult } from '../../../../shared/pageCapture';
+import { CAPTURE_CLOSE_KEEP_MS, CAPTURE_SESSION_MS, UNIT_COST } from '../../../../shared/sandbox';
 import type { ProviderStatus } from '../../../../shared/types';
 
 /**
- * The capture mutation. Step timeouts bound the browser time (and so the units): goto 15 s, network idle 4 s,
- * extraction 8 s, screenshot 6 s. A failed step does not stop the later ones (BrowserQL runs every top-level field and
- * reports per-step errors), so a page that never finishes loading is still extracted and screenshotted.
+ * The automatic capture: goto, network idle, responses, extraction, screenshot, then a short `reconnect` whose only
+ * purpose is the browser's CDP endpoint, so the Worker can end the browser with Browser.close right away. (The docs do
+ * not say a BrowserQL session ends when its query returns: "Sessions that are not explicitly closed continue to occupy
+ * a concurrency slot until the timeout expires".) Step timeouts: goto 15 s, idle 4 s, extraction 8 s, screenshot 6 s.
  */
-export function captureMutation(opts: { keep: boolean; rawHtml: boolean }): string {
+export function captureMutation(opts: { rawHtml: boolean }): string {
   return `mutation SpectrixCapture($url: String!, $script: String!) {
-  goto(url: $url, waitUntil: load, timeout: 15000) { status url }
-  idle: waitForNetworkIdle(idleTime: 500, timeout: 4000) { time }
-  responses: response(wait: false) { url status type method headers { name value } }
-  extract: evaluate(content: $script, timeout: 8000) { value }
-  screenshot(type: jpeg, quality: 55, timeout: 6000) { base64 format }${opts.rawHtml ? '\n  rawhtml: html(timeout: 4000) { html }' : ''}${opts.keep ? `\n  reconnect(timeout: ${CAPTURE_KEEP_MS}) { browserQLEndpoint browserWSEndpoint }` : ''}
+${captureFields({ navigate: true, rawHtml: opts.rawHtml })}
+  reconnect(timeout: ${CAPTURE_CLOSE_KEEP_MS}) { browserQLEndpoint browserWSEndpoint }
 }`;
 }
 
-interface CaptureData extends CaptureBqlData {
-  screenshot?: { base64?: unknown } | null;
-  reconnect?: { browserQLEndpoint?: unknown; browserWSEndpoint?: unknown } | null;
-}
-
 /**
- * POST /api/url/sandbox/capture with a JSON body { q: <url>, keep?: '1', raw?: '1' }.
- * Renders the page in a Browserless browser, extracts its structure in memory, analyses it and returns derived results
- * plus a size-checked screenshot. Nothing is stored or cached. keep=1 keeps the same browser open for CAPTURE_KEEP_MS so
- * the live view can take over without visiting the link a second time; raw=1 also returns the raw HTML (the analyst's
- * "keep raw HTML on this device" setting).
+ * POST /api/url/sandbox/capture with a JSON body { q: <url>, raw?: '1' }: started automatically by URL Intelligence once
+ * the lookup succeeded. Renders the page in one Browserless browser, extracts and analyses it in memory, closes the
+ * browser (a visible "Browser closed" step) and returns derived results plus a size-checked screenshot. Nothing is
+ * stored or cached; raw=1 also returns the raw HTML (the analyst's "keep raw HTML on this device" setting).
  */
 export const onRequestPost = route(async (ctx) => {
   const env: Env = ctx.env;
   const body = await bodyParams(ctx.request);
   const raw = param(body, 'q', MAX_URL_LENGTH + 64);
-  const keepAsked = param(body, 'keep', 4) === '1';
   const wantRaw = param(body, 'raw', 4) === '1';
   const providers: ProviderStatus[] = [];
   const now = Date.now();
   const result = (url: string, extra: Partial<SandboxCaptureResult>): SandboxCaptureResult => ({
     status: 'skipped', reason: null, url, capturedAt: new Date(now).toISOString(), capture: null, signals: [], screenshot: null,
-    providers, trace: null, kept: null, quota: null, rawHtml: null, ...extra,
+    providers, trace: null, closed: null, quota: null, rawHtml: null, ...extra,
   });
 
   const parsed = parseTargetUrl(raw);
@@ -70,9 +61,7 @@ export const onRequestPost = route(async (ctx) => {
     return ok(result(p.lookupUrl, { reason: allowance.why! }));
   }
   const trace = await preTrace(p, providers);
-  const binding = pageBinding(ctx.request, env);
-  const keep = keepAsked && !!binding;
-  const budget = await takeProviderBudget(env, 'browserless', now, keep ? UNIT_COST.captureKept : UNIT_COST.capture);
+  const budget = await takeProviderBudget(env, 'browserless', now, UNIT_COST.capture);
   const quota = { remaining: budget.remaining ?? null, limit: budget.limit ?? null, unit: 'units' as const };
   const traceOut = { hops: trace.hops, finalUrl: trace.finalUrl, ...(trace.error ? { error: trace.error } : {}) };
   if (!budget.ok) {
@@ -85,13 +74,11 @@ export const onRequestPost = route(async (ctx) => {
   let stepErrors: { message: string; path: string | null }[] = [];
   let keySlot = 0;
   try {
-    const r = await runBqlNewBrowser<CaptureData>(env, captureMutation({ keep, rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
+    const r = await runBqlNewBrowser<CaptureData>(env, captureMutation({ rawHtml: wantRaw }), { url: p.lookupUrl, script: EXTRACT_SCRIPT }, {
       timeoutMs: 55_000,
       onRefused: (k) => providers.push(keyRefusedStep(k)), onSkipped: (k) => providers.push(keySkippedStep(k, Date.now())),
-      // Without keep-alive the browser may not outlive this request. With it, `reconnect` keeps it for the live view, but
-      // the session timeout still caps it at the Free session length, so an aborted request cannot leave it running
-      // beyond the time its units were budgeted for.
-      sessionTimeoutMs: keep ? FREE_SESSION_MS : 60_000,
+      // The session timeout caps the browser even if this request is aborted and the close below never runs.
+      sessionTimeoutMs: CAPTURE_SESSION_MS,
     });
     data = r.data;
     stepErrors = r.errors;
@@ -99,52 +86,32 @@ export const onRequestPost = route(async (ctx) => {
   } catch (e) {
     const f = failureOf(e);
     providers.push({ name: STEP.capture, ok: false, ms: Date.now() - t0, error: f.reason });
-    return ok(result(p.lookupUrl, { status: f.status, reason: f.reason, quota, trace: traceOut }));
+    // Refused before anything ran (429/401/403, no key): no browser exists. Anything else (timeout, 5xx) may have left
+    // one behind that this Worker cannot reach: say so, with when it ends at the latest.
+    const started = !(e instanceof BrowserlessRefusal) && !(e instanceof ApiError && e.code === 'NOT_CONFIGURED');
+    if (started) providers.push({ name: STEP.closed, ok: false, ms: 0, error: `Not confirmed: the request failed before the browser could be closed; Browserless ends it at its ${CAPTURE_SESSION_MS / 1000} s session timeout at the latest.` });
+    return ok(result(p.lookupUrl, { status: f.status, reason: f.reason, quota, trace: traceOut, closed: started ? false : null }));
   }
 
   const wsEndpoint = typeof data?.reconnect?.browserWSEndpoint === 'string' ? data.reconnect.browserWSEndpoint : null;
-  const bqlEndpoint = typeof data?.reconnect?.browserQLEndpoint === 'string' ? data.reconnect.browserQLEndpoint : null;
-  let handedOver = false;
+  let closed: boolean | null = null;
+  // The browser is ended as soon as the data is back, before the analysis runs; every exit below sees it closed.
+  const close = async () => {
+    if (closed !== null) return closed;
+    const t = Date.now();
+    closed = await closeQuietly(env, wsEndpoint, keySlot);
+    providers.push(closed
+      ? { name: STEP.closed, ok: true, ms: Date.now() - t }
+      : { name: STEP.closed, ok: false, ms: Date.now() - t, error: wsEndpoint ? `Browserless did not confirm Browser.close; the browser ends at its ${CAPTURE_CLOSE_KEEP_MS / 1000} s keep-alive.` : `Browserless returned no endpoint to close the browser; it ends at its keep-alive or the ${CAPTURE_SESSION_MS / 1000} s session timeout.` });
+    return closed;
+  };
   try {
-    const errorOf = (path: string) => stepErrors.find((e) => e.path === path)?.message;
-    providers.push({ name: STEP.capture, ok: !!data?.goto || !!data?.extract, ms: Date.now() - t0, ...(errorOf('goto') ? { error: errorOf('goto') } : {}) });
-    if (!data) {
-      return ok(result(p.lookupUrl, { status: 'failed', reason: stepErrors[0]?.message ?? 'Browserless returned no data.', quota, trace: traceOut }));
-    }
-
-    const { capture: sanitized, scriptSources, rawHtml } = await sanitizeCapture(p.lookupUrl, data, { keepRawHtml: wantRaw });
-    providers.push({ name: STEP.extract, ok: !!data.extract?.value, ms: 0, ...(errorOf('extract') ? { error: errorOf('extract') } : !data.extract?.value ? { error: 'The page did not return its structure.' } : {}) });
-    providers.push({ name: STEP.network, ok: Array.isArray(data.responses), ms: 0, ...(Array.isArray(data.responses) ? {} : { error: errorOf('responses') ?? 'The network log was not available; hosts come from the page’s resource timing only.' }) });
-
-    // Script sources are analysed here and dropped: only hashes, sizes and feature flags leave the Worker.
-    const { signals, capture } = analyzePage(sanitized, scriptSources, { serverFinalUrl: trace.finalUrl });
-    scriptSources.clear();
-
-    const shot = checkScreenshot(data.screenshot?.base64);
-    providers.push({ name: STEP.screenshot, ok: shot.ok, ms: 0, ...(shot.ok ? {} : { error: errorOf('screenshot') ?? `Screenshot refused: ${shot.reason}` }) });
-    skipped(providers, STEP.tls, 'BrowserQL does not expose the page’s certificate; use Domain → SSL for certificate details.');
-    if (capture.downloads.length) skipped(providers, STEP.downloads, 'Downloads are recorded by name, type and size only: the file is never fetched, opened or hashed.');
-    if (wantRaw) providers.push({ name: STEP.rawHtml, ok: rawHtml !== null, ms: 0, ...(rawHtml !== null ? {} : { error: errorOf('rawhtml') ?? 'Not returned.' }) });
-
-    let kept: SandboxCaptureResult['kept'] = null;
-    if (keep && binding && bqlEndpoint && wsEndpoint) {
-      // t0 is taken just before the browser was requested, so these deadlines are never later than the real ones.
-      const keptAt = Date.now();
-      const deadline = Math.min(t0 + FREE_SESSION_MS, keptAt + CAPTURE_KEEP_MS) - DEADLINE_SAFETY_MS;
-      const sessionEnd = t0 + FREE_SESSION_MS - DEADLINE_SAFETY_MS;
-      const handle = await sealHandle(binding.secret, binding.nonce, { v: 1, bql: bqlEndpoint, ws: wsEndpoint, deadline, started: t0, live: false, liveId: null, id: newBrowserId(), slot: null, k: keySlot });
-      // Relative times are taken as late as possible, right before answering, so the app's countdown starts in step.
-      const sentAt = Date.now();
-      kept = { handle, expiresAt: deadline, expiresInMs: Math.max(0, deadline - sentAt), sessionEndsInMs: Math.max(0, sessionEnd - sentAt), elapsedMs: sentAt - t0 };
-      handedOver = true;
-    }
-
-    return ok(result(p.lookupUrl, {
-      status: 'captured', capture, signals, quota, trace: traceOut, kept, rawHtml,
-      screenshot: shot.ok ? { dataUri: shot.dataUri, mime: shot.mime, width: shot.width, height: shot.height, bytes: shot.bytes, takenAt: new Date().toISOString(), pageUrl: capture.finalUrl } : null,
-    }));
+    providers.push({ name: STEP.capture, ok: !!data?.goto || !!data?.extract, ms: Date.now() - t0, ...(stepErrors.find((e) => e.path === 'goto') ? { error: stepErrors.find((e) => e.path === 'goto')!.message } : {}) });
+    await close();
+    if (!data) return ok(result(p.lookupUrl, { status: 'failed', reason: stepErrors[0]?.message ?? 'Browserless returned no data.', quota, trace: traceOut, closed }));
+    const a = await analyseCapture(p.lookupUrl, data, stepErrors, providers, { wantRaw, serverFinalUrl: trace.finalUrl });
+    return ok(result(p.lookupUrl, { status: 'captured', capture: a.capture, signals: a.signals, screenshot: a.screenshot, rawHtml: a.rawHtml, quota, trace: traceOut, closed }));
   } finally {
-    // A kept browser that is not handed to the app (an error above, or no page binding) is closed right away.
-    if (!handedOver && wsEndpoint) await closeQuietly(env, wsEndpoint, keySlot);
+    await close();
   }
 });

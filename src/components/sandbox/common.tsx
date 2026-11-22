@@ -1,6 +1,6 @@
 /** Small display pieces for the sandbox panel. Captured values are hostile: they are only ever rendered as text. */
 import type { ReactNode } from 'react';
-import { Badge, CopyButton, type Tone } from '../../components/ui';
+import { Badge, CopyButton, type Tone } from '../ui';
 import { defang } from '../../../shared/domain';
 import type { UrlSeverity, UrlSignal } from '../../../shared/types';
 

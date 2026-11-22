@@ -129,6 +129,7 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     const d = r.body.data;
     assert.equal(d.status, 'captured');
     assert.equal(d.capture?.finalUrl, TARGET);
+    assert.equal('kept' in d, false, 'no kept browser: the capture never hands its browser on');
     assert.deepEqual(d.capture?.hosts.sort(), ['cdn.example.org', 'phish.example.net']);
     assert.equal(d.capture?.forms[0].hasPassword, true);
     assert.equal(d.capture?.forms[0].crossSite, true);
@@ -140,12 +141,13 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.ok(d.capture?.scripts[0].flags.some((f) => f.startsWith('eval')));
     assert.ok(d.signals.some((x) => x.id === 'sandbox-form-cross-site' && x.severity === 'high'));
     assert.match(d.screenshot?.dataUri ?? '', /^data:image\/jpeg;base64,/);
-    assert.equal(d.kept, null);
     assert.equal(d.rawHtml, null);
     assert.ok(d.providers.some((p) => p.name === 'TLS certificate' && p.skipped));
     assert.ok(d.providers.some((p) => p.name === 'Redirect pre-check' && p.ok));
     assert.equal(log.queries.length, 1);
-    assert.doesNotMatch(log.queries[0], /reconnect|rawhtml/, 'no keep-alive or raw HTML unless asked');
+    assert.doesNotMatch(log.queries[0], /rawhtml/, 'no raw HTML unless asked');
+    assert.doesNotMatch(log.queries[0], /liveURL/);
+    assert.match(log.queries[0], /reconnect\(timeout: 10000\)/, 'only a short keep-alive, used to close the browser');
     assert.equal(new URL(log.urls[0]).searchParams.get('timeout'), '60000');
   });
 
@@ -182,26 +184,57 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.equal(d.providers.find((p) => p.name === 'Network log')?.ok, false);
   });
 
-  it('keep=1 keeps the browser for the live view behind a sealed handle; raw=1 returns capped raw HTML', async () => {
+  it('without keep the browser is always closed right after the capture (CDP Browser.close), as a visible step', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
-    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok({ reconnect: true, rawhtml: '<html><script>alert(1)</script></html>' }), log)]);
-    const r = await call(TARGET, { extra: { keep: '1', raw: '1' }, env: { SESSION_SECRET: TEST_SESSION_SECRET, BROWSERLESS_DAILY: '30' }, headers: await sessionHeaders() });
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok({ reconnect: true }), log)]);
+    const r = await call(TARGET, { extra: { keep: '1' }, env: { SESSION_SECRET: TEST_SESSION_SECRET, BROWSERLESS_DAILY: '30' }, headers: await sessionHeaders() });
     const d = r.body.data;
-    assert.ok(d.kept?.handle);
-    assert.ok(!r.text.includes('chromium/reconnect'), 'the reconnect endpoints are not readable in the response');
-    assert.ok(d.kept!.expiresAt > Date.now());
-    assert.equal(d.rawHtml, '<html><script>alert(1)</script></html>');
-    assert.match(log.queries[0], /reconnect\(timeout: 45000\)/);
-    assert.equal(new URL(log.urls[0]).searchParams.get('timeout'), '120000', 'a kept browser is still capped at the Free session length');
-    assert.equal(log.closes, 0);
-    assert.equal(d.quota?.remaining, 27, 'with BROWSERLESS_DAILY=30, a kept capture draws 3 units');
+    assert.equal(d.status, 'captured');
+    assert.equal(d.closed, true);
+    assert.equal(log.closes, 1, 'Browser.close was sent once');
+    assert.equal(log.queries.length, 1, 'one browser, one visit');
+    assert.equal(new URL(log.urls[1]).pathname, '/e/1/chromium/reconnect/abc', 'closed over its own CDP endpoint');
+    const step = d.providers.find((p) => p.name === 'Browser closed');
+    assert.equal(step?.ok, true);
+    assert.equal('kept' in d, false, 'a keep request is ignored: no handle, no kept browser');
+    assert.ok(!r.text.includes('chromium/reconnect') && !r.text.includes('chromium/bql/'), 'no endpoint in the response');
+    assert.equal(d.quota?.remaining, 28, 'with BROWSERLESS_DAILY=30, a capture draws 2 units');
   });
 
-  it('keep=1 without a page binding does not keep the browser alive', async () => {
+  it('an unconfirmed close is a visible failed "Browser closed" step, never a clean one', async () => {
     const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
-    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok(), log)]);
-    const d = (await call(TARGET, { extra: { keep: '1' } })).body.data;
-    assert.equal(d.kept, null);
-    assert.doesNotMatch(log.queries[0], /reconnect/);
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok(), log)]); // no reconnect endpoint returned
+    const d = (await call(TARGET)).body.data;
+    assert.equal(d.status, 'captured');
+    assert.equal(d.closed, false);
+    assert.equal(log.closes, 0);
+    assert.match(d.providers.find((p) => p.name === 'Browser closed')?.error ?? '', /no endpoint to close/);
+  });
+
+  it('a timeout reports the browser as not confirmed closed; a refused key starts none', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), (u) => { if (u.hostname.endsWith('browserless.io')) throw Object.assign(new Error('t'), { name: 'TimeoutError' }); return undefined; }]);
+    const t = (await call(TARGET)).body.data;
+    assert.equal(t.closed, false);
+    assert.match(t.providers.find((p) => p.name === 'Browser closed')?.error ?? '', /60 s session timeout/);
+    mf.restore();
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(() => jsonRes({}, 429))]);
+    const b = (await call(TARGET)).body.data;
+    assert.equal(b.status, 'busy');
+    assert.equal(b.closed, null, 'no browser was started');
+    assert.equal(b.providers.some((p) => p.name === 'Browser closed'), false);
+  });
+
+  it('a failure while analysing still closes the browser (closed before the analysis runs)', async () => {
+    const log = { queries: [] as string[], closes: 0, urls: [] as string[] };
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(() => jsonRes({ data: null, errors: [{ message: 'boom', path: ['goto'] }] }), log)]);
+    const d = (await call(TARGET)).body.data;
+    assert.equal(d.status, 'failed');
+    assert.ok(d.providers.some((p) => p.name === 'Browser closed'));
+  });
+
+  it('raw=1 returns capped raw HTML', async () => {
+    mf = mockFetch([DNS, site({ [TARGET]: { status: 200 } }), browserless(ok({ reconnect: true, rawhtml: '<html><script>alert(1)</script></html>' }))]);
+    const d = (await call(TARGET, { extra: { raw: '1' } })).body.data;
+    assert.equal(d.rawHtml, '<html><script>alert(1)</script></html>');
   });
 });

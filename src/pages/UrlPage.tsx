@@ -6,7 +6,7 @@ import { useApi } from '../lib/hooks';
 import { navigate, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import type { ProviderStatus, UrlLookup, UrlSeverity, UrlSignal, UrlVerdict } from '../../shared/types';
-import { SandboxPanel } from './url/SandboxPanel';
+import { AutoCapture } from './url/AutoCapture';
 
 const VERDICT: Record<UrlVerdict, { tone: Tone; label: string; icon: string; blurb: string }> = {
   malicious: { tone: 'bad', label: 'Malicious', icon: 'x', blurb: 'Confirmed by threat intelligence' },
@@ -104,7 +104,7 @@ export default function UrlPage() {
                 {findings.length ? <ul className="space-y-2">{findings.map((s) => <Finding key={s.id} s={s} />)}</ul> : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="check" /> No findings from any source.</p>}
               </Card>
 
-              <SandboxPanel lookup={d} />
+              <AutoCapture lookup={d} />
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Card title="URL breakdown">

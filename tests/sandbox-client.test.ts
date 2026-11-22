@@ -181,8 +181,16 @@ describe('Browserless budget and limits', () => {
     assert.match(d.why ?? '', /units budget reached/);
   });
 
+  it('budget cost: an automatic capture draws 2 units, a URL Sandbox session 4 (one 2-minute browser), nothing else exists', async () => {
+    const { UNIT_COST, FREE_SESSION_MS, CAPTURE_SESSION_MS } = await import('../shared/sandbox');
+    assert.deepEqual(UNIT_COST, { capture: 2, live: 4 });
+    // 1 unit per started 30 s of browser time.
+    assert.equal(UNIT_COST.live, Math.ceil(FREE_SESSION_MS / 30_000));
+    assert.equal(UNIT_COST.capture, Math.ceil(CAPTURE_SESSION_MS / 30_000));
+  });
+
   it('weights the sandbox endpoints in the per-client limiter, keeping "end" cheap', () => {
-    assert.equal(costFor('/api/url/sandbox/capture'), 10);
+    assert.equal(costFor('/api/url/sandbox/capture'), 5, 'automatic with every URL lookup: lookup (3) + capture (5) stay well inside 60 a minute');
     assert.equal(costFor('/api/url/sandbox/live'), 10);
     assert.equal(costFor('/api/url/sandbox/snapshot'), 3);
     assert.equal(costFor('/api/url/sandbox/end'), 1);
