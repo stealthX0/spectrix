@@ -6,6 +6,7 @@ import { useApi } from '../lib/hooks';
 import { navigate, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import type { ProviderStatus, UrlLookup, UrlSeverity, UrlSignal, UrlVerdict } from '../../shared/types';
+import { SandboxPanel } from './url/SandboxPanel';
 
 const VERDICT: Record<UrlVerdict, { tone: Tone; label: string; icon: string; blurb: string }> = {
   malicious: { tone: 'bad', label: 'Malicious', icon: 'x', blurb: 'Confirmed by threat intelligence' },
@@ -16,7 +17,7 @@ const VERDICT: Record<UrlVerdict, { tone: Tone; label: string; icon: string; blu
 const SEV_TONE: Record<UrlSeverity, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
 const SOURCE: Record<string, string> = {
   heuristic: 'Local check', urlhaus: 'URLhaus', safebrowsing: 'Safe Browsing', virustotal: 'VirusTotal', pulsedive: 'Pulsedive',
-  urlscan: 'urlscan.io', 'cloudflare-dns': 'Cloudflare DNS', rdap: 'RDAP', dns: 'DNS', trace: 'Redirect trace', scope: 'Scope',
+  urlscan: 'urlscan.io', 'cloudflare-dns': 'Cloudflare DNS', rdap: 'RDAP', dns: 'DNS', trace: 'Redirect trace', scope: 'Scope', sandbox: 'Sandbox capture',
 };
 
 /** Why a source has no data: not configured, paused for quota, or failed. Read from the provider status list. */
@@ -102,6 +103,8 @@ export default function UrlPage() {
               <Card title={`Findings (${findings.filter((s) => s.severity !== 'info').length}${findings.some((s) => s.severity === 'info') ? ` + ${findings.filter((s) => s.severity === 'info').length} notes` : ''})`}>
                 {findings.length ? <ul className="space-y-2">{findings.map((s) => <Finding key={s.id} s={s} />)}</ul> : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="check" /> No findings from any source.</p>}
               </Card>
+
+              <SandboxPanel lookup={d} />
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Card title="URL breakdown">

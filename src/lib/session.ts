@@ -29,6 +29,11 @@ export function sessionToken(force = false): Promise<string> {
   return pending;
 }
 
+/** The current token without waiting, for requests that must leave synchronously (fetch keepalive on page hide). */
+export function cachedSessionToken(): string | null {
+  return current && current.expiresAt > Date.now() ? current.token : null;
+}
+
 /** True when the API refused the call for want of a valid page token. */
 async function refusedForSession(res: Response): Promise<boolean> {
   if (res.status !== 401) return false;
