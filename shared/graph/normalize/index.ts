@@ -1,5 +1,6 @@
 /** Normalizer registry: one entry per wire type the investigation graph understands (pure). */
 import type { GraphDelta, NormalizeCtx, NormalizerKey } from '../types';
+import { normalizeCapture } from './capture';
 import { normalizeDnsLookup } from './dns';
 import { normalizeEmailAddress } from './email';
 import { normalizeFileReputation } from './file';
@@ -20,6 +21,7 @@ export const NORMALIZERS: Record<NormalizerKey, (data: never, ctx: NormalizeCtx)
   email: normalizeEmailAddress,
   phishing: normalizePhishingParse,
   pivot: normalizePivot,
+  capture: normalizeCapture,
 };
 
 export function normalize(key: NormalizerKey, data: unknown, ctx: NormalizeCtx): GraphDelta {

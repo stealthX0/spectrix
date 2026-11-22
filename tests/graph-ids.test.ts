@@ -9,8 +9,8 @@ const AT = '2026-06-01T00:00:00.000Z';
 describe('graph constants', () => {
   it('lists every entity type and relation', () => {
     assert.deepEqual([...ENTITY_TYPES], ['ip', 'domain', 'url', 'hash', 'email', 'cert', 'asn', 'malware', 'actor', 'campaign', 'message']);
-    assert.equal(RELATIONS.length, 18);
-    assert.equal(new Set(RELATIONS).size, 18);
+    assert.equal(RELATIONS.length, 21);
+    assert.equal(new Set(RELATIONS).size, 21);
     for (const r of ['resolves_to', 'alias_of', 'hosted_on', 'member_of_family', 'attributed_to']) assert.ok((RELATIONS as readonly string[]).includes(r), r);
   });
 

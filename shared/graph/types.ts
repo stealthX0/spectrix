@@ -9,11 +9,17 @@ export type Basis = 'observed' | 'reported' | 'inferred';
 export type Relation =
   | 'resolves_to' | 'ptr' | 'announced_by' | 'subdomain_of' | 'alias_of' | 'hosted_on' | 'redirects_to' | 'delivers'
   | 'cert_covers' | 'nameserver' | 'mail_server' | 'address_at' | 'sent_from' | 'contains_link' | 'has_attachment'
-  | 'communicates_with' | 'member_of_family' | 'attributed_to';
+  | 'communicates_with' | 'member_of_family' | 'attributed_to'
+  /** Rendered-page capture: the browser requested a resource from the host (observed). */
+  | 'loads_from'
+  /** Rendered-page capture: the page names the target (form action, frame, meta refresh); not a request, not attribution. */
+  | 'references'
+  /** Rendered-page capture: the page, its favicon or one of its scripts has this SHA-256 (observed). */
+  | 'has_hash';
 export const RELATIONS: readonly Relation[] = [
   'resolves_to', 'ptr', 'announced_by', 'subdomain_of', 'alias_of', 'hosted_on', 'redirects_to', 'delivers',
   'cert_covers', 'nameserver', 'mail_server', 'address_at', 'sent_from', 'contains_link', 'has_attachment',
-  'communicates_with', 'member_of_family', 'attributed_to',
+  'communicates_with', 'member_of_family', 'attributed_to', 'loads_from', 'references', 'has_hash',
 ];
 
 export type AttrValue = string | number | boolean | null;
@@ -89,7 +95,7 @@ export interface Investigation {
   notes: string;
 }
 
-export type NormalizerKey = 'ip' | 'dns' | 'whois' | 'ssl' | 'url' | 'file' | 'email' | 'phishing' | 'pivot';
+export type NormalizerKey = 'ip' | 'dns' | 'whois' | 'ssl' | 'url' | 'file' | 'email' | 'phishing' | 'pivot' | 'capture';
 
 export interface NormalizeCtx { collectedAt: string }
 

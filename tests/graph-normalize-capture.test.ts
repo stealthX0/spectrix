@@ -1,0 +1,85 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalize } from '../shared/graph/normalize';
+import { CAPTURE_GRAPH_LIMITS, normalizeCapture, type CaptureGraphInput } from '../shared/graph/normalize/capture';
+import { mergeDelta } from '../shared/graph/merge';
+import { emptyGraph, RELATIONS } from '../shared/graph/types';
+import { SRC, reliabilityOf } from '../shared/graph/sources';
+import { parseStoredGraph } from '../shared/graph/export';
+import type { PageCapture } from '../shared/pageCapture';
+
+const at = '2026-11-22T10:00:00.000Z';
+const H = (c: string) => c.repeat(64);
+const capture = (x: Partial<PageCapture> = {}): PageCapture => ({
+  requestedUrl: 'https://short.example.com/a', finalUrl: 'https://login.example.net/signin', finalHost: 'login.example.net', status: 200,
+  documents: [{ url: 'https://short.example.com/a', status: 302 }, { url: 'https://login.example.net/signin', status: 200 }],
+  title: 't', lang: null, meta: [], metaRefresh: null, canonical: null, headers: [], securityHeaders: null, cookies: [], domSha256: H('a'), domBytes: 100, text: '',
+  favicon: { url: 'https://login.example.net/favicon.ico', sha256: H('b'), bytes: 300, contentType: 'image/x-icon' },
+  forms: [{ actionUrl: 'https://collect.attacker.example.org/p.php', actionHost: 'collect.attacker.example.org', actionPath: '/p.php', method: 'post', crossSite: true, scriptedAction: false, inputs: [], hiddenNames: [], hasPassword: true, hasCard: false, hasOtp: false, hasEmail: true, real: true }],
+  scripts: [{ src: 'https://cdn.example.org/a.js', host: 'cdn.example.org', inline: false, bytes: 10, sha256: H('c'), flags: ['eval×3'], available: true }],
+  iframes: [{ src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }],
+  links: { total: 0, externalHosts: [] }, requests: [{ url: 'https://cdn.example.org/a.js', host: 'cdn.example.org', type: 'script', method: 'GET', status: 200 }],
+  hosts: ['login.example.net', 'cdn.example.org', '93.184.216.34'], downloads: [], tls: null, truncated: [], ...x,
+});
+const input = (x: Partial<CaptureGraphInput> = {}): CaptureGraphInput => ({ url: 'https://short.example.com/a', capture: capture(), signals: [{ id: 'sandbox-form-cross-site', severity: 'high', source: 'sandbox', title: 'x' }], providers: [{ name: 'Browserless capture', ok: true, ms: 1 }, { name: 'TLS certificate', ok: false, ms: 0, skipped: true, error: 'n/a' }], captureId: 'cap-1', ...x });
+const edge = (d: ReturnType<typeof normalizeCapture>, from: string, rel: string, to: string) => d.edges.find((e) => e.from === from && e.relation === rel && e.to === to);
+
+describe('graph: rendered-page capture normaliser', () => {
+  it('is registered, rated, and adds the three capture relations', () => {
+    assert.ok(['loads_from', 'references', 'has_hash'].every((r) => (RELATIONS as readonly string[]).includes(r)));
+    assert.equal(reliabilityOf(SRC.sandbox), 'medium');
+    assert.equal(normalize('capture', input(), { collectedAt: at }).entities.length, normalizeCapture(input(), { collectedAt: at }).entities.length);
+  });
+
+  it('records what the browser saw as observed and what the page names as references', () => {
+    const d = normalizeCapture(input(), { collectedAt: at });
+    const root = 'url:https://short.example.com/a', fin = 'url:https://login.example.net/signin';
+    assert.equal(edge(d, root, 'redirects_to', fin)?.evidence[0].basis, 'observed');
+    assert.equal(edge(d, fin, 'loads_from', 'domain:cdn.example.org')?.evidence[0].source, SRC.sandbox);
+    assert.equal(edge(d, fin, 'loads_from', 'ip:93.184.216.34')?.evidence[0].basis, 'observed');
+    const form = edge(d, fin, 'references', 'url:https://collect.attacker.example.org/p.php');
+    assert.equal(form?.evidence[0].basis, 'observed');
+    assert.match(form?.evidence[0].detail ?? '', /^page references it: form action \(POST, asks for password/);
+    assert.ok(edge(d, fin, 'references', 'url:https://ek.attacker.example.org/'));
+    for (const [h, kind] of [[H('a'), 'page-dom'], [H('b'), 'favicon'], [H('c'), 'script']]) {
+      assert.ok(edge(d, fin, 'has_hash', `hash:${h}`), kind);
+      assert.equal(d.entities.find((e) => e.id === `hash:${h}`)?.attrs.kind, kind);
+    }
+    assert.ok(!d.edges.some((e) => e.evidence.some((ev) => ev.basis === 'inferred' && e.relation !== 'hosted_on')), 'only the structural host link is inferred');
+    assert.ok(!d.edges.some((e) => e.relation === 'attributed_to'));
+    assert.equal(d.entities.find((e) => e.id === root)?.attrs.captureId, 'cap-1');
+    assert.ok(d.steps.some((s) => s.label === 'TLS certificate' && s.status === 'skipped'));
+  });
+
+  it('without a capture it keeps the steps (skipped, busy, failed) and adds nothing else', () => {
+    const d = normalizeCapture(input({ capture: null, providers: [{ name: 'Browserless capture', ok: false, ms: 0, skipped: true, error: 'No BROWSERLESS_API_KEY configured' }] }), { collectedAt: at });
+    assert.equal(d.edges.length, 0);
+    assert.equal(d.steps[0].status, 'skipped');
+  });
+
+  it('caps a hostile page: thousands of hosts, references and scripts give a bounded delta', () => {
+    const hosts = Array.from({ length: 3000 }, (_, i) => `h${i}.flood${i}.example.com`);
+    const forms = Array.from({ length: 500 }, (_, i) => ({ ...capture().forms[0], actionUrl: `https://f${i}.example.org/x` }));
+    const scripts = Array.from({ length: 200 }, (_, i) => ({ ...capture().scripts[0], sha256: i.toString(16).padStart(64, '0') }));
+    const d = normalizeCapture(input({ capture: capture({ hosts, forms, scripts }) }), { collectedAt: at });
+    assert.equal(d.edges.filter((e) => e.relation === 'loads_from').length, CAPTURE_GRAPH_LIMITS.contactedHosts);
+    assert.ok(d.edges.filter((e) => e.relation === 'references').length <= CAPTURE_GRAPH_LIMITS.references);
+    assert.equal(d.edges.filter((e) => e.relation === 'has_hash').length, 2 + CAPTURE_GRAPH_LIMITS.scriptHashes);
+    assert.ok(d.entities.length < 400, String(d.entities.length));
+    assert.ok(d.steps.some((s) => s.label === 'Sandbox capture limits'));
+  });
+
+  it('drops values that are not valid indicators instead of creating junk entities', () => {
+    const d = normalizeCapture(input({ capture: capture({ hosts: ['<script>', 'javascript:alert(1)', 'a b', 'login.example.net'], domSha256: 'nothex', favicon: { url: null, sha256: 'zz', bytes: null, contentType: null }, forms: [], iframes: [], scripts: [] }) }), { collectedAt: at });
+    assert.ok(d.entities.every((e) => /^(url|domain|ip|hash):/.test(e.id)));
+    assert.ok(!d.entities.some((e) => e.value.includes('<') || e.value.includes(' ')));
+    assert.equal(d.edges.filter((e) => e.relation === 'has_hash').length, 0);
+  });
+
+  it('merges into a graph and survives an export round trip', () => {
+    const merged = mergeDelta(emptyGraph(), normalizeCapture(input(), { collectedAt: at }), Date.parse(at));
+    const inv = { schemaVersion: 1 as const, id: 'g-1', title: 't', seed: { kind: 'url' as const, value: 'https://short.example.com/a' }, createdAt: at, updatedAt: at, graph: merged.graph, steps: merged.steps, notes: '' };
+    const back = parseStoredGraph(JSON.parse(JSON.stringify(inv)));
+    assert.equal(Object.keys(back!.graph.edges).length, Object.keys(merged.graph.edges).length);
+  });
+});
