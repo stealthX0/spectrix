@@ -12,6 +12,7 @@ import * as emailHeaders from './api/email/headers';
 import * as emailUsercheck from './api/email/usercheck';
 import * as emailIpqs from './api/email/ipqs';
 import * as urlLookup from './api/url/lookup';
+import * as sandboxCapture from './api/url/sandbox/capture';
 import * as latency from './api/network/latency';
 import * as subnet from './api/network/subnet';
 import * as ipConvert from './api/util/ip-convert';
@@ -42,6 +43,7 @@ export const ROUTES: Record<string, Methods> = {
   '/api/email/usercheck': emailUsercheck,
   '/api/email/ipqs': emailIpqs,
   '/api/url/lookup': urlLookup,
+  '/api/url/sandbox/capture': sandboxCapture,
   '/api/network/latency': latency,
   '/api/network/subnet': subnet,
   '/api/util/ip-convert': ipConvert,
