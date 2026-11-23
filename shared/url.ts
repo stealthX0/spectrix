@@ -6,6 +6,7 @@
  *  - A clean result is reported as "no detections", never "safe", together with how many sources actually answered.
  *  - Every finding carries its source so an analyst can see exactly who said what.
  */
+import { conclusiveOf } from './conclusive';
 import { isValidHostname, refang } from './domain';
 import { parseIP } from './ip';
 import type { UrlSignal, UrlSeverity, UrlVerdict } from './types';
@@ -465,7 +466,8 @@ export interface Assessment { verdict: UrlVerdict; score: number; confidence: 'h
 /**
  * Sources that are Spectrix's own analysis rather than an external intelligence source: the URL heuristics and the
  * rendered-page (sandbox) rules. They can make a URL suspicious, never malicious, and together add at most
- * LOCAL_POINTS_CAP to the score, so a pile of weak local findings cannot outweigh the external evidence.
+ * LOCAL_POINTS_CAP to the score, so a pile of weak local findings cannot outweigh the external evidence. The single
+ * exception is the conclusive tier (shared/conclusive.ts): a validated, complete combination of a hard-coded technique.
  */
 export const LOCAL_SOURCES: ReadonlySet<string> = new Set(['heuristic', 'sandbox']);
 const LOCAL_POINTS_CAP = 60;
@@ -484,7 +486,12 @@ export function assessUrl(signals: UrlSignal[], checked: number, attempted: numb
   const score = Math.min(100, localPoints + points(sorted.filter((s) => !LOCAL_SOURCES.has(s.source))));
   const external = sorted.filter((s) => !LOCAL_SOURCES.has(s.source));
   const critical = sorted.filter((s) => s.severity === 'critical');
-  const confirmed = sorted.filter((s) => s.confirmed);
+  // `confirmed` means an authoritative external source listed the exact URL: a local finding can never claim it.
+  const confirmed = sorted.filter((s) => s.confirmed && !LOCAL_SOURCES.has(s.source));
+  // The conclusive tier (shared/conclusive.ts): validated, complete combinations of a hard-coded technique, from the
+  // full list (not the group-counted one). The only path by which page evidence alone reaches "malicious".
+  const conclusive = conclusiveOf(signals);
+  const conclusiveText = conclusive.map((c) => `${c.name} (${c.signals.map((x) => x.key).join(', ')} all matched)`).join('; ');
   const highSources = new Set(external.filter((s) => s.severity === 'high' || s.severity === 'critical').map((s) => s.source));
   const medium = sorted.filter((s) => s.severity === 'medium').length;
   const anyHigh = sorted.some((s) => s.severity === 'high' || s.severity === 'critical');
@@ -499,7 +506,16 @@ export function assessUrl(signals: UrlSignal[], checked: number, attempted: numb
       verdict: 'malicious',
       score: Math.max(score, 80),
       confidence: confirmed.length || critical.length ? 'high' : 'medium',
-      summary: `Flagged as malicious by ${sources.length} source${sources.length === 1 ? '' : 's'}: ${top(2)}.`,
+      summary: `Flagged as malicious by ${sources.length} source${sources.length === 1 ? '' : 's'}: ${top(2)}.${conclusive.length ? ` The page evidence is also conclusive on its own: ${conclusiveText}.` : ''}`,
+    };
+  }
+  // Malicious from page evidence alone: only a conclusive combination, never ordinary page or heuristic findings.
+  if (conclusive.length) {
+    return {
+      verdict: 'malicious',
+      score: Math.max(score, 80),
+      confidence: 'medium',
+      summary: `Malicious from page evidence alone: conclusive ${conclusiveText}. This verdict comes from the rendered page, not from a threat feed (${coverage}).`,
     };
   }
   if (anyHigh || medium >= 2 || score >= 35) {

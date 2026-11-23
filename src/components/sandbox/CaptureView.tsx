@@ -11,6 +11,7 @@ import { dmyTimeLocal } from '../../../shared/dates';
 import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvestigation } from '../../lib/graphStore';
 import { SAVE_MESSAGES, browserCaptureStore, saveCapture, saveRawHtml, saveScreenshot } from '../../lib/captureStore';
 import { combinedAssessment } from '../../../shared/pageAnalysis';
+import { conclusiveOf } from '../../../shared/conclusive';
 import { captureMarkdown, newCaptureId, toCaptureRecord } from '../../../shared/captureRecord';
 import type { SandboxCaptureResult, SandboxQuota } from '../../../shared/pageCapture';
 import type { UrlLookup } from '../../../shared/types';
@@ -88,6 +89,7 @@ export function CaptureView({ result, lookup, saveFlags, onStored, activity = []
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const assessed = useMemo(() => combinedAssessment(lookup ?? { signals: [], checked: 0, attempted: 0 }, result.signals, result.capture), [lookup, result]);
+  const conclusive = useMemo(() => conclusiveOf(result.signals), [result]);
 
   const openGraph = async () => {
     const now = Date.now();
@@ -122,7 +124,14 @@ export function CaptureView({ result, lookup, saveFlags, onStored, activity = []
         <Badge tone={VERDICT_TONE[assessed.verdict]}>{VERDICT_LABEL[assessed.verdict]}</Badge>
         <span className="text-xs text-muted">risk score {assessed.score}/100{lookup ? ` (lookup alone: ${lookup.score})` : ''}</span>
         <p className="w-full text-sm">{assessed.summary}</p>
-        <p className="w-full text-xs text-faint">Page findings are Spectrix&rsquo;s own analysis: they can make a URL suspicious, never malicious on their own, and nothing on the page (logos, &ldquo;verified&rdquo; badges, &ldquo;this site is safe&rdquo;) can lower the score.{lookup ? '' : ' No threat-feed lookup is part of this verdict: check the URL in URL Intelligence for that.'}</p>
+        {conclusive.length > 0 && (
+          <div className="w-full text-sm">
+            {conclusive.map((c) => (
+              <p key={c.technique} className="font-medium text-rose">Conclusive: {c.name}. Signals {c.signals.map((x) => x.key).join(', ')} all matched on the page; this verdict comes from page evidence, not from a threat feed.</p>
+            ))}
+          </div>
+        )}
+        <p className="w-full text-xs text-faint">Page findings are Spectrix&rsquo;s own analysis: they can make a URL suspicious, never malicious on their own, except for a conclusive combination (a short, fixed list of techniques where every required signal matched on the same page). Nothing on the page (logos, &ldquo;verified&rdquo; badges, &ldquo;this site is safe&rdquo;) can lower the score.{lookup ? '' : ' No threat-feed lookup is part of this verdict: check the URL in URL Intelligence for that.'}</p>
       </div>
       <CaptureResults result={result} />
       {actions && (

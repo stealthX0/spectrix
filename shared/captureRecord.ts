@@ -15,11 +15,13 @@
  */
 import type { SandboxCaptureResult } from './pageCapture';
 import { defangText } from './phishing/report';
-import type { UrlSeverity } from './types';
+import { combinationLines, conclusiveId, validCombination } from './conclusive';
+import type { Combination, UrlSeverity } from './types';
 
 export const RECORD_LIMITS = { findings: 60, evidence: 6, excerpt: 300, hosts: 150, forms: 20, inputs: 40, hidden: 30, chain: 20, downloads: 20, title: 200, text: 600 } as const;
 
-export interface StoredFinding { id: string; severity: UrlSeverity; title: string; detail: string | null; confidence: string | null; evidence: string[] }
+/** `combination`: the conclusive-tier signals (A to D) with capped evidence, re-validated on every read; else null. */
+export interface StoredFinding { id: string; severity: UrlSeverity; title: string; detail: string | null; confidence: string | null; evidence: string[]; combination: Combination | null }
 export interface StoredForm { actionHost: string | null; actionPath: string | null; method: string; crossSite: boolean; scriptedAction: boolean; inputs: { type: string; name: string | null }[]; hiddenNames: string[]; hasPassword: boolean; hasCard: boolean; hasOtp: boolean }
 
 export interface CaptureRecord {
@@ -70,8 +72,13 @@ function finding(raw: unknown): StoredFinding | null {
     id, severity, title: str(raw.title, RECORD_LIMITS.text), detail: strOrNull(raw.detail, RECORD_LIMITS.text),
     confidence: ['low', 'medium', 'high'].includes(String(raw.confidence)) ? String(raw.confidence) : null,
     evidence: arr(raw.evidence).slice(0, RECORD_LIMITS.evidence).map((e) => str(e, RECORD_LIMITS.excerpt)).filter(Boolean),
+    combination: /^sandbox-(?:conclusive|partial)-/.test(id) ? validCombination(raw.combination) : null,
   };
 }
+
+/** The conclusive combinations of a record (validated, and only on the matching finding id). */
+export const recordConclusive = (r: CaptureRecord): Combination[] =>
+  r.findings.flatMap((f) => (f.combination?.conclusive && f.id === conclusiveId(f.combination.technique) ? [f.combination] : []));
 
 function form(raw: unknown): StoredForm | null {
   if (!isObj(raw)) return null;
@@ -151,8 +158,17 @@ export function captureMarkdown(r: CaptureRecord): string {
     `- Final URL: ${r.finalUrl ? code(r.finalUrl) : 'unknown'}${r.status !== null ? ` (HTTP ${r.status})` : ''}`,
     `- Page title: ${md(r.title) || 'none'}`, '',
     'Indicators are defanged. A capture with no findings does not mean the site is safe: pages can detect automated or datacenter browsers and show them different content.', '',
-    '## Findings', '',
   ];
+  const conclusive = recordConclusive(r);
+  if (conclusive.length) {
+    out.push('## Verdict from page evidence', '');
+    for (const c of conclusive) {
+      out.push(`- **Malicious** from page evidence alone. Conclusive: ${md(c.name)}. Every required signal matched on the same page; this verdict comes from the rendered page, not from a threat feed.`);
+      for (const line of combinationLines(c)) out.push(`  - ${code(line)}`);
+    }
+    out.push('');
+  }
+  out.push('## Findings', '');
   if (!r.findings.length) out.push('None.');
   for (const f of r.findings) {
     out.push(`- **${md(f.severity)}** ${md(f.title)}${f.confidence ? ` (${md(f.confidence)} confidence)` : ''}${f.detail ? `: ${md(f.detail)}` : ''}`);

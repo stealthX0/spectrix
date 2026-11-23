@@ -4,7 +4,8 @@
  * Each rule returns UrlSignal findings with source 'sandbox', a severity, a confidence, a plain-language detail and short
  * evidence strings. Rules only ever ADD risk: nothing on the page (brand logos, "verified" or "secure" badges, "this
  * site is safe" text) can remove a finding or lower a score. Page findings are local evidence: assessUrl treats them
- * like the URL heuristics, so they can make a URL suspicious but never malicious on their own.
+ * like the URL heuristics, so they can make a URL suspicious but never malicious on their own. The single exception is
+ * the conclusive tier (shared/pageConclusive.ts, shared/conclusive.ts), evaluated separately by analyzePage.
  *
  * To add a rule: write a function (ctx) => UrlSignal[] below, give each finding a stable `sandbox-…` id, add it to
  * PAGE_RULES, and add a test in tests/sandbox-analysis.test.ts with a small inline capture (docs/url-sandbox.md).
@@ -17,7 +18,9 @@ import {
   MS_AUTH_COOKIES, MS_KIT_NAMES, MS_SIGNIN_CDNS, OAUTH_GROUP, assessOAuth, chainLeavesMicrosoft, describeOAuth, isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl,
   type MsOAuthUrl,
 } from './oauthMs';
-import type { UrlSeverity, UrlSignal } from './types';
+import { evaluateConclusive } from './pageConclusive';
+import { combinationLines, conclusiveId, partialId } from './conclusive';
+import type { Combination, UrlSeverity, UrlSignal } from './types';
 
 export const SANDBOX_SOURCE = 'sandbox';
 export const EXCERPT_MAX = 300;
@@ -640,8 +643,27 @@ export const TECHNIQUES: readonly { re: RegExp; name: string }[] = [
 
 /** The technique a finding names, or null. Info notes (such as Microsoft's own device-login page) are not techniques. */
 export function techniqueOf(s: UrlSignal): string | null {
-  if (s.severity === 'info') return null;
+  if (s.severity === 'info' || s.combination) return null;
   return TECHNIQUES.find((t) => t.re.test(s.id))?.name ?? null;
+}
+
+/* ------------------------------------------------------------------ conclusive tier (not part of the ordinary score) */
+
+/**
+ * The conclusive-tier finding for one evaluated technique (shared/pageConclusive.ts): `sandbox-conclusive-<t>`
+ * (critical) when every required signal matched, else an info `sandbox-partial-<t>` note that names the missing
+ * signals. Only analyzePage creates these; PAGE_RULES output never carries a combination.
+ */
+export function combinationSignal(c: Combination): UrlSignal {
+  const lines = combinationLines(c);
+  if (c.conclusive) {
+    return { ...sig(conclusiveId(c.technique).replace(/^sandbox-/, ''), 'critical', 'high', `Conclusive: ${c.name}`,
+      `Every independent signal this technique needs matched on the same page (${c.signals.map((s) => s.key).join(', ')}). This is the only case in which page evidence alone makes a URL malicious: the verdict comes from the rendered page, not from a threat feed.`,
+      lines, OAUTH_GROUP), combination: c };
+  }
+  return { ...sig(partialId(c.technique).replace(/^sandbox-/, ''), 'info', 'medium', `Not conclusive: ${c.name} (missing ${c.missing.join(', ')})`,
+    `Some of the signals of the conclusive combination matched, but not all of them, so the page stays capped at the ordinary findings. Missing: ${c.signals.filter((s) => !s.matched).map((s) => `${s.key} (${s.label})`).join('; ')}.`,
+    lines), combination: c };
 }
 
 /* ------------------------------------------------------------------ registry */
@@ -681,10 +703,16 @@ export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts:
   const signals: UrlSignal[] = [];
   for (const rule of PAGE_RULES) {
     try {
-      signals.push(...rule.run(ctx));
+      // Ordinary rules can never carry a combination (the conclusive tier is added below, separately).
+      signals.push(...rule.run(ctx).map(({ combination: _drop, ...s }) => s));
     } catch {
       signals.push(sig(`rule-error-${rule.id}`, 'info', 'low', `Rule not evaluated: ${rule.title}`, 'The capture had data this rule could not read, so it was skipped.'));
     }
+  }
+  try {
+    signals.push(...evaluateConclusive(ctx).map(combinationSignal));
+  } catch {
+    signals.push(sig('rule-error-conclusive', 'info', 'low', 'Conclusive combinations not evaluated', 'The capture had data the conclusive-tier check could not read, so only the ordinary, capped findings apply.'));
   }
   const seen = new Set<string>();
   return { signals: sortSignals(signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)))), capture: copy };

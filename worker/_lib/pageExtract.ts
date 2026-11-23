@@ -14,7 +14,7 @@
  * *.internal, *.localhost), and the favicon only when the page actually requested it (it appears in resource timing).
  */
 export const EXTRACT_SCRIPT = String.raw`
-const L = { text: 32000, headings: 40, actions: 150, labels: 80, images: 60, kit: ['loginfmt', 'passwd', 'i0116', 'i0118', 'idSIButton9', 'idBtn_Back', 'flowToken', 'canary', 'hpgrequestid', 'i0281', 'idA_PWD_ForgotPassword'], script: 262144, scriptsTotal: 786432, scripts: 50, forms: 20, inputs: 40, iframes: 30, meta: 40, linkHosts: 200, resources: 1000, favicon: 524288 };
+const L = { text: 32000, headings: 40, actions: 150, labels: 80, images: 60, quoted: 40, kit: ['loginfmt', 'passwd', 'i0116', 'i0118', 'idSIButton9', 'idBtn_Back', 'flowToken', 'canary', 'hpgrequestid', 'i0281', 'idA_PWD_ForgotPassword'], script: 262144, scriptsTotal: 786432, scripts: 50, forms: 20, inputs: 40, iframes: 30, meta: 40, linkHosts: 200, resources: 1000, favicon: 524288 };
 const out = { truncated: false };
 const cut = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const at = (el, n, max = 2048) => cut(el.getAttribute(n) || '', max);
@@ -120,6 +120,18 @@ try {
     return { alt: at(i, 'alt', 200) || at(i, 'aria-label', 200), title: at(i, 'title', 200), src: (i.tagName || '').toLowerCase() === 'img' ? at(i, 'src', 4096) : '', w, h };
   });
 } catch (e) { out.page.images = []; }
+try {
+  // Text the page shows as code, preformatted output or a quotation (documentation, tutorials, training pages quote
+  // device codes and lure wording this way). Used only to keep such text out of the conclusive tier
+  // (shared/pageConclusive.ts); the token pattern must match DEVICE_USER_CODE there.
+  const qs = Array.from(document.querySelectorAll('pre,code,blockquote,q,kbd,samp,tt')).filter(visible);
+  if (qs.length > L.quoted) out.truncated = true;
+  const texts = qs.slice(0, L.quoted).map((el) => ((el.innerText || el.textContent || '') + ''));
+  out.page.quoted = texts.map((t) => cut(t.replace(/\s+/g, ' ').trim(), 300)).filter(Boolean);
+  const toks = new Set();
+  for (const t of texts) { for (const m of t.slice(0, 20000).match(/[A-Z0-9]{9}/g) || []) { if (toks.size >= 60) break; toks.add(m); } }
+  out.page.quotedCodes = Array.from(toks);
+} catch (e) { out.page.quoted = []; out.page.quotedCodes = []; }
 try { out.page.kit = L.kit.filter((n) => { try { return !!(document.querySelector('#' + n) || document.querySelector('[name="' + n + '"]')); } catch (e) { return false; } }); } catch (e) { out.page.kit = []; }
 
 const frames = Array.from(document.querySelectorAll('iframe,frame'));

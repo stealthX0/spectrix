@@ -47,7 +47,10 @@ export async function analyseCapture(requestedUrl: string, data: CaptureData, st
   const analysed = analyzePage(sanitized, scripts, { serverFinalUrl: opts.serverFinalUrl ?? null });
   scripts.length = 0;
   const capture = opts.live ? reduceLiveCapture(analysed.capture) : analysed.capture;
-  const signals = opts.live ? analysed.signals.map((s) => ({ ...s, evidence: s.evidence?.map(stripQueries) })) : analysed.signals;
+  const signals = opts.live ? analysed.signals.map((s) => ({
+    ...s, evidence: s.evidence?.map(stripQueries),
+    ...(s.combination ? { combination: { ...s.combination, signals: s.combination.signals.map((x) => ({ ...x, evidence: x.evidence === null ? null : stripQueries(x.evidence) })) } } : {}),
+  })) : analysed.signals;
 
   const shot = checkScreenshot(data.screenshot?.base64);
   providers.push({ name: STEP.screenshot, ok: shot.ok, ms: 0, ...(shot.ok ? {} : { error: errorOf('screenshot') ?? `Screenshot refused: ${shot.reason}` }) });

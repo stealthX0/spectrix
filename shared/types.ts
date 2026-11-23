@@ -217,7 +217,18 @@ export interface UrlSignal {
    * shown, but assessUrl counts only the strongest of each group toward the score and verdict.
    */
   group?: string;
+  /**
+   * Only on the conclusive-tier findings (`sandbox-conclusive-*`, `sandbox-partial-*`, shared/pageConclusive.ts): the
+   * independent signals a hard-coded technique needs, which of them matched, and the evidence for each. assessUrl
+   * re-validates it (shared/conclusive.ts) before it may return "malicious" from page evidence alone.
+   */
+  combination?: Combination;
 }
+
+/** One required signal of a conclusive combination (A, B, C, D …) and its evidence (a capped excerpt), or null. */
+export interface CombinationSignal { key: string; label: string; matched: boolean; evidence: string | null }
+/** The evaluation of one conclusive technique on one page: conclusive only when every required signal matched. */
+export interface Combination { technique: string; name: string; conclusive: boolean; signals: CombinationSignal[]; missing: string[] }
 
 export interface UrlTraceHop { url: string; status: number | null; location: string | null; ip: string | null; ms: number; contentType: string | null; download: boolean; error?: string }
 

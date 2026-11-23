@@ -113,6 +113,7 @@ analyst browser ──POST──▶ /api/url/sandbox/end {handle}               
 | `worker/api/url/sandbox/*.ts` | `capture` (automatic), `live` (URL Sandbox session), `snapshot` (screenshot, final re-analysis), `end` (all POST, all behind the page token) |
 | `shared/pageCapture.ts` | Capture model and the sanitiser that re-validates everything the page returned |
 | `shared/pageAnalysis.ts` | Detection rules and the combined verdict |
+| `shared/pageConclusive.ts`, `shared/conclusive.ts` | The conclusive tier: the evaluator (A to D signals per technique) and the hard-coded technique list with the validator `assessUrl` uses |
 | `shared/imageCheck.ts` | Screenshot check by magic bytes, size and dimensions |
 | `shared/graph/normalize/capture.ts` | Capture → graph delta |
 | `shared/captureRecord.ts`, `src/lib/captureStore.ts` | Derived-only record and the opt-in on-device store |
@@ -214,7 +215,8 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
 * **Limits:** goto 15 s, network idle 4 s, extraction 8 s (6 s in the final re-analysis), screenshot 6 s (5 s); response 6 MB; 150 contacted hosts, 300
   requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 32,000 characters of text, 40 headings (200
   characters each), 150 links and buttons (160 characters of text each), 80 labels (120 each), 60 images (alt and title
-  200 each, file name 120), 2,000 characters of noscript text, 20 sign-in kit names (only names from the known list),
+  200 each, file name 120), 2,000 characters of noscript text, 40 quoted/code texts (300 characters each) and 60 code-shaped
+  tokens from them, 20 sign-in kit names (only names from the known list),
   30 identity URLs and 10 client IDs derived from scripts. Whatever is cut is listed as "capture truncated", in the
   panel and as an info finding.
 
@@ -230,6 +232,9 @@ rendered DOM (never from pixels), all re-validated field by field in `sanitizeCa
   `window.open(…)`; the onclick text is read in the Worker for its target and dropped) or a `data-href`/`data-url` URL;
   `javascript:` targets become null;
 * images: alt, title, file name and host (data: URIs are marked, never decoded) and rendered size, never fetched;
+* text the page shows as code, preformatted output or a quotation (visible `pre`, `code`, `blockquote`, `q`, `kbd`,
+  `samp`, `tt`; 40 × 300 characters) and the nine-character code-shaped tokens inside them (60). Used only to keep
+  quoted examples out of the conclusive tier; dropped by the end-of-session reduction, never stored;
 * Microsoft sign-in element ids and field names present in the DOM (`loginfmt`, `passwd`, `i0116`, `idSIButton9`,
   `flowToken`, `canary`, `hpgrequestid` …);
 * derived in the Worker from script source, which is then dropped: Microsoft identity URLs (authorize, devicecode,
@@ -273,7 +278,7 @@ something else.
 | Rule | Finds |
 | --- | --- |
 | `oauth-consent` | **OAuth consent phishing** (`sandbox-oauth-consent`, group `oauth-ms-phish`): an authorize / admin-consent URL anywhere on the page or its load (submitted URL, redirect hop, final page, link, button, form, script) for an app that is not a verified first-party Microsoft app, asking for high-risk delegated scopes (`Mail.*`, `Files.*.All`, `Sites.*.All`, `Contacts.Read`, `Calendars.ReadWrite`, `User.Read.All`, `Directory.*`, `full_access_as_user`, `EWS.AccessAsUser.All`, `.default`). Medium; high with three or more risky scopes, admin consent, two plus `offline_access` and an off-Microsoft redirect, a button on a page naming Adobe/DocuSign/SharePoint/OneDrive or a shared document, or "unverified" wording. A rendered Microsoft consent screen with mail/file permission wording: medium, high when unverified. `openid profile email User.Read` never fires |
-| `device-code` | **Device code phishing** (`sandbox-device-code`, group `oauth-ms-phish`): a non-Microsoft page referring to `microsoft.com/devicelogin`, `aka.ms/devicelogin` or the device endpoints. High with a displayed code plus one of: copy button or clipboard write, countdown, script that opens the device-login tab, pretext ("enter this code to access the file", "join the meeting"); or two of those without a code. Medium with one, low with none; low on any other Microsoft-operated host (documentation pages show example codes) except tenant/user content hosts (SharePoint, OneDrive, Forms, Sway, Copilot Studio, Power Platform). Microsoft's own device-login page: `sandbox-device-code-entry`, info. Microsoft documents `user_code` only as "a short string"; the code pattern (8-10 upper-case letters and digits, next to "code" or mixed) is **unverified** |
+| `device-code` | **Device code phishing** (`sandbox-device-code`, group `oauth-ms-phish`): a non-Microsoft page referring to `microsoft.com/devicelogin`, `aka.ms/devicelogin` or the device endpoints. High with a displayed code plus one of: copy button or clipboard write, countdown, script that opens the device-login tab, pretext ("enter this code to access the file", "join the meeting"); or two of those without a code. Medium with one, low with none; low on any other Microsoft-operated host (documentation pages show example codes) except tenant/user content hosts (SharePoint, OneDrive, Forms, Sway, Copilot Studio, Power Platform). Microsoft's own device-login page: `sandbox-device-code-entry`, info. Microsoft documents `user_code` only as "a short string"; the code pattern (8-10 upper-case letters and digits, next to "code" or mixed) is **unverified**. A full A-to-D combination additionally reaches the conclusive tier (below) |
 | `oauth-redirect` | **OAuth redirection abuse** (`sandbox-oauth-redirect-abuse`, high, group `oauth-ms-phish`): the recorded chain starts on a Microsoft authorize endpoint and leaves Microsoft after an `error=` redirect or with anomalies (`prompt=none`, invalid scope, non-GUID client_id, odd `response_type`/`response_mode`, an e-mail or its base64 in `state`); or such an authorize URL with a non-Microsoft `redirect_uri` anywhere on the page |
 | `consentfix` | **First-party app abuse, ConsentFix** (`sandbox-consentfix`, group `oauth-ms-phish`): a sign-in link for a verified first-party client (Azure CLI …) with a `localhost` redirect; high with "copy the entire URL / paste the link below / address bar" wording or an input for a URL, medium alone |
 | `cophish` | **First-party app abuse, CoPhish** (`sandbox-cophish`, group `oauth-ms-phish`): a Copilot Studio / Power Platform agent page whose sign-in leads to a consent for a non-Microsoft app (medium) or that only shows a Login button (low). Never high: the page alone proves little |
@@ -291,15 +296,16 @@ something else.
 | `limits` | Capture truncated |
 
 **Verdict.** Page findings have the source `sandbox`, which `assessUrl` treats like the URL heuristics (`LOCAL_SOURCES`):
-they can make a URL suspicious, never malicious without external evidence, and all local findings together add at most
-60 points. Findings about the credential forms (`credential-forms`, the credential `brand-*`, look-alike form
+they can make a URL suspicious, never malicious without external evidence (the single exception is the conclusive tier
+below), and all local findings together add at most 60 points. Findings about the credential forms (`credential-forms`, the credential `brand-*`, look-alike form
 destinations, the young-domain rule, the cloned Microsoft sign-in) share the group `sandbox-credential-form`: all are
 shown, but `assessUrl` counts only the strongest of the group, so one form is not counted four times. The Microsoft
 OAuth-abuse findings (consent, device code, redirect abuse, ConsentFix, CoPhish) and the URL lookup's own OAuth
 heuristics (`oauth-consent-url`, `oauth-redirect-abuse`, `oauth-localhost-first-party`, `oauth-device-login`, source
 `heuristic`, from the submitted URL and the server-side redirect hops, so they work when the capture fails or is
-skipped) share the group `oauth-ms-phish` and count once. These limits are unchanged: no technique gets special
-handling. `combinedAssessment` folds the capture into the
+skipped) share the group `oauth-ms-phish` and count once. These limits hold for every rule; the only exception is the
+conclusive tier below, which is not a rule and not part of the ordinary score. A local finding marked `confirmed` is
+ignored for the verdict (only an external, authoritative source can confirm a URL). `combinedAssessment` folds the capture into the
 lookup's verdict (duplicates counted once) and adds one combined rule: a credential form (a password, card or
 one-time-code field in the capture itself; never a title-only brand mention or a newsletter form) on a domain
 registered days ago. The provider and tracker allow-lists only ever choose between adding a low or a higher finding;
@@ -308,6 +314,62 @@ holds for the Microsoft allow-lists (identity hosts, Microsoft-operated domains,
 Microsoft's own device-login page): they only pick the lower or the higher finding. No rule ever lowers a score: assurance text, security
 badges and brand logos on the page are never credited (tested with a hostile fixture). The UI states that a clean
 capture does not mean the site is safe, because sites can detect headless and datacenter browsers and cloak.
+
+### Conclusive tier: the only exception to "page findings never make a URL malicious alone"
+
+A tiny, hard-coded list of techniques (`CONCLUSIVE_TECHNIQUES` in `shared/conclusive.ts`) may make a URL **malicious from
+page evidence alone**, and only when several independent signals line up on the same page. It is a separate, pure
+function (`evaluateConclusive` / `conclusiveTechniques` in `shared/pageConclusive.ts`), not a `PAGE_RULES` entry and not
+part of the score: `analyzePage` turns a complete combination into one finding, `sandbox-conclusive-<technique>`
+(critical, group `oauth-ms-phish`, carrying a structured `combination`: the technique, every signal, the evidence per
+signal), and a partial one (two or more signals, at least one of them B or C) into an info note
+`sandbox-partial-<technique>` that names the missing signals. Ordinary rule output never carries a `combination`
+(`analyzePage` strips it). `assessUrl` returns malicious from local evidence only through `isConclusiveSignal`, which
+re-validates the combination: a listed technique, the matching finding id, source `sandbox`, every required signal
+present, matched and with evidence (`conclusive` is recomputed, never trusted, so a saved or edited record cannot claim
+it). The score is then at least 80 and the summary says the verdict comes from the rendered page, not from a threat
+feed. Everything else stays capped at suspicious with at most 60 local points.
+
+Adding a technique needs a code change in both files, an entry here and tests; there is no configuration switch.
+
+**Qualifies: device-code lure.** All four must hold at the same time:
+
+| Signal | What it is, and how it is scoped |
+| --- | --- |
+| A | The host the browser reports (`capture.finalHost`, from the WHATWG URL parser) is not a Microsoft identity host and not Microsoft-operated (`isMicrosoftHost`). Never page text. Look-alikes (`microsoft.com.evil.example`, Unicode look-alikes, which arrive as punycode) are non-Microsoft. Tenant-content hosts on Microsoft domains (SharePoint, OneDrive) are Microsoft-operated here, so the tier never fires there; the ordinary finding still does. Customer-content platforms excluded from `isMicrosoftHost` (azurewebsites.net …) count as non-Microsoft. |
+| B | A device user code in the visible text: exactly nine characters `A-Z`/`0-9` with at least one letter and one digit, standing alone (not inside a URL, path, parameter or word). Not counted when the token appears in visible `pre`/`code`/`blockquote`/`q`/`kbd`/`samp`/`tt` text or inside quotation marks on its line. |
+| C | An instruction to enter it at Microsoft's device login: `microsoft.com/devicelogin` (optional locale), `aka.ms/devicelogin` or `login.microsoftonline.com/<tenant>/oauth2/deviceauth` in the visible text, not preceded by another host label, on a line with an instruction verb (enter, paste, type, go to, visit, open …), not quoted; or a visible link/button whose target parses (`parseMsOAuthUrl`) as the device-login or device-auth endpoint and whose own text sits next to the code. |
+| D | At least one pretext or pressure signal next to the code: a visible copy control ("Copy", "Copy code", "Copy to clipboard"); a running timer (an `m:ss` clock with expiry/remaining wording; a static "expires in 15 minutes" does not count); a script that opens or navigates to the Microsoft sign-in page; or access-gating wording ("enter this code to view the document", "verify your identity to access", "to join the meeting … enter the code"), not quoted. A clipboard write in script alone does not count: documentation copy buttons use it too. |
+
+**Proximity.** The extraction has no DOM containers, so "same container" is approximated by reading order: B, C and
+the text parts of D must all fall within 400 characters (`CONCLUSIVE_WINDOW`) of the same code in the visible text.
+Words scattered through a long page never combine. The auto-open behaviour flag is page-wide (it is behaviour, not text).
+
+**Code format: not specified by Microsoft.** Microsoft documents `user_code` only as "a short string shown to the
+user". Every Microsoft example checked (the Entra device-code docs and a Microsoft Q&A sample response "XXXR9P379", the
+MSAL / sample console output "enter the code XXXXXXXXX") is nine upper-case letters and digits, so the pattern is the
+narrowest that fits those examples; requiring a letter and a digit keeps all-caps words out. A real code with only
+letters or only digits is missed and gets the ordinary capped finding.
+
+**False-positive safeguards.** On a Microsoft-operated host the tier can never match (Microsoft's own device-login
+page keeps its info note; Microsoft Learn keeps its low finding). Documentation and tutorials show the CLI output in code
+blocks (B excluded) and a static expiry (not a live timer); blog posts and training pages quote the lure in quotation
+marks or blockquotes (B, C and D wording excluded). Assurance text, badges and logos are never credited and never lower
+anything; quoted or code-formatted text only decides whether text may count toward this tier, never whether an ordinary
+finding is shown. A page that stays below the tier (for example by putting its code in a `<code>` element) still gets
+the ordinary, capped `sandbox-device-code` finding.
+
+**Does not qualify: ConsentFix.** Its tightest page-only combination (a verified first-party client, a localhost
+`redirect_uri`, "copy the address-bar URL and paste it" and a paste target on a non-Microsoft host) is also exactly what
+legitimate Azure CLI / VS Code sign-in docs and localhost OAuth tutorials show, and the copy-the-URL wording has no
+access-gating pretext to separate a lure from a how-to. It stays capped. **Also capped:** consent phishing, redirect
+abuse, the cloned Microsoft sign-in / AiTM, CoPhish and general phishing wording.
+
+**Where it shows.** The technique block ("Conclusive: Device code phishing" with A to D and their evidence, or "Not
+conclusive … (missing B)"), the verdict card (both pages), the Markdown summary ("Verdict from page evidence"), the saved
+capture (the finding keeps its `combination`, evidence capped at 300 characters per signal, re-validated on read) and
+the investigation graph (a "Conclusive page evidence" step with the signals, and the tag
+`sandbox:conclusive-device-code` on the URL). The end-of-session re-analysis strips queries from its evidence too.
 
 **Presentation.** Above the findings, "Attack technique detected" lists each named technique (`techniqueOf` in
 `shared/pageAnalysis.ts`) with its severity, one line and its evidence (scopes, client_id and its known name, redirect
@@ -362,6 +424,9 @@ app", which can only raise a finding.
 * `has_hash` (observed): the favicon SHA-256, as a `hash` entity tagged `sandbox:favicon`. (The rendered-DOM and
   script hashes are no longer collected.)
 * The URL entity carries `captureId` when the capture was saved on the device. Live-session events become steps.
+* A conclusive combination becomes the step "Conclusive page evidence: <technique>" (result "malicious from page evidence
+  alone (not a threat feed)", every signal in the detail) and the tag `sandbox:conclusive-<technique>`; a partial one
+  the step "Not conclusive: <technique>" naming the missing signals.
 
 "Open in investigation graph" saves the investigation only when "Save investigations on this device" is on (the
 existing setting); otherwise it opens in memory.

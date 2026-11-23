@@ -11,6 +11,8 @@
 import type { PageCapture, SandboxCaptureResult } from '../../pageCapture';
 import { makeEdge, makeEntity, makeEvidence, makeStep, stepsFromProviders } from '../ids';
 import { reliabilityOf, SRC } from '../sources';
+import { validCombination } from '../../conclusive';
+import type { Combination } from '../../types';
 import type { AttrValue, Basis, Edge, Entity, GraphDelta, NormalizeCtx, Relation } from '../types';
 
 export const CAPTURE_GRAPH_LIMITS = { contactedHosts: 150, references: 40, redirectHops: 20 } as const;
@@ -32,8 +34,20 @@ export function normalizeCapture(data: CaptureGraphInput, ctx: NormalizeCtx): Gr
   const strong = data.signals.filter((s) => s.severity === 'high' || s.severity === 'critical').length;
   const rootAttrs: Record<string, AttrValue> = { sandboxFindings: data.signals.filter((s) => s.severity !== 'info').length, sandboxHigh: strong };
   if (data.captureId) rootAttrs.captureId = data.captureId.slice(0, 64);
-  const root = makeEntity('url', data.url, { attrs: rootAttrs, tags: strong ? ['sandbox:high-risk-page'] : [] });
+  // The conclusive tier (shared/pageConclusive.ts): validated again here, shown as its own step with every signal.
+  const combos = data.signals.map((s) => (s.combination && /^sandbox-(?:conclusive|partial)-/.test(s.id) ? validCombination(s.combination) : null)).filter((x): x is Combination => !!x);
+  const conclusive = combos.filter((x) => x.conclusive);
+  if (conclusive.length) rootAttrs.sandboxConclusive = conclusive.map((x) => x.name).join(', ').slice(0, 120);
+  const root = makeEntity('url', data.url, { attrs: rootAttrs, tags: [...(strong ? ['sandbox:high-risk-page'] : []), ...conclusive.map((x) => `sandbox:conclusive-${x.technique}`)] });
   const steps = stepsFromProviders(data.providers, root?.id ?? null, ctx.collectedAt);
+  for (const x of combos) {
+    steps.push(makeStep({
+      id: `Sandbox conclusive|${x.technique}|${root?.id ?? ''}`, label: x.conclusive ? `Conclusive page evidence: ${x.name}` : `Not conclusive: ${x.name}`,
+      source: SRC.sandbox, status: 'complete', entityId: root?.id ?? null, at: ctx.collectedAt,
+      result: x.conclusive ? 'malicious from page evidence alone (not a threat feed)' : `not conclusive, missing ${x.missing.join(', ')}`,
+      detail: x.signals.map((g) => `${g.key} ${g.matched ? '✓' : '✗'} ${g.matched && g.evidence ? g.evidence.slice(0, 90) : 'missing'}`).join(' · ').slice(0, 400),
+    }));
+  }
   if (!root || !c) return { entities: root ? [root] : [], edges: [], steps };
 
   const entities = new Map<string, Entity>([[root.id, root]]);

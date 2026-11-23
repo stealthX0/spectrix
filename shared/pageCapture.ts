@@ -46,6 +46,10 @@ export const CAPTURE_LIMITS = {
   labelChars: 120,
   images: 60,
   noscriptChars: 2_000,
+  /** Visible code / pre / blockquote / q / kbd / samp texts (300 characters each) and the code-shaped tokens in them. */
+  quoted: 40,
+  quotedChars: 300,
+  quotedCodes: 60,
   kit: 20,
   identityUrls: 30,
   /** Raw HTML handed back only when the analyst asked to keep it (raw-HTML toggle). */
@@ -115,13 +119,19 @@ export interface PageContent {
   labels: string[];
   noscript: string;
   images: PageImage[];
+  /**
+   * Visible text the page shows as code, preformatted output or a quotation (pre, code, blockquote, q, kbd, samp, tt),
+   * and the 9-character code-shaped tokens inside them. Only used to keep quoted examples out of the conclusive tier.
+   */
+  quoted: string[];
+  quotedCodes: string[];
   /** Microsoft sign-in element ids / field names present in the DOM. */
   kit: string[];
   identity: IdentityIndicators;
 }
 
 export const emptyIdentity = (): IdentityIndicators => ({ urls: [], clientIds: [], clipboardWrite: false, opensIdentityWindow: false, navigatesToIdentity: false, kitStrings: [] });
-export const emptyPage = (): PageContent => ({ headings: [], actions: [], labels: [], noscript: '', images: [], kit: [], identity: emptyIdentity() });
+export const emptyPage = (): PageContent => ({ headings: [], actions: [], labels: [], noscript: '', images: [], quoted: [], quotedCodes: [], kit: [], identity: emptyIdentity() });
 
 export interface PageCapture {
   requestedUrl: string;
@@ -212,7 +222,7 @@ export function reduceLiveCapture(c: PageCapture): PageCapture {
     favicon: c.favicon ? { ...c.favicon, url: r(c.favicon.url) } : null,
     forms: c.forms.map((f) => ({ ...f, actionUrl: r(f.actionUrl) })),
     // Text the page shows after the analyst typed may echo what was typed: only the derived indicators stay.
-    page: { ...c.page, headings: [], labels: [], noscript: '', actions: [], identity: { ...c.page.identity, urls: c.page.identity.urls.map((u) => r(u) ?? '').filter(Boolean) } },
+    page: { ...c.page, headings: [], labels: [], noscript: '', actions: [], quoted: [], quotedCodes: [], identity: { ...c.page.identity, urls: c.page.identity.urls.map((u) => r(u) ?? '').filter(Boolean) } },
     iframes: c.iframes.map((x) => ({ ...x, src: r(x.src) })),
     requests: c.requests.map((x) => ({ ...x, url: r(x.url) ?? '' })),
     downloads: c.downloads.map((x) => ({ ...x, url: r(x.url) ?? '' })),
@@ -464,7 +474,9 @@ function pageOf(raw: Raw, pageUrl: string | null, truncated: Set<string>): PageC
   });
   // Only names from the known kit list are accepted, compared whole (never cut first).
   const kit = [...new Set(capList(arr(raw.kit), L.kit, 'sign-in kit names').filter((k): k is string => typeof k === 'string' && MS_KIT_NAMES.includes(k)))];
-  return { headings, actions, labels, noscript: oneLine(raw.noscript, L.noscriptChars), images, kit, identity: emptyIdentity() };
+  const quoted = capList(arr(raw.quoted), L.quoted, 'quoted or code text').map((q) => oneLine(q, L.quotedChars)).filter(Boolean);
+  const quotedCodes = [...new Set(arr(raw.quotedCodes).slice(0, L.quotedCodes).filter((t): t is string => typeof t === 'string' && /^[A-Z0-9]{9}$/.test(t)))];
+  return { headings, actions, labels, noscript: oneLine(raw.noscript, L.noscriptChars), images, quoted, quotedCodes, kit, identity: emptyIdentity() };
 }
 
 /**

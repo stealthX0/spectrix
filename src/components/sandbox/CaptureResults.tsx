@@ -8,18 +8,48 @@ import { Icon } from '../icons';
 import { defang } from '../../../shared/domain';
 import type { SandboxCaptureResult } from '../../../shared/pageCapture';
 import { techniqueOf } from '../../../shared/pageAnalysis';
-import type { UrlSignal } from '../../../shared/types';
+import { validCombination } from '../../../shared/conclusive';
+import type { Combination, UrlSignal } from '../../../shared/types';
 import { CLEAN_IS_NOT_SAFE, Indicator, PageFinding, SEV_TONE, Section } from './common';
 
 /** How much of the visible text "What the page says" shows (the analysis read up to 32,000 characters). */
 export const PAGE_TEXT_SHOWN = 6000;
 
+/**
+ * The conclusive tier's result (shared/pageConclusive.ts): "Conclusive: <technique>" with every signal (A to D) and its
+ * evidence, or "Not conclusive" with the missing signals. Defanged plain text; nothing is a link.
+ */
+export function CombinationBlock({ c }: { c: Combination }) {
+  return (
+    <div role="group" aria-label={c.conclusive ? 'Conclusive combination' : 'Partial combination'} className={`mt-2 rounded-md border p-2 ${c.conclusive ? 'border-rose/60 bg-rose/15' : 'border-amber/40 bg-amber/10'}`}>
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <Badge tone={c.conclusive ? 'bad' : 'warn'}>{c.conclusive ? 'malicious' : 'not conclusive'}</Badge>
+        <span className="font-semibold">{c.conclusive ? `Conclusive: ${c.name}` : `Not conclusive: ${c.name} (missing ${c.missing.join(', ')})`}</span>
+      </p>
+      <p className="mt-0.5 text-[13px] text-muted">{c.conclusive
+        ? 'Every required signal matched on the same page. This verdict comes from page evidence, not from a threat feed.'
+        : 'Only some of the required signals matched, so the page stays at the ordinary, capped findings.'}</p>
+      <ul className="mt-1 space-y-0.5">
+        {c.signals.map((x) => (
+          <li key={x.key} className="break-words text-[12px]">
+            <span className={x.matched ? 'text-rose' : 'text-faint'}>{x.key} {x.matched ? '✓' : '✗ missing'}</span> <span>{x.label}</span>
+            {x.matched && x.evidence && <span className="block break-all font-mono text-[11px] text-faint">{defang(x.evidence)}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** "Attack technique detected": each named technique with severity, one line and its evidence, as defanged plain text. */
 export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
   const hits = signals.map((s) => ({ s, name: techniqueOf(s) })).filter((x): x is { s: UrlSignal; name: string } => !!x.name);
+  const combos = signals.map((s) => (s.combination ? validCombination(s.combination) : null)).filter((c): c is Combination => !!c).sort((a, b) => Number(b.conclusive) - Number(a.conclusive));
+  const conclusive = combos.filter((c) => c.conclusive);
   return (
-    <div role="region" aria-label="Attack technique" className={`rounded-lg border p-3 ${hits.length ? 'border-rose/40 bg-rose/10' : 'border-line bg-bg2/40'}`}>
-      <h4 className="text-sm font-semibold">{hits.length ? `Attack technique detected (${hits.length})` : 'No known technique matched'}</h4>
+    <div role="region" aria-label="Attack technique" className={`rounded-lg border p-3 ${hits.length || conclusive.length ? 'border-rose/40 bg-rose/10' : 'border-line bg-bg2/40'}`}>
+      <h4 className="text-sm font-semibold">{hits.length || conclusive.length ? `Attack technique detected (${hits.length + conclusive.length})` : 'No known technique matched'}</h4>
+      {combos.map((c) => <CombinationBlock key={`${c.technique}-${c.conclusive}`} c={c} />)}
       {hits.length ? (
         <ul className="mt-2 space-y-2">
           {hits.map(({ s, name }) => (
@@ -30,7 +60,7 @@ export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
             </li>
           ))}
         </ul>
-      ) : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures) matched. That is not an all-clear.</p>}
+      ) : conclusive.length ? null : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures) matched. That is not an all-clear.</p>}
     </div>
   );
 }

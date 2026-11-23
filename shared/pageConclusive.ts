@@ -1,0 +1,181 @@
+/**
+ * Conclusive combinations (pure): the narrow tier that may call a page malicious from page evidence alone.
+ *
+ * It is NOT part of the ordinary score. `evaluateConclusive(ctx)` checks each hard-coded technique of
+ * CONCLUSIVE_TECHNIQUES (shared/conclusive.ts) against the structured extraction (visible text in reading order, link
+ * and button targets, behaviour flags derived from scripts, the browser-reported host) and returns, per technique, which
+ * independent signals matched and the evidence for each. `conclusiveTechniques(ctx)` keeps only the complete ones.
+ * analyzePage turns the result into one finding (`sandbox-conclusive-<technique>`, or an info `sandbox-partial-…` note
+ * naming the missing signals); assessUrl re-validates it before it may return "malicious".
+ *
+ * Everything captured is hostile. The host comes from the browser (capture.finalHost, parsed by the WHATWG URL parser,
+ * so a Unicode look-alike is punycode and never Microsoft's), never from page text. Nothing on the page can add a
+ * signal by assurance wording or remove an ordinary finding; quoted or code-formatted text and quotation marks only
+ * decide whether a piece of text may count toward THIS tier (documentation and training pages quote lures that way).
+ * A page that evades the tier still gets the ordinary, capped finding. No DOM, no network, no clock.
+ */
+import { isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl } from './oauthMs';
+import { CONCLUSIVE_TECHNIQUES, validCombination } from './conclusive';
+import { emptyPage } from './pageCapture';
+import type { PageContext } from './pageAnalysis';
+import type { Combination, CombinationSignal } from './types';
+
+/** A conclusive result: the technique, its matching signals and the evidence per signal. */
+export interface ConclusiveFinding { technique: string; name: string; signals: { key: string; label: string; evidence: string }[] }
+
+const EXCERPT = 160;
+/** Reading-order distance (characters of visible text) within which B, C and the text parts of D must sit. */
+export const CONCLUSIVE_WINDOW = 400;
+
+/**
+ * Device user code (signal B). Microsoft documents `user_code` only as "a short string shown to the user"; every
+ * Microsoft example (Entra device-code docs and Q&A sample "XXXR9P379", MSAL sample output "XXXXXXXXX", Azure CLI
+ * "enter the code XXXXXXXXX") is nine upper-case letters and digits. The narrowest pattern that fits: exactly nine
+ * characters A-Z / 0-9, standing alone (not part of a URL, word, path or parameter), with at least one letter and at
+ * least one digit (so all-caps words such as IMPORTANT never count). An all-letter or all-digit code is missed: the
+ * page then gets the ordinary capped finding. The extraction's quotedCodes uses the same shape.
+ */
+export const DEVICE_USER_CODE = /(?<![\w\-/.=?&#%@+])[A-Z0-9]{9}(?![\w\-/=?&#%@+])/g;
+const isCode = (t: string): boolean => /[A-Z]/.test(t) && /\d/.test(t);
+
+/** A device-login reference in text, not preceded by another host label (evil-microsoft.com, x.microsoft.com.evil). */
+const DEVICE_REF_TEXT = /(?<![\w.\-=/@%])(?:https?:\/\/)?(?:www\.)?microsoft\.com\/(?:[a-z]{2}-[a-z]{2}\/)?devicelogin\b|(?<![\w.\-=/@%])(?:https?:\/\/)?aka\.ms\/devicelogin\b|(?<![\w.\-=/@%])(?:https?:\/\/)?login\.microsoftonline\.com\/[\w.-]{1,80}\/oauth2\/deviceauth\b/gi;
+/** An instruction to go there and enter it, on the same line as the reference. */
+const INSTRUCTION = /\b(?:enter|paste|type|input|go to|visit|open|navigate to|head to|sign in at|click)\b/i;
+
+const COPY_CONTROL = /^\s*(?:copy|copy (?:the |this |your )?(?:code|device code)|copy to clipboard|click to copy|tap to copy)\s*$/i;
+/** A running timer: a clock (m:ss) next to expiry or remaining wording. A static "expires in 15 minutes" does not count. */
+const LIVE_COUNTDOWN = /\b(?:expires?|expiring|valid|remaining|time left|left)\b[^.\n]{0,40}?\b\d{1,2}:\d{2}\b|\b\d{1,2}:\d{2}\b[^.\n]{0,20}?\b(?:remaining|left)\b/i;
+/** Access gating: the code is presented as the key to a document, meeting or the visitor's identity check. */
+const ACCESS_GATING = /\b(?:enter|use|type|input)\s+(?:this|the|your|the following|below)?\s*(?:code|security code|verification code|access code)\b[^.\n]{0,40}?\bto\s+(?:view|access|open|download|read|join|unlock|see|review|continue to)\b|\bverify your identity to\s+(?:view|access|open|continue|join|read|download)\b|\bto\s+(?:view|access|open|read|download|unlock)\s+(?:the|this|your)\s+(?:shared\s+)?(?:document|file|message|invoice|voicemail|fax|folder)\b[^.\n]{0,60}?\b(?:enter|code)\b|\bto join the (?:meeting|call|teams meeting)\b[^.\n]{0,60}?\b(?:enter|code)\b/i;
+
+const clip = (s: string, n = EXCERPT): string => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+const around = (text: string, i: number, len: number, n = EXCERPT): string => {
+  const pad = Math.max(0, Math.floor((n - len) / 2));
+  const start = Math.max(0, i - pad);
+  return clip(`${start > 0 ? '…' : ''}${text.slice(start, i + len + pad)}`, n);
+};
+const norm = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** True when position `i` of `text` is inside quotation marks opened earlier on the same line. */
+function inQuotes(text: string, i: number): boolean {
+  const lineStart = Math.max(text.lastIndexOf('\n', i - 1) + 1, i - 300);
+  const before = text.slice(lineStart, i);
+  const open = (before.match(/[“«„‘]/g) ?? []).length - (before.match(/[”»’]/g) ?? []).length;
+  const straight = (before.match(/"/g) ?? []).length;
+  return open > 0 || straight % 2 === 1;
+}
+
+/** True when the phrase is (part of) a visible code / pre / blockquote / q text. */
+const inQuotedElement = (phrase: string, quoted: readonly string[]): boolean => {
+  const p = norm(phrase);
+  return p.length >= 6 && quoted.some((q) => norm(q).includes(p));
+};
+
+interface Window { start: number; end: number; text: string }
+
+/** C in a window: a device-login reference with an instruction, or a visible link/button to the device-login page. */
+function signalC(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
+  const scope = win ? win.text : text;
+  const offset = win ? win.start : 0;
+  for (const m of scope.matchAll(DEVICE_REF_TEXT)) {
+    const at = offset + (m.index ?? 0);
+    const lineStart = text.lastIndexOf('\n', at - 1) + 1;
+    const lineEnd = text.indexOf('\n', at); const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
+    if (!INSTRUCTION.test(line) || inQuotes(text, at) || inQuotedElement(line.slice(0, 200), quoted)) continue;
+    return `text: “${around(text, at, m[0].length)}”`;
+  }
+  for (const a of (ctx.capture.page ?? emptyPage()).actions) {
+    if (!a.visible || !a.target) continue;
+    const p = parseMsOAuthUrl(a.target);
+    if (!p || (p.endpoint !== 'devicelogin' && p.endpoint !== 'deviceauth')) continue;
+    const label = a.text.trim();
+    // Scoped: the control's own text must sit next to the code in reading order (or no code to scope by).
+    if (win && (label.length < 2 || !win.text.toLowerCase().includes(label.toLowerCase()))) continue;
+    return `${a.kind === 'link' ? 'link' : 'button'} “${clip(label || '(no text)', 60)}” → ${p.host}${new URL(p.url).pathname}`;
+  }
+  return null;
+}
+
+/** D in a window: copy control, live countdown, auto-opened identity page, or access-gating wording. */
+function signalD(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
+  const page = ctx.capture.page ?? emptyPage();
+  const scope = win ? win.text : text;
+  const offset = win ? win.start : 0;
+  const parts: string[] = [];
+  const copy = page.actions.find((a) => a.visible && COPY_CONTROL.test(a.text) && (!win || scope.toLowerCase().includes(a.text.trim().toLowerCase())));
+  if (copy) parts.push(`copy button “${clip(copy.text, 40)}” next to the code`);
+  const cd = LIVE_COUNTDOWN.exec(scope);
+  if (cd && !inQuotes(text, offset + cd.index) && !inQuotedElement(cd[0], quoted)) parts.push(`live countdown: “${around(text, offset + cd.index, cd[0].length, 100)}”`);
+  if (page.identity.opensIdentityWindow || page.identity.navigatesToIdentity) parts.push('script opens or navigates to the Microsoft sign-in page');
+  const gate = ACCESS_GATING.exec(scope);
+  if (gate && !inQuotes(text, offset + gate.index) && !inQuotedElement(gate[0], quoted)) parts.push(`access gating: “${around(text, offset + gate.index, gate[0].length)}”`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/** Device-code lure: A non-Microsoft host, B real-format code, C instruction to enter it at device login, D pretext/pressure. */
+function deviceCode(ctx: PageContext): Combination | null {
+  const def = CONCLUSIVE_TECHNIQUES['device-code'];
+  const host = ctx.capture.finalHost;
+  const page = ctx.capture.page ?? emptyPage();
+  const quoted = Array.isArray(page.quoted) ? page.quoted : [];
+  const quotedCodes = new Set(Array.isArray(page.quotedCodes) ? page.quotedCodes : []);
+  const text = ctx.capture.text ?? '';
+
+  const a = host && !isMicrosoftHost(host) && !isMsIdentityHost(host) ? `browser-reported host ${host} is not operated by Microsoft` : null;
+
+  // B candidates: real-format codes in the visible text, not shown as code/quotation, not inside quotation marks.
+  const candidates: { code: string; win: Window }[] = [];
+  for (const m of text.matchAll(DEVICE_USER_CODE)) {
+    if (candidates.length >= 20) break;
+    const code = m[0];
+    const i = m.index ?? 0;
+    if (!isCode(code) || quotedCodes.has(code) || quoted.some((q) => q.includes(code)) || inQuotes(text, i)) continue;
+    const start = Math.max(0, i - CONCLUSIVE_WINDOW);
+    const end = Math.min(text.length, i + code.length + CONCLUSIVE_WINDOW);
+    candidates.push({ code, win: { start, end, text: text.slice(start, end) } });
+  }
+
+  // The best candidate: the one whose window carries the most of C and D (all three must be in ONE window).
+  let best: { b: string; c: string | null; d: string | null } | null = null;
+  for (const { code, win } of candidates) {
+    const c = signalC(ctx, text, win, quoted);
+    const d = signalD(ctx, text, win, quoted);
+    const score = Number(!!c) + Number(!!d);
+    if (!best || score > Number(!!best.c) + Number(!!best.d)) best = { b: `displayed code ${code}: “${around(text, win.start + win.text.indexOf(code), code.length)}”`, c, d };
+    if (c && d) break;
+  }
+  // Without a code, C and D are looked for page-wide, only to say what is missing (B is required, so never conclusive).
+  const c = best ? best.c : signalC(ctx, text, null, quoted);
+  const d = best ? best.d : signalD(ctx, text, null, quoted);
+  const b = best?.b ?? null;
+
+  const matched = [a, b, c, d];
+  const count = matched.filter(Boolean).length;
+  // Report only when the page is about device login at all (B or C) and at least two signals line up.
+  if (!(b || c) || count < 2) return null;
+  const signals: CombinationSignal[] = def.required.map((r, i) => ({ key: r.key, label: r.label, matched: !!matched[i], evidence: matched[i] ?? null }));
+  return validCombination({ technique: 'device-code', signals });
+}
+
+/*
+ * ConsentFix is deliberately NOT in the conclusive tier. Its tightest page-only combination (verified first-party
+ * client + localhost redirect_uri + "copy the address bar URL" + a paste target, on a non-Microsoft host) is also
+ * exactly what legitimate developer documentation for the Azure CLI / VS Code sign-in and localhost OAuth tutorials
+ * show, and the instruction wording cannot be scoped to an access-gating pretext the way a device code can. It stays
+ * capped (shared/pageAnalysis.ts consentFix).
+ */
+
+const EVALUATORS: readonly ((ctx: PageContext) => Combination | null)[] = [deviceCode];
+
+/** Every conclusive technique's evaluation on this page: complete ones and partial ones (two or more signals). */
+export function evaluateConclusive(ctx: PageContext): Combination[] {
+  return EVALUATORS.map((e) => e(ctx)).filter((c): c is Combination => !!c);
+}
+
+/** Only the complete combinations: the technique, its matching signals and the evidence per signal. */
+export function conclusiveTechniques(ctx: PageContext): ConclusiveFinding[] {
+  return evaluateConclusive(ctx).filter((c) => c.conclusive).map((c) => ({
+    technique: c.technique, name: c.name, signals: c.signals.map((s) => ({ key: s.key, label: s.label, evidence: s.evidence ?? '' })),
+  }));
+}
