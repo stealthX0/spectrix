@@ -121,8 +121,9 @@ analyst browser ──POST──▶ /api/url/sandbox/end {handle}               
 
 **Why BrowserQL for every data point.** One mutation does the whole capture in a single short session (one browser,
 one unit or two): `goto` gives the status, `response(wait: false)` the documents and resources the browser loaded with
-their headers, one `evaluate` returns the page structure as JSON (forms, scripts, frames, links, meta, favicon hash, DOM
-hash, visible text), `screenshot` a JPEG. The REST APIs (`/content`, `/scrape`, `/screenshot`, `/function`) would each
+their headers, one `evaluate` returns the page structure as JSON (forms, script sources for the Worker's analysis,
+frames, links, meta, favicon hash, visible text, and the page-content block described under "What is extracted"),
+`screenshot` a JPEG. The REST APIs (`/content`, `/scrape`, `/screenshot`, `/function`) would each
 start their own browser and bill their own session, and none of them can hand the browser over to a live view.
 
 **One session for the URL Sandbox.** The `live` mutation is the capture fields followed by `liveURL` and `reconnect`, in
@@ -187,18 +188,19 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
   shared-fleet hosts; nothing else in the CSP changed. File uploads from the analyst's machine are switched off in the
   live view (`fileUpload: false`).
 * **Hostile content:** the extraction script runs in the page under investigation, so its output is untrusted and
-  re-validated field by field. Script sources are analysed in the Worker and dropped (only hashes, sizes and flags
-  leave it). Nothing captured is rendered as HTML, executed, or fetched: no `innerHTML`, `srcdoc` or `eval` in the UI
+  re-validated field by field. Script sources are analysed in the Worker and dropped (only the findings and the derived
+  identity indicators leave it: no script inventory, sizes or hashes). Nothing captured is rendered as HTML, executed, or fetched: no `innerHTML`, `srcdoc` or `eval` in the UI
   (tested), URLs and hosts are shown defanged and are never links, the favicon is never loaded in the analyst's browser
   (only its hash, computed in the remote browser), downloads are recorded by name, type and size only (never fetched, opened or hashed),
   screenshots are accepted only as PNG/JPEG/WebP whose magic bytes and dimensions check out and are shown via
-  `<img src="data:…">`. Hashes computed in the page (DOM, favicon, scripts) can be forged by the page; treat them as
-  pivots, not proof.
+  `<img src="data:…">`. The favicon hash is computed in the page and can be forged by it; treat it as a pivot, not
+  proof.
 * **Extra requests from the remote browser:** the extraction script re-reads external scripts (at most 50) and the
   favicon with `fetch(…, { cache: 'force-cache' })`. Normally these are cache hits from the page load, but a URL that
   was not cached is requested again, from Browserless's network. Page-chosen URLs on an IP literal or a local name
   (`localhost`, `*.local`, `*.internal`, single-label names) are never fetched, and the favicon is fetched only when the
-  page itself requested it (it appears in resource timing); otherwise only its URL is reported.
+  page itself requested it (it appears in resource timing); otherwise only its URL is reported. The page-content block
+  (images, links, buttons) adds no request: image sources are read as text (file name and host) and never loaded.
 * **Countdowns:** the Worker sends every deadline also as milliseconds from the moment it answered (`expiresInMs`,
   `linkExpiresInMs`), and the app counts down from the moment the answer arrived on its own clock, so a wrong clock on
   the analyst's machine or the server cannot shift them. The browser start is taken just before the browser is
@@ -210,49 +212,141 @@ remote browser; the Worker parses at most 6 MB of JSON and runs the rules over c
   capture's own final URL (the analyst's indicator) is kept as is in its data; the state line above each result shows
   it reduced.
 * **Limits:** goto 15 s, network idle 4 s, extraction 8 s (6 s in the final re-analysis), screenshot 6 s (5 s); response 6 MB; 150 contacted hosts, 300
-  requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 20,000 characters of text. Whatever is cut is
-  listed as "capture truncated", in the panel and as an info finding.
-* **No LLM step.** All findings come from deterministic rules.
+  requests, 20 forms, 50 scripts (768 KB of source in total), 30 frames, 32,000 characters of text, 40 headings (200
+  characters each), 150 links and buttons (160 characters of text each), 80 labels (120 each), 60 images (alt and title
+  200 each, file name 120), 2,000 characters of noscript text, 20 sign-in kit names (only names from the known list),
+  30 identity URLs and 10 client IDs derived from scripts. Whatever is cut is listed as "capture truncated", in the
+  panel and as an info finding.
+
+### What is extracted (page content)
+
+Besides forms, frames and network data, the extraction returns what an analyst reads on the screenshot, from the
+rendered DOM (never from pixels), all re-validated field by field in `sanitizeCapture`:
+
+* visible text in reading order (`innerText`, 32,000 characters; raised from 20,000 because kit pages often put menus
+  and cookie banners first and the device-code or copy-the-URL instructions last; about 32 KB of JSON and a linear scan
+  per text rule, so the Worker cost stays small), headings, input placeholders and labels, `<label>` text, noscript text;
+* links and buttons with their text and target: `href`, an `onclick` navigation (`location = …`, `location.replace(…)`,
+  `window.open(…)`; the onclick text is read in the Worker for its target and dropped) or a `data-href`/`data-url` URL;
+  `javascript:` targets become null;
+* images: alt, title, file name and host (data: URIs are marked, never decoded) and rendered size, never fetched;
+* Microsoft sign-in element ids and field names present in the DOM (`loginfmt`, `passwd`, `i0116`, `idSIButton9`,
+  `flowToken`, `canary`, `hpgrequestid` …);
+* derived in the Worker from script source, which is then dropped: Microsoft identity URLs (authorize, devicecode,
+  device login), client IDs, clipboard writes (`navigator.clipboard.writeText`, `execCommand('copy')`), `window.open` or
+  `location` navigations to identity endpoints, and kit names. Only these indicators leave the Worker.
+
+Field values, cookie values and storage are never read. The end-of-session re-analysis drops the text, headings,
+labels, noscript text and link/button text after the rules ran (the page may echo what was typed).
+
+### Hidden from the analyst
+
+The rendered-page results no longer show the security-header grade, the rendered-DOM SHA-256 or the scripts table. None
+of the three was used by a rule or the verdict, so they were removed from the extraction (no `outerHTML` hash is
+computed any more), the model, the sanitiser, the saved record, the Markdown summary and the graph (no `page-dom` or
+`script` hash entities). Records saved before the change lose those fields when read. Script analysis still runs: the
+obfuscation finding names a script by its origin and features (`script from cdn.example: packer, eval×3`), never by
+hash or size. Favicon SHA-256, cookie names, forms, redirect chain, contacted hosts, frames and downloads stay.
+
+### Screenshot analysis: deterministic, no vision model
+
+Phishing intent "as seen on the screenshot" is read from the rendered page's visible content (text, headings, labels,
+placeholders, image alt/title/file names, button text and targets, element visibility), which is what the screenshot
+shows, by deterministic rules. The analysed text is shown in an expandable "What the page says" block as escaped
+plain text (first 6,000 characters), never as HTML and never linked.
+
+No vision step was added. Azure OpenAI (the Azure route to a vision-capable model) has no free tier, and the free
+Azure AI Vision tier (F0) gives captions, tags and OCR, which say nothing about intent that the DOM text does not
+already give. A vision step would also send every screenshot of a page under investigation to a third party and need
+another key and budget. If one is added later it must take only the already size-checked screenshot, treat its output
+as untrusted data (schema-validated, never instructions, never able to lower a score, never rendered as HTML), go
+through `takeProviderBudget` and `costFor`, and be described here, including what leaves Spectrix.
 
 ## Detection rules
+
+**A clean capture does not mean the site is safe.** No findings, or "No known technique matched", only means these
+rules saw nothing on the page the sandbox was shown; pages can detect automated and datacenter browsers and show them
+something else.
 
 `shared/pageAnalysis.ts`, each a small function `(ctx) => UrlSignal[]` registered in `PAGE_RULES`:
 
 | Rule | Finds |
 | --- | --- |
+| `oauth-consent` | **OAuth consent phishing** (`sandbox-oauth-consent`, group `oauth-ms-phish`): an authorize / admin-consent URL anywhere on the page or its load (submitted URL, redirect hop, final page, link, button, form, script) for an app that is not a verified first-party Microsoft app, asking for high-risk delegated scopes (`Mail.*`, `Files.*.All`, `Sites.*.All`, `Contacts.Read`, `Calendars.ReadWrite`, `User.Read.All`, `Directory.*`, `full_access_as_user`, `EWS.AccessAsUser.All`, `.default`). Medium; high with three or more risky scopes, admin consent, two plus `offline_access` and an off-Microsoft redirect, a button on a page naming Adobe/DocuSign/SharePoint/OneDrive or a shared document, or "unverified" wording. A rendered Microsoft consent screen with mail/file permission wording: medium, high when unverified. `openid profile email User.Read` never fires |
+| `device-code` | **Device code phishing** (`sandbox-device-code`, group `oauth-ms-phish`): a non-Microsoft page referring to `microsoft.com/devicelogin`, `aka.ms/devicelogin` or the device endpoints. High with a displayed code plus one of: copy button or clipboard write, countdown, script that opens the device-login tab, pretext ("enter this code to access the file", "join the meeting"); or two of those without a code. Medium with one, low with none; low on any other Microsoft-operated host (documentation pages show example codes) except tenant/user content hosts (SharePoint, OneDrive, Forms, Sway, Copilot Studio, Power Platform). Microsoft's own device-login page: `sandbox-device-code-entry`, info. Microsoft documents `user_code` only as "a short string"; the code pattern (8-10 upper-case letters and digits, next to "code" or mixed) is **unverified** |
+| `oauth-redirect` | **OAuth redirection abuse** (`sandbox-oauth-redirect-abuse`, high, group `oauth-ms-phish`): the recorded chain starts on a Microsoft authorize endpoint and leaves Microsoft after an `error=` redirect or with anomalies (`prompt=none`, invalid scope, non-GUID client_id, odd `response_type`/`response_mode`, an e-mail or its base64 in `state`); or such an authorize URL with a non-Microsoft `redirect_uri` anywhere on the page |
+| `consentfix` | **First-party app abuse, ConsentFix** (`sandbox-consentfix`, group `oauth-ms-phish`): a sign-in link for a verified first-party client (Azure CLI …) with a `localhost` redirect; high with "copy the entire URL / paste the link below / address bar" wording or an input for a URL, medium alone |
+| `cophish` | **First-party app abuse, CoPhish** (`sandbox-cophish`, group `oauth-ms-phish`): a Copilot Studio / Power Platform agent page whose sign-in leads to a consent for a non-Microsoft app (medium) or that only shows a Login button (low). Never high: the page alone proves little |
+| `ms-clone` | **Cloned Microsoft sign-in / AiTM** (`sandbox-ms-aitm-clone`, group `sandbox-credential-form`): Microsoft sign-in fingerprints (identity-CDN loads, `ESTSAUTH*` cookies, kit element/field names in the DOM or scripts) on a host Microsoft does not operate. High with two or more and a password or user field; medium with Microsoft wording and a field; low with wording only |
 | `credential-forms` | Password, card or one-time-code forms posting to another site (high; low when the action host is a listed identity provider or payment processor, `FORM_PROVIDERS`), over HTTP, by script, to a raw IP; such fields outside any form |
-| `brand` | A brand (the URL heuristics' brand table) named in the title or site name on a host the brand does not own: `sandbox-brand-<x>` (high) with a credential form, `sandbox-brand-title-<x>` (medium) without one |
+| `brand` | A brand (the URL heuristics' brand table) named in the title, site name or first headings, or (with a credential form) in the lead text or a logo-sized image's alt/title/file name, on a host the brand does not own: `sandbox-brand-<x>` (high) with a credential form, `sandbox-brand-title-<x>` (medium) without one. "Sign in with / Continue with <brand>" wording and small button icons are not counted |
 | `lookalike` | The URL look-alike, homoglyph and abused-TLD checks run on the final host and every cross-site credential-form destination |
 | `scripts` | Packed, `eval`/`new Function`-heavy, decoder-heavy or obfuscator-style JavaScript |
 | `frames` | Hidden or zero-size frames: medium when they load another site, low when every foreign one is a listed analytics/ad host (`TRACKER_FRAMES`) |
 | `redirects` | Meta refresh to another site; the browser ending on a domain the server redirects never reached |
 | `downloads` | A download triggered by the visit; high for executables and scripts |
-| `wording` | Tech-support scam patterns (two or more: high), account-threat and recovery-phrase lures |
+| `wording` | Tech-support scam patterns (two or more: high), account-threat, restore-access, urgent-deadline and recovery-phrase lures |
+| `lures` | Fake CAPTCHA / ClickFix (`sandbox-clickfix` high: two run steps such as Win+R, Ctrl+V, Enter, PowerShell with a clipboard write, CAPTCHA wording or a copy button; `sandbox-fake-captcha` high/medium; group `sandbox-paste-lure`), shared-document / e-signature lures (`doc-lure`, medium next to a credential form or an outbound sign-in button, else low), fake browser/font updates (`fake-update`, high with a download), prize/giveaway lures (`prize-lure`), QR-only pages (`qr-only`) |
 | `network` | Over 50 third-party domains, private addresses contacted, clusters of abused TLDs |
 | `limits` | Capture truncated |
 
 **Verdict.** Page findings have the source `sandbox`, which `assessUrl` treats like the URL heuristics (`LOCAL_SOURCES`):
 they can make a URL suspicious, never malicious without external evidence, and all local findings together add at most
 60 points. Findings about the credential forms (`credential-forms`, the credential `brand-*`, look-alike form
-destinations, the young-domain rule) share the group `sandbox-credential-form`: all are shown, but `assessUrl` counts
-only the strongest of the group, so one form is not counted four times. `combinedAssessment` folds the capture into the
+destinations, the young-domain rule, the cloned Microsoft sign-in) share the group `sandbox-credential-form`: all are
+shown, but `assessUrl` counts only the strongest of the group, so one form is not counted four times. The Microsoft
+OAuth-abuse findings (consent, device code, redirect abuse, ConsentFix, CoPhish) and the URL lookup's own OAuth
+heuristics (`oauth-consent-url`, `oauth-redirect-abuse`, `oauth-localhost-first-party`, `oauth-device-login`, source
+`heuristic`, from the submitted URL and the server-side redirect hops, so they work when the capture fails or is
+skipped) share the group `oauth-ms-phish` and count once. These limits are unchanged: no technique gets special
+handling. `combinedAssessment` folds the capture into the
 lookup's verdict (duplicates counted once) and adds one combined rule: a credential form (a password, card or
 one-time-code field in the capture itself; never a title-only brand mention or a newsletter form) on a domain
 registered days ago. The provider and tracker allow-lists only ever choose between adding a low or a higher finding;
-they match the host reported by the browser, never page text, and nothing on the page removes a finding. No rule ever lowers a score: assurance text, security
+they match the host reported by the browser, never page text, and nothing on the page removes a finding. The same
+holds for the Microsoft allow-lists (identity hosts, Microsoft-operated domains, verified first-party client IDs,
+Microsoft's own device-login page): they only pick the lower or the higher finding. No rule ever lowers a score: assurance text, security
 badges and brand logos on the page are never credited (tested with a hostile fixture). The UI states that a clean
 capture does not mean the site is safe, because sites can detect headless and datacenter browsers and cloak.
+
+**Presentation.** Above the findings, "Attack technique detected" lists each named technique (`techniqueOf` in
+`shared/pageAnalysis.ts`) with its severity, one line and its evidence (scopes, client_id and its known name, redirect
+host, matched wording, kit fingerprints), defanged plain text; otherwise "No known technique matched", which is not an
+all-clear. It is part of `CaptureResults`, so URL Intelligence, the Sandbox first load and the end-of-session
+re-analysis (which runs the same rules on the final page state) show the same block.
+
+**Verified first-party client IDs** (`FIRST_PARTY_CLIENTS` in `shared/oauthMs.ts`), each checked against Microsoft's
+own published source: Azure CLI `04b07795-8ddb-461a-bbee-02f9e1bf7b46` (azure-cli `auth/constants.py`), Azure
+PowerShell `1950a258-227b-4e31-a9cf-717495945fc2` (azure-powershell `Accounts/Authentication/Constants.cs`), Visual
+Studio Code `aebc6443-996d-45c2-90f0-388ff96faa56` (vscode `extensions/microsoft-authentication`). Microsoft Office,
+Teams, Microsoft Authentication Broker and Outlook Mobile are **left out**: no Microsoft source naming their IDs could
+be found when this was written (Microsoft's "verify first-party apps" page no longer lists them, and its Storm-2372
+post names the Authentication Broker without its ID). An unlisted first-party app is treated as "not a known Microsoft
+app", which can only raise a finding.
 
 ### Adding a rule
 
 1. Write `function myRule(ctx: PageContext): UrlSignal[]` in `shared/pageAnalysis.ts`. Use `sig('my-id', severity,
    confidence, title, detail, evidence)`: ids become `sandbox-my-id`; keep evidence to short excerpts (`excerpt()`
-   caps at 300 characters). Read only `ctx.capture` (already sanitised) and `ctx.scripts` (in memory); never fetch.
+   caps at 300 characters). Read only `ctx.capture` (already sanitised) and `ctx.scripts` (sources, in memory); never
+   fetch. `visibleCorpus(ctx)` gives everything the page shows as text.
 2. Never return a negative or "reassuring" result: rules only add findings.
 3. Add it to `PAGE_RULES`.
 4. Add tests to `tests/sandbox-analysis.test.ts` with a small inline capture: one that fires, one that must not.
 5. If the rule needs a new field, add it to `shared/pageCapture.ts` (with a cap), the extraction script in
    `worker/_lib/pageExtract.ts`, and decide whether it may be stored (`shared/captureRecord.ts` is an allow-list).
+
+### Adding an OAuth / identity pattern
+
+1. A new Microsoft endpoint or cloud: add the host to `MS_IDENTITY_HOSTS` (or the path to `parseMsOAuthUrl`) in
+   `shared/oauthMs.ts`, with a parser test in `tests/oauth-ms.test.ts`, including a look-alike host that must not match.
+2. A high-risk scope: add it, lowercase, to `RISKY_EXACT`. A first-party client: add it to `FIRST_PARTY_CLIENTS` only
+   with a Microsoft source for the GUID, cited in the comment and in the list above. Never guess a GUID.
+3. A new kit fingerprint: element/field names go in `MS_KIT_NAMES` (and the extraction script's `L.kit` list, which
+   must match), CDN hosts in `MS_SIGNIN_CDNS`, cookie names in `MS_AUTH_COOKIES`.
+4. A new parameter oddity: add it to `redirectAnomalies`. A new technique: a rule in `shared/pageAnalysis.ts` with
+   group `OAUTH_GROUP`, an entry in `TECHNIQUES`, and a positive and a genuine-page fixture in
+   `tests/sandbox-oauth.test.ts`.
 
 ## Graph
 
@@ -265,8 +359,8 @@ capture does not mean the site is safe, because sites can detect headless and da
 * `loads_from` (observed): final URL → each contacted domain or IP (at most 150).
 * `references` (observed, detail "page references it: …"): form actions (with what they ask for), frames, meta-refresh
   targets (at most 40). A reference is what the page names, not a request and never attribution.
-* `has_hash` (observed): rendered DOM, favicon and up to 20 script SHA-256 hashes, as `hash` entities tagged
-  `sandbox:page-dom`, `sandbox:favicon` or `sandbox:script`.
+* `has_hash` (observed): the favicon SHA-256, as a `hash` entity tagged `sandbox:favicon`. (The rendered-DOM and
+  script hashes are no longer collected.)
 * The URL entity carries `captureId` when the capture was saved on the device. Live-session events become steps.
 
 "Open in investigation graph" saves the investigation only when "Save investigations on this device" is on (the

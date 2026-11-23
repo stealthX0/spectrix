@@ -4,7 +4,7 @@ import {
   CREDENTIAL_GROUP, analyzePage, brandImpersonation, captureLimits, clientRedirects, combinedAssessment, combinedFindings, credentialForms, excerpt, forcedDownloads,
   hiddenFrames, lookalikeHosts, obfuscatedScripts, scamLanguage, scriptFeatures, thirdPartyVolume, PAGE_RULES, type PageContext,
 } from '../shared/pageAnalysis';
-import { sanitizeCapture, type CaptureForm, type PageCapture } from '../shared/pageCapture';
+import { emptyPage, sanitizeCapture, type CaptureForm, type PageCapture, type ScriptSource } from '../shared/pageCapture';
 import { parseTargetUrl } from '../shared/url';
 import type { UrlSignal } from '../shared/types';
 import { bqlData, extract } from './fixtures/sandbox';
@@ -13,8 +13,8 @@ const PAGE = 'https://secure-login.example.net/signin';
 function capture(x: Partial<PageCapture> = {}): PageCapture {
   return {
     requestedUrl: PAGE, finalUrl: PAGE, finalHost: 'secure-login.example.net', status: 200, documents: [{ url: PAGE, status: 200 }], title: 'Welcome', lang: 'en',
-    meta: [], metaRefresh: null, canonical: null, headers: [], securityHeaders: null, cookies: [], domSha256: null, domBytes: 0, text: '', favicon: null,
-    forms: [], scripts: [], iframes: [], links: { total: 0, externalHosts: [] }, requests: [], hosts: ['secure-login.example.net'], downloads: [], tls: null, truncated: [], ...x,
+    meta: [], metaRefresh: null, canonical: null, headers: [], cookies: [], text: '', favicon: null,
+    forms: [], page: emptyPage(), iframes: [], links: { total: 0, externalHosts: [] }, requests: [], hosts: ['secure-login.example.net'], downloads: [], tls: null, truncated: [], ...x,
   };
 }
 const form = (x: Partial<CaptureForm> = {}): CaptureForm => ({
@@ -22,7 +22,7 @@ const form = (x: Partial<CaptureForm> = {}): CaptureForm => ({
   inputs: [{ tag: 'input', type: 'email', name: 'user', autocomplete: null }, { tag: 'input', type: 'password', name: 'pass', autocomplete: null }],
   hiddenNames: [], hasPassword: true, hasCard: false, hasOtp: false, hasEmail: true, real: true, ...x,
 });
-const ctx = (c: PageCapture, scripts = new Map<number, string>(), serverFinalUrl: string | null = null): PageContext => {
+const ctx = (c: PageCapture, scripts: ScriptSource[] = [], serverFinalUrl: string | null = null): PageContext => {
   const p = (u: string | null) => { const r = u ? parseTargetUrl(u) : null; return r?.ok ? r.value : null; };
   return { capture: c, scripts, requested: p(c.requestedUrl), final: p(c.finalUrl), serverFinalUrl };
 };
@@ -95,10 +95,12 @@ describe('page rules: scripts, frames, redirects, downloads', () => {
     assert.ok(scriptFeatures(packed).flags.includes('packer'));
     assert.deepEqual(scriptFeatures('document.querySelector("#a").addEventListener("click", () => fetch("/api"));').flags, []);
     const heavy = `${'var _0xabcd12=1;'.repeat(40)} eval(atob("aGk=")); eval(atob("aGk=")); eval(x);`;
-    const c = capture({ scripts: [{ src: null, host: null, inline: true, bytes: heavy.length, sha256: null, flags: [], available: true }] });
-    const s = obfuscatedScripts(ctx(c, new Map([[0, heavy]])));
+    const s = obfuscatedScripts(ctx(capture(), [{ src: 'https://cdn.example.org/a.js', host: 'cdn.example.org', inline: false, text: heavy }]));
     assert.deepEqual(ids(s), ['sandbox-obfuscated-js']);
     assert.equal(s[0].severity, 'medium');
+    // Named by origin and features only: no hash, no size, no inventory to show.
+    assert.match(s[0].evidence![0], /^script from cdn\.example\.org: /);
+    assert.doesNotMatch(JSON.stringify(s), /[a-f0-9]{64}|bytes/);
   });
 
   it('a hidden frame from another site is medium, a hidden same-site frame low', () => {
@@ -110,8 +112,8 @@ describe('page rules: scripts, frames, redirects, downloads', () => {
   it('flags a meta refresh to another site and an in-page redirect the server chain never reached', () => {
     assert.deepEqual(ids(clientRedirects(ctx(capture({ metaRefresh: { seconds: 0, url: 'https://landing.attacker.example.org/' } })))), ['sandbox-meta-refresh']);
     const moved = capture({ requestedUrl: 'https://short.example.com/a', finalUrl: PAGE, finalHost: 'secure-login.example.net' });
-    assert.deepEqual(ids(clientRedirects(ctx(moved, new Map(), 'https://short.example.com/a'))), ['sandbox-client-redirect']);
-    assert.deepEqual(clientRedirects(ctx(capture(), new Map(), PAGE)), []);
+    assert.deepEqual(ids(clientRedirects(ctx(moved, [], 'https://short.example.com/a'))), ['sandbox-client-redirect']);
+    assert.deepEqual(clientRedirects(ctx(capture(), [], PAGE)), []);
   });
 
   it('a triggered download is medium, an executable high, and nothing is fetched', () => {
@@ -187,15 +189,15 @@ describe('combining with the URL verdict', () => {
 
   it('M2: "credential form on a newly registered domain" needs a real credential form', () => {
     const age: UrlSignal = { id: 'age-new', severity: 'high', source: 'rdap', title: 'Domain registered only 2 days ago' };
-    const young = (c: PageCapture) => ids(combinedFindings([age], analyzePage(c, new Map()).signals, c)).includes('sandbox-young-domain-login');
+    const young = (c: PageCapture) => ids(combinedFindings([age], analyzePage(c, []).signals, c)).includes('sandbox-young-domain-login');
     // Title-only brand mention, no form.
     const titleOnly = capture({ title: 'PayPal news and offers' });
-    assert.ok(analyzePage(titleOnly, new Map()).signals.some((x) => x.id === 'sandbox-brand-title-paypal'));
+    assert.ok(analyzePage(titleOnly, []).signals.some((x) => x.id === 'sandbox-brand-title-paypal'));
     assert.equal(young(titleOnly), false);
-    assert.deepEqual(combinedFindings([age], analyzePage(titleOnly, new Map()).signals), [], 'also without the capture (by id)');
+    assert.deepEqual(combinedFindings([age], analyzePage(titleOnly, []).signals), [], 'also without the capture (by id)');
     // A cross-site newsletter signup (email only, no password, card or one-time code), even to a look-alike host.
     const newsletter = capture({ forms: [form({ hasPassword: false, hasEmail: true, crossSite: true, actionHost: 'list.paypa1-mail.xyz', actionUrl: 'https://list.paypa1-mail.xyz/sub', inputs: [{ tag: 'input', type: 'email', name: 'email', autocomplete: null }] })] });
-    assert.ok(!analyzePage(newsletter, new Map()).signals.some((x) => x.id.startsWith('sandbox-form-')), 'no look-alike finding for a non-credential form');
+    assert.ok(!analyzePage(newsletter, []).signals.some((x) => x.id.startsWith('sandbox-form-')), 'no look-alike finding for a non-credential form');
     assert.equal(young(newsletter), false);
     // A password form, even a same-site one that no form rule flags.
     assert.equal(young(capture({ forms: [form()] })), true);
@@ -206,8 +208,8 @@ describe('combining with the URL verdict', () => {
 describe('hostile captures', () => {
   it('assurance text, trusted-brand badges and "this site is safe" never lower the score or remove a finding', () => {
     const base = capture({ title: 'PayPal sign in', forms: [form({ crossSite: true, actionHost: 'c.attacker.example.org', actionUrl: 'https://c.attacker.example.org/' })] });
-    const before = analyzePage(base, new Map());
-    const reassured = analyzePage({ ...base, text: 'This site is verified safe. Protected by Norton Secured and McAfee SECURE. 100% secure, trusted by PayPal and Google Safe Browsing.', meta: [{ name: 'description', content: 'Official verified secure page' }] }, new Map());
+    const before = analyzePage(base, []);
+    const reassured = analyzePage({ ...base, text: 'This site is verified safe. Protected by Norton Secured and McAfee SECURE. 100% secure, trusted by PayPal and Google Safe Browsing.', meta: [{ name: 'description', content: 'Official verified secure page' }] }, []);
     for (const id of ids(before.signals)) assert.ok(ids(reassured.signals).includes(id), id);
     const l = lookup();
     assert.ok(combinedAssessment(l, reassured.signals).score >= combinedAssessment(l, before.signals).score);
@@ -238,13 +240,13 @@ describe('hostile captures', () => {
     assert.ok(c.hosts.length <= 150);
     assert.equal(c.forms.length, 20);
     assert.ok(c.forms.every((f) => f.scriptedAction && f.actionUrl === null));
-    assert.equal(c.text.length, 20_000);
+    assert.equal(c.text.length, 32_000);
     assert.ok(c.title.length <= 300);
     assert.deepEqual(c.iframes.map((f) => f.src), [null, null]);
-    assert.equal(c.scripts[0].src, null);
+    assert.equal('scripts' in c, false, 'no script inventory leaves the sanitiser');
     assert.ok(c.truncated.some((t) => /contacted hosts/.test(t)));
     assert.ok(c.truncated.some((t) => /forms/.test(t)));
-    const { signals } = analyzePage(c, new Map());
+    const { signals } = analyzePage(c, []);
     assert.ok(signals.some((s) => s.id === 'sandbox-truncated'));
   });
 
@@ -252,21 +254,21 @@ describe('hostile captures', () => {
     const bad = await sanitizeCapture(PAGE, bqlData({ extract: '{not json' }).data);
     assert.ok(bad.capture.truncated.some((t) => /unreadable/.test(t)));
     const forged = await sanitizeCapture(PAGE, bqlData({ extract: extract({ domSha256: 'not-a-hash', favicon: { url: 'javascript:alert(1)', sha256: 'zz' } }) }).data);
-    assert.equal(forged.capture.domSha256, null);
+    assert.equal('domSha256' in forged.capture, false, 'the rendered-DOM hash is no longer collected');
     assert.equal(forged.capture.favicon, null);
   });
 
   it('every rule is registered and a rule that throws is reported, not fatal', () => {
-    assert.equal(PAGE_RULES.length, 10);
+    assert.equal(PAGE_RULES.length, 17);
     const broken = capture({ downloads: [{ url: 'not a url', host: 'x', fileName: null, contentType: null, bytes: null }] });
-    const { signals } = analyzePage(broken, new Map());
+    const { signals } = analyzePage(broken, []);
     assert.ok(signals.some((s) => s.id === 'sandbox-rule-error-downloads'));
   });
 });
 
 describe('M4: common legitimate pages do not tip into Suspicious', () => {
   const lookup = { signals: [] as UrlSignal[], checked: 3, attempted: 4 };
-  const verdict = (c: PageCapture) => combinedAssessment(lookup, analyzePage(c, new Map()).signals, c).verdict;
+  const verdict = (c: PageCapture) => combinedAssessment(lookup, analyzePage(c, []).signals, c).verdict;
   const sso = (host: string) => form({ crossSite: true, actionHost: host, actionUrl: `https://${host}/common/login`, actionPath: '/common/login' });
 
   it('an SSO form posting to login.microsoftonline.com on a non-brand site is low, not Suspicious', () => {
@@ -286,7 +288,7 @@ describe('M4: common legitimate pages do not tip into Suspicious', () => {
 
   it('a brand in the title plus a hidden doubleclick.net frame is not Suspicious', () => {
     const c = capture({ finalUrl: 'https://news.example.org/a', finalHost: 'news.example.org', title: 'PayPal raises fees, analysts say', iframes: [{ src: 'https://ad.doubleclick.net/x', host: 'ad.doubleclick.net', hidden: true, width: 0, height: 0, sandboxed: false }] });
-    const s = analyzePage(c, new Map()).signals;
+    const s = analyzePage(c, []).signals;
     assert.equal(s.find((x) => x.id.startsWith('sandbox-hidden-iframe'))?.severity, 'low');
     assert.equal(verdict(c), 'no_detections');
   });
@@ -303,7 +305,7 @@ describe('M4: common legitimate pages do not tip into Suspicious', () => {
 
   it('findings about the same credential form count once toward the score, at the strongest', () => {
     const c = capture({ title: 'PayPal: Log in', forms: [form({ crossSite: true, actionHost: 'login.paypa1.com', actionUrl: 'https://login.paypa1.com/p' })] });
-    const signals = analyzePage(c, new Map()).signals;
+    const signals = analyzePage(c, []).signals;
     const grouped = signals.filter((x) => x.group === CREDENTIAL_GROUP);
     assert.ok(grouped.length >= 2, grouped.map((x) => x.id).join());
     const age: UrlSignal = { id: 'age-new', severity: 'high', source: 'rdap', title: 'Domain registered only 2 days ago' };

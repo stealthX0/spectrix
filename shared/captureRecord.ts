@@ -2,9 +2,10 @@
  * What may be saved of a sandbox capture on the analyst's device, and nothing more (pure).
  *
  * Saving is off by default. When the analyst switches "Save capture details on this device" on, a capture is reduced to
- * DERIVED data by toCaptureRecord: findings with short evidence excerpts, hashes, form structure (action host and path,
- * method, input types and names, hidden-field names; never a value), contacted hosts, the redirect chain, a security-
- * header and cookie-flag summary, and the script inventory (host, inline flag, size, hash, flags; never source).
+ * DERIVED data by toCaptureRecord: findings with short evidence excerpts, the favicon hash, form structure (action host
+ * and path, method, input types and names, hidden-field names; never a value), contacted hosts, the redirect chain and
+ * cookie names and flags. Security-header grades, the rendered-DOM hash and the script inventory are no longer part of
+ * a record; records saved before that change lose those fields when they are read (the allow-list below drops them).
  * Never part of a record: raw or rendered HTML, full page text, script source, header values, cookie values,
  * screenshots, anything typed in the live view, the Live URL. A screenshot or raw HTML is stored separately, and only
  * through its own explicit action (src/lib/captureStore.ts).
@@ -16,11 +17,10 @@ import type { SandboxCaptureResult } from './pageCapture';
 import { defangText } from './phishing/report';
 import type { UrlSeverity } from './types';
 
-export const RECORD_LIMITS = { findings: 60, evidence: 6, excerpt: 300, hosts: 150, forms: 20, inputs: 40, hidden: 30, scripts: 50, chain: 20, downloads: 20, title: 200, text: 600 } as const;
+export const RECORD_LIMITS = { findings: 60, evidence: 6, excerpt: 300, hosts: 150, forms: 20, inputs: 40, hidden: 30, chain: 20, downloads: 20, title: 200, text: 600 } as const;
 
 export interface StoredFinding { id: string; severity: UrlSeverity; title: string; detail: string | null; confidence: string | null; evidence: string[] }
 export interface StoredForm { actionHost: string | null; actionPath: string | null; method: string; crossSite: boolean; scriptedAction: boolean; inputs: { type: string; name: string | null }[]; hiddenNames: string[]; hasPassword: boolean; hasCard: boolean; hasOtp: boolean }
-export interface StoredScript { host: string | null; inline: boolean; bytes: number; sha256: string | null; flags: string[] }
 
 export interface CaptureRecord {
   schemaVersion: 1;
@@ -32,12 +32,10 @@ export interface CaptureRecord {
   status: number | null;
   title: string;
   findings: StoredFinding[];
-  hashes: { dom: string | null; favicon: string | null };
-  scripts: StoredScript[];
+  hashes: { favicon: string | null };
   forms: StoredForm[];
   hosts: string[];
   redirectChain: { url: string; status: number | null }[];
-  securityHeaders: { grade: string; score: number; missing: string[] } | null;
   cookies: { name: string; secure: boolean; httpOnly: boolean; sameSite: string | null }[];
   downloads: { host: string; fileName: string | null; contentType: string | null; bytes: number | null }[];
   truncated: string[];
@@ -86,11 +84,6 @@ function form(raw: unknown): StoredForm | null {
   };
 }
 
-const script = (raw: unknown): StoredScript | null => (isObj(raw) ? {
-  host: host(raw.host), inline: bool(raw.inline), bytes: num(raw.bytes) ?? 0, sha256: sha(raw.sha256),
-  flags: arr(raw.flags).slice(0, 10).map((f) => str(f, 40)).filter(Boolean),
-} : null);
-
 /**
  * Rebuilds a record from untrusted data (storage, or a capture result being saved) with an explicit allow-list of
  * fields. Anything not listed here, such as page text, raw HTML, script source, header values or a screenshot, is
@@ -101,19 +94,16 @@ export function parseCaptureRecord(raw: unknown): CaptureRecord | null {
   const id = str(raw.id, 64);
   const url = httpUrl(raw.url);
   if (!/^c-[a-z0-9-]{4,60}$/.test(id) || !url) return null;
-  const sh = isObj(raw.securityHeaders) ? raw.securityHeaders : null;
   const hashes = isObj(raw.hashes) ? raw.hashes : {};
   return {
     schemaVersion: 1, id, url,
     savedAt: str(raw.savedAt, 40), capturedAt: str(raw.capturedAt, 40),
     finalUrl: httpUrl(raw.finalUrl), status: num(raw.status), title: str(raw.title, RECORD_LIMITS.title),
     findings: arr(raw.findings).slice(0, RECORD_LIMITS.findings).map(finding).filter((f): f is StoredFinding => !!f),
-    hashes: { dom: sha(hashes.dom), favicon: sha(hashes.favicon) },
-    scripts: arr(raw.scripts).slice(0, RECORD_LIMITS.scripts).map(script).filter((s): s is StoredScript => !!s),
+    hashes: { favicon: sha(hashes.favicon) },
     forms: arr(raw.forms).slice(0, RECORD_LIMITS.forms).map(form).filter((f): f is StoredForm => !!f),
     hosts: [...new Set(arr(raw.hosts).map(host).filter((h): h is string => !!h))].slice(0, RECORD_LIMITS.hosts),
     redirectChain: arr(raw.redirectChain).slice(0, RECORD_LIMITS.chain).filter(isObj).map((h) => ({ url: httpUrl(h.url), status: num(h.status) })).filter((h): h is { url: string; status: number | null } => !!h.url),
-    securityHeaders: sh ? { grade: str(sh.grade, 2), score: num(sh.score) ?? 0, missing: arr(sh.missing).slice(0, 12).map((m) => str(m, 60)).filter(Boolean) } : null,
     cookies: arr(raw.cookies).slice(0, 20).filter(isObj).map((c) => ({ name: str(c.name, 80), secure: bool(c.secure), httpOnly: bool(c.httpOnly), sameSite: strOrNull(c.sameSite, 10) })),
     downloads: arr(raw.downloads).slice(0, RECORD_LIMITS.downloads).filter(isObj).map((d) => ({ host: host(d.host) ?? '', fileName: strOrNull(d.fileName, 200), contentType: strOrNull(d.contentType, 80), bytes: num(d.bytes) })),
     truncated: arr(raw.truncated).slice(0, 20).map((t) => str(t, 160)).filter(Boolean),
@@ -129,10 +119,9 @@ export function toCaptureRecord(result: SandboxCaptureResult, id: string, savedA
   return parseCaptureRecord({
     schemaVersion: 1, id, savedAt, capturedAt: result.capturedAt, url: result.url, finalUrl: c.finalUrl, status: c.status, title: c.title,
     findings: result.signals,
-    hashes: { dom: c.domSha256, favicon: c.favicon?.sha256 ?? null },
-    scripts: c.scripts,
+    hashes: { favicon: c.favicon?.sha256 ?? null },
     forms: c.forms,
-    hosts: c.hosts, redirectChain: c.documents, securityHeaders: c.securityHeaders, cookies: c.cookies,
+    hosts: c.hosts, redirectChain: c.documents, cookies: c.cookies,
     downloads: c.downloads, truncated: c.truncated, screenshotId: null, rawHtmlId: null,
   });
 }
@@ -149,7 +138,7 @@ export function summarizeRecord(r: CaptureRecord): CaptureSummary {
 export const newCaptureId = (now: number, rand: () => number = Math.random): string => `c-${now.toString(36)}-${rand().toString(36).slice(2, 8) || '0000'}`;
 
 /**
- * A Markdown summary of a capture for a ticket or report: derived findings and hashes only, every URL and host
+ * A Markdown summary of a capture for a ticket or report: derived findings and the favicon hash only, every URL and host
  * defanged (hxxp, [.]), everything on one line per item and in code spans where it is an indicator.
  */
 export function captureMarkdown(r: CaptureRecord): string {
@@ -169,10 +158,7 @@ export function captureMarkdown(r: CaptureRecord): string {
     out.push(`- **${md(f.severity)}** ${md(f.title)}${f.confidence ? ` (${md(f.confidence)} confidence)` : ''}${f.detail ? `: ${md(f.detail)}` : ''}`);
     for (const e of f.evidence) out.push(`  - evidence: ${code(e)}`);
   }
-  out.push('', '## Hashes (SHA-256)', '');
-  if (r.hashes.dom) out.push(`- rendered DOM: ${code(r.hashes.dom)}`);
-  if (r.hashes.favicon) out.push(`- favicon: ${code(r.hashes.favicon)}`);
-  for (const s of r.scripts.filter((x) => x.sha256)) out.push(`- script (${s.inline ? 'inline' : s.host ? md(s.host) : 'external'}, ${s.bytes} bytes${s.flags.length ? `, ${md(s.flags.join(', '))}` : ''}): ${code(s.sha256!)}`);
+  if (r.hashes.favicon) out.push('', '## Hashes (SHA-256)', '', `- favicon: ${code(r.hashes.favicon)}`);
   out.push('', '## Forms', '');
   if (!r.forms.length) out.push('None.');
   for (const f of r.forms) out.push(`- ${md(f.method.toUpperCase())} to ${f.actionHost ? code(`${f.actionHost}${f.actionPath ?? ''}`) : 'no readable action'}${f.crossSite ? ' (another site)' : ''}: inputs ${md(f.inputs.map((i) => `${i.type}${i.name ? ` ${i.name}` : ''}`).join(', ') || 'none')}${f.hiddenNames.length ? `; hidden ${md(f.hiddenNames.join(', '))}` : ''}`);

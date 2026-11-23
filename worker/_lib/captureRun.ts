@@ -39,13 +39,13 @@ export interface AnalysedCapture { capture: PageCapture; signals: UrlSignal[]; s
  */
 export async function analyseCapture(requestedUrl: string, data: CaptureData, stepErrors: { message: string; path: string | null }[], providers: ProviderStatus[], opts: { wantRaw?: boolean; serverFinalUrl?: string | null; live?: boolean } = {}): Promise<AnalysedCapture> {
   const errorOf = (path: string) => stepErrors.find((e) => e.path === path)?.message;
-  const { capture: sanitized, scriptSources, rawHtml } = await sanitizeCapture(requestedUrl, data, { keepRawHtml: !!opts.wantRaw && !opts.live });
+  const { capture: sanitized, scripts, rawHtml } = await sanitizeCapture(requestedUrl, data, { keepRawHtml: !!opts.wantRaw && !opts.live });
   providers.push({ name: STEP.extract, ok: !!data.extract?.value, ms: 0, ...(errorOf('extract') ? { error: errorOf('extract') } : !data.extract?.value ? { error: 'The page did not return its structure.' } : {}) });
   providers.push({ name: STEP.network, ok: Array.isArray(data.responses), ms: 0, ...(Array.isArray(data.responses) ? {} : { error: errorOf('responses') ?? 'The network log was not available; hosts come from the page’s resource timing only.' }) });
 
-  // Script sources are analysed here and dropped: only hashes, sizes and feature flags leave the Worker.
-  const analysed = analyzePage(sanitized, scriptSources, { serverFinalUrl: opts.serverFinalUrl ?? null });
-  scriptSources.clear();
+  // Script sources are analysed here and dropped: only the findings and the derived identity indicators leave the Worker.
+  const analysed = analyzePage(sanitized, scripts, { serverFinalUrl: opts.serverFinalUrl ?? null });
+  scripts.length = 0;
   const capture = opts.live ? reduceLiveCapture(analysed.capture) : analysed.capture;
   const signals = opts.live ? analysed.signals.map((s) => ({ ...s, evidence: s.evidence?.map(stripQueries) })) : analysed.signals;
 

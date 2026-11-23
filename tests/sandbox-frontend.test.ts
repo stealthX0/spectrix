@@ -79,7 +79,7 @@ describe('sandbox UI: investigation hand-off', () => {
     const lookup = { url: 'https://short.example.com/a', lookupUrl: 'https://short.example.com/a', verdict: 'suspicious', score: 40, providers: [], trace: null, domain: null, intel: { urlhaus: null } } as unknown as UrlLookup;
     const result = {
       status: 'captured', url: 'https://short.example.com/a', signals: [], providers: [{ name: 'Browserless capture', ok: true, ms: 1 }],
-      capture: { requestedUrl: 'https://short.example.com/a', finalUrl: 'https://login.example.net/', finalHost: 'login.example.net', documents: [], hosts: ['cdn.example.org'], requests: [], forms: [], iframes: [], scripts: [], metaRefresh: null, domSha256: null, domBytes: 0, favicon: null, truncated: [] },
+      capture: { requestedUrl: 'https://short.example.com/a', finalUrl: 'https://login.example.net/', finalHost: 'login.example.net', documents: [], hosts: ['cdn.example.org'], requests: [], forms: [], iframes: [], page: { headings: [], actions: [], labels: [], noscript: '', images: [], kit: [], identity: { urls: [], clientIds: [], clipboardWrite: false, opensIdentityWindow: false, navigatesToIdentity: false, kitStrings: [] } }, metaRefresh: null, favicon: null, truncated: [] },
     } as unknown as SandboxCaptureResult;
     const inv = captureInvestigation(lookup, result, Date.UTC(2026, 10, 22), 'g-test-1', 'c-test-0001');
     assert.equal(inv.seed.kind, 'url');
@@ -91,7 +91,7 @@ describe('sandbox UI: investigation hand-off', () => {
     const lookup = { url: 'https://short.example.com/a', lookupUrl: 'https://short.example.com/a', verdict: 'suspicious', score: 40, providers: [], trace: null, domain: null, intel: { urlhaus: null } } as unknown as UrlLookup;
     const result = {
       status: 'captured', url: 'https://short.example.com/a', signals: [], providers: [],
-      capture: { requestedUrl: 'https://short.example.com/a', finalUrl: 'https://short.example.com/a?ref=campaign', finalHost: 'short.example.com', documents: [], hosts: [], requests: [], forms: [], iframes: [], scripts: [], metaRefresh: null, domSha256: null, domBytes: 0, favicon: null, truncated: [] },
+      capture: { requestedUrl: 'https://short.example.com/a', finalUrl: 'https://short.example.com/a?ref=campaign', finalHost: 'short.example.com', documents: [], hosts: [], requests: [], forms: [], iframes: [], page: { headings: [], actions: [], labels: [], noscript: '', images: [], kit: [], identity: { urls: [], clientIds: [], clipboardWrite: false, opensIdentityWindow: false, navigatesToIdentity: false, kitStrings: [] } }, metaRefresh: null, favicon: null, truncated: [] },
     } as unknown as SandboxCaptureResult;
     const typed = 'https://x.example/search?q=secret&pw=hunter2#hunter2';
     const shot = { dataUri: 'data:image/jpeg;base64,AA', mime: 'image/jpeg', width: 1, height: 1, bytes: 1, takenAt: '2026-11-22T00:00:00Z', pageUrl: typed } as const;

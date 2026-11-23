@@ -1,9 +1,39 @@
-/** What one sandbox capture found. Every captured value is rendered as text (React escapes it); nothing is a link. */
+/**
+ * What one sandbox capture found. Used by both URL Intelligence (automatic capture) and the URL Sandbox (first load and
+ * end-of-session re-analysis), so the three show the same findings. Every captured value is rendered as text (React
+ * escapes it); nothing is a link. Security-header grades, the rendered-DOM hash and the script inventory are not shown.
+ */
 import { Badge, DataTable, ProviderStrip } from '../ui';
 import { Icon } from '../icons';
 import { defang } from '../../../shared/domain';
 import type { SandboxCaptureResult } from '../../../shared/pageCapture';
-import { CLEAN_IS_NOT_SAFE, Indicator, PageFinding, Section } from './common';
+import { techniqueOf } from '../../../shared/pageAnalysis';
+import type { UrlSignal } from '../../../shared/types';
+import { CLEAN_IS_NOT_SAFE, Indicator, PageFinding, SEV_TONE, Section } from './common';
+
+/** How much of the visible text "What the page says" shows (the analysis read up to 32,000 characters). */
+export const PAGE_TEXT_SHOWN = 6000;
+
+/** "Attack technique detected": each named technique with severity, one line and its evidence, as defanged plain text. */
+export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
+  const hits = signals.map((s) => ({ s, name: techniqueOf(s) })).filter((x): x is { s: UrlSignal; name: string } => !!x.name);
+  return (
+    <div role="region" aria-label="Attack technique" className={`rounded-lg border p-3 ${hits.length ? 'border-rose/40 bg-rose/10' : 'border-line bg-bg2/40'}`}>
+      <h4 className="text-sm font-semibold">{hits.length ? `Attack technique detected (${hits.length})` : 'No known technique matched'}</h4>
+      {hits.length ? (
+        <ul className="mt-2 space-y-2">
+          {hits.map(({ s, name }) => (
+            <li key={s.id} className="text-sm">
+              <span className="flex flex-wrap items-center gap-2"><Badge tone={SEV_TONE[s.severity]}>{s.severity}</Badge><span className="font-medium">{name}</span></span>
+              <p className="mt-0.5 break-words text-[13px] text-muted">{s.title}</p>
+              {!!s.evidence?.length && <ul className="mt-1 space-y-0.5">{s.evidence.slice(0, 4).map((e, i) => <li key={i} className="break-all font-mono text-[11px] text-faint">{defang(e)}</li>)}</ul>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures) matched. That is not an all-clear.</p>}
+    </div>
+  );
+}
 
 export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
   const c = result.capture;
@@ -15,6 +45,7 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px]">
         <Section title={`Page findings (${findings.length}${notes.length ? ` + ${notes.length} notes` : ''})`} note={CLEAN_IS_NOT_SAFE}>
+          <TechniqueBlock signals={result.signals} />
           {result.signals.length
             ? <ul className="space-y-2">{result.signals.map((s) => <PageFinding key={s.id} s={s} />)}</ul>
             : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="info" /> The page rules found nothing. That is not an all-clear.</p>}
@@ -32,9 +63,7 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
             <div><dt className="text-xs text-faint">Final URL</dt><dd>{c.finalUrl ? <Indicator value={c.finalUrl} /> : 'unknown'}</dd></div>
             <div><dt className="text-xs text-faint">HTTP status</dt><dd>{c.status ?? 'unknown'}</dd></div>
             <div><dt className="text-xs text-faint">Title</dt><dd className="break-words">{c.title || 'none'}</dd></div>
-            {c.securityHeaders && <div><dt className="text-xs text-faint">Security headers</dt><dd>grade {c.securityHeaders.grade} ({c.securityHeaders.score}/100){c.securityHeaders.missing.length ? ` · missing ${c.securityHeaders.missing.join(', ')}` : ''}</dd></div>}
             {c.cookies.length > 0 && <div><dt className="text-xs text-faint">Cookies set (names only)</dt><dd className="font-mono text-xs">{c.cookies.map((k) => `${k.name}${k.secure ? '' : ' (no Secure)'}${k.httpOnly ? '' : ' (no HttpOnly)'}`).join(', ')}</dd></div>}
-            {c.domSha256 && <div><dt className="text-xs text-faint">Rendered DOM SHA-256</dt><dd className="break-all font-mono text-xs">{c.domSha256}</dd></div>}
             {c.favicon?.sha256 && <div><dt className="text-xs text-faint">Favicon SHA-256 (the favicon itself is never loaded here)</dt><dd className="break-all font-mono text-xs">{c.favicon.sha256}</dd></div>}
           </dl>
         </Section>
@@ -58,22 +87,17 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
         />
       </Section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section title={`Scripts (${c.scripts.length})`} note="Hashes and features only; script source is analysed in the Worker and dropped.">
-          <DataTable
-            head={['Source', 'Size', 'Flags']}
-            rows={c.scripts.slice(0, 30).map((s) => [
-              s.inline ? <span key="s" className="text-xs text-muted">inline</span> : <span key="s" className="break-all font-mono text-xs">{s.host ? defang(s.host) : 'unknown'}</span>,
-              <span key="b" className="text-xs">{s.available ? `${s.bytes} B` : 'not readable'}</span>,
-              <span key="f" className="flex flex-wrap gap-1">{s.flags.map((f) => <Badge key={f} tone={f === 'redirect' ? 'info' : 'warn'}>{f}</Badge>)}</span>,
-            ])}
-            empty="No scripts."
-          />
-        </Section>
-        <Section title={`Contacted hosts (${otherHosts.length} besides the page)`} note="Requests the remote browser made while loading the page.">
-          <ul className="max-h-64 space-y-1 overflow-auto">{otherHosts.map((h) => <li key={h}><Indicator value={h} /></li>)}</ul>
-        </Section>
-      </div>
+      <Section title={`Contacted hosts (${otherHosts.length} besides the page)`} note="Requests the remote browser made while loading the page.">
+        <ul className="max-h-64 space-y-1 overflow-auto">{otherHosts.map((h) => <li key={h}><Indicator value={h} /></li>)}</ul>
+      </Section>
+
+      <details className="text-xs">
+        <summary className="cursor-pointer text-muted">What the page says{c.text ? ` (${c.text.length > PAGE_TEXT_SHOWN ? `first ${PAGE_TEXT_SHOWN} of ${c.text.length}` : c.text.length} characters, the text the rules analysed)` : ''}</summary>
+        {c.text
+          ? <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-bg2 p-3 font-mono text-[11px] text-muted">{c.text.slice(0, PAGE_TEXT_SHOWN)}</pre>
+          : <p className="mt-2 text-faint">Not kept for this capture (the end-of-session re-analysis drops the text, because the page may echo what was typed in the live view).</p>}
+        <p className="mt-1 text-faint">Hostile content from the page, shown as plain text. Nothing here is rendered, run or linked.</p>
+      </details>
 
       {(c.iframes.length > 0 || c.downloads.length > 0) && (
         <div className="grid gap-4 md:grid-cols-2">

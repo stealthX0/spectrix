@@ -137,8 +137,9 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.deepEqual(d.capture?.cookies, [{ name: 'sid', secure: true, httpOnly: true, sameSite: null }]);
     assert.ok(!r.text.includes('SECRETVALUE'), 'cookie values are dropped');
     assert.ok(!r.text.includes('SECRET_SCRIPT_SOURCE'), 'script sources never leave the Worker');
-    assert.match(d.capture?.scripts[0].sha256 ?? '', /^[a-f0-9]{64}$/);
-    assert.ok(d.capture?.scripts[0].flags.some((f) => f.startsWith('eval')));
+    // Script analysis still runs, but no script inventory, hash, security-header grade or DOM hash leaves the Worker.
+    for (const gone of ['scripts', 'securityHeaders', 'domSha256', 'domBytes']) assert.equal(gone in (d.capture ?? {}), false, gone);
+    assert.ok(d.signals.some((x) => x.id === 'sandbox-obfuscated-js' && !/[a-f0-9]{64}/.test(JSON.stringify(x))), 'the obfuscation finding still fires, without hashes');
     assert.ok(d.signals.some((x) => x.id === 'sandbox-form-cross-site' && x.severity === 'high'));
     assert.match(d.screenshot?.dataUri ?? '', /^data:image\/jpeg;base64,/);
     assert.equal(d.rawHtml, null);

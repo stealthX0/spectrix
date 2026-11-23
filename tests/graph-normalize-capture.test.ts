@@ -6,17 +6,17 @@ import { mergeDelta } from '../shared/graph/merge';
 import { emptyGraph, RELATIONS } from '../shared/graph/types';
 import { SRC, reliabilityOf } from '../shared/graph/sources';
 import { parseStoredGraph } from '../shared/graph/export';
-import type { PageCapture } from '../shared/pageCapture';
+import { emptyPage, type PageCapture } from '../shared/pageCapture';
 
 const at = '2026-11-22T10:00:00.000Z';
 const H = (c: string) => c.repeat(64);
 const capture = (x: Partial<PageCapture> = {}): PageCapture => ({
   requestedUrl: 'https://short.example.com/a', finalUrl: 'https://login.example.net/signin', finalHost: 'login.example.net', status: 200,
   documents: [{ url: 'https://short.example.com/a', status: 302 }, { url: 'https://login.example.net/signin', status: 200 }],
-  title: 't', lang: null, meta: [], metaRefresh: null, canonical: null, headers: [], securityHeaders: null, cookies: [], domSha256: H('a'), domBytes: 100, text: '',
+  title: 't', lang: null, meta: [], metaRefresh: null, canonical: null, headers: [], cookies: [], text: '',
   favicon: { url: 'https://login.example.net/favicon.ico', sha256: H('b'), bytes: 300, contentType: 'image/x-icon' },
   forms: [{ actionUrl: 'https://collect.attacker.example.org/p.php', actionHost: 'collect.attacker.example.org', actionPath: '/p.php', method: 'post', crossSite: true, scriptedAction: false, inputs: [], hiddenNames: [], hasPassword: true, hasCard: false, hasOtp: false, hasEmail: true, real: true }],
-  scripts: [{ src: 'https://cdn.example.org/a.js', host: 'cdn.example.org', inline: false, bytes: 10, sha256: H('c'), flags: ['eval×3'], available: true }],
+  page: emptyPage(),
   iframes: [{ src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }],
   links: { total: 0, externalHosts: [] }, requests: [{ url: 'https://cdn.example.org/a.js', host: 'cdn.example.org', type: 'script', method: 'GET', status: 200 }],
   hosts: ['login.example.net', 'cdn.example.org', '93.184.216.34'], downloads: [], tls: null, truncated: [], ...x,
@@ -41,10 +41,11 @@ describe('graph: rendered-page capture normaliser', () => {
     assert.equal(form?.evidence[0].basis, 'observed');
     assert.match(form?.evidence[0].detail ?? '', /^page references it: form action \(POST, asks for password/);
     assert.ok(edge(d, fin, 'references', 'url:https://ek.attacker.example.org/'));
-    for (const [h, kind] of [[H('a'), 'page-dom'], [H('b'), 'favicon'], [H('c'), 'script']]) {
-      assert.ok(edge(d, fin, 'has_hash', `hash:${h}`), kind);
-      assert.equal(d.entities.find((e) => e.id === `hash:${h}`)?.attrs.kind, kind);
-    }
+    assert.ok(edge(d, fin, 'has_hash', `hash:${H('b')}`), 'favicon');
+    assert.equal(d.entities.find((e) => e.id === `hash:${H('b')}`)?.attrs.kind, 'favicon');
+    // The rendered-DOM hash and script hashes are no longer collected, so they never reach the graph.
+    assert.deepEqual(d.edges.filter((e) => e.relation === 'has_hash').length, 1);
+    assert.ok(!d.entities.some((e) => e.tags?.includes('sandbox:page-dom') || e.tags?.includes('sandbox:script')));
     assert.ok(!d.edges.some((e) => e.evidence.some((ev) => ev.basis === 'inferred' && e.relation !== 'hosted_on')), 'only the structural host link is inferred');
     assert.ok(!d.edges.some((e) => e.relation === 'attributed_to'));
     assert.equal(d.entities.find((e) => e.id === root)?.attrs.captureId, 'cap-1');
@@ -57,20 +58,21 @@ describe('graph: rendered-page capture normaliser', () => {
     assert.equal(d.steps[0].status, 'skipped');
   });
 
-  it('caps a hostile page: thousands of hosts, references and scripts give a bounded delta', () => {
+  it('caps a hostile page: thousands of hosts and references give a bounded delta', () => {
     const hosts = Array.from({ length: 3000 }, (_, i) => `h${i}.flood${i}.example.com`);
     const forms = Array.from({ length: 500 }, (_, i) => ({ ...capture().forms[0], actionUrl: `https://f${i}.example.org/x` }));
-    const scripts = Array.from({ length: 200 }, (_, i) => ({ ...capture().scripts[0], sha256: i.toString(16).padStart(64, '0') }));
-    const d = normalizeCapture(input({ capture: capture({ hosts, forms, scripts }) }), { collectedAt: at });
+    // Legacy fields a hostile or old payload might still carry are ignored.
+    const legacy = { scripts: Array.from({ length: 200 }, (_, i) => ({ sha256: i.toString(16).padStart(64, '0') })), domSha256: H('a') } as unknown as Partial<PageCapture>;
+    const d = normalizeCapture(input({ capture: capture({ hosts, forms, ...legacy }) }), { collectedAt: at });
     assert.equal(d.edges.filter((e) => e.relation === 'loads_from').length, CAPTURE_GRAPH_LIMITS.contactedHosts);
     assert.ok(d.edges.filter((e) => e.relation === 'references').length <= CAPTURE_GRAPH_LIMITS.references);
-    assert.equal(d.edges.filter((e) => e.relation === 'has_hash').length, 2 + CAPTURE_GRAPH_LIMITS.scriptHashes);
+    assert.equal(d.edges.filter((e) => e.relation === 'has_hash').length, 1, 'only the favicon hash');
     assert.ok(d.entities.length < 400, String(d.entities.length));
     assert.ok(d.steps.some((s) => s.label === 'Sandbox capture limits'));
   });
 
   it('drops values that are not valid indicators instead of creating junk entities', () => {
-    const d = normalizeCapture(input({ capture: capture({ hosts: ['<script>', 'javascript:alert(1)', 'a b', 'login.example.net'], domSha256: 'nothex', favicon: { url: null, sha256: 'zz', bytes: null, contentType: null }, forms: [], iframes: [], scripts: [] }) }), { collectedAt: at });
+    const d = normalizeCapture(input({ capture: capture({ hosts: ['<script>', 'javascript:alert(1)', 'a b', 'login.example.net'], favicon: { url: null, sha256: 'zz', bytes: null, contentType: null }, forms: [], iframes: [] }) }), { collectedAt: at });
     assert.ok(d.entities.every((e) => /^(url|domain|ip|hash):/.test(e.id)));
     assert.ok(!d.entities.some((e) => e.value.includes('<') || e.value.includes(' ')));
     assert.equal(d.edges.filter((e) => e.relation === 'has_hash').length, 0);

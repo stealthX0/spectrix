@@ -2,7 +2,7 @@
  * Rendered-page capture → graph delta (pure).
  *
  * What the remote browser directly saw is `observed` evidence from the Sandbox capture source: the redirect chain it
- * followed, the hosts it requested resources from (`loads_from`) and the hashes of what it loaded (`has_hash`). What the
+ * followed, the hosts it requested resources from (`loads_from`) and the favicon hash (`has_hash`). What the
  * page merely names (a form action, a frame, a meta-refresh target) is recorded as `references`, also observed (the
  * reference itself was seen) but never as a request, an inferred relationship or attribution. Every value goes through
  * makeEntity, so anything that is not a valid URL, domain, IP or hash is dropped, and each list is capped so a hostile
@@ -13,7 +13,7 @@ import { makeEdge, makeEntity, makeEvidence, makeStep, stepsFromProviders } from
 import { reliabilityOf, SRC } from '../sources';
 import type { AttrValue, Basis, Edge, Entity, GraphDelta, NormalizeCtx, Relation } from '../types';
 
-export const CAPTURE_GRAPH_LIMITS = { contactedHosts: 150, references: 40, scriptHashes: 20, redirectHops: 20 } as const;
+export const CAPTURE_GRAPH_LIMITS = { contactedHosts: 150, references: 40, redirectHops: 20 } as const;
 
 export interface CaptureGraphInput {
   url: SandboxCaptureResult['url'];
@@ -100,18 +100,10 @@ export function normalizeCapture(data: CaptureGraphInput, ctx: NormalizeCtx): Gr
   for (const fr of c.iframes) reference(fr.src, fr.hidden ? 'hidden frame' : 'frame');
   if (c.metaRefresh?.url) reference(c.metaRefresh.url, `meta refresh after ${c.metaRefresh.seconds}s`);
 
-  // Hashes of what the browser loaded. Never the content itself.
-  const hash = (sha: string | null, kind: string, detail: string) => {
-    const e = sha ? makeEntity('hash', sha, { attrs: { kind }, tags: [`sandbox:${kind}`] }) : null;
-    link(finalId, 'has_hash', put(e), 'observed', detail);
-  };
-  hash(c.domSha256, 'page-dom', `SHA-256 of the rendered DOM (${c.domBytes} characters)`);
-  if (c.favicon?.sha256) hash(c.favicon.sha256, 'favicon', `favicon${c.favicon.bytes !== null ? ` (${c.favicon.bytes} bytes)` : ''}`);
-  let scripts = 0;
-  for (const s of c.scripts) {
-    if (!s.sha256 || scripts >= CAPTURE_GRAPH_LIMITS.scriptHashes) continue;
-    scripts++;
-    hash(s.sha256, 'script', `${s.inline ? 'inline script' : `script from ${s.host ?? 'unknown host'}`}${s.flags.length ? ` · ${s.flags.slice(0, 4).join(', ')}` : ''}`);
+  // The favicon hash (computed in the remote browser). The rendered-DOM and script hashes are no longer collected.
+  if (c.favicon?.sha256) {
+    const e = makeEntity('hash', c.favicon.sha256, { attrs: { kind: 'favicon' }, tags: ['sandbox:favicon'] });
+    link(finalId, 'has_hash', put(e), 'observed', `favicon${c.favicon.bytes !== null ? ` (${c.favicon.bytes} bytes)` : ''}`);
   }
 
   const hostsCapped = contacted < c.hosts.filter((h) => h !== finalHost).length;

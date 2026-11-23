@@ -6,12 +6,14 @@
  * therefore re-validates every value: URLs must parse as http(s), hosts are canonicalised, strings and lists are capped,
  * hashes must be 64 hex characters. Whatever had to be cut is listed in `truncated` so it is shown, never silently lost.
  *
- * Nothing here renders, executes or fetches anything. Script sources are returned separately (`scriptSources`) for the
- * analysis rules, in memory only: they are never part of the capture that leaves the Worker.
+ * Nothing here renders, executes or fetches anything. Script sources are returned separately (`scripts`) for the
+ * analysis rules, in memory only: they are never part of the capture that leaves the Worker (no inventory, no hashes;
+ * only the findings and the derived identity indicators do).
  */
 import { normalizeHostname } from './domain';
-import { auditSecurityHeaders, parseSetCookie } from './security';
+import { parseSetCookie } from './security';
 import { registrableOf } from './phishing/domains';
+import { MS_KIT_NAMES } from './oauthMs';
 import type { ProviderStatus, UrlSignal, UrlTraceHop } from './types';
 
 export const CAPTURE_LIMITS = {
@@ -28,14 +30,33 @@ export const CAPTURE_LIMITS = {
   scriptBytesTotal: 786_432,
   iframes: 30,
   linkHosts: 200,
-  textChars: 20_000,
+  /**
+   * Visible text, in reading order. 32,000 characters (was 20,000): kit pages often put cookie banners, menus and
+   * boilerplate before the lure, and device-code / ConsentFix instructions sit near the end. It is about 32 KB of the
+   * extraction JSON (limit 4 MB), and every text rule is a linear regex scan, so the Worker CPU cost stays small.
+   */
+  textChars: 32_000,
   title: 300,
   downloads: 20,
+  headings: 40,
+  headingChars: 200,
+  actions: 150,
+  actionText: 160,
+  labels: 80,
+  labelChars: 120,
+  images: 60,
+  noscriptChars: 2_000,
+  kit: 20,
+  identityUrls: 30,
   /** Raw HTML handed back only when the analyst asked to keep it (raw-HTML toggle). */
   rawHtmlBytes: 1_000_000,
 } as const;
 
-export interface CaptureInput { tag: string; type: string; name: string | null; autocomplete: string | null }
+export interface CaptureInput {
+  tag: string; type: string; name: string | null; autocomplete: string | null;
+  /** Placeholder and associated label text (never the field's value). */
+  placeholder?: string; label?: string;
+}
 
 export interface CaptureForm {
   /** Absolute action URL; the page URL when the form has no action attribute. */
@@ -57,11 +78,50 @@ export interface CaptureForm {
   real: boolean;
 }
 
-export interface CaptureScript { src: string | null; host: string | null; inline: boolean; bytes: number; sha256: string | null; flags: string[]; available: boolean }
+/** One script source, in Worker memory only, for the rules. Never returned, stored or hashed. */
+export interface ScriptSource { inline: boolean; src: string | null; host: string | null; text: string }
 export interface CaptureIframe { src: string | null; host: string | null; hidden: boolean; width: number | null; height: number | null; sandboxed: boolean }
 export interface CaptureRequest { url: string; host: string; type: string; method: string; status: number | null }
 export interface CaptureDownload { url: string; host: string; fileName: string | null; contentType: string | null; bytes: number | null }
 export interface CaptureHop { url: string; status: number | null }
+
+/** A clickable thing on the page: a link, a button, an element with an onclick navigation or a data-* URL. */
+export interface PageAction {
+  kind: 'link' | 'button' | 'onclick' | 'data';
+  /** Visible text (or aria-label / value of a submit button), capped. */
+  text: string;
+  /** Where it goes: absolute http(s) URL, or null (javascript:, unreadable). */
+  target: string | null;
+  targetHost: string | null;
+  visible: boolean;
+}
+/** An image as the page names it. Never fetched, rendered or linked. */
+export interface PageImage { alt: string; title: string; file: string | null; host: string | null; width: number | null; height: number | null; dataUri: boolean }
+/** Derived in the Worker from script sources (the sources themselves are dropped). */
+export interface IdentityIndicators {
+  /** Microsoft identity URLs (authorize, devicecode, devicelogin …) found in script text. */
+  urls: string[];
+  clientIds: string[];
+  clipboardWrite: boolean;
+  opensIdentityWindow: boolean;
+  navigatesToIdentity: boolean;
+  /** Microsoft sign-in kit names (flowToken, i0116 …) found in script text. */
+  kitStrings: string[];
+}
+/** What the rendered page shows and does, beyond forms: the content the rules read like an analyst reads a screenshot. */
+export interface PageContent {
+  headings: string[];
+  actions: PageAction[];
+  labels: string[];
+  noscript: string;
+  images: PageImage[];
+  /** Microsoft sign-in element ids / field names present in the DOM. */
+  kit: string[];
+  identity: IdentityIndicators;
+}
+
+export const emptyIdentity = (): IdentityIndicators => ({ urls: [], clientIds: [], clipboardWrite: false, opensIdentityWindow: false, navigatesToIdentity: false, kitStrings: [] });
+export const emptyPage = (): PageContent => ({ headings: [], actions: [], labels: [], noscript: '', images: [], kit: [], identity: emptyIdentity() });
 
 export interface PageCapture {
   requestedUrl: string;
@@ -76,16 +136,12 @@ export interface PageCapture {
   metaRefresh: { seconds: number; url: string | null } | null;
   canonical: string | null;
   headers: { name: string; value: string }[];
-  securityHeaders: { grade: string; score: number; missing: string[] } | null;
   cookies: { name: string; secure: boolean; httpOnly: boolean; sameSite: string | null }[];
-  /** SHA-256 of the serialised rendered DOM and its size (from the raw HTML when it was fetched, else computed in the page). */
-  domSha256: string | null;
-  domBytes: number;
-  /** Visible text (innerText), capped. Kept for the analysis and short evidence excerpts; never stored. */
+  /** Visible text (innerText, reading order), capped. For the analysis, evidence excerpts and "What the page says"; never stored. */
   text: string;
   favicon: { url: string | null; sha256: string | null; bytes: number | null; contentType: string | null } | null;
   forms: CaptureForm[];
-  scripts: CaptureScript[];
+  page: PageContent;
   iframes: CaptureIframe[];
   links: { total: number; externalHosts: string[] };
   requests: CaptureRequest[];
@@ -155,7 +211,8 @@ export function reduceLiveCapture(c: PageCapture): PageCapture {
     canonical: r(c.canonical),
     favicon: c.favicon ? { ...c.favicon, url: r(c.favicon.url) } : null,
     forms: c.forms.map((f) => ({ ...f, actionUrl: r(f.actionUrl) })),
-    scripts: c.scripts.map((x) => ({ ...x, src: r(x.src) })),
+    // Text the page shows after the analyst typed may echo what was typed: only the derived indicators stay.
+    page: { ...c.page, headings: [], labels: [], noscript: '', actions: [], identity: { ...c.page.identity, urls: c.page.identity.urls.map((u) => r(u) ?? '').filter(Boolean) } },
     iframes: c.iframes.map((x) => ({ ...x, src: r(x.src) })),
     requests: c.requests.map((x) => ({ ...x, url: r(x.url) ?? '' })),
     downloads: c.downloads.map((x) => ({ ...x, url: r(x.url) ?? '' })),
@@ -182,14 +239,15 @@ export async function sha256Hex(data: string | Uint8Array): Promise<string> {
 const CARD = /(^|[^a-z])(cc-?(number|num|csc|exp)|card.?(number|num|no)|cardnumber|cvv|cvc|csc|security.?code|expir)/i;
 const OTP = /(^|[^a-z])(otp|one.?time|2fa|mfa|totp|sms.?code|verification.?code|auth.?code|passcode|pin)([^a-z]|$)/i;
 
-function inputOf(raw: unknown): CaptureInput & { placeholder: string } {
+function inputOf(raw: unknown): CaptureInput & { placeholder: string; label: string } {
   const r = obj(raw);
   return {
     tag: str(r.tag, 12).toLowerCase() || 'input',
     type: str(r.type, 30).toLowerCase() || 'text',
     name: strOrNull(r.name, 80),
     autocomplete: strOrNull(r.autocomplete, 40),
-    placeholder: str(r.placeholder, 80),
+    placeholder: str(r.placeholder, 80).replace(/\s+/g, ' ').trim(),
+    label: str(r.label, 120).replace(/\s+/g, ' ').trim(),
   };
 }
 
@@ -204,13 +262,13 @@ function formOf(raw: Raw, pageUrl: string | null, pageReg: string | null, real: 
   const all = arr(raw.inputs);
   if (all.length > CAPTURE_LIMITS.inputsPerForm) truncated.add(`form inputs (over ${CAPTURE_LIMITS.inputsPerForm} in one form)`);
   const parsed = all.slice(0, CAPTURE_LIMITS.inputsPerForm).map(inputOf);
-  const label = (i: ReturnType<typeof inputOf>) => `${i.name ?? ''} ${i.autocomplete ?? ''} ${i.placeholder}`;
+  const label = (i: ReturnType<typeof inputOf>) => `${i.name ?? ''} ${i.autocomplete ?? ''} ${i.placeholder} ${i.label}`;
   return {
     actionUrl, actionHost, actionPath,
     method: m === 'post' ? 'post' : m === 'dialog' ? 'dialog' : m === '' || m === 'get' ? 'get' : 'other',
     crossSite: !!(actionHost && pageReg && registrableOf(actionHost) !== pageReg),
     scriptedAction: real && (scripted || (!!actionAttr && !actionUrl)),
-    inputs: parsed.filter((i) => i.type !== 'hidden').map(({ placeholder: _p, ...i }) => i),
+    inputs: parsed.filter((i) => i.type !== 'hidden').map(({ placeholder, label: lab, ...i }) => ({ ...i, ...(placeholder ? { placeholder } : {}), ...(lab ? { label: lab } : {}) })),
     hiddenNames: [...new Set(parsed.filter((i) => i.type === 'hidden' && i.name).map((i) => i.name!))].slice(0, 30),
     hasPassword: parsed.some((i) => i.type === 'password' || /current-password|new-password/.test(i.autocomplete ?? '')),
     hasCard: parsed.some((i) => CARD.test(label(i))),
@@ -232,8 +290,8 @@ export interface CaptureBqlData {
 
 export interface SanitizedCapture {
   capture: PageCapture;
-  /** In memory only, for the analysis rules: index into capture.scripts → source text. Never returned or stored. */
-  scriptSources: Map<number, string>;
+  /** In memory only, for the analysis rules: the readable script sources. Never returned, stored or hashed. */
+  scripts: ScriptSource[];
   /** Raw HTML, only when it was asked for, capped. */
   rawHtml: string | null;
 }
@@ -283,7 +341,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     }
   }
   const { documents, main } = mainDocumentChain(webUrl(requestedUrl) ?? requestedUrl, finalUrl, docResponses, truncated);
-  // Status, security headers and cookies come from the main document that matches the final URL, never from a frame.
+  // Status and cookies come from the main document that matches the final URL, never from a frame.
   const finalHeaders = main?.headers ?? [];
   // Fall back to the goto status / URL when the response list was not available.
   if (!documents.length && finalUrl) documents.push({ url: finalUrl, status: num(data.goto?.status) });
@@ -292,10 +350,6 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
   const allHosts = [...new Set([...requests.map((r) => r.host), ...resourceHosts, ...(finalHost ? [finalHost] : [])])];
   const hosts = cap(allHosts, CAPTURE_LIMITS.hosts, 'contacted hosts');
 
-  const getHeader = (n: string) => finalHeaders.find((h) => h.name === n)?.value ?? null;
-  const securityHeaders = finalHeaders.length
-    ? (() => { const a = auditSecurityHeaders(getHeader, finalUrl?.startsWith('https:') ?? false); return { grade: a.grade, score: a.score, missing: a.checks.filter((c) => c.status === 'missing').map((c) => c.header) }; })()
-    : null;
   const cookies = parseSetCookie(finalHeaders.filter((h) => h.name === 'set-cookie').map((h) => h.value).slice(0, 20))
     .map((c) => ({ name: c.name.slice(0, 80), secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite?.slice(0, 10) ?? null }));
 
@@ -313,8 +367,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
   const orphans = arr(ex.orphanInputs);
   if (orphans.length) forms.push(formOf({ inputs: orphans.slice(0, CAPTURE_LIMITS.orphanInputs), method: 'other' }, finalUrl, pageReg, false, truncated));
 
-  const scriptSources = new Map<number, string>();
-  const scripts: CaptureScript[] = [];
+  const scripts: ScriptSource[] = [];
   let scriptBytes = 0;
   const scriptsRaw = cap(arr(ex.scripts).map(obj), CAPTURE_LIMITS.scripts, 'scripts');
   for (const s of scriptsRaw) {
@@ -330,9 +383,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
         kept = null;
       } else scriptBytes += kept.length;
     }
-    const idx = scripts.length;
-    scripts.push({ src, host: hostOf(src), inline, bytes: num(s.bytes) ?? text?.length ?? 0, sha256: text !== null ? await sha256Hex(text) : null, flags: [], available: kept !== null });
-    if (kept !== null) scriptSources.set(idx, kept);
+    if (kept !== null) scripts.push({ src, host: hostOf(src), inline, text: kept });
   }
 
   const iframes = cap(arr(ex.iframes).map(obj), CAPTURE_LIMITS.iframes, 'iframes').map((f): CaptureIframe => {
@@ -346,14 +397,9 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
   const fav = obj(ex.favicon);
   const favUrl = webUrl(fav.url);
 
-  // The DOM hash is computed in the page (cheap, no HTML transfer) unless the raw HTML was fetched, which is preferred.
-  let domSha256: string | null = sha(ex.domSha256);
-  let domBytes = num(ex.domBytes) ?? 0;
   let rawHtml: string | null = null;
   const html = data.rawhtml?.html;
   if (typeof html === 'string') {
-    domBytes = html.length;
-    domSha256 = await sha256Hex(html);
     if (opts.keepRawHtml) {
       // Capped in UTF-8 bytes, like saveRawHtml on the device, so a capture that fits here also fits there.
       const bytes = new TextEncoder().encode(html);
@@ -377,14 +423,48 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     meta, metaRefresh, canonical: webUrl(ex.canonical),
     // Cookie values are session material of whoever visits the page: only the cookie name is kept.
     headers: finalHeaders.map((h) => (h.name === 'set-cookie' ? { name: h.name, value: `${h.value.split('=')[0].slice(0, 80)}=[value removed]` } : h)),
-    securityHeaders, cookies,
-    domSha256, domBytes, text: str(textAll, CAPTURE_LIMITS.textChars),
+    cookies,
+    text: str(textAll, CAPTURE_LIMITS.textChars),
     favicon: favUrl || sha(fav.sha256) ? { url: favUrl, sha256: sha(fav.sha256), bytes: num(fav.bytes), contentType: strOrNull(fav.type, 80) } : null,
-    forms, scripts, iframes,
+    forms, page: pageOf(obj(ex.page), finalUrl, truncated), iframes,
     links: { total: num(linkObj.total) ?? 0, externalHosts: cap([...new Set(linkHosts)], CAPTURE_LIMITS.linkHosts, 'linked hosts') },
     requests, hosts, downloads, tls: null, truncated: [...truncated],
   };
-  return { capture, scriptSources, rawHtml };
+  return { capture, scripts, rawHtml };
+}
+
+/** Navigation targets named in an onclick attribute (location = '…', location.replace('…'), window.open('…')). */
+const ONCLICK_NAV = /(?:location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\s*\(\s*|window\.open\s*\(\s*|open\s*\(\s*)['"`]([^'"`]{1,2048})['"`]/i;
+const oneLine = (v: unknown, n: number): string => str(v, n * 2).replace(/\s+/g, ' ').trim().slice(0, n);
+
+/** The page-content block, re-validated field by field (the onclick text is read for its target and dropped). */
+function pageOf(raw: Raw, pageUrl: string | null, truncated: Set<string>): PageContent {
+  const L = CAPTURE_LIMITS;
+  const capList = <T>(list: unknown[], n: number, what: string): unknown[] => {
+    if (list.length > n) truncated.add(`${what} (kept ${n} of ${list.length})`);
+    return list.slice(0, n) as T[];
+  };
+  const headings = capList(arr(raw.headings), L.headings, 'headings').map((h) => oneLine(h, L.headingChars)).filter(Boolean);
+  const labels = capList(arr(raw.labels), L.labels, 'labels').map((h) => oneLine(h, L.labelChars)).filter(Boolean);
+  const actions: PageAction[] = capList(arr(raw.actions), L.actions, 'links and buttons').map(obj).map((a) => {
+    const k = str(a.k, 10);
+    const kind: PageAction['kind'] = k === 'button' ? 'button' : k === 'onclick' ? 'onclick' : k === 'data' ? 'data' : 'link';
+    const onclick = typeof a.oc === 'string' ? a.oc.slice(0, 600) : '';
+    const fromClick = onclick.match(ONCLICK_NAV)?.[1] ?? null;
+    const target = webUrl(typeof a.h === 'string' ? a.h : '', pageUrl ?? undefined) ?? (fromClick ? webUrl(fromClick, pageUrl ?? undefined) : null) ?? webUrl(typeof a.d === 'string' ? a.d : '', pageUrl ?? undefined);
+    return { kind: fromClick && kind === 'button' ? 'onclick' : kind, text: oneLine(a.t, L.actionText), target, targetHost: hostOf(target), visible: a.v !== false };
+  }).filter((a) => a.text || a.target);
+  const images: PageImage[] = capList(arr(raw.images), L.images, 'images').map(obj).map((i) => {
+    const src = typeof i.src === 'string' ? i.src.slice(0, 4096) : '';
+    const dataUri = /^\s*data:/i.test(src);
+    const u = dataUri ? null : webUrl(src, pageUrl ?? undefined);
+    let file: string | null = null;
+    if (u) { try { file = decodeURIComponentSafe(new URL(u).pathname.split('/').pop() ?? '').slice(0, 120) || null; } catch { file = null; } }
+    return { alt: oneLine(i.alt, 200), title: oneLine(i.title, 200), file, host: hostOf(u), width: num(i.w), height: num(i.h), dataUri };
+  });
+  // Only names from the known kit list are accepted, compared whole (never cut first).
+  const kit = [...new Set(capList(arr(raw.kit), L.kit, 'sign-in kit names').filter((k): k is string => typeof k === 'string' && MS_KIT_NAMES.includes(k)))];
+  return { headings, actions, labels, noscript: oneLine(raw.noscript, L.noscriptChars), images, kit, identity: emptyIdentity() };
 }
 
 /**

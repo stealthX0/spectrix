@@ -1,8 +1,10 @@
 /**
  * The extraction script the capture sends to BrowserQL's `evaluate` mutation. It runs INSIDE the remote browser, in the
  * page under investigation (never in the Worker or the analyst's browser), and returns one JSON string of structure:
- * title, meta, forms (types and names only, never values), scripts, iframes, link hosts, resource URLs, favicon hash,
- * DOM hash, visible text. Every list and string is capped in the page too.
+ * title, meta, forms (types, names, placeholders and labels only, never values), scripts, iframes, link hosts, resource
+ * URLs, favicon hash, visible text, and the page-content block (headings, link and button text with their targets,
+ * labels, noscript text, image alt/title/src as text, Microsoft sign-in element names). Every list and string is capped
+ * in the page too. Nothing new is fetched for the page-content block: image sources are read as strings, never loaded.
  *
  * The page can tamper with anything this script calls (it shares the page's JavaScript world), so its output is
  * untrusted and shared/pageCapture.ts re-validates all of it. Fetches made here (external scripts, favicon) are made by
@@ -12,7 +14,7 @@
  * *.internal, *.localhost), and the favicon only when the page actually requested it (it appears in resource timing).
  */
 export const EXTRACT_SCRIPT = String.raw`
-const L = { text: 20000, script: 262144, scriptsTotal: 786432, scripts: 50, forms: 20, inputs: 40, iframes: 30, meta: 40, linkHosts: 200, resources: 1000, favicon: 524288 };
+const L = { text: 32000, headings: 40, actions: 150, labels: 80, images: 60, kit: ['loginfmt', 'passwd', 'i0116', 'i0118', 'idSIButton9', 'idBtn_Back', 'flowToken', 'canary', 'hpgrequestid', 'i0281', 'idA_PWD_ForgotPassword'], script: 262144, scriptsTotal: 786432, scripts: 50, forms: 20, inputs: 40, iframes: 30, meta: 40, linkHosts: 200, resources: 1000, favicon: 524288 };
 const out = { truncated: false };
 const cut = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const at = (el, n, max = 2048) => cut(el.getAttribute(n) || '', max);
@@ -35,7 +37,11 @@ const fetchable = (url) => {
     return !(h === 'localhost' || /\.(local|internal|localhost)$/.test(h) || !h.includes('.'));
   } catch (e) { return false; }
 };
-const input = (i) => ({ tag: i.tagName.toLowerCase(), type: at(i, 'type', 30).toLowerCase(), name: at(i, 'name', 80) || at(i, 'id', 80), autocomplete: at(i, 'autocomplete', 40), placeholder: at(i, 'placeholder', 80) });
+const labelOf = (i) => { try { const l = i.labels && i.labels[0]; return cut((l ? l.innerText || l.textContent : '') || at(i, 'aria-label', 120), 120); } catch (e) { return ''; } };
+const input = (i) => ({ tag: i.tagName.toLowerCase(), type: at(i, 'type', 30).toLowerCase(), name: at(i, 'name', 80) || at(i, 'id', 80), autocomplete: at(i, 'autocomplete', 40), placeholder: at(i, 'placeholder', 80), label: labelOf(i) });
+const visible = (el) => { try { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) >= 0.05; } catch (e) { return true; } };
+const textOf = (el, n) => cut(((el.innerText || el.textContent || '') + '').replace(/\s+/g, ' ').trim() || at(el, 'aria-label', n) || at(el, 'value', n) || at(el, 'title', n), n);
+const dataUrl = (el) => { try { for (const a of Array.from(el.attributes || [])) { if (/^data-/.test(a.name) && /^(https?:)?\/\//i.test(a.value || '')) return cut(a.value, 2048); } } catch (e) {} return ''; };
 
 out.url = String(location.href).slice(0, 4096);
 out.title = cut(document.title || '', 300);
@@ -46,7 +52,6 @@ out.meta = metas.slice(0, L.meta).map((m) => ({ name: (m.getAttribute('name') ||
 const canon = document.querySelector('link[rel~="canonical"]');
 out.canonical = canon ? abs(canon.getAttribute('href')) : '';
 
-try { const html = document.documentElement ? document.documentElement.outerHTML : ''; out.domBytes = html.length; out.domSha256 = await hex(new TextEncoder().encode(html)); } catch (e) {}
 try { out.text = cut(document.body ? document.body.innerText : '', L.text); } catch (e) { out.text = ''; }
 
 const forms = Array.from(document.forms);
@@ -83,6 +88,39 @@ for (const s of scripts.slice(0, L.scripts)) {
   }
   out.scripts.push(entry);
 }
+
+out.page = {};
+try {
+  const hs = Array.from(document.querySelectorAll('h1,h2,h3,[role="heading"]'));
+  if (hs.length > L.headings) out.truncated = true;
+  out.page.headings = hs.slice(0, L.headings).map((h) => textOf(h, 200)).filter(Boolean);
+} catch (e) { out.page.headings = []; }
+try {
+  const els = Array.from(document.querySelectorAll('a[href],button,input[type="submit"],input[type="button"],[role="button"],[onclick],[data-href],[data-url],[data-link]'));
+  if (els.length > L.actions) out.truncated = true;
+  out.page.actions = els.slice(0, L.actions).map((el) => {
+    const tag = (el.tagName || '').toLowerCase();
+    const oc = at(el, 'onclick', 600);
+    return { k: tag === 'a' ? 'link' : (tag === 'button' || tag === 'input' || at(el, 'role', 20) === 'button') ? 'button' : oc ? 'onclick' : 'data', t: textOf(el, 160), h: tag === 'a' ? at(el, 'href') : '', oc, d: dataUrl(el), v: visible(el) };
+  });
+} catch (e) { out.page.actions = []; }
+try {
+  const ls = Array.from(document.querySelectorAll('label'));
+  if (ls.length > L.labels) out.truncated = true;
+  out.page.labels = ls.slice(0, L.labels).map((l) => textOf(l, 120)).filter(Boolean);
+} catch (e) { out.page.labels = []; }
+try { out.page.noscript = cut(Array.from(document.querySelectorAll('noscript')).map((n) => n.textContent || '').join(' ').replace(/\s+/g, ' '), 2000); } catch (e) { out.page.noscript = ''; }
+try {
+  const imgs = Array.from(document.querySelectorAll('img,svg[aria-label],[role="img"]'));
+  if (imgs.length > L.images) out.truncated = true;
+  out.page.images = imgs.slice(0, L.images).map((i) => {
+    let w = null; let h = null;
+    try { const r = i.getBoundingClientRect(); w = Math.round(r.width); h = Math.round(r.height); } catch (e) {}
+    // The source is read as text only (file name and host); the image is never fetched again.
+    return { alt: at(i, 'alt', 200) || at(i, 'aria-label', 200), title: at(i, 'title', 200), src: (i.tagName || '').toLowerCase() === 'img' ? at(i, 'src', 4096) : '', w, h };
+  });
+} catch (e) { out.page.images = []; }
+try { out.page.kit = L.kit.filter((n) => { try { return !!(document.querySelector('#' + n) || document.querySelector('[name="' + n + '"]')); } catch (e) { return false; } }); } catch (e) { out.page.kit = []; }
 
 const frames = Array.from(document.querySelectorAll('iframe,frame'));
 if (frames.length > L.iframes) out.truncated = true;

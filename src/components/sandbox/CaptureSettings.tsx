@@ -95,7 +95,7 @@ export function CaptureSettings({ flags, onChange, refreshKey }: { flags: { save
         <label className="flex cursor-pointer items-start gap-2">
           <input type="checkbox" checked={flags.save} onChange={(e) => toggleSave(e.target.checked)} className="mt-1 accent-teal" />
           <span>Save capture details on this device
-            <span className="block text-xs text-faint">Derived data only: findings with short evidence snippets, hashes, form structure (action host and path, method, input types and names, hidden-field names; never values), contacted hosts, redirect chain, security-header and cookie-flag summary, script inventory (host, size, hash, flags; never source). Never the page HTML, full text, script source or anything typed in the live view. Screenshots only with the &ldquo;Save screenshot&rdquo; button.</span>
+            <span className="block text-xs text-faint">Derived data only: findings with short evidence snippets, the favicon hash, form structure (action host and path, method, input types and names, hidden-field names; never values), contacted hosts, redirect chain, cookie names and flags. Never the page HTML, full text, script source or anything typed in the live view. Screenshots only with the &ldquo;Save screenshot&rdquo; button.</span>
           </span>
         </label>
         <label className={`flex items-start gap-2 ${flags.save ? 'cursor-pointer' : 'opacity-50'}`}>

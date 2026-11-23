@@ -360,3 +360,17 @@ describe('/api/url/lookup: redirect trace (on unless active=0, SSRF-safe)', () =
     assert.match(d.trace!.error!, /non-web scheme/);
   });
 });
+
+describe('/api/url/lookup: Microsoft OAuth links are flagged from their parameters, without a capture', () => {
+  it('a consent link asking a third-party app for mail and files is a grouped heuristic finding, even in passive mode', async () => {
+    mf = mockFetch(world({ dnsTable: { 'login.microsoftonline.com': { A: ['20.190.151.68'] } } }));
+    const link = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=11111111-2222-3333-4444-555555555555&scope=Mail.Read%20Mail.Send%20Files.ReadWrite.All&redirect_uri=https%3A%2F%2Fcb.evil.example%2Fauth';
+    const r = await call(q(link, '&active=0'), { ...ALL });
+    const s = r.body.data.signals.find((x) => x.id === 'oauth-consent-url');
+    assert.equal(s?.severity, 'high');
+    assert.equal(s?.source, 'heuristic');
+    assert.equal(s?.group, 'oauth-ms-phish');
+    assert.equal(r.body.data.verdict, 'suspicious');
+    assert.ok(!JSON.stringify(r.body).includes('gkey'), 'no key in the response');
+  });
+});

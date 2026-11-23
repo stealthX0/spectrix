@@ -12,7 +12,11 @@
 import { BRANDS, SUSPICIOUS_TLDS, analyzeUrlHeuristics, assessUrl, isOfficial, parseTargetUrl, sortSignals, type Assessment, type ParsedUrl } from './url';
 import { registrableOf } from './phishing/domains';
 import { parseIP, classifyIP } from './ip';
-import type { CaptureForm, PageCapture } from './pageCapture';
+import { emptyPage, type CaptureForm, type IdentityIndicators, type PageCapture, type ScriptSource } from './pageCapture';
+import {
+  MS_AUTH_COOKIES, MS_KIT_NAMES, MS_SIGNIN_CDNS, OAUTH_GROUP, assessOAuth, chainLeavesMicrosoft, describeOAuth, isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl,
+  type MsOAuthUrl,
+} from './oauthMs';
 import type { UrlSeverity, UrlSignal } from './types';
 
 export const SANDBOX_SOURCE = 'sandbox';
@@ -20,8 +24,8 @@ export const EXCERPT_MAX = 300;
 
 export interface PageContext {
   capture: PageCapture;
-  /** index into capture.scripts → source (memory only). */
-  scripts: Map<number, string>;
+  /** Readable script sources (Worker memory only; never returned, stored or hashed). */
+  scripts: ScriptSource[];
   /** The submitted URL and the page's final URL, parsed. */
   requested: ParsedUrl | null;
   final: ParsedUrl | null;
@@ -133,6 +137,7 @@ export function lookalikeHosts(ctx: PageContext): UrlSignal[] {
 /* ------------------------------------------------------------------ brand */
 
 const words = (s: string): string => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+const SSO_PHRASE = /\b(?:sign|log)\s*(?:in|on|up)\s+with\s+[a-z]+|\bcontinue\s+with\s+[a-z]+|\blogin\s+with\s+[a-z]+/gi;
 
 /** Brands named in the page's title, site name or first visible text, on a host that is not the brand's. */
 export function brandImpersonation(ctx: PageContext): UrlSignal[] {
@@ -140,16 +145,23 @@ export function brandImpersonation(ctx: PageContext): UrlSignal[] {
   if (!host || !ctx.final) return [];
   const registrable = ctx.final.registrableDomain;
   const siteName = ctx.capture.meta.find((m) => m.name === 'og:site_name' || m.name === 'application-name')?.content ?? '';
-  const head = words(`${ctx.capture.title} ${siteName}`);
-  const lead = words(ctx.capture.text.slice(0, 1500));
+  const head = words(`${ctx.capture.title} ${siteName} ${(ctx.capture.page?.headings ?? []).slice(0, 3).join(' ')}`);
+  // "Sign in with Microsoft" / "Continue with Google" buttons name a provider the site federates with, not a brand it wears.
+  const lead = words(ctx.capture.text.slice(0, 1500).replace(SSO_PHRASE, ' '));
+  // Only logo-sized images (or images of unknown size) count: a 20-pixel icon on a "Sign in with …" button is not a brand.
+  const images = (ctx.capture.page?.images ?? []).filter((i) => i.width === null || i.height === null || i.width >= 48 || i.height >= 32);
+  const ssoNamed = words((ctx.capture.page?.actions ?? []).map((a) => a.text).join(' ').match(SSO_PHRASE)?.join(' ') ?? '');
+  const imgText = words(images.map((i) => `${i.alt} ${i.title} ${i.file ?? ''}`).join(' ').replace(SSO_PHRASE, ' '));
   const credential = ctx.capture.forms.some(sensitive);
   const out: UrlSignal[] = [];
   for (const brand of Object.keys(BRANDS)) {
     const inHead = head.includes(` ${brand} `) || (brand.length >= 8 && head.replace(/ /g, '').includes(brand));
     const inLead = lead.includes(` ${brand} `);
-    if (!inHead && !(inLead && credential)) continue;
+    const inImg = imgText.includes(` ${brand} `) && !ssoNamed.includes(` ${brand} `);
+    if (!inHead && !((inLead || inImg) && credential)) continue;
     if (isOfficial(brand, host, registrable)) continue;
-    const evidence = [inHead ? `title: ${ctx.capture.title}` : '', siteName ? `site name: ${siteName}` : '', `host: ${host}`];
+    const img = inImg ? images.find((i) => words(`${i.alt} ${i.title} ${i.file ?? ''}`).includes(` ${brand} `)) : undefined;
+    const evidence = [inHead ? `title: ${ctx.capture.title}` : '', siteName ? `site name: ${siteName}` : '', img ? `image: ${img.alt || img.title || img.file}` : '', `host: ${host}`];
     // Distinct ids: `brand-<x>` is the credential variant, `brand-title-<x>` a name in the title with no credential form.
     if (credential) out.push(sig(`brand-${brand}`, 'high', inHead ? 'high' : 'medium', `Page presents itself as ${brand} and asks for credentials, on ${host}`, `${brand} does not operate ${registrable ?? host}. A sign-in or payment form wearing another organisation’s name on an unrelated domain is the core pattern of credential phishing.`, evidence, CREDENTIAL_GROUP));
     else out.push(sig(`brand-title-${brand}`, 'medium', 'medium', `Page title names ${brand} but the host is ${host}`, `${brand} does not operate ${registrable ?? host}. Resellers and news sites also name brands, so on its own this is a lead, not proof.`, evidence));
@@ -184,18 +196,15 @@ export function scriptFeatures(src: string): ScriptFeatures {
   return { flags, score };
 }
 
-/** Flags every analysed script (returned on the capture's script inventory) and reports obfuscated or eval-heavy code. */
+/** Reports obfuscated or eval-heavy code. Evidence names the script by where it came from and its features only. */
 export function obfuscatedScripts(ctx: PageContext): UrlSignal[] {
   const heavy: string[] = [];
   let worst = 0;
-  for (const [i, src] of ctx.scripts) {
-    const f = scriptFeatures(src);
-    const s = ctx.capture.scripts[i];
-    if (!s) continue;
-    s.flags = f.flags;
+  for (const s of ctx.scripts) {
+    const f = scriptFeatures(s.text);
     if (f.score >= 3) {
       worst = Math.max(worst, f.score);
-      heavy.push(`${s.inline ? 'inline script' : s.src ?? 'script'} (${s.bytes} bytes): ${f.flags.filter((x) => x !== 'redirect').join(', ')}`);
+      heavy.push(`${s.inline ? 'inline script' : `script from ${s.host ?? 'an unknown host'}`}: ${f.flags.filter((x) => x !== 'redirect').join(', ')}`);
     }
   }
   if (!heavy.length) return [];
@@ -255,7 +264,8 @@ const SCAM_RULES: { id: string; label: string; re: RegExp }[] = [
 ];
 const LURE_RULES: { id: string; label: string; re: RegExp }[] = [
   { id: 'suspended', label: 'account suspension threat', re: /\byour (?:account|mailbox|access|card|wallet)\b[^.!\n]{0,30}\b(?:has been|will be|is) (?:suspended|locked|limited|disabled|closed|deactivated|restricted)/i },
-  { id: 'verify', label: 'asks to verify identity or account', re: /\b(?:verify|confirm|validate|re-?activate|unlock)\s+(?:your\s+)?(?:identity|account|mailbox|wallet|payment (?:details|information)|billing)/i },
+  { id: 'verify', label: 'asks to verify identity or account', re: /\b(?:verify|confirm|validate|re-?activate|unlock|restore)\s+(?:your\s+)?(?:identity|account|mailbox|wallet|payment (?:details|information)|billing|access)/i },
+  { id: 'urgency', label: 'urgent deadline', re: /\b(?:within|in the next) (?:12|24|48|72) hours\b|\b(?:immediately|right away)\b[^.!\n]{0,40}\b(?:account|access|suspend|lose|deleted)|\b(?:expires?|will be deleted) (?:today|in \d{1,2} (?:minutes|hours))/i },
   { id: 'seed', label: 'asks for a wallet recovery phrase', re: /\b(?:recovery|seed|secret|mnemonic)\s+(?:phrase|words)\b/i },
 ];
 
@@ -299,11 +309,352 @@ export function captureLimits(ctx: PageContext): UrlSignal[] {
     : [];
 }
 
+/* ------------------------------------------------------------------ identity and OAuth abuse */
+
+const MS_URL_IN_SCRIPT = /https?:\/\/(?:login\.microsoftonline\.(?:com|us|de|cn)|login\.microsoft\.com|login\.windows\.net|login\.live\.com|login\.chinacloudapi\.cn|login\.partner\.microsoftonline\.cn|(?:www\.)?microsoft\.com\/(?:[a-z]{2}-[a-z]{2}\/)?devicelogin|aka\.ms\/devicelogin)[^\s'"`<>\\)]{0,1500}/gi;
+const IDENTITY_TARGET = String.raw`https?:\/\/(?:login\.microsoftonline|login\.microsoft\.com|login\.live\.com|login\.windows\.net|(?:www\.)?microsoft\.com\/(?:[a-z]{2}-[a-z]{2}\/)?devicelogin|aka\.ms\/devicelogin)`;
+const OPENS_IDENTITY = new RegExp(String.raw`window\.open\s*\(\s*['"\x60]` + IDENTITY_TARGET, 'i');
+const NAVIGATES_IDENTITY = new RegExp(String.raw`(?:location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\s*\(\s*)['"\x60]` + IDENTITY_TARGET, 'i');
+const CLIPBOARD_WRITE = /navigator\.clipboard\.writeText\s*\(|execCommand\s*\(\s*['"]copy['"]\s*\)/;
+/** Kit names distinctive enough to count when they appear in script text (generic words such as canary are left out). */
+const KIT_IN_SCRIPT = ['flowToken', 'i0116', 'i0118', 'idSIButton9', 'hpgrequestid', 'loginfmt', ...MS_SIGNIN_CDNS];
+
+/** Identity indicators in script source: Microsoft identity URLs, client IDs, clipboard writes, identity navigations. */
+export function identityFromScripts(scripts: ScriptSource[]): IdentityIndicators {
+  const urls = new Set<string>();
+  const clientIds = new Set<string>();
+  const kit = new Set<string>();
+  let clipboardWrite = false, opensIdentityWindow = false, navigatesToIdentity = false;
+  for (const { text } of scripts) {
+    for (const m of text.matchAll(MS_URL_IN_SCRIPT)) { if (urls.size >= 30) break; if (parseMsOAuthUrl(m[0])) urls.add(m[0].slice(0, 2048)); }
+    for (const m of text.matchAll(/client_?id["'\s:=]{1,6}["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi)) { if (clientIds.size >= 10) break; clientIds.add(m[1].toLowerCase()); }
+    for (const k of KIT_IN_SCRIPT) if (text.includes(k)) kit.add(k);
+    clipboardWrite ||= CLIPBOARD_WRITE.test(text);
+    opensIdentityWindow ||= OPENS_IDENTITY.test(text);
+    navigatesToIdentity ||= NAVIGATES_IDENTITY.test(text);
+  }
+  return { urls: [...urls], clientIds: [...clientIds], clipboardWrite, opensIdentityWindow, navigatesToIdentity, kitStrings: [...kit] };
+}
+
+function mergeIdentity(a: IdentityIndicators | undefined, b: IdentityIndicators): IdentityIndicators {
+  if (!a) return b;
+  return {
+    urls: [...new Set([...a.urls, ...b.urls])].slice(0, 30), clientIds: [...new Set([...a.clientIds, ...b.clientIds])].slice(0, 10),
+    clipboardWrite: a.clipboardWrite || b.clipboardWrite, opensIdentityWindow: a.opensIdentityWindow || b.opensIdentityWindow,
+    navigatesToIdentity: a.navigatesToIdentity || b.navigatesToIdentity, kitStrings: [...new Set([...a.kitStrings, ...b.kitStrings])],
+  };
+}
+
+const pageOf = (ctx: PageContext) => ctx.capture.page ?? emptyPage();
+
+/** Everything the page shows as text (what a screenshot shows): title, visible text, image alt/title, placeholders, labels. */
+export function visibleCorpus(ctx: PageContext): string {
+  const p = pageOf(ctx);
+  const placeholders = ctx.capture.forms.flatMap((f) => f.inputs.flatMap((i) => [i.placeholder ?? '', i.label ?? '']));
+  return [ctx.capture.title, ctx.capture.text, ...p.images.map((i) => `${i.alt} ${i.title}`), ...placeholders, ...p.labels].filter(Boolean).join('\n').slice(0, 40_000);
+}
+
+/** First match of `re` in `text`, as a short quoted excerpt, or null. */
+const quote = (text: string, re: RegExp, n = 160): string | null => {
+  const m = re.exec(text);
+  return m ? `“${excerpt(text, m.index, m[0].length, n)}”` : null;
+};
+
+interface Located { url: string; where: string }
+/** Every URL the page or its load names: submitted, redirect hops, final, meta refresh, forms, links and buttons, frames, scripts. */
+function pageUrls(ctx: PageContext): Located[] {
+  const c = ctx.capture;
+  const p = pageOf(ctx);
+  const out: Located[] = [{ url: c.requestedUrl, where: 'submitted URL' }];
+  for (const d of c.documents) out.push({ url: d.url, where: 'redirect hop' });
+  if (c.finalUrl) out.push({ url: c.finalUrl, where: 'final page' });
+  if (c.metaRefresh?.url) out.push({ url: c.metaRefresh.url, where: 'meta refresh' });
+  for (const f of c.forms) if (f.actionUrl) out.push({ url: f.actionUrl, where: 'form action' });
+  for (const a of p.actions) if (a.target) out.push({ url: a.target, where: `${a.kind === 'link' ? 'link' : 'button'}${a.text ? ` “${a.text.slice(0, 60)}”` : ''}` });
+  for (const f of c.iframes) if (f.src) out.push({ url: f.src, where: 'frame' });
+  for (const u of p.identity.urls) out.push({ url: u, where: 'script' });
+  return out.slice(0, 500);
+}
+
+interface LocatedOAuth { p: MsOAuthUrl; where: string }
+function oauthOnPage(ctx: PageContext): LocatedOAuth[] {
+  const seen = new Set<string>();
+  const out: LocatedOAuth[] = [];
+  for (const l of pageUrls(ctx)) {
+    const p = parseMsOAuthUrl(l.url);
+    if (!p || seen.has(`${p.url}|${l.where}`)) continue;
+    seen.add(`${p.url}|${l.where}`);
+    out.push({ p, where: l.where });
+  }
+  return out.slice(0, 60);
+}
+
+/** The page under analysis is on a Microsoft host (by the browser-reported host, never page text). */
+const onMicrosoft = (ctx: PageContext): boolean => isMicrosoftHost(ctx.capture.finalHost);
+
+const LURE_BRANDS = /\b(adobe(?: sign| acrobat)?|docusign|sharepoint|onedrive|microsoft 365|office 365|outlook|teams|dropbox|wetransfer)\b/i;
+const DOC_LURE = /\b(?:review (?:and|&) sign|document (?:has been )?shared with you|shared (?:a|the) (?:file|document|folder)|secure (?:document|file|message)|view (?:the )?(?:document|file|invoice)|(?:encrypted|protected) (?:document|message|file)|e-?signature|please sign|you have (?:a )?new (?:document|fax|voicemail)|access (?:the )?(?:shared )?(?:file|document)|review (?:the )?document)\b/i;
+const CONSENT_SCREEN = /\b(?:permissions requested|wants? (?:to|permission to)|this (?:app|application) would like to|accept(?:ing)? (?:these|this) permissions?|consent on behalf of your organi[sz]ation)\b/i;
+const UNVERIFIED = /\bunverified\b|\bpublisher (?:is )?(?:not|un)verified\b/i;
+const RISKY_CONSENT_WORDING = /\b(?:read (?:and write )?(?:access to )?your (?:mail|email|files|contacts|calendars?)|send mail as you|have full access to (?:all )?(?:your )?(?:files|mailbox)|read (?:all )?(?:items in )?(?:all )?site collections|maintain access to data you have given it access to|access your mailboxes?)\b/i;
+
+/** 1. OAuth consent phishing: an authorize/consent request for high-risk scopes by an app that is not a known Microsoft app. */
+export function oauthConsent(ctx: PageContext): UrlSignal[] {
+  const text = visibleCorpus(ctx);
+  const ms = onMicrosoft(ctx);
+  let best: { sev: UrlSeverity; title: string; detail: string; ev: string[] } | null = null;
+  const rank: Record<UrlSeverity, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+  const consider = (sev: UrlSeverity, title: string, detail: string, ev: string[]) => { if (!best || rank[sev] > rank[best.sev]) best = { sev, title, detail, ev }; };
+
+  const brand = !ms ? quote(text, LURE_BRANDS) : null;
+  const lure = quote(text, DOC_LURE);
+  const unverified = quote(text, UNVERIFIED);
+  for (const { p, where } of oauthOnPage(ctx)) {
+    const a = assessOAuth(p).consent;
+    if (!a) continue;
+    let sev: UrlSeverity = a.severity;
+    const why = [...a.reasons];
+    const viaButton = /^(link|button)/.test(where);
+    if (viaButton && !ms && (brand || lure)) { sev = 'high'; why.push(`reached from a ${where} on a page that names ${brand ?? 'a shared document'} on ${ctx.capture.finalHost}`); }
+    if (unverified) { sev = 'high'; why.push('the page says the publisher is unverified'); }
+    consider(sev, 'OAuth consent phishing: a third-party app asks for access to mail or files',
+      `An app that is not a known Microsoft app asks, through Microsoft’s own consent screen, for: ${why.join('; ')}. Consent phishing never needs the password: once accepted, the token reads the mailbox or files directly and survives a password reset.`,
+      [`${where}: ${describeOAuth(p)}`, brand ? `brand named: ${brand}` : '', lure ? `lure wording: ${lure}` : '', unverified ? `wording: ${unverified}` : '']);
+  }
+  // A rendered consent screen (Microsoft's own host): the app name is on the page, the request in its URL.
+  const final = parseMsOAuthUrl(ctx.capture.finalUrl);
+  const screen = isMsIdentityHost(ctx.capture.finalHost) ? quote(text, CONSENT_SCREEN) : null;
+  const risky = screen ? quote(text, RISKY_CONSENT_WORDING) : null;
+  if (screen && risky && !final?.knownClient) {
+    consider(unverified ? 'high' : 'medium', 'OAuth consent phishing: a consent screen asking for access to mail or files',
+      `The page is a Microsoft consent screen asking to grant an app that is not a known Microsoft app ${risky}${unverified ? ', from an unverified publisher' : ''}. Check who publishes the app before accepting; consent phishing does not need the password.`,
+      [`consent wording: ${screen}`, `permission wording: ${risky}`, unverified ? `wording: ${unverified}` : '', final ? describeOAuth(final) : '']);
+  }
+  const b = best as { sev: UrlSeverity; title: string; detail: string; ev: string[] } | null;
+  return b ? [sig('oauth-consent', b.sev, b.sev === 'high' ? 'high' : 'medium', b.title, b.detail, b.ev, OAUTH_GROUP)] : [];
+}
+
+/** Microsoft hosts that serve content published by tenants or anyone: lures hosted there are not discounted. */
+const MS_USER_CONTENT = ['sharepoint.com', 'onedrive.live.com', '1drv.ms', 'forms.office.com', 'forms.cloud.microsoft', 'sway.office.com', 'sway.cloud.microsoft', 'copilotstudio.microsoft.com', 'powerplatform.com', 'powerapps.com'];
+const DEVICE_REF = /\b(?:https?:\/\/)?(?:www\.)?microsoft\.com\/(?:[a-z]{2}-[a-z]{2}\/)?devicelogin\b|\baka\.ms\/devicelogin\b|\/oauth2\/deviceauth\b/i;
+const DEVICE_PRETEXT = /\b(?:enter (?:this|the|your) (?:code|security code|one-?time code)|verify your identity to (?:view|access|open)|(?:code|this) to (?:view|access|open|join) (?:the )?(?:file|document|meeting)|to access the (?:file|document|shared)|join the meeting|copy (?:the|this) code|use (?:the|this) code)\b/i;
+const COUNTDOWN = /\b(?:expires?|expiring|valid|remaining|left|time left)\b[^.\n]{0,40}\b\d{1,2}:\d{2}\b|\b\d{1,2}:\d{2}\b[^.\n]{0,20}\b(?:remaining|left)\b|\b(?:code )?expires? in \d{1,2} ?(?:minutes?|mins?|seconds?)\b/i;
+/**
+ * A user code as Microsoft shows it. Microsoft documents user_code only as "a short string"; observed codes are 8-9
+ * upper-case letters and digits (format unverified), so a token counts only next to the word "code" or when it mixes
+ * letters and digits, and the whole rule needs a device-login reference first.
+ */
+function userCode(text: string): string | null {
+  for (const m of text.matchAll(/\b[A-Z0-9]{8,10}\b/g)) {
+    const t = m[0];
+    if (!/[A-Z]/.test(t)) continue;
+    const near = /code/i.test(text.slice(Math.max(0, (m.index ?? 0) - 80), m.index ?? 0));
+    if (near || (/\d/.test(t) && /[A-Z].*[A-Z]/.test(t))) return t;
+  }
+  return null;
+}
+
+/** 2. Device code phishing: a page that hands the visitor a device code for Microsoft's device-login page. */
+export function deviceCodeLure(ctx: PageContext): UrlSignal[] {
+  const final = parseMsOAuthUrl(ctx.capture.finalUrl);
+  if (final && (final.endpoint === 'devicelogin' || final.endpoint === 'deviceauth')) {
+    return [sig('device-code-entry', 'info', 'high', 'A Microsoft device code entry page', 'This is Microsoft’s own page for entering a device code. Only enter a code you generated yourself on the device you are signing in to: device-code phishing sends victims here with a code the attacker generated.', [ctx.capture.finalHost ?? ''])];
+  }
+  if (isMsIdentityHost(ctx.capture.finalHost)) return [];
+  const text = visibleCorpus(ctx);
+  const p = pageOf(ctx);
+  const linked = oauthOnPage(ctx).find((o) => o.p.endpoint === 'devicelogin' || o.p.endpoint === 'deviceauth' || o.p.endpoint === 'devicecode');
+  const ref = quote(text, DEVICE_REF) ?? (linked ? `${linked.where}: ${linked.p.host}${linked.p.endpoint === 'devicecode' ? ' devicecode endpoint' : ''}` : null);
+  if (!ref) return [];
+  const code = userCode(ctx.capture.text);
+  const copy = p.actions.find((a) => /\bcopy\b/i.test(a.text)) ? 'a “Copy” button' : p.identity.clipboardWrite ? 'script writes to the clipboard' : null;
+  const countdown = quote(text, COUNTDOWN);
+  const autoOpen = p.identity.opensIdentityWindow || p.identity.navigatesToIdentity ? 'script opens or navigates to the Microsoft sign-in page' : null;
+  const pretext = quote(text, DEVICE_PRETEXT);
+  const support = [copy, countdown && `countdown: ${countdown}`, autoOpen, pretext && `pretext: ${pretext}`].filter((x): x is string => !!x);
+  let sev: UrlSeverity = (code && support.length >= 1) || support.length >= 2 ? 'high' : code || support.length ? 'medium' : 'low';
+  // Microsoft's own documentation and product pages explain device login with example codes: on a Microsoft-operated
+  // host (matched on the browser-reported host) the finding is low, except where tenants or anyone can publish content.
+  if (onMicrosoft(ctx) && !hostInList(ctx.capture.finalHost, MS_USER_CONTENT)) sev = 'low';
+  return [sig('device-code', sev, sev === 'high' ? 'high' : 'medium', 'Device code phishing: the page gives the visitor a code to enter at Microsoft’s device login',
+    `A page on ${ctx.capture.finalHost ?? 'a non-Microsoft host'} points to Microsoft’s device-login page${code ? ' and shows a code' : ''}. Whoever generated that code receives the sign-in tokens when the visitor enters it and signs in, without ever seeing the password or MFA.`,
+    [`device login reference: ${ref}`, code ? `displayed code: ${code}` : '', ...support], OAUTH_GROUP)];
+}
+
+/** 3. OAuth redirection abuse: a Microsoft authorize URL set up to bounce to a non-Microsoft host. */
+export function oauthRedirectAbuse(ctx: PageContext): UrlSignal[] {
+  const c = ctx.capture;
+  const chain = chainLeavesMicrosoft([c.requestedUrl, ...c.documents.map((d) => d.url), ...(c.finalUrl ? [c.finalUrl] : [])]);
+  if (chain) {
+    return [sig('oauth-redirect-abuse', 'high', 'high', `OAuth redirection abuse: the browser started on Microsoft’s sign-in and was sent on to ${chain.toHost}`,
+      `The link’s visible domain is Microsoft’s, but its parameters make Microsoft redirect the visitor away (${chain.reasons.join('; ')}). Attackers use this to put a trusted Microsoft address in the email and land the victim on their own page.`,
+      [describeOAuth(chain.from), `left Microsoft at ${chain.toHost}`], OAUTH_GROUP)];
+  }
+  for (const { p, where } of oauthOnPage(ctx)) {
+    const a = assessOAuth(p).redirectAbuse;
+    if (a) return [sig('oauth-redirect-abuse', 'high', 'medium', 'OAuth redirection abuse: a Microsoft sign-in link built to bounce to another site',
+      `The ${where} goes to Microsoft’s sign-in host with parameters that make it redirect elsewhere: ${a.reasons.join('; ')}.`, [`${where}: ${describeOAuth(p)}`], OAUTH_GROUP)];
+  }
+  return [];
+}
+
+const COPY_URL = /\b(?:copy (?:the )?(?:entire |full |whole |complete )?(?:url|address|link)|paste (?:the |that |this )?(?:url|link|address)|from (?:the|your) (?:browser'?s? )?address bar|paste (?:it )?(?:below|here|into the (?:box|field))|localhost)\b/i;
+
+/** 4a. ConsentFix: the visitor is told to copy the localhost URL a first-party sign-in lands on and paste it back. */
+export function consentFix(ctx: PageContext): UrlSignal[] {
+  if (isMsIdentityHost(ctx.capture.finalHost)) return [];
+  const text = visibleCorpus(ctx);
+  const copyUrl = quote(text, COPY_URL);
+  const urlInput = ctx.capture.forms.flatMap((f) => f.inputs).find((i) => i.type === 'url' || /\b(?:url|link|address|paste)\b/i.test(`${i.name ?? ''} ${i.placeholder ?? ''} ${i.label ?? ''}`));
+  const links = oauthOnPage(ctx).filter((o) => o.p.endpoint === 'authorize');
+  const fp = links.find((o) => assessOAuth(o.p).localhostFirstParty);
+  const anyLocal = links.find((o) => o.p.redirectLocalhost);
+  if (!fp && !(anyLocal && copyUrl)) return [];
+  const sev: UrlSeverity = (fp && (copyUrl || urlInput)) || (anyLocal && copyUrl && urlInput) ? 'high' : 'medium';
+  const o = fp ?? anyLocal!;
+  return [sig('consentfix', sev, sev === 'high' ? 'high' : 'medium', `First-party app abuse (ConsentFix): sign-in for ${o.p.knownClient ?? 'an app'} with a localhost redirect${copyUrl ? ', and instructions to copy the address' : ''}`,
+    `The page links to a Microsoft sign-in for ${o.p.knownClient ?? `client ${o.p.clientId ?? 'unknown'}`} whose code is returned to a localhost address. After signing in, the code sits in the address bar; the page then asks the visitor to copy that address and paste it back, so the attacker can redeem the code for tokens. No consent screen or password capture is involved.`,
+    [`${o.where}: ${describeOAuth(o.p)}`, copyUrl ? `instruction: ${copyUrl}` : '', urlInput ? `input for a URL: ${urlInput.type}${urlInput.name ? `:${urlInput.name}` : ''}${urlInput.placeholder ? ` “${urlInput.placeholder}”` : ''}` : ''], OAUTH_GROUP)];
+}
+
+const COPILOT_HOSTS = ['copilotstudio.microsoft.com', 'copilotstudio.preview.microsoft.com', 'powerva.microsoft.com', 'powerplatform.com'];
+/** 4b. CoPhish: a Copilot Studio agent page whose sign-in leads to an OAuth consent for a custom app. */
+export function coPhish(ctx: PageContext): UrlSignal[] {
+  const hosts = [ctx.capture.finalHost, ctx.requested?.host ?? null];
+  const on = hosts.find((h) => hostInList(h, COPILOT_HOSTS));
+  if (!on) return [];
+  const consent = oauthOnPage(ctx).find((o) => assessOAuth(o.p).consent);
+  const login = pageOf(ctx).actions.find((a) => /\b(?:log ?in|sign ?in|sign-in|authenticate|connect)\b/i.test(a.text)) ?? null;
+  if (!consent && !login) return [];
+  return [sig('cophish', consent ? 'medium' : 'low', consent ? 'medium' : 'low', 'First-party app abuse (CoPhish): a Copilot Studio agent that triggers an OAuth consent',
+    `The page is a Copilot Studio agent on ${on}, a genuine Microsoft host anyone can publish an agent on. ${consent ? 'Its sign-in leads to a consent request for an app that is not a known Microsoft app' : 'It shows a sign-in button'}; CoPhish agents use this to collect OAuth tokens. The page alone cannot show what the agent does with them, so treat this as a lead.`,
+    [`host: ${on}`, login ? `button: “${login.text}”` : '', consent ? `${consent.where}: ${describeOAuth(consent.p)}` : ''], OAUTH_GROUP)];
+}
+
+const MS_LOOK = /\b(?:sign in to your account|microsoft|office 365|microsoft 365|outlook|onedrive|sharepoint|enter password|stay signed in|can'?t access your account)\b/i;
+/** 5. Adversary-in-the-middle / cloned Microsoft sign-in: Microsoft sign-in kit fingerprints on a non-Microsoft host. */
+export function msSigninClone(ctx: PageContext): UrlSignal[] {
+  const c = ctx.capture;
+  if (!c.finalHost || onMicrosoft(ctx)) return [];
+  const p = pageOf(ctx);
+  const fieldNames = c.forms.flatMap((f) => [...f.inputs.map((i) => i.name ?? ''), ...f.hiddenNames]);
+  const groups: [string, string[]][] = [
+    ['loads from', c.hosts.filter((h) => MS_SIGNIN_CDNS.includes(h))],
+    ['sets cookie', c.cookies.filter((k) => MS_AUTH_COOKIES.includes(k.name)).map((k) => k.name)],
+    ['element', p.kit],
+    ['field', [...new Set(fieldNames.filter((n) => MS_KIT_NAMES.includes(n)))]],
+    ['script names', p.identity.kitStrings],
+  ];
+  const uniq = groups.flatMap(([, list]) => list);
+  if (!uniq.length) return [];
+  const printLines = groups.filter(([, list]) => list.length).map(([what, list]) => `${what} ${list.slice(0, 6).join(', ')}${what === 'sets cookie' ? ` on ${c.finalHost}` : ''}`);
+  const look = quote(`${c.title}\n${c.text.slice(0, 3000)}`, MS_LOOK);
+  const password = c.forms.some((f) => f.hasPassword) || p.kit.includes('passwd') || p.kit.includes('i0118');
+  const userField = c.forms.some((f) => f.hasEmail) || p.kit.includes('loginfmt') || p.kit.includes('i0116');
+  const sev: UrlSeverity | null = uniq.length >= 2 && (password || userField) ? 'high' : look && (password || userField) ? 'medium' : look ? 'low' : null;
+  if (!sev) return [];
+  return [sig('ms-aitm-clone', sev, sev === 'high' ? 'high' : 'medium', `Cloned Microsoft sign-in (possible adversary-in-the-middle) on ${c.finalHost}`,
+    `The page carries the building blocks of Microsoft’s own sign-in page (${uniq.length} fingerprint${uniq.length === 1 ? '' : 's'}) but is served from ${c.finalHost}, which Microsoft does not operate. Phishing kits copy or proxy the real page so the visitor sees Microsoft’s look; a proxying (AiTM) kit also captures the session cookie, which defeats MFA.`,
+    [...printLines, look ? `wording: ${look}` : '', password ? 'asks for a password' : userField ? 'asks for a user name / e-mail' : ''], CREDENTIAL_GROUP)];
+}
+
+/* ------------------------------------------------------------------ general phishing intent (visible content) */
+
+const CAPTCHA = /\b(?:verify (?:that )?you(?:'re| are) (?:a )?human|i'?m not a robot|human verification|verification (?:step|required)|captcha|cloudflare (?:verification|check))\b/i;
+const RUN_STEPS: { label: string; re: RegExp }[] = [
+  { label: 'Win+R', re: /\b(?:win(?:dows)?(?:\s*key)?\s*\+\s*r|press (?:and hold )?(?:the )?windows (?:key|button)|run dialog)\b/i },
+  { label: 'paste', re: /\bctrl\s*\+\s*v\b|\bpaste (?:it|the (?:code|command|text))\b/i },
+  { label: 'Enter', re: /\bpress enter\b|\bhit enter\b/i },
+  { label: 'terminal', re: /\b(?:powershell|windows terminal|command prompt|cmd\.exe|open (?:the )?terminal)\b/i },
+];
+const FAKE_UPDATE = /\b(?:(?:update|upgrade) (?:your )?(?:browser|chrome|edge|firefox|flash player)|browser (?:is )?(?:out of date|outdated)|missing (?:font|plugin|codec)|font (?:was )?not found|font wasn'?t found|(?:install|download) (?:the )?(?:required )?(?:update|plugin|font pack))\b/i;
+const PRIZE = /\bcongratulations\b[^.!\n]{0,60}\b(?:won|winner|selected)\b|\bclaim (?:your )?(?:prize|reward|gift|airdrop|tokens)\b|\byou(?:'ve| have) (?:been selected|won)\b|\bfree (?:gift|iphone|crypto|giveaway)\b/i;
+const SCAN_CTA = /\bscan (?:the |this )?(?:qr|code|with your (?:phone|camera))\b|\buse your (?:phone|camera)\b/i;
+
+/** 6. General phishing intent from what the page shows: fake CAPTCHA / ClickFix, document lures, fake updates, prize and QR lures. */
+export function phishingLures(ctx: PageContext): UrlSignal[] {
+  const text = visibleCorpus(ctx);
+  if (!text) return [];
+  const p = pageOf(ctx);
+  const out: UrlSignal[] = [];
+  const credential = ctx.capture.forms.some(sensitive);
+
+  const steps = RUN_STEPS.filter((r) => r.re.test(text));
+  const captcha = quote(text, CAPTCHA);
+  const copyBtn = p.actions.find((a) => /\b(?:copy|verify|i'?m not a robot)\b/i.test(a.text));
+  const clip = p.identity.clipboardWrite;
+  if (steps.length >= 2 && (clip || captcha || copyBtn)) {
+    out.push(sig('clickfix', 'high', 'high', 'Fake verification that tells the visitor to run a command (ClickFix)',
+      `The page walks the visitor through ${steps.map((s) => s.label).join(', ')}${clip ? ' after its script puts text on the clipboard' : ''}. Pasting into the Run dialog or a terminal runs whatever the page copied, usually a malware downloader.`,
+      [captcha ? `wording: ${captcha}` : '', `steps: ${steps.map((s) => `${s.label} ${quote(text, s.re, 80) ?? ''}`).join(' · ')}`, clip ? 'script writes to the clipboard' : '', copyBtn ? `button: “${copyBtn.text}”` : ''], 'sandbox-paste-lure'));
+  } else if (captcha && (steps.length || clip)) {
+    out.push(sig('fake-captcha', steps.length ? 'high' : 'medium', 'medium', 'Fake CAPTCHA asking the visitor to paste or run something',
+      'A real CAPTCHA never asks you to copy, paste or run anything. This page combines “verify you are human” wording with clipboard or paste steps.',
+      [`wording: ${captcha}`, steps.length ? `steps: ${steps.map((s) => s.label).join(', ')}` : '', clip ? 'script writes to the clipboard' : ''], 'sandbox-paste-lure'));
+  }
+
+  const doc = quote(text, DOC_LURE);
+  if (doc) {
+    const signInButton = p.actions.find((a) => /\b(?:sign in|log ?in|accept|review|open|view|access) ?(?:with microsoft|document|file)?\b/i.test(a.text) && !!a.targetHost && (isMsIdentityHost(a.targetHost) || a.targetHost !== ctx.capture.finalHost));
+    const strong = credential || !!signInButton;
+    out.push(sig('doc-lure', strong ? 'medium' : 'low', 'medium', `Shared-document or e-signature lure${strong ? (credential ? ' next to a credential form' : ' with a sign-in button that leaves the page') : ''}`,
+      'Fake document viewers and “review and sign” pages are the most common pretext for credential and consent phishing. On their own they are only wording; they matter with a sign-in form or button.',
+      [`wording: ${doc}`, signInButton ? `button: “${signInButton.text}” → ${signInButton.targetHost}` : '']));
+  }
+  const upd = quote(text, FAKE_UPDATE);
+  if (upd) out.push(sig('fake-update', ctx.capture.downloads.length ? 'high' : 'medium', 'medium', 'Fake browser, font or plugin update prompt',
+    'Pages that say the browser is out of date or a font is missing and offer a download are a common malware delivery lure. Browsers update themselves; they never ask a web page to do it.', [`wording: ${upd}`]));
+  const prize = quote(text, PRIZE);
+  if (prize) out.push(sig('prize-lure', credential ? 'medium' : 'low', 'medium', 'Prize, gift or giveaway lure',
+    'Prize and giveaway pages are used to collect personal, card or wallet details. Treat any request for payment or a wallet connection here as hostile.', [`wording: ${prize}`]));
+
+  const qrImg = p.images.find((i) => /\bqr\b|qr[-_ ]?code/i.test(`${i.alt} ${i.title} ${i.file ?? ''}`));
+  const bigImg = p.images.find((i) => (i.width ?? 0) >= 250 && (i.height ?? 0) >= 250);
+  const scan = quote(text, SCAN_CTA);
+  if ((qrImg || bigImg) && ctx.capture.text.trim().length < 600 && (scan || qrImg)) {
+    out.push(sig('qr-only', scan && qrImg ? 'medium' : 'low', 'medium', 'Page that is little more than a QR code to scan',
+      'QR-only pages move the victim to a phone, where the real link is harder to inspect and corporate protections usually do not apply.',
+      [qrImg ? `image: ${qrImg.alt || qrImg.file || 'QR image'}` : `large image ${bigImg!.width}×${bigImg!.height}`, scan ? `wording: ${scan}` : '', `visible text: ${ctx.capture.text.trim().length} characters`]));
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ techniques (presentation) */
+
+/** Named attack techniques by finding id, for the "Attack technique detected" block. */
+export const TECHNIQUES: readonly { re: RegExp; name: string }[] = [
+  { re: /^(?:sandbox-oauth-consent|oauth-consent-url)$/, name: 'OAuth consent phishing' },
+  { re: /^sandbox-device-code$/, name: 'Device code phishing' },
+  { re: /^(?:sandbox-oauth-redirect-abuse|oauth-redirect-abuse)$/, name: 'OAuth redirection abuse' },
+  { re: /^(?:sandbox-consentfix|oauth-localhost-first-party)$/, name: 'First-party app abuse (ConsentFix)' },
+  { re: /^sandbox-cophish$/, name: 'First-party app abuse (CoPhish)' },
+  { re: /^sandbox-ms-aitm-clone$/, name: 'Cloned Microsoft sign-in / adversary-in-the-middle' },
+  { re: /^sandbox-(?:clickfix|fake-captcha)$/, name: 'Fake CAPTCHA / ClickFix (paste and run)' },
+  { re: /^sandbox-tech-support-scam$/, name: 'Tech-support scam' },
+  { re: /^sandbox-brand-(?!title-)[a-z0-9]+$/, name: 'Brand-impersonating credential phishing' },
+  { re: /^sandbox-doc-lure$/, name: 'Shared-document / e-signature lure' },
+  { re: /^sandbox-fake-update$/, name: 'Fake update / missing font' },
+  { re: /^sandbox-prize-lure$/, name: 'Prize or giveaway lure' },
+  { re: /^sandbox-qr-only$/, name: 'QR-code lure' },
+];
+
+/** The technique a finding names, or null. Info notes (such as Microsoft's own device-login page) are not techniques. */
+export function techniqueOf(s: UrlSignal): string | null {
+  if (s.severity === 'info') return null;
+  return TECHNIQUES.find((t) => t.re.test(s.id))?.name ?? null;
+}
+
 /* ------------------------------------------------------------------ registry */
 
 export interface PageRule { id: string; title: string; run: (ctx: PageContext) => UrlSignal[] }
 
 export const PAGE_RULES: PageRule[] = [
+  { id: 'oauth-consent', title: 'OAuth consent phishing (high-risk scopes for a non-Microsoft app)', run: oauthConsent },
+  { id: 'device-code', title: 'Device code phishing', run: deviceCodeLure },
+  { id: 'oauth-redirect', title: 'OAuth redirection abuse (Microsoft sign-in that bounces elsewhere)', run: oauthRedirectAbuse },
+  { id: 'consentfix', title: 'First-party app abuse: ConsentFix (copy the localhost URL)', run: consentFix },
+  { id: 'cophish', title: 'First-party app abuse: CoPhish (Copilot Studio agent consent)', run: coPhish },
+  { id: 'ms-clone', title: 'Cloned Microsoft sign-in / adversary-in-the-middle kit', run: msSigninClone },
   { id: 'credential-forms', title: 'Credential, card and one-time-code forms and where they post', run: credentialForms },
   { id: 'brand', title: 'Brand named on a host the brand does not own', run: brandImpersonation },
   { id: 'lookalike', title: 'Look-alike or homoglyph final host and form destinations', run: lookalikeHosts },
@@ -312,16 +663,19 @@ export const PAGE_RULES: PageRule[] = [
   { id: 'redirects', title: 'Meta-refresh and in-page redirects', run: clientRedirects },
   { id: 'downloads', title: 'Downloads triggered by the visit', run: forcedDownloads },
   { id: 'wording', title: 'Fake security, tech-support and account-threat wording', run: scamLanguage },
+  { id: 'lures', title: 'Fake CAPTCHA / ClickFix, document, update, prize and QR lures', run: phishingLures },
   { id: 'network', title: 'Third-party volume, private addresses and abused TLDs', run: thirdPartyVolume },
   { id: 'limits', title: 'Capture limits reached', run: captureLimits },
 ];
 
 /**
- * Runs every rule. Returns the findings and a copy of the capture whose script inventory carries the feature flags.
+ * Runs every rule. Returns the findings and a copy of the capture carrying the identity indicators derived from scripts.
  * A rule that throws on odd input is skipped and reported as an info finding, never allowed to fail the analysis.
  */
-export function analyzePage(capture: PageCapture, scripts: Map<number, string>, opts: { serverFinalUrl?: string | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
-  const copy: PageCapture = { ...capture, scripts: capture.scripts.map((s) => ({ ...s, flags: [...s.flags] })) };
+export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts: { serverFinalUrl?: string | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
+  // Indicators derived from script source are attached here; the sources themselves never leave the Worker.
+  const page = capture.page ?? emptyPage();
+  const copy: PageCapture = { ...capture, page: { ...page, identity: mergeIdentity(page.identity, identityFromScripts(scripts)) } };
   const parse = (u: string | null) => { if (!u) return null; const r = parseTargetUrl(u); return r.ok ? r.value : null; };
   const ctx: PageContext = { capture: copy, scripts, requested: parse(capture.requestedUrl), final: parse(capture.finalUrl), serverFinalUrl: opts.serverFinalUrl ?? null };
   const signals: UrlSignal[] = [];

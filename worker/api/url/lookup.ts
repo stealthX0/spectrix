@@ -7,6 +7,7 @@ import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
 import { base64Url, postForm, postJson, skipped, track } from '../../_lib/providers';
 import { takeProviderBudget } from '../../_lib/ratelimit';
 import { traceUrl } from '../../_lib/trace';
+import { oauthUrlSignals } from '../../../shared/oauthMs';
 import type { Env } from '../../_lib/env';
 import type { ProviderStatus, UrlLookup, UrlSignal } from '../../../shared/types';
 import { classifyIP } from '../../../shared/ip';
@@ -359,6 +360,8 @@ export const PASSIVE_TRACE_REASON = 'Passive scan: the link was not visited, so 
  * active=0 is a passive lookup: only the intelligence sources, DNS and RDAP are asked; the link itself is never requested,
  * so a recipient-specific or one-time link is not triggered and the sender sees nothing.
  */
+const absLocation = (loc: string | null, base: string): string => { if (!loc) return ''; try { return new URL(loc, base).href; } catch { return ''; } };
+
 export const onRequestPost = route(async (ctx) => {
   const reqUrl = await bodyParams(ctx.request);
   const parsed = parseTargetUrl(param(reqUrl, 'q', MAX_URL_LENGTH + 64));
@@ -410,6 +413,9 @@ export const onRequestPost = route(async (ctx) => {
         providers.push(...fin.providers.filter((x) => !(x.skipped && /No \w+ configured/.test(x.error ?? ''))));
       }
     }
+
+    // Microsoft OAuth abuse from the URL's own parameters and the server-side redirect hops (works without a capture).
+    signals.push(...oauthUrlSignals(p.lookupUrl, (traceOut?.hops ?? []).flatMap((h) => [h.url, absLocation(h.location, h.url)]).filter(Boolean)));
 
     // "checked" counts only sources that produced a verdict for THIS url. VirusTotal's "never scanned", Pulsedive's
     // "unknown" and urlscan's "no prior scans" are responses, but they say nothing about the URL, so they do not count.

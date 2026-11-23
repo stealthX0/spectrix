@@ -103,7 +103,7 @@ export function CaptureView({ result, lookup, saveFlags, onStored, activity = []
   const copyMarkdown = async () => {
     const rec = toCaptureRecord(result, saved.id ?? newCaptureId(Date.now()), new Date().toISOString());
     if (!rec) return;
-    try { await navigator.clipboard.writeText(captureMarkdown(rec)); setNote('Markdown summary copied (derived findings and hashes, defanged).'); } catch { setNote('The clipboard is not available.'); }
+    try { await navigator.clipboard.writeText(captureMarkdown(rec)); setNote('Markdown summary copied (derived findings, defanged).'); } catch { setNote('The clipboard is not available.'); }
   };
 
   const saveShot = async () => {

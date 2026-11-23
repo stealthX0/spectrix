@@ -6,7 +6,7 @@ import {
   type CaptureStore,
 } from '../src/lib/captureStore';
 import { captureMarkdown, parseCaptureRecord, toCaptureRecord } from '../shared/captureRecord';
-import type { PageCapture, SandboxCaptureResult } from '../shared/pageCapture';
+import { emptyPage, type PageCapture, type SandboxCaptureResult } from '../shared/pageCapture';
 import type { HistoryStore } from '../src/lib/phishingHistory';
 import { jpeg, png, svgAsImage } from './fixtures/sandbox';
 
@@ -21,11 +21,15 @@ function result(x: Partial<PageCapture> = {}): SandboxCaptureResult {
     requestedUrl: 'https://login.example.net/', finalUrl: 'https://login.example.net/signin', finalHost: 'login.example.net', status: 200,
     documents: [{ url: 'https://login.example.net/signin', status: 200 }], title: 'Sign in', lang: 'en', meta: [{ name: 'description', content: 'meta text' }], metaRefresh: null, canonical: null,
     headers: [{ name: 'server', value: 'HEADER_VALUE_SECRET' }, { name: 'set-cookie', value: 'sid=[value removed]' }],
-    securityHeaders: { grade: 'D', score: 40, missing: ['content-security-policy'] }, cookies: [{ name: 'sid', secure: true, httpOnly: true, sameSite: null }],
-    domSha256: 'a'.repeat(64), domBytes: 10, text: 'FULL_PAGE_TEXT_MUST_NOT_BE_STORED', favicon: { url: 'https://login.example.net/f.ico', sha256: 'b'.repeat(64), bytes: 10, contentType: 'image/x-icon' },
+    cookies: [{ name: 'sid', secure: true, httpOnly: true, sameSite: null }],
+    text: 'FULL_PAGE_TEXT_MUST_NOT_BE_STORED', favicon: { url: 'https://login.example.net/f.ico', sha256: 'b'.repeat(64), bytes: 10, contentType: 'image/x-icon' },
     forms: [{ actionUrl: 'https://c.attacker.example.org/p?token=QUERY_SECRET', actionHost: 'c.attacker.example.org', actionPath: '/p', method: 'post', crossSite: true, scriptedAction: false,
       inputs: [{ tag: 'input', type: 'password', name: 'pw', autocomplete: null }], hiddenNames: ['victim'], hasPassword: true, hasCard: false, hasOtp: false, hasEmail: false, real: true }],
-    scripts: [{ src: 'https://cdn.example.org/a.js', host: 'cdn.example.org', inline: false, bytes: 99, sha256: 'c'.repeat(64), flags: ['eval×3'], available: true }],
+    page: emptyPage(),
+    // Fields the capture used to carry (security-header grade, DOM hash, script inventory): a stale or hostile payload
+    // may still contain them, and they must never reach a record or the Markdown.
+    ...({ securityHeaders: { grade: 'D', score: 40, missing: ['content-security-policy'] }, domSha256: 'a'.repeat(64), domBytes: 10,
+      scripts: [{ src: 'https://cdn.example.org/a.js', host: 'cdn.example.org', inline: false, bytes: 99, sha256: 'c'.repeat(64), flags: ['eval×3'], available: true }] } as object),
     iframes: [], links: { total: 1, externalHosts: [] }, requests: [], hosts: ['login.example.net', 'cdn.example.org'], downloads: [], tls: null, truncated: [], ...x,
   };
   return {
@@ -77,9 +81,10 @@ describe('capture storage: derived data only', () => {
     const json = JSON.stringify(rec);
     for (const banned of ['FULL_PAGE_TEXT_MUST_NOT_BE_STORED', 'RAW_HTML_BODY', 'HEADER_VALUE_SECRET', 'SEALED_HANDLE', 'base64', 'meta text', 'QUERY_SECRET', 'value removed']) assert.ok(!json.includes(banned), banned);
     assert.equal(rec.findings[0].id, 'sandbox-form-cross-site');
-    assert.deepEqual(rec.hashes, { dom: 'a'.repeat(64), favicon: 'b'.repeat(64) });
+    assert.deepEqual(rec.hashes, { favicon: 'b'.repeat(64) });
+    for (const gone of ['securityHeaders', 'scripts']) assert.ok(!(gone in rec), gone);
+    for (const banned of ['a'.repeat(64), 'c'.repeat(64), 'content-security-policy', 'eval×3']) assert.ok(!json.includes(banned), banned);
     assert.deepEqual(rec.forms[0], { actionHost: 'c.attacker.example.org', actionPath: '/p', method: 'post', crossSite: true, scriptedAction: false, inputs: [{ type: 'password', name: 'pw' }], hiddenNames: ['victim'], hasPassword: true, hasCard: false, hasOtp: false });
-    assert.deepEqual(rec.scripts[0], { host: 'cdn.example.org', inline: false, bytes: 99, sha256: 'c'.repeat(64), flags: ['eval×3'] });
     assert.deepEqual(rec.cookies, [{ name: 'sid', secure: true, httpOnly: true, sameSite: null }]);
     assert.equal(rec.screenshotId, null);
     assert.equal(rec.rawHtmlId, null);
@@ -175,12 +180,23 @@ describe('capture storage: screenshots and raw HTML', () => {
 });
 
 describe('capture export', () => {
-  it('Markdown carries derived findings and hashes only, with indicators defanged', () => {
+  it('a record saved before the three fields were hidden comes back without them', () => {
+    const fresh = toCaptureRecord(result(), id(), '')!;
+    const old = { ...fresh, hashes: { dom: 'a'.repeat(64), favicon: 'b'.repeat(64) }, securityHeaders: { grade: 'F', score: 0, missing: ['x'] }, scripts: [{ host: 'cdn.example.org', inline: false, bytes: 1, sha256: 'c'.repeat(64), flags: [] }] };
+    const back = parseCaptureRecord(old)!;
+    assert.deepEqual(back.hashes, { favicon: 'b'.repeat(64) });
+    assert.ok(!('securityHeaders' in back) && !('scripts' in back));
+    const md = captureMarkdown(back);
+    assert.ok(!md.includes('a'.repeat(64)) && !md.includes('c'.repeat(64)) && !/security header|rendered DOM|script \(/i.test(md));
+  });
+
+  it('Markdown carries derived findings and the favicon hash only, with indicators defanged', () => {
     const md = captureMarkdown(toCaptureRecord(result(), id(), '2026-11-22T10:00:00.000Z')!);
     assert.ok(!md.includes('https://'), 'URLs are defanged');
     assert.match(md, /hxxps:\/\/login\[\.\]example\[\.\]net/);
     assert.match(md, /does not mean the site is safe/);
-    assert.ok(md.includes('c'.repeat(64)));
+    assert.ok(md.includes('b'.repeat(64)), 'the favicon hash stays');
+    for (const gone of ['a'.repeat(64), 'c'.repeat(64), 'rendered DOM', 'Security headers', 'grade D']) assert.ok(!md.includes(gone), gone);
     for (const banned of ['FULL_PAGE_TEXT_MUST_NOT_BE_STORED', 'RAW_HTML_BODY', 'base64']) assert.ok(!md.includes(banned), banned);
   });
 });
