@@ -113,7 +113,7 @@ analyst browser ──POST──▶ /api/url/sandbox/end {handle}               
 | `worker/api/url/sandbox/*.ts` | `capture` (automatic), `live` (URL Sandbox session), `snapshot` (screenshot, final re-analysis), `end` (all POST, all behind the page token) |
 | `shared/pageCapture.ts` | Capture model and the sanitiser that re-validates everything the page returned |
 | `shared/pageAnalysis.ts` | Detection rules and the combined verdict |
-| `shared/pageConclusive.ts`, `shared/conclusive.ts` | The conclusive tier: the evaluator (A to D signals per technique) and the hard-coded technique list with the validator `assessUrl` uses |
+| `shared/pageConclusive.ts`, `shared/conclusive.ts` | The conclusive tier: the evaluator (A to C signals per technique) and the hard-coded technique list with the validator `assessUrl` uses |
 | `shared/imageCheck.ts` | Screenshot check by magic bytes, size and dimensions |
 | `shared/graph/normalize/capture.ts` | Capture → graph delta |
 | `shared/captureRecord.ts`, `src/lib/captureStore.ts` | Derived-only record and the opt-in on-device store |
@@ -278,7 +278,7 @@ something else.
 | Rule | Finds |
 | --- | --- |
 | `oauth-consent` | **OAuth consent phishing** (`sandbox-oauth-consent`, group `oauth-ms-phish`): an authorize / admin-consent URL anywhere on the page or its load (submitted URL, redirect hop, final page, link, button, form, script) for an app that is not a verified first-party Microsoft app, asking for high-risk delegated scopes (`Mail.*`, `Files.*.All`, `Sites.*.All`, `Contacts.Read`, `Calendars.ReadWrite`, `User.Read.All`, `Directory.*`, `full_access_as_user`, `EWS.AccessAsUser.All`, `.default`). Medium; high with three or more risky scopes, admin consent, two plus `offline_access` and an off-Microsoft redirect, a button on a page naming Adobe/DocuSign/SharePoint/OneDrive or a shared document, or "unverified" wording. A rendered Microsoft consent screen with mail/file permission wording: medium, high when unverified. `openid profile email User.Read` never fires |
-| `device-code` | **Device code phishing** (`sandbox-device-code`, group `oauth-ms-phish`): a non-Microsoft page referring to `microsoft.com/devicelogin`, `aka.ms/devicelogin` or the device endpoints. High with a displayed code plus one of: copy button or clipboard write, countdown, script that opens the device-login tab, pretext ("enter this code to access the file", "join the meeting"); or two of those without a code. Medium with one, low with none; low on any other Microsoft-operated host (documentation pages show example codes) except tenant/user content hosts (SharePoint, OneDrive, Forms, Sway, Copilot Studio, Power Platform). Microsoft's own device-login page: `sandbox-device-code-entry`, info. Microsoft documents `user_code` only as "a short string"; the code pattern (8-10 upper-case letters and digits, next to "code" or mixed) is **unverified**. A full A-to-D combination additionally reaches the conclusive tier (below) |
+| `device-code` | **Device code phishing** (`sandbox-device-code`, group `oauth-ms-phish`): a non-Microsoft page referring to `microsoft.com/devicelogin`, `aka.ms/devicelogin` or the device endpoints. High with a displayed code plus one of: copy button or clipboard write, countdown, script that opens the device-login tab, pretext ("enter this code to access the file", "join the meeting"); or two of those without a code. Medium with one, low with none; low on any other Microsoft-operated host (documentation pages show example codes) except tenant/user content hosts (SharePoint, OneDrive, Forms, Sway, Copilot Studio, Power Platform). Microsoft's own device-login page: `sandbox-device-code-entry`, info. Microsoft documents `user_code` only as "a short string"; the code pattern (8-10 upper-case letters and digits, next to "code" or mixed) is **unverified**. A full A-to-C combination (non-Microsoft host, real-format code, pretext or pressure next to it) additionally reaches the conclusive tier (below) |
 | `oauth-redirect` | **OAuth redirection abuse** (`sandbox-oauth-redirect-abuse`, high, group `oauth-ms-phish`): the recorded chain starts on a Microsoft authorize endpoint and leaves Microsoft after an `error=` redirect or with anomalies (`prompt=none`, invalid scope, non-GUID client_id, odd `response_type`/`response_mode`, an e-mail or its base64 in `state`); or such an authorize URL with a non-Microsoft `redirect_uri` anywhere on the page |
 | `consentfix` | **First-party app abuse, ConsentFix** (`sandbox-consentfix`, group `oauth-ms-phish`): a sign-in link for a verified first-party client (Azure CLI …) with a `localhost` redirect; high with "copy the entire URL / paste the link below / address bar" wording or an input for a URL, medium alone |
 | `cophish` | **First-party app abuse, CoPhish** (`sandbox-cophish`, group `oauth-ms-phish`): a Copilot Studio / Power Platform agent page whose sign-in leads to a consent for a non-Microsoft app (medium) or that only shows a Login button (low). Never high: the page alone proves little |
@@ -322,7 +322,7 @@ page evidence alone**, and only when several independent signals line up on the 
 function (`evaluateConclusive` / `conclusiveTechniques` in `shared/pageConclusive.ts`), not a `PAGE_RULES` entry and not
 part of the score: `analyzePage` turns a complete combination into one finding, `sandbox-conclusive-<technique>`
 (critical, group `oauth-ms-phish`, carrying a structured `combination`: the technique, every signal, the evidence per
-signal), and a partial one (two or more signals, at least one of them B or C) into an info note
+signal), and a partial one (two of the three signals; without a code only on a page that points to Microsoft's device login) into an info note
 `sandbox-partial-<technique>` that names the missing signals. Ordinary rule output never carries a `combination`
 (`analyzePage` strips it). `assessUrl` returns malicious from local evidence only through `isConclusiveSignal`, which
 re-validates the combination: a listed technique, the matching finding id, source `sandbox`, every required signal
@@ -332,18 +332,24 @@ feed. Everything else stays capped at suspicious with at most 60 local points.
 
 Adding a technique needs a code change in both files, an entry here and tests; there is no configuration switch.
 
-**Qualifies: device-code lure.** All four must hold at the same time:
+**Qualifies: device-code lure.** All three must hold at the same time. An instruction to enter the code at
+`microsoft.com/devicelogin` is **not** required (it was dropped on request); it is only used to decide whether a page
+without a code gets the "missing B" note:
 
 | Signal | What it is, and how it is scoped |
 | --- | --- |
 | A | The host the browser reports (`capture.finalHost`, from the WHATWG URL parser) is not a Microsoft identity host and not Microsoft-operated (`isMicrosoftHost`). Never page text. Look-alikes (`microsoft.com.evil.example`, Unicode look-alikes, which arrive as punycode) are non-Microsoft. Tenant-content hosts on Microsoft domains (SharePoint, OneDrive) are Microsoft-operated here, so the tier never fires there; the ordinary finding still does. Customer-content platforms excluded from `isMicrosoftHost` (azurewebsites.net …) count as non-Microsoft. |
 | B | A device user code in the visible text: exactly nine characters `A-Z`/`0-9` with at least one letter and one digit, standing alone (not inside a URL, path, parameter or word). Not counted when the token appears in visible `pre`/`code`/`blockquote`/`q`/`kbd`/`samp`/`tt` text or inside quotation marks on its line. |
-| C | An instruction to enter it at Microsoft's device login: `microsoft.com/devicelogin` (optional locale), `aka.ms/devicelogin` or `login.microsoftonline.com/<tenant>/oauth2/deviceauth` in the visible text, not preceded by another host label, on a line with an instruction verb (enter, paste, type, go to, visit, open …), not quoted; or a visible link/button whose target parses (`parseMsOAuthUrl`) as the device-login or device-auth endpoint and whose own text sits next to the code. |
-| D | At least one pretext or pressure signal next to the code: a visible copy control ("Copy", "Copy code", "Copy to clipboard"); a running timer (an `m:ss` clock with expiry/remaining wording; a static "expires in 15 minutes" does not count); a script that opens or navigates to the Microsoft sign-in page; or access-gating wording ("enter this code to view the document", "verify your identity to access", "to join the meeting … enter the code"), not quoted. A clipboard write in script alone does not count: documentation copy buttons use it too. |
+| C | At least one pretext or pressure signal next to the code: a visible copy control ("Copy", "Copy code", "Copy to clipboard"); a running timer (an `m:ss` clock with expiry/remaining wording; a static "expires in 15 minutes" does not count); a script that opens or navigates to the Microsoft sign-in page; or access-gating wording ("enter this code to view the document", "verify your identity to access", "to join the meeting … enter the code"), not quoted. A clipboard write in script alone does not count: documentation copy buttons use it too. |
 
-**Proximity.** The extraction has no DOM containers, so "same container" is approximated by reading order: B, C and
-the text parts of D must all fall within 400 characters (`CONCLUSIVE_WINDOW`) of the same code in the visible text.
+**Proximity.** The extraction has no DOM containers, so "same container" is approximated by reading order: the text
+parts of C must fall within 400 characters (`CONCLUSIVE_WINDOW`) of the same code in the visible text.
 Words scattered through a long page never combine. The auto-open behaviour flag is page-wide (it is behaviour, not text).
+
+**Known false-positive risk.** Because nothing ties the page to Microsoft's device login, any non-Microsoft page that
+shows a nine-character letters-and-digits token next to a copy button, a running `m:ss` timer or access-gating wording
+matches: a discount code ("SAVE25NOW" + "Copy code") or an order reference beside a sale countdown is called
+malicious (checked). Requiring a device-login reference somewhere on the page would remove these.
 
 **Code format: not specified by Microsoft.** Microsoft documents `user_code` only as "a short string shown to the
 user". Every Microsoft example checked (the Entra device-code docs and a Microsoft Q&A sample response "XXXR9P379", the
@@ -354,7 +360,7 @@ letters or only digits is missed and gets the ordinary capped finding.
 **False-positive safeguards.** On a Microsoft-operated host the tier can never match (Microsoft's own device-login
 page keeps its info note; Microsoft Learn keeps its low finding). Documentation and tutorials show the CLI output in code
 blocks (B excluded) and a static expiry (not a live timer); blog posts and training pages quote the lure in quotation
-marks or blockquotes (B, C and D wording excluded). Assurance text, badges and logos are never credited and never lower
+marks or blockquotes (B and C wording excluded). Assurance text, badges and logos are never credited and never lower
 anything; quoted or code-formatted text only decides whether text may count toward this tier, never whether an ordinary
 finding is shown. A page that stays below the tier (for example by putting its code in a `<code>` element) still gets
 the ordinary, capped `sandbox-device-code` finding.
@@ -365,7 +371,7 @@ legitimate Azure CLI / VS Code sign-in docs and localhost OAuth tutorials show, 
 access-gating pretext to separate a lure from a how-to. It stays capped. **Also capped:** consent phishing, redirect
 abuse, the cloned Microsoft sign-in / AiTM, CoPhish and general phishing wording.
 
-**Where it shows.** The technique block ("Conclusive: Device code phishing" with A to D and their evidence, or "Not
+**Where it shows.** The technique block ("Conclusive: Device code phishing" with A to C and their evidence, or "Not
 conclusive … (missing B)"), the verdict card (both pages), the Markdown summary ("Verdict from page evidence"), the saved
 capture (the finding keeps its `combination`, evidence capped at 300 characters per signal, re-validated on read) and
 the investigation graph (a "Conclusive page evidence" step with the signals, and the tag

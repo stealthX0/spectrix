@@ -16,7 +16,7 @@ import { CLEAN_IS_NOT_SAFE, Indicator, PageFinding, SEV_TONE, Section } from './
 export const PAGE_TEXT_SHOWN = 6000;
 
 /**
- * The conclusive tier's result (shared/pageConclusive.ts): "Conclusive: <technique>" with every signal (A to D) and its
+ * The conclusive tier's result (shared/pageConclusive.ts): "Conclusive: <technique>" with every signal (A to C) and its
  * evidence, or "Not conclusive" with the missing signals. Defanged plain text; nothing is a link.
  */
 export function CombinationBlock({ c }: { c: Combination }) {

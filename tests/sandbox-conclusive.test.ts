@@ -1,7 +1,6 @@
 /**
  * The conclusive tier: the only path by which page evidence alone makes a URL malicious. A full device-code lure
- * (A non-Microsoft host, B real-format code, C enter it at device login, D pretext/pressure) is malicious with every
- * signal listed; dropping any one signal leaves the ordinary capped result; documentation, tutorials, blog posts,
+ * (A non-Microsoft host, B real-format code, C pretext/pressure next to the code) is malicious with every signal listed; dropping any one signal leaves the ordinary capped result; documentation, tutorials, blog posts,
  * training pages and assurance text never match; scattered words never combine; look-alike hosts count as
  * non-Microsoft; no ordinary rule can reach malicious; the record, Markdown, graph and both pages carry the result.
  */
@@ -10,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { analyzePage, combinedAssessment, PAGE_RULES } from '../shared/pageAnalysis';
-import { conclusiveTechniques, evaluateConclusive, DEVICE_USER_CODE } from '../shared/pageConclusive';
+import { conclusiveTechniques, DEVICE_USER_CODE } from '../shared/pageConclusive';
 import { CONCLUSIVE_TECHNIQUES, conclusiveId, isConclusiveSignal, validCombination } from '../shared/conclusive';
 import { CAPTURE_LIMITS, emptyPage, reduceLiveCapture, sanitizeCapture, type CaptureForm, type PageAction, type PageCapture, type PageContent, type SandboxCaptureResult } from '../shared/pageCapture';
 import { captureMarkdown, parseCaptureRecord, toCaptureRecord } from '../shared/captureRecord';
@@ -50,21 +49,20 @@ const LURE_TEXT = [
 const lure = (url = LURE_HOST, text = LURE_TEXT, page: Partial<PageContent> = { actions: [action('Copy code', null)] }) => cap(url, { title: 'Microsoft Teams meeting', text }, page);
 
 describe('conclusive tier: full device-code lure', () => {
-  it('A to D on a non-Microsoft host returns malicious, with all four signals and their evidence', () => {
+  it('A to C on a non-Microsoft host returns malicious, with all three signals and their evidence', () => {
     const c = lure();
     const s = run(c);
     const f = conclusive(s)!;
     assert.ok(f, 'conclusive finding present');
     assert.equal(f.title, 'Conclusive: Device code phishing');
     assert.ok(isConclusiveSignal(f));
-    assert.deepEqual(f.combination!.signals.map((x) => [x.key, x.matched]), [['A', true], ['B', true], ['C', true], ['D', true]]);
+    assert.deepEqual(f.combination!.signals.map((x) => [x.key, x.matched]), [['A', true], ['B', true], ['C', true]]);
     const ev = Object.fromEntries(f.combination!.signals.map((x) => [x.key, x.evidence ?? '']));
     assert.match(ev.A, /teams-meeting\.evil\.example is not operated by Microsoft/);
     assert.match(ev.B, /HXQ4M8BTP/);
-    assert.match(ev.C, /microsoft\.com\/devicelogin/);
-    assert.match(ev.D, /copy button/);
-    assert.match(ev.D, /live countdown/);
-    assert.match(ev.D, /access gating/);
+    assert.match(ev.C, /copy button/);
+    assert.match(ev.C, /live countdown/);
+    assert.match(ev.C, /access gating/);
     const a = verdictOf(c);
     assert.equal(a.verdict, 'malicious');
     assert.ok(a.score >= 80);
@@ -78,16 +76,16 @@ describe('conclusive tier: full device-code lure', () => {
     const r = conclusiveTechniques(ctxOf(lure()));
     assert.equal(r.length, 1);
     assert.equal(r[0].technique, 'device-code');
-    assert.deepEqual(r[0].signals.map((x) => x.key), ['A', 'B', 'C', 'D']);
+    assert.deepEqual(r[0].signals.map((x) => x.key), ['A', 'B', 'C']);
     assert.ok(r[0].signals.every((x) => x.evidence.length > 0 && x.evidence.length <= 300));
   });
 
-  it('C also matches through a visible link or button to the device-login page next to the code', () => {
-    const text = 'Secure document\nEnter this code to view the document\nK7PQ2RX9M\nOpen Microsoft sign-in\nCopy';
-    const c = lure('https://docs-share.evil.example/v', text, { actions: [action('Open Microsoft sign-in', 'https://aka.ms/devicelogin', 'link'), action('Copy', null)] });
+  it('no device-login reference is needed: a code with access-gating wording on a non-Microsoft host is enough', () => {
+    const c = lure('https://docs-share.evil.example/v', 'Secure document\nEnter this code to view the document\nK7PQ2RX9M', { actions: [] });
     const f = conclusive(run(c))!;
     assert.ok(f);
-    assert.match(f.combination!.signals[2].evidence!, /link “Open Microsoft sign-in” → aka\.ms\/devicelogin/);
+    assert.match(f.combination!.signals[2].evidence!, /access gating/);
+    assert.equal(verdictOf(c).verdict, 'malicious');
   });
 
   it('a script that auto-opens the sign-in page counts as D', () => {
@@ -102,8 +100,7 @@ describe('conclusive tier: partial matches stay capped and name the missing sign
   const variants: [string, PageCapture][] = [
     ['A', lure('https://contoso.sharepoint.com/sites/x/meet.aspx')],
     ['B', lure(LURE_HOST, LURE_TEXT.replace('HXQ4M8BTP', 'XXXXXXXXX'))],
-    ['C', lure(LURE_HOST, LURE_TEXT.replace(' at https://microsoft.com/devicelogin', '.'))],
-    ['D', lure(LURE_HOST, 'Go to https://microsoft.com/devicelogin and enter the code\nHXQ4M8BTP', { actions: [] })],
+    ['C', lure(LURE_HOST, 'Go to https://microsoft.com/devicelogin and enter the code\nHXQ4M8BTP', { actions: [] })],
   ];
   for (const [missing, c] of variants) {
     it(`without ${missing}: never malicious, local cap holds, and the partial note names ${missing}`, () => {
@@ -119,14 +116,6 @@ describe('conclusive tier: partial matches stay capped and name the missing sign
       assert.ok(a.score <= 60, `score ${a.score}`);
     });
   }
-
-  it('only B and C, or only C and D, are partial too', () => {
-    const bc = lure('https://contoso.sharepoint.com/x', 'Go to https://microsoft.com/devicelogin and enter the code\nHXQ4M8BTP', { actions: [] });
-    assert.deepEqual(partial(run(bc))?.combination?.missing, ['A', 'D']);
-    const cd = lure('https://contoso.sharepoint.com/x', LURE_TEXT.replace('HXQ4M8BTP', 'see below'));
-    assert.deepEqual(partial(run(cd))?.combination?.missing, ['A', 'B']);
-    for (const c of [bc, cd]) assert.notEqual(verdictOf(c).verdict, 'malicious');
-  });
 });
 
 describe('conclusive tier: false-positive safeguards', () => {
@@ -217,17 +206,6 @@ describe('conclusive tier: hostile input', () => {
     }
   });
 
-  it('a device-login reference on a look-alike host (text or link) does not satisfy C', () => {
-    for (const ref of ['https://microsoft.com.evil.example/devicelogin', 'evil-microsoft.com/devicelogin', 'https://evil.example/?u=microsoft.com/devicelogin']) {
-      const c = lure(LURE_HOST, LURE_TEXT.replace('https://microsoft.com/devicelogin', ref));
-      const comb = evaluateConclusive(ctxOf(c))[0];
-      assert.equal(comb?.signals[2].matched ?? false, false, ref);
-      assert.equal(conclusive(run(c)), undefined, ref);
-    }
-    const link = lure(LURE_HOST, LURE_TEXT.replace(' at https://microsoft.com/devicelogin', '').concat('\nOpen sign-in'), { actions: [action('Open sign-in', 'https://microsoft.com.evil.example/devicelogin', 'link'), action('Copy code', null)] });
-    assert.equal(conclusive(run(link)), undefined);
-  });
-
   it('page text claiming a Microsoft host satisfies nothing: A comes from the browser-reported host only', () => {
     const c = lure('https://contoso.sharepoint.com/x', `${LURE_TEXT}\nThis page is hosted on teams-meeting.evil.example`);
     assert.equal(conclusive(run(c)), undefined);
@@ -290,8 +268,8 @@ describe('conclusive tier: regression', () => {
       { ...good, id: 'sandbox-device-code' },
       { ...good, source: 'heuristic' },
       { ...good, combination: { ...good.combination!, technique: 'consentfix' } },
-      { ...good, combination: { ...good.combination!, signals: good.combination!.signals.map((x) => (x.key === 'D' ? { ...x, evidence: null } : x)) } },
-      { ...good, combination: { ...good.combination!, signals: good.combination!.signals.slice(0, 3), conclusive: true } },
+      { ...good, combination: { ...good.combination!, signals: good.combination!.signals.map((x) => (x.key === 'C' ? { ...x, evidence: null } : x)) } },
+      { ...good, combination: { ...good.combination!, signals: good.combination!.signals.slice(0, 2), conclusive: true } },
     ];
     for (const f of forged) {
       assert.equal(isConclusiveSignal(f), false);
@@ -325,7 +303,7 @@ describe('conclusive tier: record, Markdown and investigation graph', () => {
     const rec = toCaptureRecord(result(c), 'c-test-0001', '2026-11-23T10:00:00.000Z')!;
     const f = rec.findings.find((x) => x.id === 'sandbox-conclusive-device-code')!;
     assert.equal(f.combination?.conclusive, true);
-    assert.deepEqual(f.combination!.signals.map((x) => x.key), ['A', 'B', 'C', 'D']);
+    assert.deepEqual(f.combination!.signals.map((x) => x.key), ['A', 'B', 'C']);
     assert.ok(!JSON.stringify(rec).includes('Unrelated marker paragraph'));
     // A tampered stored record cannot claim conclusive without the evidence.
     const tampered = JSON.parse(JSON.stringify(rec));
@@ -340,7 +318,8 @@ describe('conclusive tier: record, Markdown and investigation graph', () => {
     assert.match(md, /## Verdict from page evidence/);
     assert.match(md, /Conclusive: Device code phishing/);
     assert.match(md, /not from a threat feed/);
-    for (const k of ['A ✓', 'B ✓', 'C ✓', 'D ✓']) assert.ok(md.includes(k), k);
+    for (const k of ['A ✓', 'B ✓', 'C ✓']) assert.ok(md.includes(k), k);
+    assert.ok(!md.includes('D ✓'));
     assert.ok(!md.includes('https://microsoft.com/devicelogin'), 'defanged');
   });
 
@@ -349,7 +328,7 @@ describe('conclusive tier: record, Markdown and investigation graph', () => {
     const step = d.steps.find((s) => s.label === 'Conclusive page evidence: Device code phishing')!;
     assert.ok(step);
     assert.match(step.result ?? '', /malicious from page evidence alone/);
-    assert.match(step.detail ?? '', /A ✓.*B ✓.*C ✓.*D ✓/);
+    assert.match(step.detail ?? '', /A ✓.*B ✓.*C ✓/);
     assert.ok(d.entities[0].tags.includes('sandbox:conclusive-device-code'));
     const p = normalizeCapture(result(lure(LURE_HOST, LURE_TEXT.replace('HXQ4M8BTP', 'XXXXXXXXX'))), { collectedAt: '2026-11-23T10:00:00.000Z' });
     assert.match(p.steps.find((s) => s.label === 'Not conclusive: Device code phishing')?.result ?? '', /missing B/);
@@ -370,7 +349,7 @@ describe('conclusive tier: both pages render it as escaped plain text', () => {
       assert.match(html, /Conclusive: Device code phishing/);
       assert.match(html, />Malicious</);
       assert.match(html, /not from a threat feed/);
-      for (const k of ['A ✓', 'B ✓', 'C ✓', 'D ✓']) assert.ok(html.includes(k), k);
+      for (const k of ['A ✓', 'B ✓', 'C ✓']) assert.ok(html.includes(k), k);
       assert.ok(html.includes('microsoft[.]com/devicelogin'), 'defanged evidence');
       assert.ok(!/<a\s/i.test(html), 'no links at all');
       assert.ok(!html.includes('<img src=x'), 'captured markup escaped');

@@ -74,8 +74,12 @@ const inQuotedElement = (phrase: string, quoted: readonly string[]): boolean => 
 
 interface Window { start: number; end: number; text: string }
 
-/** C in a window: a device-login reference with an instruction, or a visible link/button to the device-login page. */
-function signalC(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
+/**
+ * Context only, never a required signal: does the page tell the visitor to go to Microsoft's device login (a reference
+ * with an instruction, or a visible link/button to the device-login page)? Used to decide whether a page without a
+ * code is about device login at all, so the "missing B" note is shown there and not on every page with a countdown.
+ */
+function deviceLoginReference(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
   const scope = win ? win.text : text;
   const offset = win ? win.start : 0;
   for (const m of scope.matchAll(DEVICE_REF_TEXT)) {
@@ -97,8 +101,8 @@ function signalC(ctx: PageContext, text: string, win: Window | null, quoted: rea
   return null;
 }
 
-/** D in a window: copy control, live countdown, auto-opened identity page, or access-gating wording. */
-function signalD(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
+/** C in a window: copy control, live countdown, auto-opened identity page, or access-gating wording. */
+function signalC(ctx: PageContext, text: string, win: Window | null, quoted: readonly string[]): string | null {
   const page = ctx.capture.page ?? emptyPage();
   const scope = win ? win.text : text;
   const offset = win ? win.start : 0;
@@ -113,7 +117,7 @@ function signalD(ctx: PageContext, text: string, win: Window | null, quoted: rea
   return parts.length ? parts.join(' · ') : null;
 }
 
-/** Device-code lure: A non-Microsoft host, B real-format code, C instruction to enter it at device login, D pretext/pressure. */
+/** Device-code lure: A non-Microsoft host, B real-format code, C pretext or pressure next to the code. */
 function deviceCode(ctx: PageContext): Combination | null {
   const def = CONCLUSIVE_TECHNIQUES['device-code'];
   const host = ctx.capture.finalHost;
@@ -136,24 +140,22 @@ function deviceCode(ctx: PageContext): Combination | null {
     candidates.push({ code, win: { start, end, text: text.slice(start, end) } });
   }
 
-  // The best candidate: the one whose window carries the most of C and D (all three must be in ONE window).
-  let best: { b: string; c: string | null; d: string | null } | null = null;
+  // The first candidate whose window carries C (B and C must be in ONE window), else the first candidate.
+  let best: { b: string; c: string | null } | null = null;
   for (const { code, win } of candidates) {
     const c = signalC(ctx, text, win, quoted);
-    const d = signalD(ctx, text, win, quoted);
-    const score = Number(!!c) + Number(!!d);
-    if (!best || score > Number(!!best.c) + Number(!!best.d)) best = { b: `displayed code ${code}: “${around(text, win.start + win.text.indexOf(code), code.length)}”`, c, d };
-    if (c && d) break;
+    if (!best || (c && !best.c)) best = { b: `displayed code ${code}: “${around(text, win.start + win.text.indexOf(code), code.length)}”`, c };
+    if (c) break;
   }
-  // Without a code, C and D are looked for page-wide, only to say what is missing (B is required, so never conclusive).
-  const c = best ? best.c : signalC(ctx, text, null, quoted);
-  const d = best ? best.d : signalD(ctx, text, null, quoted);
   const b = best?.b ?? null;
+  // Without a code, C is looked for page-wide, only to say what is missing (B is required, so never conclusive).
+  const c = best ? best.c : signalC(ctx, text, null, quoted);
 
-  const matched = [a, b, c, d];
+  const matched = [a, b, c];
   const count = matched.filter(Boolean).length;
-  // Report only when the page is about device login at all (B or C) and at least two signals line up.
-  if (!(b || c) || count < 2) return null;
+  if (count < 2) return null;
+  // Without a code, report the missing B only on a page that points to Microsoft's device login.
+  if (!b && !deviceLoginReference(ctx, text, null, quoted)) return null;
   const signals: CombinationSignal[] = def.required.map((r, i) => ({ key: r.key, label: r.label, matched: !!matched[i], evidence: matched[i] ?? null }));
   return validCombination({ technique: 'device-code', signals });
 }

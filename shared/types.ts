@@ -225,7 +225,7 @@ export interface UrlSignal {
   combination?: Combination;
 }
 
-/** One required signal of a conclusive combination (A, B, C, D …) and its evidence (a capped excerpt), or null. */
+/** One required signal of a conclusive combination (A, B, C …) and its evidence (a capped excerpt), or null. */
 export interface CombinationSignal { key: string; label: string; matched: boolean; evidence: string | null }
 /** The evaluation of one conclusive technique on one page: conclusive only when every required signal matched. */
 export interface Combination { technique: string; name: string; conclusive: boolean; signals: CombinationSignal[]; missing: string[] }

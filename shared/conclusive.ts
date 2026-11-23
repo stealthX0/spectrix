@@ -21,8 +21,7 @@ export const CONCLUSIVE_TECHNIQUES: Readonly<Record<string, ConclusiveTechnique>
     required: [
       { key: 'A', label: 'Page host (reported by the browser) is not a Microsoft host' },
       { key: 'B', label: 'Page shows a device user code in the real format' },
-      { key: 'C', label: 'Page tells the visitor to enter it at Microsoft’s device login' },
-      { key: 'D', label: 'Pretext or pressure next to the code (copy button, live countdown, auto-opened sign-in, access-gating wording)' },
+      { key: 'C', label: 'Pretext or pressure next to the code (copy button, live countdown, auto-opened sign-in, access-gating wording)' },
     ],
   },
 };

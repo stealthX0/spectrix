@@ -20,7 +20,7 @@ import type { Combination, UrlSeverity } from './types';
 
 export const RECORD_LIMITS = { findings: 60, evidence: 6, excerpt: 300, hosts: 150, forms: 20, inputs: 40, hidden: 30, chain: 20, downloads: 20, title: 200, text: 600 } as const;
 
-/** `combination`: the conclusive-tier signals (A to D) with capped evidence, re-validated on every read; else null. */
+/** `combination`: the conclusive-tier signals (A to C) with capped evidence, re-validated on every read; else null. */
 export interface StoredFinding { id: string; severity: UrlSeverity; title: string; detail: string | null; confidence: string | null; evidence: string[]; combination: Combination | null }
 export interface StoredForm { actionHost: string | null; actionPath: string | null; method: string; crossSite: boolean; scriptedAction: boolean; inputs: { type: string; name: string | null }[]; hiddenNames: string[]; hasPassword: boolean; hasCard: boolean; hasOtp: boolean }
 
