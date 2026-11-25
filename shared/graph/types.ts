@@ -15,11 +15,13 @@ export type Relation =
   /** Rendered-page capture: the page names the target (form action, frame, meta refresh); not a request, not attribution. */
   | 'references'
   /** Rendered-page capture: the page, its favicon or one of its scripts has this SHA-256 (observed). */
-  | 'has_hash';
+  | 'has_hash'
+  /** File content analysis: this file (child) was found inside that file (parent) (observed). */
+  | 'contained_in';
 export const RELATIONS: readonly Relation[] = [
   'resolves_to', 'ptr', 'announced_by', 'subdomain_of', 'alias_of', 'hosted_on', 'redirects_to', 'delivers',
   'cert_covers', 'nameserver', 'mail_server', 'address_at', 'sent_from', 'contains_link', 'has_attachment',
-  'communicates_with', 'member_of_family', 'attributed_to', 'loads_from', 'references', 'has_hash',
+  'communicates_with', 'member_of_family', 'attributed_to', 'loads_from', 'references', 'has_hash', 'contained_in',
 ];
 
 export type AttrValue = string | number | boolean | null;

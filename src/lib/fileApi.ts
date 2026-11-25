@@ -5,7 +5,8 @@ import type { ApiResponse, FileUploadResult } from '../../shared/types';
 /** Largest file the site will forward to VirusTotal (its direct-upload limit is just under 32 MB). */
 export const MAX_UPLOAD_BYTES = 32_000_000;
 /** Largest file analysed in the browser (everything is held in memory). */
-export const MAX_LOCAL_BYTES = 100 * 1024 * 1024;
+// One definition, shared with content analysis (shared/fileContent/limits.ts).
+export { MAX_LOCAL_BYTES } from '../../shared/fileContent/limits';
 
 export const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`);
 

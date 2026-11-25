@@ -368,21 +368,24 @@ export async function hashBytes(b: Uint8Array): Promise<{ md5: string; sha1: str
 const RLO = /[‪-‮⁦-⁩]/;
 const SEV_WEIGHT: Record<Severity, number> = { info: 0, low: 6, medium: 16, high: 32 };
 
+/** The triage score and level for a list of findings. Findings only ever add; nothing lowers a score. */
+export function scoreFindings(findings: Finding[]): { score: number; level: FileAnalysis['level'] } {
+  const score = Math.min(100, findings.reduce((n, f) => n + SEV_WEIGHT[f.severity], 0));
+  const level: FileAnalysis['level'] = findings.every((f) => f.severity === 'info') ? 'no-findings' : score >= 45 ? 'high' : score >= 16 ? 'medium' : 'low';
+  return { score, level };
+}
+
 export function extensionOf(name: string): string | null {
   const base = name.split(/[\\/]/).pop() ?? '';
   const i = base.lastIndexOf('.');
   return i > 0 && i < base.length - 1 ? base.slice(i + 1).toLowerCase() : null;
 }
 
-/** Inspects the bytes and filename. Pure and synchronous apart from hashing; see `analyzeFile` for the async wrapper. */
-export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md5' | 'sha1' | 'sha256'> {
-  const t = detectType(bytes);
-  const ext = extensionOf(name);
+/** Name-against-content checks (RTL override, double extension, extension that does not match the bytes). Shared with content analysis for nested files. */
+export function inspectName(bytes: Uint8Array, name: string, t: { id: string; label: string }): Finding[] {
   const findings: Finding[] = [];
+  const ext = extensionOf(name);
   const add = (severity: Severity, title: string, detail?: string) => findings.push({ severity, title, detail });
-  const entropy = shannonEntropy(bytes);
-
-  /* name vs content */
   if (RLO.test(name)) add('high', 'Filename contains a right-to-left override character', 'Used to disguise an executable extension (e.g. "invoice‮fdp.exe" displays as "invoiceexe.pdf").');
   const parts = (name.split(/[\\/]/).pop() ?? '').toLowerCase().split('.');
   if (parts.length >= 3 && DOC_EXT.has(parts[parts.length - 2]) && EXEC_EXT.has(parts[parts.length - 1])) {
@@ -399,6 +402,20 @@ export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md
     add('medium', `Extension ".${ext}" does not match the content (${t.label})`, `A genuine .${ext} file starts with a fixed signature that this one lacks: it is misnamed, a placeholder or a decoy.`);
   }
   if (ext && DOC_EXT.has(ext) && execTypes.has(t.id)) add('high', 'Executable code with a document or image extension');
+  return findings;
+}
+
+/** Inspects the bytes and filename. Pure and synchronous apart from hashing; see `analyzeFile` for the async wrapper. */
+export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md5' | 'sha1' | 'sha256'> {
+  const t = detectType(bytes);
+  const ext = extensionOf(name);
+  const findings: Finding[] = [];
+  const add = (severity: Severity, title: string, detail?: string) => findings.push({ severity, title, detail });
+  const entropy = shannonEntropy(bytes);
+
+  /* name vs content */
+  findings.push(...inspectName(bytes, name, t));
+
   if (t.id === 'script' || (t.id === 'text' && ext && ['ps1', 'vbs', 'js', 'bat', 'cmd', 'hta', 'wsf', 'sh'].includes(ext))) add('low', 'Script file', 'Scripts run directly when opened; review the contents before executing.');
   if (t.id === 'lnk') add('medium', 'Windows shortcut file', 'LNK files are frequently used to launch hidden commands; check the strings below for what it runs.');
   if (t.id === 'iso') add('low', 'Disk image', 'Disk images are used to bypass mark-of-the-web protections.');
@@ -516,8 +533,7 @@ export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md
   if (bytes.length === 0) add('info', 'File is empty');
   if (!findings.some((f) => f.severity !== 'info')) add('info', 'No suspicious traits found by this static check', 'This is not proof the file is safe. Check the reputation sources and treat unknown files with care.');
 
-  const score = Math.min(100, findings.reduce((n, f) => n + SEV_WEIGHT[f.severity], 0));
-  const level: FileAnalysis['level'] = findings.every((f) => f.severity === 'info') ? 'no-findings' : score >= 45 ? 'high' : score >= 16 ? 'medium' : 'low';
+  const { score, level } = scoreFindings(findings);
   return { name, size: bytes.length, type: t.label, typeId: t.id, extension: ext, entropy, pe, archive, strings, findings, score, level, analyzedBytes: analyzed };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { PageHeader, LookupForm, Card, KV, Badge, CopyButton, DataTable, ProviderStrip, Empty, Spinner, ErrorBox, type Tone, fmtDate } from '../components/ui';
 import { Icon } from '../components/icons';
 import { Result } from '../components/Result';
@@ -9,6 +9,14 @@ import { uploadFile, fmtBytes, MAX_LOCAL_BYTES, MAX_UPLOAD_BYTES } from '../lib/
 import { navigate, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import { analyzeFile, type FileAnalysis, type Severity } from '../../shared/fileAnalysis';
+import { enrichmentFindings } from '../../shared/fileContent/enrich';
+import { contentMarkdown } from '../../shared/fileContent/markdown';
+import { mergeContent, NOT_AN_ALL_CLEAR } from '../../shared/fileContent/score';
+import type { ContentFinding } from '../../shared/fileContent/types';
+import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvestigation } from '../lib/graphStore';
+import { fileContentInvestigation } from '../lib/fileContentGraph';
+import { ContentAnalysis } from './file/ContentAnalysis';
+import { useContentAnalysis } from './file/useContentAnalysis';
 import type { FileAnalysisReport, FileReputation, FileUploadResult } from '../../shared/types';
 
 const SEV_TONE: Record<Severity, Tone> = { high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
@@ -57,16 +65,21 @@ function LocalReport({ a }: { a: FileAnalysis }) {
         <div className="mt-3 space-y-1.5"><HashRow label="SHA-256" value={a.sha256} /><HashRow label="SHA-1" value={a.sha1} /><HashRow label="MD5" value={a.md5} /></div>
         <p className="mt-3 text-[11px] text-faint">
           Static check run in your browser: the file was not uploaded. Entropy {a.entropy.toFixed(2)} / 8
-          {a.size > a.analyzedBytes ? `; strings were read from the first ${fmtBytes(a.analyzedBytes)}` : ''}. This is triage, not a verdict: &quot;no suspicious traits&quot; does not mean safe.
+          {a.size > a.analyzedBytes ? `; strings were read from the first ${fmtBytes(a.analyzedBytes)}` : ''}. {NOT_AN_ALL_CLEAR}
         </p>
       </Card>
 
-      <Card title="Static findings">
+      <Card title="Findings">
         <ul className="space-y-2">
           {ordered.map((f, i) => (
             <li key={i} className="flex items-start gap-2 text-sm">
               <Badge tone={SEV_TONE[f.severity]}>{f.severity}</Badge>
-              <span><span className="font-medium">{f.title}</span>{f.detail && <span className="block text-xs text-muted">{f.detail}</span>}</span>
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{f.title}</span>{f.detail && <span className="block text-xs text-muted">{f.detail}</span>}
+                {!!(f as ContentFinding).evidence?.length && (
+                  <span className="mt-1 block space-y-0.5">{(f as ContentFinding).evidence!.map((e, j) => <span key={j} className="block break-all font-mono text-[11px] text-faint">{e.entry}: {e.excerpt}</span>)}</span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
@@ -279,10 +292,12 @@ export default function FilePage() {
   const fileRef = useRef<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const rep = useApi<FileReputation>('/api/file/hash', hash ? { hash } : null);
+  const content = useContentAnalysis();
+  const [contentNote, setContentNote] = useState<string | null>(null);
 
   // A hash that does not belong to the loaded file (typed in, or back/forward) drops the stale local report and file handle.
   useEffect(() => {
-    if (local && hash && ![local.sha256, local.sha1, local.md5].includes(hash)) { setLocal(null); fileRef.current = null; }
+    if (local && hash && ![local.sha256, local.sha1, local.md5].includes(hash)) { setLocal(null); fileRef.current = null; content.reset(); setContentNote(null); }
   }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -291,7 +306,7 @@ export default function FilePage() {
 
   async function handleFile(f: File | undefined) {
     if (!f) return;
-    setLocalErr(null); setLocal(null); fileRef.current = null;
+    setLocalErr(null); setLocal(null); fileRef.current = null; content.reset(); setContentNote(null);
     if (f.size > MAX_LOCAL_BYTES) { setLocalErr(`${f.name} is ${fmtBytes(f.size)}. Files over ${fmtBytes(MAX_LOCAL_BYTES)} cannot be analysed in the browser. Compute its SHA-256 locally and paste the hash below instead.`); return; }
     setAnalyzing(true);
     try {
@@ -299,12 +314,34 @@ export default function FilePage() {
       await new Promise((r) => setTimeout(r, 0)); // let the spinner paint before the synchronous scan
       const a = await analyzeFile(bytes, f.name);
       fileRef.current = f; setLocal(a);
+      void content.start(f); // runs in a Web Worker; the file is not uploaded
       navigate(`/file?hash=${a.sha256}`);
     } catch {
       setLocalErr('Could not read that file. It may have been moved or is too large for this browser to load.');
     } finally { setAnalyzing(false); if (input.current) input.current.value = ''; }
   }
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDragging(false); void handleFile(e.dataTransfer.files?.[0]); };
+
+  const report = content.state.status === 'done' ? content.state.report : null;
+  const extra = useMemo(() => enrichmentFindings(content.pipe.urls, content.pipe.hashes), [content.pipe.urls, content.pipe.hashes]);
+  const merged = useMemo(() => (local ? mergeContent(local, report, extra) : null), [local, report, extra]);
+  const view: FileAnalysis | null = local && merged ? { ...local, findings: merged.findings, score: merged.score, level: merged.level } : null;
+
+  const openGraph = async () => {
+    if (!report) return;
+    const now = Date.now();
+    const inv = fileContentInvestigation(report, content.pipe.urls, now, newInvestigationId(now));
+    handOffInvestigation(inv);
+    const stored = await saveInvestigation(inv, { store: browserGraphStore });
+    setContentNote(stored ? null : 'Opened in memory only (saving investigations is off or unavailable).');
+    navigate(`/investigate/${encodeURIComponent(inv.id)}`);
+  };
+  const copyMarkdown = async () => {
+    if (!report) return;
+    const notes: Record<string, string> = {};
+    for (const r of content.pipe.urls) if (r.lookup.status === 'done') notes[r.record.url] = `${r.lookup.result.verdict}; capture: ${r.capture.status === 'done' ? r.capture.result.status : r.capture.status}`;
+    try { await navigator.clipboard.writeText(contentMarkdown(report, notes)); setContentNote('Markdown summary copied (derived findings, defanged; no file contents).'); } catch { setContentNote('The clipboard is not available.'); }
+  };
 
   const vtConfigured = rep.data?.providers.some((p) => p.name.startsWith('VirusTotal') && !p.skipped) ?? false;
   const canUpload = !!(local && fileRef.current && rep.data && rep.data.virustotal && !rep.data.virustotal.observed && vtConfigured);
@@ -316,7 +353,7 @@ export default function FilePage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader icon="file" title="File Analysis" blurb="Triage a file locally in your browser, then check its hash against VirusTotal, MalwareBazaar and known-file lists." badge={<Badge tone="good">file stays on your device</Badge>} />
+      <PageHeader icon="file" title="File Analysis" blurb="Triage a file locally in your browser, read what is inside documents, archives and scripts (macros, links, forms, embedded files), then check hashes and links against VirusTotal, MalwareBazaar and other sources." badge={<Badge tone="good">file stays on your device</Badge>} />
 
       <div
         onDragOver={(e: DragEvent) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
@@ -326,7 +363,7 @@ export default function FilePage() {
         <p className="mt-2 text-sm">Drop a file here, or</p>
         <button type="button" onClick={() => input.current?.click()} disabled={analyzing} className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Choose a file</button>
         <input ref={input} type="file" className="sr-only" aria-label="Choose a file to analyse" onChange={(e) => void handleFile(e.target.files?.[0])} />
-        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}). Nothing is uploaded unless you explicitly choose to scan it with VirusTotal.</p>
+        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}), including the inside of documents, archives and scripts. File contents are never uploaded. Only the links found inside and the hashes of embedded files are sent to the URL and hash lookups, and the whole file goes to VirusTotal only if you explicitly choose to scan it.</p>
         {analyzing && <div className="mt-3 flex justify-center"><Spinner label="Analysing" /></div>}
         {localErr && <p role="alert" className="mt-3 text-sm text-rose">{localErr}</p>}
       </div>
@@ -337,9 +374,19 @@ export default function FilePage() {
         onSubmit={(v) => navigate(v.hash.trim() ? `/file?hash=${encodeURIComponent(v.hash.trim())}` : '/file')}
       />
 
-      {local && <div className="mb-4"><LocalReport a={local} /></div>}
+      {view && <div className="mb-4"><LocalReport a={view} /></div>}
+      {local && (
+        <div className="mb-4">
+          <ContentAnalysis
+            state={content.state} pipe={content.pipe} findings={merged?.contentFindings ?? []} note={contentNote}
+            onCancel={content.stop}
+            onLookupUrl={(u) => void content.pipeline.lookupUrl(u)} onCaptureUrl={(u) => void content.pipeline.captureUrl(u)} onLookupHash={(h) => void content.pipeline.lookupHash(h)}
+            onOpenGraph={() => void openGraph()} onCopyMarkdown={() => void copyMarkdown()}
+          />
+        </div>
+      )}
 
-      <Result state={rep} idle={local ? null : <Empty>Choose a file to inspect it locally, or paste a hash. Only hashes are ever sent to reputation services.</Empty>}>
+      <Result state={rep} idle={local ? null : <Empty>Choose a file to inspect it locally, or paste a hash. Only hashes (and links found inside a file) are ever sent to reputation services.</Empty>}>
         {(d) => (
           <div className="space-y-4">
             <Reputation d={d} />

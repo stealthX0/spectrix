@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { analyzeFile, analyzeStrings, detectType, extensionOf, inspect, md5, parsePE, parseZip, shannonEntropy } from '../shared/fileAnalysis';
+import { analyzeFile, analyzeStrings, detectType, extensionOf, inspect, inspectName, md5, parsePE, parseZip, scoreFindings, shannonEntropy } from '../shared/fileAnalysis';
 import { normalizeHash } from '../shared/fileHash';
 
 const te = (s: string) => new Uint8Array(Buffer.from(s, 'latin1'));
@@ -274,5 +274,24 @@ describe('scoring', () => {
   it('a clean-looking result never claims the file is safe', () => {
     const r = inspect(te('plain text'), 'a.txt');
     assert.ok(r.findings.every((f) => !/\bsafe\b/i.test(f.title) || /not proof/i.test(f.detail ?? '')));
+  });
+});
+
+describe('scoreFindings and inspectName (shared with content analysis)', () => {
+  it('scoreFindings keeps the weights and levels inspect() always used, and never lowers', () => {
+    assert.deepEqual(scoreFindings([{ severity: 'info', title: 'a' }]), { score: 0, level: 'no-findings' });
+    assert.equal(scoreFindings([{ severity: 'low', title: 'a' }]).level, 'low');
+    assert.equal(scoreFindings([{ severity: 'medium', title: 'a' }]).level, 'medium');
+    assert.equal(scoreFindings([{ severity: 'high', title: 'a' }, { severity: 'medium', title: 'b' }]).level, 'high');
+    const one = scoreFindings([{ severity: 'high', title: 'a' }]).score;
+    assert.ok(scoreFindings([{ severity: 'high', title: 'a' }, { severity: 'info', title: 'claims to be safe' }]).score >= one);
+    assert.equal(scoreFindings(Array.from({ length: 10 }, (_, i) => ({ severity: 'high' as const, title: `t${i}` }))).score, 100);
+  });
+  it('inspectName gives the same name-vs-content findings as inspect', () => {
+    const bytes = buildPE();
+    const direct = inspectName(bytes, 'invoice.pdf', detectType(bytes)).map((f) => f.title);
+    assert.ok(direct.length > 0);
+    for (const t of direct) assert.ok(titles(inspect(bytes, 'invoice.pdf')).includes(t));
+    assert.ok(inspectName(te('x'), 'report.pdf.exe', detectType(te('x'))).some((f) => /Double extension/.test(f.title)));
   });
 });

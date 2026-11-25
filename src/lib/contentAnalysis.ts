@@ -1,0 +1,56 @@
+/**
+ * Runs content analysis in a Web Worker with a hard timeout and cancel. If the worker takes longer than the limit
+ * (a hostile file, a regex that never ends) it is terminated and the outcome is "stopped: limit reached", never a hang.
+ * The worker is injectable so this is unit-tested without a browser.
+ */
+import { CONTENT_HARD_TIMEOUT_MS } from '../../shared/fileContent/limits';
+import type { ContentReport } from '../../shared/fileContent/types';
+
+export type ContentOutcome =
+  | { status: 'done'; report: ContentReport }
+  | { status: 'timeout' }
+  | { status: 'cancelled' }
+  | { status: 'failed'; message: string };
+
+export interface WorkerLike {
+  postMessage(m: unknown): void;
+  terminate(): void;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  onerror: ((e: { message?: string }) => void) | null;
+}
+
+export interface RunOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  onProgress?: (p: { files: number; entry: string }) => void;
+  createWorker: () => WorkerLike;
+}
+
+export function runContentAnalysis(source: Blob | Uint8Array, name: string, o: RunOptions): Promise<ContentOutcome> {
+  return new Promise((resolve) => {
+    if (o.signal?.aborted) { resolve({ status: 'cancelled' }); return; }
+    let finished = false;
+    let worker: WorkerLike;
+    const done = (r: ContentOutcome) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      o.signal?.removeEventListener('abort', onAbort);
+      try { worker?.terminate(); } catch { /* already gone */ }
+      resolve(r);
+    };
+    const onAbort = () => done({ status: 'cancelled' });
+    const timer = setTimeout(() => done({ status: 'timeout' }), o.timeoutMs ?? CONTENT_HARD_TIMEOUT_MS);
+    o.signal?.addEventListener('abort', onAbort, { once: true });
+    try { worker = o.createWorker(); }
+    catch (e) { done({ status: 'failed', message: e instanceof Error ? e.message : 'The analysis worker could not start.' }); return; }
+    worker.onmessage = (e) => {
+      const m = e.data as { type?: string; report?: ContentReport; message?: string; files?: number; entry?: string };
+      if (m?.type === 'progress') o.onProgress?.({ files: m.files ?? 0, entry: m.entry ?? '' });
+      else if (m?.type === 'done' && m.report) done({ status: 'done', report: m.report });
+      else if (m?.type === 'error') done({ status: 'failed', message: m.message ?? 'The analysis failed.' });
+    };
+    worker.onerror = (e) => done({ status: 'failed', message: e.message ?? 'The analysis worker crashed.' });
+    worker.postMessage(source instanceof Uint8Array ? { type: 'analyze', name, bytes: source } : { type: 'analyze', name, file: source });
+  });
+}

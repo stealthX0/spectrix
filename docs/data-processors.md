@@ -23,6 +23,10 @@ internal or confidential documents (see the usage note on the phishing form and 
 * Pasted e-mail bodies, raw headers, subjects, display names, file names and attachment bytes are not sent to any
   provider, except: non-English wording is sent to the translator below, and a file goes to VirusTotal only when the
   analyst ticks the upload box.
+* The File Analysis page opens documents, archives and scripts locally. What it sends on from the contents are the URLs
+  it finds inside (ranked, the top ten, to the passive URL lookup, and the top three to the rendered-page capture) and
+  the SHA-256 of embedded files (top six, to the hash lookup). Extracted text and macro source never leave the browser
+  (see file-content-analysis.md).
 * Private and reserved IP addresses are analysed locally and never sent.
 * The browser app loads no third-party scripts, fonts or analytics. All provider calls are made by the Worker.
 

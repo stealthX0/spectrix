@@ -30,13 +30,15 @@ export const SRC = {
   otxPulse: 'OTX pulses',
   /** Rendered-page capture in a Browserless browser (what the remote browser saw; a page can cloak). */
   sandbox: 'Sandbox capture',
+  /** Local static analysis of a file's content in the browser: what the bytes contain, not a verdict. */
+  fileContent: 'File content analysis',
 } as const;
 
 const rate = (level: Reliability, keys: (keyof typeof SRC)[]): [string, Reliability][] => keys.map((k) => [SRC[k], level]);
 
 export const SOURCE_RELIABILITY: Record<string, Reliability> = Object.fromEntries([
   ...rate('high', ['dns', 'trace', 'rdap', 'apilayer', 'ctlogs', 'crtsh', 'ripestat', 'urlhaus', 'threatfox', 'malwarebazaar', 'attack', 'spectrix']),
-  ...rate('medium', ['virustotal', 'urlscan', 'shodan', 'pulsedive', 'ipapiis', 'ipwhois', 'ipapico', 'hybrid', 'ipqs', 'usercheck', 'message', 'otxPdns', 'sandbox']),
+  ...rate('medium', ['virustotal', 'urlscan', 'shodan', 'pulsedive', 'ipapiis', 'ipwhois', 'ipapico', 'hybrid', 'ipqs', 'usercheck', 'message', 'otxPdns', 'sandbox', 'fileContent']),
   ...rate('low', ['otxPulse']),
 ]);
 
