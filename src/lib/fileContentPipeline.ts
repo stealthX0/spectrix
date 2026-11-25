@@ -3,7 +3,14 @@
  * through the existing rendered-page capture, and hashes of embedded files through the existing hash lookup.
  *
  * Quota protection (nothing here adds a limiter; it paces itself under the Worker's):
- *  - ranked first, capped: LOOKUP_TOP lookups, CAPTURE_TOP captures, HASH_TOP hash lookups; the rest wait for a button;
+ *  - ranked first, capped: LOOKUP_TOP lookups, CAPTURE_TOP captures, HASH_TOP hash lookups; the rest wait for a button.
+ *    The lookup picks are spread out: hyperlinks and form actions get reserved slots and one site gets at most a few,
+ *    so a file cannot push the link that matters out of the automatic checks with decoys;
+ *  - a capture slot whose lookup failed, or whose target is refused, passes to the next candidate;
+ *  - recipient-specific links (a token or e-mail address in them) are never captured automatically: visiting one tells
+ *    the sender, and can use up a one-time link. The Capture button still offers it;
+ *  - one pacer per page, shared by every file loaded there, so reloading a file cannot multiply the request rate.
+ *    It is not a second limiter: it only keeps this page under the Worker's own per-client limit, which still applies;
  *  - lanes: 2 lookups, 1 capture and 1 hash at a time, all drawing on one rolling cost window kept under the per-client
  *    request limit (costs mirror worker/_lib/ratelimit.ts costFor; a test pins them);
  *  - a 429 pauses every lane for Retry-After (capped) and retries once; a second 429 stops the automatic work with the
@@ -17,7 +24,9 @@
 import type { FileReputation, UrlLookup } from '../../shared/types';
 import type { SandboxCaptureResult } from '../../shared/pageCapture';
 import type { HashRow, Step, UrlRow } from '../../shared/fileContent/enrich';
-import type { ContentReport, EmbeddedFile } from '../../shared/fileContent/types';
+import type { ContentReport, EmbeddedFile, UrlRecord } from '../../shared/fileContent/types';
+import { looksRecipientSpecific } from '../../shared/fileContent/urls';
+import { parseTargetUrl } from '../../shared/url';
 import { captureBlocked, requestFailure } from '../components/sandbox/captureTrigger';
 
 export const PIPELINE = {
@@ -27,6 +36,10 @@ export const PIPELINE = {
   lookupConcurrency: 2,
   captureConcurrency: 1,
   hashConcurrency: 1,
+  /** Lookup slots kept for hyperlinks and form actions, whatever outranks them. */
+  reservedLinkSlots: 2,
+  /** Automatic lookups for one site (registrable domain), before every other site has had its turn. */
+  perSiteLookups: 2,
   /** Cost units per rolling minute this pipeline may spend (the Worker allows 60 per client per minute for everything). */
   costPerMinute: 36,
   windowMs: 60_000,
@@ -98,11 +111,29 @@ export function rankEmbedded(files: EmbeddedFile[]): EmbeddedFile[] {
   return [...files].sort((a, b) => w(b) - w(a)).filter((f) => (seen.has(f.sha256) ? false : (seen.add(f.sha256), true)));
 }
 
+const siteOf = (u: UrlRecord): string => { const p = parseTargetUrl(u.url); return p.ok ? p.value.registrableDomain || p.value.host : u.host; };
+const isLink = (u: UrlRecord) => u.sources.some((s) => s.kind === 'hyperlink' || s.kind === 'form-action');
+
+/**
+ * The URLs looked up automatically, in rank order: reserved slots for hyperlinks and form actions first, then by rank
+ * with at most `perSiteLookups` per site, then whatever is left by rank if slots remain.
+ */
+export function pickLookups(urls: UrlRecord[], n: number = PIPELINE.lookupTop): UrlRecord[] {
+  const chosen = new Set<string>();
+  const perSite = new Map<string, number>();
+  const take = (u: UrlRecord) => { chosen.add(u.url); perSite.set(siteOf(u), (perSite.get(siteOf(u)) ?? 0) + 1); };
+  for (const u of urls) { if (chosen.size >= Math.min(PIPELINE.reservedLinkSlots, n)) break; if (isLink(u)) take(u); }
+  for (const u of urls) { if (chosen.size >= n) break; if (!chosen.has(u.url) && (perSite.get(siteOf(u)) ?? 0) < PIPELINE.perSiteLookups) take(u); }
+  for (const u of urls) { if (chosen.size >= n) break; if (!chosen.has(u.url)) take(u); }
+  return urls.filter((u) => chosen.has(u.url));
+}
+
 export function createPipeline(deps: PipelineDeps, onChange: (s: PipelineState) => void) {
   let session = 0;
   let ctrl = new AbortController();
   let state = emptyState();
-  let pacer = createPacer({ budget: PIPELINE.costPerMinute, windowMs: PIPELINE.windowMs, now: deps.now, sleep: deps.sleep });
+  // one pacer for the life of the page: a new file does not get a fresh allowance
+  const pacer = createPacer({ budget: PIPELINE.costPerMinute, windowMs: PIPELINE.windowMs, now: deps.now, sleep: deps.sleep });
   let stopAuto: string | null = null;
   let stopCapture: string | null = null;
   let pending = 0;
@@ -161,24 +192,28 @@ export function createPipeline(deps: PipelineDeps, onChange: (s: PipelineState) 
     }
   }
 
-  async function doCapture(url: string, mine: number, auto: boolean, lookup: UrlLookup | null): Promise<void> {
-    if (auto && (stopAuto || stopCapture)) { patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'skipped', reason: `Not attempted: ${stopCapture ?? stopAuto}` } })); return; }
-    const blocked = lookup ? captureBlocked(lookup) : null;
-    if (blocked) { patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'skipped', reason: `Not captured: ${blocked}` } })); return; }
+  /** True when a capture request was made (a slot was used). */
+  async function doCapture(url: string, mine: number, auto: boolean, lookup: UrlLookup | null): Promise<boolean> {
+    if (auto && (stopAuto || stopCapture)) { patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'skipped', reason: `Not attempted: ${stopCapture ?? stopAuto}` } })); return false; }
+    // the capture relies on the lookup's scope check: with no finished lookup there is nothing to check against
+    if (!lookup) { patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'skipped', reason: 'Not captured: the lookup did not finish, and a page is only captured after its lookup. Retry the lookup first.' } })); return false; }
+    const blocked = captureBlocked(lookup);
+    if (blocked) { patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'skipped', reason: `Not captured: ${blocked}` } })); return false; }
     patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'running' } }));
     try {
       const res = await paced(mine, COST.capture, (s) => deps.capture(url, s));
-      if (mine !== session) return;
+      if (mine !== session) return true;
       // skipped / busy mean the allowance, a budget or the browser service said no: stop spending automatic captures
       if (auto && (res.status === 'skipped' || res.status === 'busy')) stopCapture = res.reason ?? 'the capture service declined';
       patchUrl(url, mine, (r) => ({ ...r, capture: { status: 'done', result: res } }));
     } catch (e) {
-      if (isAbort(e) || mine !== session) return;
+      if (isAbort(e) || mine !== session) return true;
       const f = requestFailure(e);
       if (status429(e) && auto) rateStop(mine);
       if (auto && f.status === 'skipped') stopCapture = f.reason;
       patchUrl(url, mine, (r) => ({ ...r, capture: { status: f.status, reason: f.reason } }));
     }
+    return true;
   }
 
   async function doHash(sha: string, mine: number, auto: boolean): Promise<void> {
@@ -208,16 +243,22 @@ export function createPipeline(deps: PipelineDeps, onChange: (s: PipelineState) 
       ctrl.abort();
       session++;
       ctrl = new AbortController();
-      pacer = createPacer({ budget: PIPELINE.costPerMinute, windowMs: PIPELINE.windowMs, now: deps.now, sleep: deps.sleep });
       stopAuto = null; stopCapture = null; pending = 0;
       const mine = session;
       const ranked = rankEmbedded(report.embedded);
-      const lookupSet = new Set(report.urls.slice(0, PIPELINE.lookupTop).map((u) => u.url));
-      const captureSet = new Set(report.urls.slice(0, PIPELINE.captureTop).map((u) => u.url));
+      const picks = pickLookups(report.urls);
+      const lookupSet = new Set(picks.map((u) => u.url));
+      // capture candidates: the lookup picks in rank order, minus recipient-specific links; the first few are queued
+      const personal = new Set(picks.filter((u) => looksRecipientSpecific(u.url)).map((u) => u.url));
+      const candidates = picks.filter((u) => !personal.has(u.url)).map((u) => u.url);
+      const firstCaptures = new Set(candidates.slice(0, PIPELINE.captureTop));
       const hashSet = new Set(ranked.slice(0, PIPELINE.hashTop).map((f) => f.sha256));
+      const captureStep = (url: string): Step<SandboxCaptureResult> => firstCaptures.has(url) ? { status: 'queued' }
+        : personal.has(url) ? { status: 'skipped', reason: 'Not captured automatically: the link looks made for one recipient (a token or e-mail address in it), and visiting it would tell the sender. Use Capture to visit it anyway.' }
+          : idle<SandboxCaptureResult>();
       state = {
         session: mine,
-        urls: report.urls.map((record) => ({ record, lookup: lookupSet.has(record.url) ? ({ status: 'queued' } as Step<UrlLookup>) : idle<UrlLookup>(), capture: captureSet.has(record.url) ? ({ status: 'queued' } as Step<SandboxCaptureResult>) : idle<SandboxCaptureResult>() })),
+        urls: report.urls.map((record) => ({ record, lookup: lookupSet.has(record.url) ? ({ status: 'queued' } as Step<UrlLookup>) : idle<UrlLookup>(), capture: captureStep(record.url) })),
         hashes: ranked.map((file) => ({ file, lookup: hashSet.has(file.sha256) ? ({ status: 'queued' } as Step<FileReputation>) : idle<FileReputation>() })),
         pausedFor: null, stopped: null, busy: lookupSet.size + hashSet.size > 0,
       };
@@ -225,25 +266,29 @@ export function createPipeline(deps: PipelineDeps, onChange: (s: PipelineState) 
       if (!state.busy) return;
       pending = 3;
       const done = () => { pending--; finishIfIdle(mine); };
-      const captures: { url: string; lookup: UrlLookup | null }[] = [];
-      let lookupsDone = false;
-      let captureWake: (() => void) | null = null;
+      const finished = new Map<string, { promise: Promise<UrlLookup | null>; resolve: (l: UrlLookup | null) => void }>();
+      for (const url of lookupSet) { let resolve!: (l: UrlLookup | null) => void; const promise = new Promise<UrlLookup | null>((r) => { resolve = r; }); finished.set(url, { promise, resolve }); }
 
       const lookups = pool([...lookupSet], PIPELINE.lookupConcurrency, async (url) => {
-        const l = await doLookup(url, mine, true);
-        if (mine !== session) return;
-        if (captureSet.has(url)) {
-          if (l) { captures.push({ url, lookup: l }); captureWake?.(); }
-          else patchUrl(url, mine, (r) => (r.capture.status === 'queued' ? { ...r, capture: { status: 'skipped', reason: 'Not attempted: the lookup did not finish, and the page is only captured after a lookup.' } } : r));
-        }
-      }).finally(() => { lookupsDone = true; captureWake?.(); done(); });
+        const l = await doLookup(url, mine, true).catch(() => null);
+        finished.get(url)!.resolve(l);
+      }).finally(() => { for (const f of finished.values()) f.resolve(null); done(); });
 
+      // captures go down the candidate list in rank order until CAPTURE_TOP were made: a slot whose lookup failed or
+      // whose target was refused passes to the next candidate
       const captureLane = (async () => {
-        while (mine === session) {
-          const next = captures.shift();
-          if (next) { await doCapture(next.url, mine, true, next.lookup); continue; }
-          if (lookupsDone) break;
-          await new Promise<void>((res) => { captureWake = res; });
+        let made = 0;
+        for (let i = 0; i < candidates.length && made < PIPELINE.captureTop && mine === session; i++) {
+          const url = candidates[i];
+          if (stopAuto || stopCapture) {
+            for (const u of candidates.slice(i)) patchUrl(u, mine, (r) => (r.capture.status === 'queued' ? { ...r, capture: { status: 'skipped', reason: `Not attempted: ${stopCapture ?? stopAuto}` } } : r));
+            break;
+          }
+          patchUrl(url, mine, (r) => (r.capture.status === 'idle' ? { ...r, capture: { status: 'queued' } } : r));
+          const l = await finished.get(url)!.promise;
+          if (mine !== session) return;
+          if (!l) { patchUrl(url, mine, (r) => (r.capture.status === 'queued' ? { ...r, capture: { status: 'skipped', reason: 'Not attempted: the lookup did not finish, and the page is only captured after a lookup. The slot went to the next link.' } } : r)); continue; }
+          if (await doCapture(url, mine, true, l)) made++;
         }
       })().finally(done);
 
@@ -260,7 +305,7 @@ export function createPipeline(deps: PipelineDeps, onChange: (s: PipelineState) 
       let l = row.lookup.status === 'done' ? row.lookup.result : null;
       if (!l) l = await doLookup(url, mine, false);
       if (mine !== session) return;
-      await doCapture(url, mine, false, l);
+      await doCapture(url, mine, false, l); // with no finished lookup this says so and captures nothing
     },
     async lookupHash(sha256: string): Promise<void> { const mine = session; await doHash(sha256, mine, false); },
     /** New file or leaving the page: abort everything, drop every pending result. */

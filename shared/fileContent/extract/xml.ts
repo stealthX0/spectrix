@@ -3,6 +3,7 @@
  * truncated XML yields less text, never an exception or a slow scan.
  */
 import { decodeEntities, parseAttrs, stripTags } from '../../phishing/html';
+import { tidyLines } from '../decode';
 
 /** Calls fn(inner, attrs) for each <tag …>…</tag> (or self-closing tag) in document order, up to `cap`. True when capped. */
 export function eachElement(xml: string, tag: string, cap: number, fn: (inner: string, attrs: Record<string, string>) => void): boolean {
@@ -34,7 +35,7 @@ export function xmlText(xml: string, paragraphTags: string[]): string {
   let s = xml;
   for (const t of paragraphTags) s = s.split(`</${t}>`).join('\n');
   s = s.split('<w:tab/>').join('\t').split('<w:br/>').join('\n');
-  return decodeEntities(stripTags(s)).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return tidyLines(decodeEntities(stripTags(s)));
 }
 
 /** XML with the given elements removed (their text must not leak into the document text). */

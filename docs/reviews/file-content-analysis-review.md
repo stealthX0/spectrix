@@ -588,3 +588,40 @@ Each fixture was run through `analyzeContent` + `inspect` + `mergeContent`. "Lev
     - (F-08, F-10, L-01, L-02; M)
 13. **Remaining detection gaps:** `\bin` in RTF objdata, ActiveX auto-run names, caret stripping, SVG `javascript:` attributes, smuggling without `atob`, protocol-relative form actions, reading `glossary/` / `docProps/` / `customXml/`, hex and split-string URL rebuilding, flagging executables by name in unopened entries. (F-13; M)
 14. **Polish:** virtualise or page the tree and URL table; mark zero-width characters; escape ` › ` in names; require more text before language detection; grow the OVBA buffer as needed; dedupe the DIFAT; consolidate `printableStrings` and the auto-run name lists; offer query-token redaction in export and graph. (L-03, L-04, L-06, L-07, L-09–L-12; S each)
+
+## 9. Resolution
+
+Every finding above was addressed in the follow-up change. Regression tests for each one live in
+`tests/fileContentReview.test.ts` (plus pipeline cases in `tests/fileContentPipeline.test.ts`); the current behaviour is
+described in `docs/file-content-analysis.md`.
+
+| ID | Fix |
+| --- | --- |
+| F-01 | `mergeContent` takes the stop state: timeout or failure adds a medium "Content analysis could not finish (possible evasion)" finding, cancel an info one. `EXEC_API`, `CSV_INJECTION` and the DDE pattern are linear; `xmlText` / `rtfToText` use a linear `tidyLines`. The soft budget is checked in the OLE loops and before each rule; each rule pattern scans at most 4 M characters. `parseCfb` reads each sector chain once and caps all reads at twice the file size plus 16 MiB. |
+| F-02 | `TextDecoder` options include `ignoreBOM: false`; `npm run typecheck` and `npm run build` pass. |
+| F-03 | All extractor caps are in `LIMITS` and trip by name. PDFs over 16 MiB are read head and tail (trip `pdf-size`, the middle is "not opened"); `/Encrypt`, failed inflates and undecoded filters are "not opened" steps. |
+| F-04 | Field instructions are joined per field (`wordFields`). New `pdf-active` rule (JavaScript, `/Launch`, embedded files, encryption) with `#xx` name decoding; a test fails on any fact no rule reads (`CONTEXT_FACTS` lists the context-only ones). |
+| F-05 | A replacement is raised to the severity of the static finding it supersedes; `*` in `supersedes` matches a count. Tested over every title at every severity pair. |
+| F-06 | Package parts with fixed names are not flagged for `.bin` and do not make a second macro document. |
+| F-07 | The export escapes every value, puts excerpts and names in code spans, defangs URLs and strips credentials (`excerptAt` does so for all evidence); token-like query values are redacted by default. |
+| F-08 | `pickLookups`: two slots for hyperlinks / form actions, two per site, then rank. A failed capture slot passes to the next candidate. The overview says how many URLs were not checked automatically. |
+| F-09 | A ZIP found in the tail of any other format is opened as "appended ZIP" (relative and self-extractor offsets) and flagged as a polyglot. |
+| F-10 | Recipient-specific links (token or e-mail in query or path) are looked up but never captured automatically. |
+| F-11 | Every inflated byte counts toward the total; overlapping entries are refused and flagged; the total-entries limit is checked before inflating; a header that lies about the size is a decompression bomb. |
+| F-12 | UNC is high only for another host (a drive path is info); remote templates are medium unless risky; `js-exfil` needs an absolute destination; macro-URL finding only for macros or nested scripts; a standalone script's dropper finding is medium. |
+| F-13 | `\binN` object data, ActiveX auto-run events, caret / backtick stripping and joined string literals for code rules, SVG `javascript:` and `<set>` / `<animate>`, smuggling with byte arrays or `window["Blob"]`, protocol-relative actions, glossary / `docProps` / `customXml`, hex and joined-string URLs, executables flagged by name when not opened (and in the first archive past the depth limit), `StrReverse` / `CallByName`. |
+| L-01 | The Capture button captures nothing without a finished lookup. |
+| L-02 | One pacer per page; the rationale is noted in CLAUDE.md. |
+| L-03 | The language is judged only on real prose. |
+| L-04 | IPv6 hosts, balanced parentheses, wrapped URLs, namespace hosts kept in code and counted elsewhere, tracking parameters normalised. |
+| L-05 | Fixed with F-01. |
+| L-06 | The tree and URL table render 80 rows and add 500 at a time. |
+| L-07 | Zero-width and separator characters are marked and flagged; `›` is marked inside name segments. |
+| L-08 | A rule that throws marks the report partial. |
+| L-09 | "Redact tokens in export and graph" (on by default) for the Markdown summary and graph URL entities. |
+| L-10 | The OVBA buffer grows as needed. |
+| L-11 | DIFAT sector ids are de-duplicated. |
+| L-12 | One `stringRuns` and one auto-run list (`AUTO_RUN_NAMES` in `fileAnalysis.ts`). |
+| I-01 | The static archive table shows names through `safeName`. |
+| I-02 | A directory that ends early is reported as damage, not as the entries limit. |
+| I-03 | The bytes the page already read are transferred to the worker instead of reading the file twice. |

@@ -9,7 +9,7 @@ export const SOURCE_LABEL: Record<UrlKind, string> = {
   text: 'text', hyperlink: 'hyperlink', relationship: 'relationship', template: 'remote template', 'form-action': 'form action',
   'pdf-action': 'PDF action', macro: 'macro', script: 'script', attribute: 'markup attribute',
 };
-export const DECODED_LABEL = { defanged: 'defanged form', 'url-encoded': 'URL-encoded', base64: 'base64', 'char-codes': 'character codes' } as const;
+export const DECODED_LABEL = { defanged: 'defanged form', 'url-encoded': 'URL-encoded', base64: 'base64', 'char-codes': 'character codes', hex: 'hex', joined: 'joined string pieces' } as const;
 
 export const sourceText = (s: UrlSource): string => `${SOURCE_LABEL[s.kind]}${s.decoded ? ` (${DECODED_LABEL[s.decoded]})` : ''}`;
 /** What the analyst sees for a URL: defanged, never a link. */

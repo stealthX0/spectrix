@@ -9,12 +9,13 @@ import { MS_KIT_NAMES, MS_SIGNIN_CDNS, oauthUrlSignals } from '../oauthMs';
 import { analyzeContent } from '../phishing/content';
 import { detectLanguage } from '../phishing/language';
 import type { Severity } from '../fileAnalysis';
-import { BRANDS } from '../url';
+import { BRANDS, parseTargetUrl, SUSPICIOUS_TLDS } from '../url';
 import { MACRO_DOC_EXT } from './detect';
 import { excerptAt } from './decode';
 import { LIMITS, type Truncation } from './limits';
 import { extOf, safeName } from './names';
 import type { ContentEntry, ContentFinding, EmbeddedFile, Evidence, Fact, TextBlock, TextKind, UrlRecord } from './types';
+import { isHidden, joinStringLiterals } from './urls';
 
 export interface RuleContext {
   name: string;
@@ -26,6 +27,8 @@ export interface RuleContext {
   embedded: EmbeddedFile[];
   truncated: Truncation[];
   notOpened: { entry: string; reason: string }[];
+  /** The soft time budget: checked before each rule, so a slow rule set cannot run past it. */
+  expired?: () => boolean;
 }
 export interface ContentRule { id: string; title: string; run(ctx: RuleContext): ContentFinding[] }
 
@@ -43,8 +46,11 @@ const nodeOf = (ctx: RuleContext, path: string) => ctx.entries.find((e) => e.pat
 function scan(texts: TextBlock[], re: RegExp, max: number = LIMITS.maxEvidence): Evidence[] {
   const out: Evidence[] = [];
   const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+  let budget = LIMITS.maxScanChars;
   for (const t of texts) {
-    const body = t.text.length > SCAN_CAP ? t.text.slice(0, SCAN_CAP) : t.text;
+    if (budget <= 0) break;
+    const body = t.text.length > Math.min(SCAN_CAP, budget) ? t.text.slice(0, Math.min(SCAN_CAP, budget)) : t.text;
+    budget -= body.length;
     g.lastIndex = 0;
     for (let m = g.exec(body); m; m = g.exec(body)) {
       out.push({ entry: safeName(t.entry, 140), excerpt: excerptAt(body, m.index, m[0].length) });
@@ -54,19 +60,45 @@ function scan(texts: TextBlock[], re: RegExp, max: number = LIMITS.maxEvidence):
   }
   return out;
 }
-const has = (texts: TextBlock[], re: RegExp): boolean => texts.some((t) => re.test(t.text.length > SCAN_CAP ? t.text.slice(0, SCAN_CAP) : t.text));
+const has = (texts: TextBlock[], re: RegExp): boolean => {
+  let budget = LIMITS.maxScanChars;
+  for (const t of texts) {
+    if (budget <= 0) return false;
+    const body = t.text.length > Math.min(SCAN_CAP, budget) ? t.text.slice(0, Math.min(SCAN_CAP, budget)) : t.text;
+    budget -= body.length;
+    if (re.test(body)) return true;
+  }
+  return false;
+};
 const csv = (a: string[]) => [...new Set(a)].join(', ');
 
 /* ----------------------------------------------------------- macros and scripts */
 
-const EXEC_API = /\bShell(?:Execute)?\s*\(|\bShell\s+["']|WScript\.Shell|Win32_Process|\bCreateProcess[AW]?\b|\bShellExecute[AW]?\b|\b\w*[Ss]hell\w*\.Run\s*\(|\bExec\s*\(|\bStart-Process\b|ActiveXObject\s*\(\s*["']WScript/;
+const EXEC_API = /\bShell(?:Execute)?\s*\(|\bShell\s+["']|WScript\.Shell|Win32_Process|\bCreateProcess[AW]?\b|\bShellExecute[AW]?\b|\b\w{0,40}[Ss]hell\w{0,20}\.Run\s*\(|\bExec\s*\(|\bStart-Process\b|ActiveXObject\s*\(\s*["']WScript/;
 const LOLBIN = /\b(?:certutil|bitsadmin|mshta|regsvr32|rundll32|wmic|schtasks|cscript|msiexec|installutil|regasm|odbcconf|forfiles)(?:\.exe)?\b/i;
 const DOWNLOAD = /URLDownloadToFile[AW]?\b|\bDownloadString\b|\bDownloadFile\b|\bDownloadData\b|\bInvoke-WebRequest\b|\bStart-BitsTransfer\b|\bMSXML2\.(?:Server)?XMLHTTP|\bMicrosoft\.XMLHTTP|WinHttp\.WinHttpRequest|ADODB\.Stream|\bNet\.WebClient\b/i;
 const XLM_EXEC = /\bEXEC\(|\bCALL\(|\bREGISTER\(|\bFORMULA\.FILL\(|\bRUN\(/;
 
-function scriptTexts(ctx: RuleContext): TextBlock[] {
-  return ctx.texts.filter((t) => CODE.includes(t.kind) || (t.kind === 'strings' && nodeOf(ctx, t.entry)?.flags.includes('shortcut')));
+const deobCache = new WeakMap<TextBlock, TextBlock | null>();
+/**
+ * The code as it runs, not as it is written: string pieces joined ("WScr" & "ipt.Sh" & "ell") and cmd / PowerShell
+ * escape characters dropped (p^o^w^e^r^s^h^e^l^l, p`ow`ershell). Null when that changes nothing.
+ */
+function deobfuscated(t: TextBlock): TextBlock | null {
+  if (deobCache.has(t)) return deobCache.get(t)!;
+  const body = t.text.length > SCAN_CAP ? t.text.slice(0, SCAN_CAP) : t.text;
+  const joined = joinStringLiterals(body).replace(/([A-Za-z])[\^`]+(?=[A-Za-z])/g, '$1');
+  const out = joined !== body ? { entry: t.entry, kind: t.kind, text: joined } : null;
+  deobCache.set(t, out);
+  return out;
 }
+
+function scriptTexts(ctx: RuleContext): TextBlock[] {
+  const raw = ctx.texts.filter((t) => CODE.includes(t.kind) || (t.kind === 'strings' && nodeOf(ctx, t.entry)?.flags.includes('shortcut')));
+  return raw.flatMap((t) => { const d = deobfuscated(t); return d ? [t, d] : [t]; });
+}
+/** A script file that is the whole upload (not code inside a document or archive): admin scripts look like droppers. */
+const standaloneScript = (ctx: RuleContext, entry: string): boolean => ctx.entries[0]?.kind === 'script' && entry === ctx.entries[0].path;
 
 const ruleExecDownload: ContentRule = {
   id: 'exec-download', title: 'Macro or script launches programs or downloads code',
@@ -75,15 +107,17 @@ const ruleExecDownload: ContentRule = {
     const byEntry = new Map<string, TextBlock[]>();
     for (const t of scriptTexts(ctx)) byEntry.set(t.entry, [...(byEntry.get(t.entry) ?? []), t]);
     const exec: Evidence[] = [], dl: Evidence[] = [], lol: Evidence[] = [];
-    let both = false;
-    for (const [, ts] of byEntry) {
+    let both = false, embeddedBoth = false;
+    for (const [entry, ts] of byEntry) {
       const e = scan(ts, EXEC_API, 3), x = scan(ts.filter((t) => t.kind === 'formula'), XLM_EXEC, 2), d = scan(ts, DOWNLOAD, 3), l = scan(ts, LOLBIN, 3);
       const hasExec = e.length + x.length > 0;
-      if (hasExec && d.length) both = true;
-      if ((hasExec || l.length) && has(ts, /https?:\/\//i)) both = both || d.length > 0 || l.length > 0;
+      let here = hasExec && d.length > 0;
+      if ((hasExec || l.length) && has(ts, /https?:\/\//i)) here = here || d.length > 0 || l.length > 0;
+      if (here) { both = true; if (!standaloneScript(ctx, entry)) embeddedBoth = true; }
       exec.push(...e, ...x); dl.push(...d); lol.push(...l);
     }
-    if (both) out.push(find('exec-download', 'high', 'Script or macro downloads and runs code', 'It combines a way to fetch remote content with a way to start programs, the usual shape of a malware dropper.', [...dl, ...exec, ...lol]));
+    // inside a document or archive this is a dropper; as a standalone script it is also what installers do
+    if (both) out.push(find('exec-download', embeddedBoth ? 'high' : 'medium', 'Script or macro downloads and runs code', embeddedBoth ? 'It combines a way to fetch remote content with a way to start programs, the usual shape of a malware dropper.' : 'It fetches remote content and starts programs: the shape of a dropper, and also of an installer script. Check where it downloads from.', [...dl, ...exec, ...lol]));
     else {
       if (exec.length) out.push(find('exec-download', 'medium', 'Macro or script starts programs', 'It can launch other programs or shell commands. Office files rarely need to.', exec));
       if (dl.length) out.push(find('exec-download', 'medium', 'Macro or script downloads from the internet', 'It fetches content from a remote server when run.', dl));
@@ -111,14 +145,17 @@ const ruleObfuscation: ContentRule = {
   id: 'obfuscation', title: 'Obfuscated code',
   run(ctx) {
     const ts = textsOf(ctx, ['macro', 'script', 'formula']);
+    const run = scriptTexts(ctx).filter((t) => t.kind !== 'field');
     const b64 = scan(ts, /[A-Za-z0-9+/]{300,}={0,2}/, 2);
     const hex = scan(ts, /(?:[0-9a-fA-F]{2}){200,}/, 2);
     const chr = scan(ts, /(?:Chr[W$]?\(\s*\d{1,3}\s*\)\s*[&+]\s*){8,}/i, 2);
     const cat = scan(ts, /(?:"[^"\n]{1,6}"\s*[&+]\s*){12,}/, 2);
     const xor = scan(ts, /\bFor\b[^\n]{0,80}\n[^\n]{0,200}\bXor\b|charCodeAt\([^)]{0,40}\)\s*\^|\beval\s*\([^)]{0,80}(?:atob|unescape|fromCharCode)/i, 2);
-    const ev = [...b64, ...hex, ...chr, ...cat, ...xor];
+    const rev = scan(ts, /\bStrReverse\s*\(|\bCallByName\s*\(/i, 2);
+    const caret = scan(ts, /(?:[A-Za-z]\^){4,}[A-Za-z]|(?:[A-Za-z]`){3,}[A-Za-z]/, 2);
+    const ev = [...b64, ...hex, ...chr, ...cat, ...xor, ...rev, ...caret];
     if (!ev.length) return [];
-    const exec = has(ts, EXEC_API) || has(ts, DOWNLOAD) || has(ts, LOLBIN);
+    const exec = has(run, EXEC_API) || has(run, DOWNLOAD) || has(run, LOLBIN);
     return [find('obfuscation', exec ? 'high' : 'medium', exec ? 'Obfuscated code that also runs programs or downloads' : 'Obfuscated code', 'Long encoded blobs, character-code chains, string splicing and XOR loops hide what code does from readers and scanners.', ev)];
   },
 };
@@ -162,7 +199,7 @@ const ruleDde: ContentRule = {
   id: 'dde', title: 'DDE command execution',
   run(ctx) {
     const out: ContentFinding[] = [];
-    const field = scan(textsOf(ctx, ['field']), /\bDDE(?:AUTO)?\b\s*["']?\s*\S/i, 3);
+    const field = scan(textsOf(ctx, ['field']), /\bDDE(?:AUTO)?\b\s*(?:["']\s*)?\S/i, 3);
     const cell = scan(textsOf(ctx, ['formula']), /\b(?:cmd|powershell|mshta|msexcel)\s*\|/i, 3);
     if (field.length || cell.length) out.push(find('dde', 'high', 'DDE field or formula runs a command', 'Dynamic Data Exchange can start programs from a document without any macro.', [...field, ...cell]));
     const c = factsOf(ctx, 'csv-formula');
@@ -176,12 +213,45 @@ const ruleDde: ContentRule = {
 
 /* ----------------------------------------------------------- remote content and embedded objects */
 
+const SHORT_HOSTS = new Set(['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'cutt.ly', 'rb.gy', 'shorturl.at', 'tiny.cc', 's.id', 't.ly', 'v.gd', 'rebrand.ly']);
+/** Why a remote template is more than a company template server: a macro template, an IP or shortener host, an odd TLD, or no template file at all. Null when none applies. */
+export function templateRisk(target: string): string | null {
+  const p = parseTargetUrl(target);
+  if (!p.ok) return 'unparseable address';
+  const v = p.value;
+  const path = v.path.toLowerCase();
+  if (/\.dotm$|\.docm$|\.xltm$|\.potm$/.test(path)) return 'a macro-enabled template';
+  if (v.isIp) return 'an IP address host';
+  if (SHORT_HOSTS.has(v.host) || (v.registrableDomain && SHORT_HOSTS.has(v.registrableDomain))) return 'a link shortener';
+  if (v.tld && SUSPICIOUS_TLDS.has(v.tld)) return 'an unusual top-level domain';
+  if (!/\.(?:dotx?|xltx?|potx?|thmx)$/.test(path)) return 'no template file name';
+  return null;
+}
+/** A UNC or file: path that names another host (\\\\host\\share, //host/x, file://host/x). A drive letter or a local path is not remote. */
+export function isRemotePath(target: string): boolean {
+  const t = target.trim().replace(/\\/g, '/');
+  const f = /^file:(\/*)(.*)$/i.exec(t);
+  if (f) {
+    const slashes = f[1].length;
+    if (slashes === 2) { const host = f[2].split('/')[0].toLowerCase(); return !!host && host !== 'localhost' && !/^[a-z]:$/.test(host); } // file://host/share
+    return slashes >= 4; // file:////host/share is remote; file:///C:/… and file:/… are local
+  }
+  const u = /^\/{2,}([^/]+)/.exec(t); // \\host\share or //host/share; \\?\C:\ and \\.\ device paths are local
+  return !!u && !/^[?.]$/.test(u[1]);
+}
+
 const ruleRemote: ContentRule = {
   id: 'remote-content', title: 'Remote templates and linked content',
   run(ctx) {
     const out: ContentFinding[] = [];
     const t = factsOf(ctx, 'remote-template', 'rtf-template');
-    if (t.length) out.push(find('remote-content', 'high', 'Remote template injection', 'The document loads a template from the internet when opened. That template can carry macros the file itself does not contain.', t.map((f) => ({ entry: safeName(f.entry, 140), excerpt: defang((f.detail ?? '').slice(0, 200)) })), ['RTF fetches remote content']));
+    if (t.length) {
+      const risky = t.map((f) => templateRisk(String(f.data?.target ?? f.detail ?? ''))).filter((r): r is string => !!r);
+      out.push(find('remote-content', risky.length ? 'high' : 'medium', 'Remote template injection', risky.length
+        ? `The document loads a template from the internet when opened (${csv(risky)}). That template can carry macros the file itself does not contain.`
+        : 'The document loads a template from a web server when opened. Company templates do this too; the template can carry macros the file itself does not contain.',
+      t.map((f) => ({ entry: safeName(f.entry, 140), excerpt: defang((f.detail ?? '').slice(0, 200)) })), ['RTF fetches remote content']));
+    }
     const rels = factsOf(ctx, 'external-rel');
     const by = new Map<string, Fact[]>();
     for (const f of rels) by.set(String(f.data?.type ?? ''), [...(by.get(String(f.data?.type ?? '')) ?? []), f]);
@@ -199,7 +269,11 @@ const ruleRemote: ContentRule = {
       out.push(find('remote-content', s[0], s[1], s[2], fs.map((f) => ({ entry: safeName(f.entry, 140), excerpt: defang(String(f.data?.target ?? '').slice(0, 200)) }))));
     }
     const unc = factsOf(ctx, 'unc-target');
-    if (unc.length) out.push(find('remote-content', 'high', 'Points at a UNC or file: path', 'Opening such a link makes Windows try to authenticate to the remote host, which can leak the user\'s NTLM hash.', unc.map((f) => ({ entry: safeName(f.entry, 140), excerpt: safeName(String(f.data?.target ?? ''), 160) }))));
+    const remoteUnc = unc.filter((f) => isRemotePath(String(f.data?.target ?? '')));
+    const localUnc = unc.filter((f) => !isRemotePath(String(f.data?.target ?? '')));
+    const uncEv = (fs: Fact[]) => fs.map((f) => ({ entry: safeName(f.entry, 140), excerpt: safeName(String(f.data?.target ?? ''), 160) }));
+    if (remoteUnc.length) out.push(find('remote-content', 'high', 'Points at a UNC or file: path on another host', 'Opening such a link makes Windows try to authenticate to the remote host, which can leak the user\'s NTLM hash.', uncEv(remoteUnc)));
+    if (localUnc.length) out.push(find('remote-content', 'info', 'Refers to a local file path', 'A path on the author\'s own drive (often the template a document was built from). It cannot leak credentials, but it shows the author\'s folder names.', uncEv(localUnc)));
     const alt = factsOf(ctx, 'altchunk');
     if (alt.length) out.push(find('remote-content', 'medium', 'Document merges another file through altChunk', 'An altChunk part embeds a second document (often HTML or RTF) that is processed when the file opens.', alt.map(fev)));
     const inc = scan(textsOf(ctx, ['field']), /\bINCLUDE(?:TEXT|PICTURE)\b[^\n]{0,200}?(?:https?:|\\\\\\\\|file:)/i, 3);
@@ -222,7 +296,7 @@ const ruleOle: ContentRule = {
       const exec = !!e && /^(?:exe|dll|scr|bat|cmd|ps1|vbs|js|hta|wsf|lnk|jar|msi|com|pif)$/.test(e);
       out.push(find('ole-objects', exec ? 'high' : 'medium', exec ? 'Embedded package drops an executable or script' : 'Embedded OLE package', 'An OLE package carries a file that Office can write to disk and run when the user double-clicks the icon.', [fev(f)]));
     }
-    const obj = factsOf(ctx, 'ole-object', 'rtf-objdata', 'rtf-object', 'rtf-package');
+    const obj = factsOf(ctx, 'ole-object', 'rtf-objdata', 'rtf-object', 'rtf-package', 'rtf-bin-object');
     if (obj.length && !pk.length) out.push(find('ole-objects', 'medium', 'Embedded OLE objects', 'Embedded objects can hide executable payloads and exploits.', obj.map(fev), ['RTF with embedded OLE objects']));
     const upd = factsOf(ctx, 'rtf-objupdate', 'rtf-linked-object');
     if (upd.length) out.push(find('ole-objects', 'medium', 'RTF forces linked objects to update', 'objupdate and linked objects make the reader fetch or refresh content without a click.', upd.map(fev)));
@@ -234,6 +308,31 @@ const ruleOle: ContentRule = {
     if (act.length) out.push(find('ole-objects', 'medium', 'Office document with ActiveX controls', 'ActiveX controls can run code.', act.map(fev), ['Office document with ActiveX controls']));
     const un = factsOf(ctx, 'vba-unreadable');
     if (un.length) out.push(find('ole-objects', 'info', 'Some macro source could not be decoded', 'The project exists but module code was unreadable (p-code only, or damaged). Treat the macros as unreviewed.', un.map(fev)));
+    return out;
+  },
+};
+
+/* ----------------------------------------------------------- PDF actions */
+
+const PDF_JS_ACTIVE = /\blaunchURL\b|\bexportDataObject\b|\bsubmitForm\b|\bgetURL\b|\bimportDataObject\b|\bnLaunch\b|\bapp\.launch|\bopenDoc\b|\bmailDoc\b|\bSOAP\.|\bNet\.HTTP\b/;
+const rulePdfActive: ContentRule = {
+  id: 'pdf-active', title: 'PDF JavaScript, launch actions and embedded files',
+  run(ctx) {
+    const out: ContentFinding[] = [];
+    const js = factsOf(ctx, 'pdf-javascript');
+    if (js.length) {
+      const code = ctx.texts.filter((t) => t.kind === 'script' && js.some((f) => t.entry === `${f.entry} › JavaScript`));
+      const active = scan(code, PDF_JS_ACTIVE, 3);
+      out.push(find('pdf-active', active.length ? 'high' : 'medium', active.length ? 'PDF JavaScript opens links, launches or exports files' : 'PDF contains JavaScript',
+        active.length ? 'Script in the PDF opens addresses, submits data or drops embedded files when it runs, read here even from inside compressed object streams.' : 'Script in the PDF runs in the reader. Ordinary documents rarely need it.',
+        [...active, ...js.map(fev)], ['PDF contains JavaScript', 'PDF runs JavaScript automatically on open']));
+    }
+    const launch = factsOf(ctx, 'pdf-launch');
+    if (launch.length) out.push(find('pdf-active', 'high', 'PDF launch action starts a program', 'A /Launch action asks the reader to run a program or open a file on the computer.', launch.map(fev), ['PDF can launch external programs (/Launch)']));
+    const emb = factsOf(ctx, 'pdf-embedded-file');
+    if (emb.length) out.push(find('pdf-active', 'medium', 'PDF carries embedded files', 'Files stored inside a PDF can be saved or opened from the reader; each one was opened and hashed here.', emb.map(fev), ['PDF has * embedded file(s)']));
+    const encrypted = factsOf(ctx, 'pdf-encrypted');
+    if (encrypted.length) out.push(find('pdf-active', 'low', 'PDF is encrypted', 'Its streams could not be read here, so scripts, links and text inside them are unknown.', encrypted.map(fev), ['PDF is encrypted']));
     return out;
   },
 };
@@ -256,6 +355,14 @@ const ruleEmbedded: ContentRule = {
     if (iso.length) out.push(find('embedded-payload', 'medium', 'Container holds a disk image', 'Disk images are used to slip files past mark-of-the-web protections.', ev(iso)));
     const mac = rows('macro-document');
     if (mac.length) out.push(find('embedded-payload', 'medium', 'Container holds a macro-enabled document', 'A macro document inside another file is a second stage worth opening separately.', ev(mac)));
+    const unopened = factsOf(ctx, 'payload-name-unopened');
+    if (unopened.length) out.push(find('embedded-payload', 'medium', 'Unopened nested archive lists executables or scripts', 'An archive below the nesting limit was not opened, but its directory names programs or scripts. Deep nesting is used to hide payloads from scanners.', unopened.map(fev)));
+    const poly = factsOf(ctx, 'polyglot');
+    if (poly.length) out.push(find('embedded-payload', 'medium', 'A ZIP archive is appended to the file (polyglot)', 'The file is valid as its own format and also carries an archive at its end. Viewers show one, extractors the other; self-extracting installers look like this too.', poly.map(fev)));
+    const jar = factsOf(ctx, 'jar-main');
+    if (jar.length) out.push(find('embedded-payload', 'medium', 'Java archive that starts a program', 'The manifest names a class that runs when the JAR is opened with Java.', jar.map(fev)));
+    const lnkRoot = factsOf(ctx, 'lnk-present').filter((f) => f.entry === ctx.entries[0]?.path);
+    if (lnkRoot.length) out.push(find('embedded-payload', 'medium', 'The file is a Windows shortcut (.lnk)', 'A shortcut sent as an attachment is a launcher: its target and arguments run a command when it is opened.', lnkRoot.map(fev)));
     const dis = factsOf(ctx, 'disguised-entry');
     for (const severe of [true, false]) {
       const f = dis.filter((d) => !!d.data?.severe === severe);
@@ -275,7 +382,7 @@ const ruleArchive: ContentRule = {
     if (bidi.length) out.push(find('archive-hygiene', 'high', 'Entry names use a bidirectional override', 'Right-to-left override characters make a name look like a harmless extension.', bidi.map(fev)));
     const esc = [...grp('path-traversal'), ...grp('absolute-path')];
     if (esc.length) out.push(find('archive-hygiene', 'medium', 'Entry names escape the extraction folder', 'Names with ../ or absolute paths can overwrite files outside the folder when extracted.', esc.map(fev)));
-    const ctl = grp('control-char');
+    const ctl = [...grp('control-char'), ...grp('invisible-char')];
     if (ctl.length) out.push(find('archive-hygiene', 'medium', 'Entry names contain control characters', 'Control characters can hide or reorder what a name shows.', ctl.map(fev)));
     const dup = grp('duplicate');
     if (dup.length) out.push(find('archive-hygiene', 'medium', 'Duplicate entry names', 'Two entries with one name can show a scanner one file and an extractor another.', dup.map(fev)));
@@ -285,7 +392,11 @@ const ruleArchive: ContentRule = {
     if (enc.length) out.push(find('archive-hygiene', 'medium', 'Contains password-protected entries', 'Encrypted entries cannot be inspected, and encryption is common in phishing attachments. They were not opened.', enc.map(fev), ['Contains password-protected entries']));
     const bomb = factsOf(ctx, 'zip-bomb');
     if (bomb.length) out.push(find('archive-hygiene', 'medium', 'Possible decompression bomb', `Data expands past a ${LIMITS.maxRatio}:1 ratio, a way to exhaust analysis tools. It was not fully extracted.`, bomb.map(fev)));
-    const dmg = factsOf(ctx, 'zip-corrupt', 'zip-damaged', 'size-mismatch');
+    const ovl = factsOf(ctx, 'zip-overlap');
+    if (ovl.length) out.push(find('archive-hygiene', 'medium', 'Overlapping archive entries', 'Several entries point at the same compressed data, a way to make one small archive expand many times over. They were not read twice.', ovl.map(fev)));
+    const special = factsOf(ctx, 'tar-special');
+    if (special.length) out.push(find('archive-hygiene', 'low', 'Archive holds links or special entries', 'Symbolic links and device entries in a TAR file can point outside the extraction folder.', special.map(fev)));
+    const dmg = factsOf(ctx, 'zip-corrupt', 'zip-damaged', 'size-mismatch', 'ole-damaged');
     if (dmg.length) out.push(find('archive-hygiene', 'low', 'Archive is damaged or inconsistent', 'The archive structure is truncated or its headers disagree with the data. Malware sometimes relies on tools reading it differently.', dmg.map(fev)));
     return out;
   },
@@ -369,8 +480,10 @@ const ruleJsExfil: ContentRule = {
       const cred = /passw|pwd|\botp\b|cvv|card.?n|mnemonic|seed.?phrase/i.test(body);
       const read = /\.value\b|FormData\s*\(|\.elements\b/.test(body);
       const send = /\bfetch\s*\(|XMLHttpRequest|\.sendBeacon\s*\(|new\s+Image\s*\(\s*\)\s*\.src|\.submit\s*\(\s*\)|\$\.(?:post|ajax)\s*\(/.test(body);
-      if (cred && read && send) out.push(find('js-exfil', 'high', 'JavaScript reads field values and sends them out', 'The script reads typed values and sends them to a server, how script-driven phishing pages capture credentials.', scan([t], /\bfetch\s*\(|XMLHttpRequest|\.sendBeacon\s*\(|\.submit\s*\(\s*\)|\$\.(?:post|ajax)\s*\(/, 2)));
-      if (cred && /createElement\(\s*['"]form['"]\s*\)/.test(body) && /\.submit\s*\(\s*\)/.test(body)) out.push(find('js-exfil', 'high', 'Script builds and submits a form at runtime', 'Building the form in code keeps the destination out of the visible markup.', scan([t], /createElement\(\s*['"]form['"]\s*\)/, 2)));
+      // an application's own login code posts to a relative path; a phishing page sends to an absolute address elsewhere
+      const external = /["'`](?:https?:)?\/\/[^"'`\s/]{3,}/.test(body) || EXFIL_SERVICES.test(body);
+      if (cred && read && send && external) out.push(find('js-exfil', 'high', 'JavaScript reads field values and sends them out', 'The script reads typed values and sends them to a server, how script-driven phishing pages capture credentials.', scan([t], /\bfetch\s*\(|XMLHttpRequest|\.sendBeacon\s*\(|\.submit\s*\(\s*\)|\$\.(?:post|ajax)\s*\(/, 2)));
+      if (cred && external && /createElement\(\s*['"]form['"]\s*\)/.test(body) && /\.submit\s*\(\s*\)/.test(body)) out.push(find('js-exfil', 'high', 'Script builds and submits a form at runtime', 'Building the form in code keeps the destination out of the visible markup.', scan([t], /createElement\(\s*['"]form['"]\s*\)/, 2)));
     }
     const svc = scan([...js, ...textsOf(ctx, ['html-source'])], EXFIL_SERVICES, 3);
     if (svc.length) out.push(find('js-exfil', 'high', 'Page posts to a data-collection service', 'Bot webhooks and form-relay services are used to receive stolen data without running a server.', svc));
@@ -384,8 +497,12 @@ const ruleSmuggling: ContentRule = {
     const out: ContentFinding[] = [];
     for (const t of textsOf(ctx, ['script'])) {
       const b = t.text.length > SCAN_CAP ? t.text.slice(0, SCAN_CAP) : t.text;
-      if (/new\s+Blob\s*\(/.test(b) && /msSaveOrOpenBlob|msSaveBlob|createObjectURL|\.download\s*=|saveAs\s*\(/.test(b) && (/atob\s*\(|fromCharCode/.test(b) || /[A-Za-z0-9+/]{2000,}/.test(b))) {
-        out.push(find('html-smuggling', 'high', 'HTML smuggling: the page builds a file in the browser and saves it', 'The payload is assembled by script, so it never crosses the network as a file and slips past gateways.', scan([t], /new\s+Blob\s*\(|createObjectURL|msSaveOrOpenBlob/, 3)));
+      // Blob may be reached as window["Blob"], and the payload may be a byte-array literal instead of base64
+      const blob = /new\s+(?:window\s*\[\s*["']Blob["']\s*\]|Blob)\s*\(|\[\s*["']Blob["']\s*\]/.test(b);
+      const save = /msSaveOrOpenBlob|msSaveBlob|createObjectURL|\.download\s*=|\[\s*["']download["']\s*\]\s*=|saveAs\s*\(/.test(b);
+      const payload = /atob\s*\(|fromCharCode/.test(b) || /[A-Za-z0-9+/]{2000,}/.test(b) || /(?:0x[0-9a-fA-F]{1,2}|\d{1,3})(?:\s{0,4},\s{0,4}(?:0x[0-9a-fA-F]{1,2}|\d{1,3})){400,}/.test(b);
+      if (blob && save && payload) {
+        out.push(find('html-smuggling', 'high', 'HTML smuggling: the page builds a file in the browser and saves it', 'The payload is assembled by script, so it never crosses the network as a file and slips past gateways.', scan([t], /new\s+Blob\s*\(|\[\s*["']Blob["']\s*\]|createObjectURL|msSaveOrOpenBlob/, 3)));
       }
     }
     for (const f of factsOf(ctx, 'html-data-uri')) {
@@ -429,16 +546,23 @@ const ruleLureWording: ContentRule = {
   run(ctx) {
     const text = ctx.texts.filter((t) => t.kind === 'text').map((t) => t.text).join('\n').slice(0, 120_000);
     if (text.trim().length < 20) return [];
+    // the language detector guesses wildly on junk (binary strings, "AAAA…", one letter per file): only judge real prose
+    const sample = text.slice(0, 20_000);
+    const letters = sample.match(/\p{L}/gu) ?? [];
+    const solid = sample.replace(/\s+/g, '').length;
+    // ideographic scripts say in one character what alphabets say in about three
+    const weight = letters.length + 2 * (sample.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0);
+    const prose = weight >= 80 && new Set(letters.map((c) => c.toLowerCase())).size >= 10 && letters.length / Math.max(1, solid) >= 0.6;
     // The wording rules read English. Text in another language is never sent to a translator (file content stays in the
     // browser), so say so instead of letting "nothing found" look like a clean result.
     const lang = detectLanguage(text.slice(0, 6000)); // capped: the language detector has regexes that are quadratic on long hostile strings
-    const translation = lang.code && lang.code !== 'en'
+    const translation = prose && lang.code && lang.code !== 'en'
       ? { language: { code: lang.code, name: lang.name }, status: 'unavailable' as const, detail: `The text looks like ${lang.name}. File content is analysed in your browser and is not sent to a translator.`, original: { subject: null, text } }
       : undefined;
     const { analysis } = analyzeContent({ subject: null, text, html: null, linkCount: ctx.urls.length, attachments: [], displayName: null, fromDomain: null, fromIsFreeMail: false, translation });
     const out: ContentFinding[] = [];
-    if (!analysis.languageSupported) {
-      out.push(find('lure-wording', 'info', `Wording could not be analysed${lang.code && lang.code !== 'en' ? ` (${lang.name})` : ' in this language'}`, 'The wording rules are written for English and the text was not translated, so few or no wording findings here does NOT mean the content is clean. Judge it on its links, macros and structure.', [{ entry: safeName(ctx.name, 140), excerpt: lang.code && lang.code !== 'en' ? `detected language: ${lang.name}` : 'mostly non-Latin script' }]));
+    if (!analysis.languageSupported && prose) {
+      out.push({ partial: true, ...find('lure-wording', 'info', `Wording could not be analysed${lang.code && lang.code !== 'en' ? ` (${lang.name})` : ' in this language'}`, 'The wording rules are written for English and the text was not translated, so few or no wording findings here does NOT mean the content is clean. Judge it on its links, macros and structure.', [{ entry: safeName(ctx.name, 140), excerpt: lang.code && lang.code !== 'en' ? `detected language: ${lang.name}` : 'mostly non-Latin script' }]) });
     }
     const cats = analysis.categories.filter((c) => c.matches.length);
     const strong = cats.filter((c) => c.strong);
@@ -499,7 +623,7 @@ const ruleUrlTraits: ContentRule = {
   run(ctx) {
     const out: ContentFinding[] = [];
     const ev = (us: UrlRecord[]): Evidence[] => us.slice(0, LIMITS.maxEvidence).map((u) => ({ entry: safeName(u.sources[0]?.entry ?? ctx.name, 140), excerpt: defang(u.url).slice(0, 200) }));
-    const hidden = ctx.urls.filter((u) => u.sources.some((s) => s.decoded === 'base64' || s.decoded === 'char-codes' || s.decoded === 'url-encoded'));
+    const hidden = ctx.urls.filter((u) => u.sources.some((s) => isHidden(s.decoded)));
     if (hidden.length) out.push(find('url-traits', 'medium', 'Links hidden by encoding', 'Addresses that only appear after decoding base64, character codes or URL-encoding are being concealed from readers and scanners.', ev(hidden)));
     const dl = ctx.urls.filter((u) => u.reasons.includes('executable or archive file'));
     if (dl.length) out.push(find('url-traits', 'medium', 'Link to an executable or archive file', 'The file points at something that downloads a program or archive.', ev(dl)));
@@ -507,7 +631,9 @@ const ruleUrlTraits: ContentRule = {
     if (ip.length) out.push(find('url-traits', 'low', 'Link to a raw IP address', 'Legitimate documents rarely link to a bare IP address.', ev(ip)));
     const sh = ctx.urls.filter((u) => u.reasons.includes('link shortener'));
     if (sh.length) out.push(find('url-traits', 'low', 'Link shortener', 'A shortened link hides its real destination.', ev(sh)));
-    const macroUrl = ctx.urls.filter((u) => u.sources.some((s) => s.kind === 'macro' || s.kind === 'script'));
+    // macros, and scripts carried inside a document or archive; a standalone script or a web page naming URLs is normal
+    const rootPath = ctx.entries[0]?.path;
+    const macroUrl = ctx.urls.filter((u) => u.sources.some((s) => s.kind === 'macro' || (s.kind === 'script' && s.entry !== rootPath && nodeOf(ctx, s.entry)?.depth !== 0)));
     if (macroUrl.length && (ctx.facts.some((f) => f.id === 'vba-present') || ctx.entries.some((e) => e.flags.includes('script')))) out.push(find('url-traits', 'medium', 'Macro or script contains web addresses', 'Code that carries web addresses usually fetches something from them.', ev(macroUrl)));
     return out;
   },
@@ -525,9 +651,15 @@ const ruleCompleteness: ContentRule = {
   },
 };
 
+/**
+ * Facts recorded as context only: they describe the file (its layout, encoding, size) and feed no finding by design.
+ * Every other fact an extractor produces must be read by a rule; a test fails on a fact nobody reads.
+ */
+export const CONTEXT_FACTS: ReadonlySet<string> = new Set(['ole-directory', 'defined-names', 'text-encoding', 'pdf-uri', 'oversize']);
+
 export const CONTENT_RULES: ContentRule[] = [
   ruleMacroPresent, ruleAutorun, ruleExecDownload, rulePowerShell, ruleObfuscation, ruleXlm, ruleDde,
-  ruleRemote, ruleOle, ruleEmbedded, ruleArchive, ruleInvoiceMacro,
+  ruleRemote, ruleOle, rulePdfActive, ruleEmbedded, ruleArchive, ruleInvoiceMacro,
   ruleCredentialForm, ruleSigninKit, ruleJsExfil, ruleSmuggling, ruleHtmlMisc,
   ruleLureWording, ruleLures, ruleOAuth, ruleUrlTraits, ruleCompleteness,
 ];
@@ -537,10 +669,13 @@ const RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1, info: 0 };
 /** Runs every rule. A rule that throws becomes a visible info finding; nothing is dropped silently. Same-title findings merge. */
 export function runRules(ctx: RuleContext, rules: ContentRule[] = CONTENT_RULES): ContentFinding[] {
   const all: ContentFinding[] = [];
+  const skipped: string[] = [];
   for (const r of rules) {
+    if (r.id !== 'completeness' && ctx.expired?.()) { skipped.push(r.title); continue; }
     try { all.push(...r.run(ctx)); }
-    catch (e) { all.push(find(r.id, 'info', `Rule "${r.title}" could not run`, `${e instanceof Error ? e.message.slice(0, 120) : 'error'}. Its checks are missing from this result, so it is not an all-clear.`)); }
+    catch (e) { all.push({ ...find(r.id, 'info', `Rule "${r.title}" could not run`, `${e instanceof Error ? e.message.slice(0, 120) : 'error'}. Its checks are missing from this result, so it is not an all-clear.`), partial: true }); }
   }
+  if (skipped.length) all.push({ ...find('completeness', 'info', 'Some checks did not run: the time budget was spent', `${skipped.length} check(s) were skipped (${skipped.slice(0, 6).join('; ')}${skipped.length > 6 ? '; …' : ''}). Their findings are missing, so this is not an all-clear.`), partial: true });
   const merged = new Map<string, ContentFinding>();
   for (const f of all) {
     const k = `${f.rule}|${f.title}`;

@@ -11,8 +11,9 @@ import { pushRecent } from '../lib/storage';
 import { analyzeFile, type FileAnalysis, type Severity } from '../../shared/fileAnalysis';
 import { enrichmentFindings } from '../../shared/fileContent/enrich';
 import { contentMarkdown } from '../../shared/fileContent/markdown';
-import { mergeContent, NOT_AN_ALL_CLEAR } from '../../shared/fileContent/score';
+import { mergeContent, NOT_AN_ALL_CLEAR, type ContentStop } from '../../shared/fileContent/score';
 import type { ContentFinding } from '../../shared/fileContent/types';
+import { safeName } from '../../shared/fileContent/names';
 import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvestigation } from '../lib/graphStore';
 import { fileContentInvestigation } from '../lib/fileContentGraph';
 import { ContentAnalysis } from './file/ContentAnalysis';
@@ -104,7 +105,7 @@ function LocalReport({ a }: { a: FileAnalysis }) {
 
       {a.archive && (
         <Card title={`Archive contents (${a.archive.totalEntries} entr${a.archive.totalEntries === 1 ? 'y' : 'ies'})`}>
-          <DataTable head={['Name', 'Size', 'Notes']} rows={a.archive.entries.slice(0, 200).map((e) => [<span key="n" className="break-all font-mono text-xs">{e.name}</span>, fmtBytes(e.size), e.encrypted ? <Badge key="x" tone="warn">encrypted</Badge> : '']) } />
+          <DataTable head={['Name', 'Size', 'Notes']} rows={a.archive.entries.slice(0, 200).map((e) => [<span key="n" className="break-all font-mono text-xs">{safeName(e.name, 300)}</span>, fmtBytes(e.size), e.encrypted ? <Badge key="x" tone="warn">encrypted</Badge> : '']) } />
           {a.archive.truncated && <p className="mt-2 text-xs text-faint">Showing the first {a.archive.entries.length} entries.</p>}
         </Card>
       )}
@@ -294,6 +295,7 @@ export default function FilePage() {
   const rep = useApi<FileReputation>('/api/file/hash', hash ? { hash } : null);
   const content = useContentAnalysis();
   const [contentNote, setContentNote] = useState<string | null>(null);
+  const [redactTokens, setRedactTokens] = useState(true);
 
   // A hash that does not belong to the loaded file (typed in, or back/forward) drops the stale local report and file handle.
   useEffect(() => {
@@ -314,7 +316,9 @@ export default function FilePage() {
       await new Promise((r) => setTimeout(r, 0)); // let the spinner paint before the synchronous scan
       const a = await analyzeFile(bytes, f.name);
       fileRef.current = f; setLocal(a);
-      void content.start(f); // runs in a Web Worker; the file is not uploaded
+      // runs in a Web Worker; the file is not uploaded. The bytes read above are transferred to it, so the page does not
+      // hold a second copy of a large file (they are not used here after this point)
+      void content.start(f, bytes);
       navigate(`/file?hash=${a.sha256}`);
     } catch {
       setLocalErr('Could not read that file. It may have been moved or is too large for this browser to load.');
@@ -324,13 +328,14 @@ export default function FilePage() {
 
   const report = content.state.status === 'done' ? content.state.report : null;
   const extra = useMemo(() => enrichmentFindings(content.pipe.urls, content.pipe.hashes), [content.pipe.urls, content.pipe.hashes]);
-  const merged = useMemo(() => (local ? mergeContent(local, report, extra) : null), [local, report, extra]);
+  const stopped: ContentStop | null = content.state.status === 'failed' ? 'failed' : content.state.status === 'stopped' ? (content.state.reason === 'timeout' ? 'timeout' : 'cancelled') : null;
+  const merged = useMemo(() => (local ? mergeContent(local, report, extra, stopped) : null), [local, report, extra, stopped]);
   const view: FileAnalysis | null = local && merged ? { ...local, findings: merged.findings, score: merged.score, level: merged.level } : null;
 
   const openGraph = async () => {
     if (!report) return;
     const now = Date.now();
-    const inv = fileContentInvestigation(report, content.pipe.urls, now, newInvestigationId(now));
+    const inv = fileContentInvestigation(report, content.pipe.urls, now, newInvestigationId(now), { redact: redactTokens });
     handOffInvestigation(inv);
     const stored = await saveInvestigation(inv, { store: browserGraphStore });
     setContentNote(stored ? null : 'Opened in memory only (saving investigations is off or unavailable).');
@@ -340,7 +345,7 @@ export default function FilePage() {
     if (!report) return;
     const notes: Record<string, string> = {};
     for (const r of content.pipe.urls) if (r.lookup.status === 'done') notes[r.record.url] = `${r.lookup.result.verdict}; capture: ${r.capture.status === 'done' ? r.capture.result.status : r.capture.status}`;
-    try { await navigator.clipboard.writeText(contentMarkdown(report, notes)); setContentNote('Markdown summary copied (derived findings, defanged; no file contents).'); } catch { setContentNote('The clipboard is not available.'); }
+    try { await navigator.clipboard.writeText(contentMarkdown(report, notes, { redact: redactTokens })); setContentNote(`Markdown summary copied (derived findings, defanged${redactTokens ? ', tokens redacted' : ''}; no file contents).`); } catch { setContentNote('The clipboard is not available.'); }
   };
 
   const vtConfigured = rep.data?.providers.some((p) => p.name.startsWith('VirusTotal') && !p.skipped) ?? false;
@@ -382,6 +387,7 @@ export default function FilePage() {
             onCancel={content.stop}
             onLookupUrl={(u) => void content.pipeline.lookupUrl(u)} onCaptureUrl={(u) => void content.pipeline.captureUrl(u)} onLookupHash={(h) => void content.pipeline.lookupHash(h)}
             onOpenGraph={() => void openGraph()} onCopyMarkdown={() => void copyMarkdown()}
+            redact={redactTokens} onRedactChange={setRedactTokens}
           />
         </div>
       )}

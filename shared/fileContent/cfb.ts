@@ -11,7 +11,14 @@ export interface CfbEntry {
   size: number;
   start: number;
 }
-export interface Cfb { entries: CfbEntry[]; read(e: CfbEntry): Uint8Array | null; problems: string[] }
+export interface Cfb {
+  entries: CfbEntry[];
+  /** A stream's bytes, or null (not a stream, damaged, or the read budget is spent: see `readCapped`). */
+  read(e: CfbEntry): Uint8Array | null;
+  problems: string[];
+  /** True once reads were refused because the bytes copied out passed the read budget (many entries sharing one chain). */
+  readCapped(): boolean;
+}
 
 const MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const u16 = (b: Uint8Array, o: number) => (o + 2 <= b.length ? b[o] | (b[o + 1] << 8) : 0);
@@ -19,7 +26,10 @@ const u32 = (b: Uint8Array, o: number) => (o + 4 <= b.length ? (b[o] | (b[o + 1]
 const ENDOFCHAIN = 0xfffffffe;
 const FREESECT = 0xffffffff;
 
-export function parseCfb(b: Uint8Array, maxEntries = 4000): Cfb | { error: string } {
+/** Bytes copied out of one compound file, all reads together: a few times the file, so entries that share one sector chain cannot multiply the work. */
+export const cfbReadBudget = (fileBytes: number): number => 2 * fileBytes + 16 * 1024 * 1024;
+
+export function parseCfb(b: Uint8Array, maxEntries = 4000, readBudget: number = cfbReadBudget(b.length)): Cfb | { error: string } {
   if (b.length < 512 || !MAGIC.every((v, i) => b[i] === v)) return { error: 'not an OLE compound file' };
   const shift = u16(b, 0x1e);
   const miniShift = u16(b, 0x20);
@@ -35,13 +45,16 @@ export function parseCfb(b: Uint8Array, maxEntries = 4000): Cfb | { error: strin
   const problems: string[] = [];
 
   // FAT: sector ids listed in the header's DIFAT, then in DIFAT sectors
+  // a hostile DIFAT can list one FAT sector many times; each sector is used once, so the FAT stays within the file's size
   const fatIds: number[] = [];
-  for (let i = 0; i < 109; i++) { const id = u32(b, 0x4c + i * 4); if (id !== FREESECT && id !== ENDOFCHAIN) fatIds.push(id); }
+  const fatSeen = new Set<number>();
+  const addFat = (id: number) => { if (id !== FREESECT && id !== ENDOFCHAIN && !fatSeen.has(id)) { fatSeen.add(id); fatIds.push(id); } };
+  for (let i = 0; i < 109; i++) addFat(u32(b, 0x4c + i * 4));
   let difat = u32(b, 0x44);
   for (let n = u32(b, 0x48), guard = 0; n > 0 && difat !== ENDOFCHAIN && difat !== FREESECT && guard < maxSectors; n--, guard++) {
     const s = sector(difat);
     if (!s) { problems.push('DIFAT chain is damaged'); break; }
-    for (let i = 0; i < ssz / 4 - 1; i++) { const id = u32(s, i * 4); if (id !== FREESECT && id !== ENDOFCHAIN) fatIds.push(id); }
+    for (let i = 0; i < ssz / 4 - 1; i++) addFat(u32(s, i * 4));
     difat = u32(s, ssz - 4);
   }
   const fat: number[] = [];
@@ -62,7 +75,7 @@ export function parseCfb(b: Uint8Array, maxEntries = 4000): Cfb | { error: strin
     return out;
   };
   const readChain = (start: number, size: number | null): Uint8Array => {
-    const ids = chain(start, fat, maxSectors);
+    const ids = chain(start, fat, size === null ? maxSectors : Math.min(maxSectors, Math.ceil(size / ssz)));
     const out = new Uint8Array(ids.length * ssz);
     let o = 0;
     for (const id of ids) { const s = sector(id); if (!s) break; out.set(s, o); o += ssz; }
@@ -113,10 +126,27 @@ export function parseCfb(b: Uint8Array, maxEntries = 4000): Cfb | { error: strin
     for (let i = 0; i + 4 <= mf.length; i += 4) miniFat.push(u32(mf, i));
   }
   let miniStream: Uint8Array | null = null;
+  // one copy per chain: entries that share a start sector share the bytes, and every copy draws on the read budget
+  const chainCache = new Map<number, { asked: number; bytes: Uint8Array }>();
+  let copied = 0;
+  let capped = false;
+  const spend = (n: number): boolean => {
+    if (copied + n > readBudget) { if (!capped) { capped = true; problems.push('streams share sector chains; reading stopped at the read limit'); } return false; }
+    copied += n;
+    return true;
+  };
   const read = (e: CfbEntry): Uint8Array | null => {
     if (e.kind !== 'stream') return null;
     if (e.size > b.length) return null;
-    if (e.size >= cutoff) return readChain(e.start, e.size);
+    if (e.size >= cutoff) {
+      const have = chainCache.get(e.start);
+      if (have && have.asked >= e.size) return have.bytes.subarray(0, Math.min(have.bytes.length, e.size));
+      if (!spend(e.size - (have?.asked ?? 0))) return null;
+      const bytes = readChain(e.start, e.size);
+      chainCache.set(e.start, { asked: e.size, bytes });
+      return bytes;
+    }
+    if (!spend(e.size)) return null;
     miniStream ??= readChain(raws[0].start, raws[0].size);
     const ids = chain(e.start, miniFat, Math.floor(miniStream.length / mssz) + 2);
     const out = new Uint8Array(ids.length * mssz);
@@ -129,5 +159,5 @@ export function parseCfb(b: Uint8Array, maxEntries = 4000): Cfb | { error: strin
     }
     return out.subarray(0, Math.min(o, e.size));
   };
-  return { entries, read, problems };
+  return { entries, read, problems, readCapped: () => capped };
 }

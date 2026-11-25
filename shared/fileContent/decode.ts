@@ -16,7 +16,7 @@ export function decodeText(b: Uint8Array, maxChars = 1_000_000): Decoded {
     if (n >= 8 && oddZero > n * 0.3 && evenZero < n * 0.05) r = { text: new TextDecoder('utf-16le').decode(cut), encoding: 'utf-16le' };
     else if (n >= 8 && evenZero > n * 0.3 && oddZero < n * 0.05) r = { text: new TextDecoder('utf-16be').decode(cut), encoding: 'utf-16be' };
     else {
-      try { r = { text: new TextDecoder('utf-8', { fatal: true }).decode(cut), encoding: 'utf-8' }; }
+      try { r = { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(cut), encoding: 'utf-8' }; }
       catch { r = { text: new TextDecoder('latin1').decode(cut), encoding: 'latin1' }; }
     }
   }
@@ -37,7 +37,7 @@ export function looksLikeUtf8Text(b: Uint8Array): boolean {
   const n = Math.min(b.length, 4096);
   if (n < 8) return false;
   let text: string;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(0, n), { stream: true }); } catch { return false; } // stream: a cut multi-byte tail is fine
+  try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(b.subarray(0, n), { stream: true }); } catch { return false; } // stream: a cut multi-byte tail is fine
   let ctl = 0;
   for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if (c < 32 && c !== 9 && c !== 10 && c !== 13) ctl++; }
   return ctl === 0;
@@ -53,11 +53,33 @@ export function hexToBytes(hex: string, maxBytes: number): Uint8Array {
   return out;
 }
 
-/** Short, single-line, escaped excerpt around an index (evidence). Plain text only. */
+/** Strips spaces and tabs before each line break, then collapses runs of blank lines. Linear on any input (the regex forms of this backtrack quadratically on long runs of spaces in some engines). */
+export function tidyLines(s: string): string {
+  const lines = s.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let e = l.length;
+    while (e > 0 && (l.charCodeAt(e - 1) === 32 || l.charCodeAt(e - 1) === 9)) e--;
+    if (e !== l.length) lines[i] = l.slice(0, e);
+  }
+  const out: string[] = [];
+  let blank = 0;
+  for (const l of lines) { if (l === '') { if (++blank > 1) continue; } else blank = 0; out.push(l); }
+  return out.join('\n').trim();
+}
+
+/** A URL inside an excerpt, made inert: credentials removed, scheme and dots defanged. Other script-like schemes are broken too. */
+export function inertUrls(s: string): string {
+  return s
+    .replace(/\b(?:https?|ftp):\/\/[^\s"'<>()\[\]`]{1,400}/gi, (u) => u.replace(/^((?:https?|ftp):\/\/)[^/?#@\s]{1,200}@/i, '$1').replace(/^(h)ttp/i, '$1xxp').replace(/^ftp/i, 'fxp').replace(/\./g, '[.]'))
+    .replace(/\b(javascript|vbscript|data)\s*:/gi, '$1[:]');
+}
+
+/** Short, single-line, escaped excerpt around an index (evidence). Plain text only: URLs in it are defanged and lose any credentials. */
 export function excerptAt(text: string, index: number, length = 0, radius = 60): string {
   const from = Math.max(0, index - 20);
   const to = Math.min(text.length, index + Math.max(length, 1) + radius);
   // eslint-disable-next-line no-control-regex
-  const s = text.slice(from, to).replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return `${from > 0 ? '…' : ''}${s.slice(0, 160)}${to < text.length ? '…' : ''}`;
+  const s = text.slice(from, to).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200d\u2028\u2029\u2060\ufeff\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return `${from > 0 ? '…' : ''}${inertUrls(s.slice(0, 160))}${to < text.length ? '…' : ''}`;
 }

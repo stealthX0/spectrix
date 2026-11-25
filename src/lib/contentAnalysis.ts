@@ -13,7 +13,7 @@ export type ContentOutcome =
   | { status: 'failed'; message: string };
 
 export interface WorkerLike {
-  postMessage(m: unknown): void;
+  postMessage(m: unknown, transfer?: Transferable[]): void;
   terminate(): void;
   onmessage: ((e: { data: unknown }) => void) | null;
   onerror: ((e: { message?: string }) => void) | null;
@@ -26,6 +26,10 @@ export interface RunOptions {
   createWorker: () => WorkerLike;
 }
 
+/**
+ * `source` is the File, or bytes the page already read: those are transferred to the worker, not copied, so a large
+ * file is held once (the caller's buffer is detached and must not be used afterwards).
+ */
 export function runContentAnalysis(source: Blob | Uint8Array, name: string, o: RunOptions): Promise<ContentOutcome> {
   return new Promise((resolve) => {
     if (o.signal?.aborted) { resolve({ status: 'cancelled' }); return; }
@@ -51,6 +55,9 @@ export function runContentAnalysis(source: Blob | Uint8Array, name: string, o: R
       else if (m?.type === 'error') done({ status: 'failed', message: m.message ?? 'The analysis failed.' });
     };
     worker.onerror = (e) => done({ status: 'failed', message: e.message ?? 'The analysis worker crashed.' });
-    worker.postMessage(source instanceof Uint8Array ? { type: 'analyze', name, bytes: source } : { type: 'analyze', name, file: source });
+    if (source instanceof Uint8Array) {
+      const whole = source.byteOffset === 0 && source.byteLength === source.buffer.byteLength && source.buffer instanceof ArrayBuffer;
+      worker.postMessage({ type: 'analyze', name, bytes: source }, whole ? [source.buffer as ArrayBuffer] : []);
+    } else worker.postMessage({ type: 'analyze', name, file: source });
   });
 }

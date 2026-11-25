@@ -3,7 +3,7 @@ import { latin1 } from '../decode';
 import type { Env } from '../env';
 import { inflate } from '../inflate';
 import { LIMITS } from '../limits';
-import { nameHazards, safeName, HAZARD_LABEL } from '../names';
+import { nameHazards, safeName, safeSegment, HAZARD_LABEL } from '../names';
 import { printableStrings } from './ole';
 
 export function extractLnk(env: Env, entry: string, bytes: Uint8Array): void {
@@ -19,11 +19,14 @@ export async function extractOneNote(env: Env, entry: string, bytes: Uint8Array)
   env.addText(entry, 'strings', printableStrings(bytes.subarray(0, 8 * 1024 * 1024), 6, 150_000));
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let kids = 0;
-  outer: for (let i = 0; i + 36 < bytes.length && kids < 20; i++) {
+  outer: for (let i = 0; i + 36 < bytes.length; i++) {
     for (let k = 0; k < 16; k++) if (bytes[i + k] !== FDS[k]) continue outer;
+    if (kids >= LIMITS.maxOneNoteFiles) { env.budget.trip('onenote-files', `More than ${LIMITS.maxOneNoteFiles} embedded files in the OneNote section; the rest were not opened.`); break; }
+    if (env.budget.expired()) { env.notOpened(entry, 'time budget spent before every embedded file was read'); break; }
     const lo = dv.getUint32(i + 16, true), hi = dv.getUint32(i + 20, true);
     const start = i + 36;
-    if (hi !== 0 || lo === 0 || start + lo > bytes.length || lo > LIMITS.maxEntryBytes) continue;
+    if (hi !== 0 || lo === 0 || start + lo > bytes.length) continue; // not a real file record
+    if (lo > LIMITS.maxEntryBytes) { env.notOpened(entry, 'an embedded file is larger than the extraction limit'); i = start + lo - 1; continue; }
     kids++;
     await env.child(`onenote-embedded-${kids}.bin`, bytes.subarray(start, start + lo), 'file embedded in the OneNote section');
     i = start + lo - 1;
@@ -62,8 +65,8 @@ export async function extractTar(env: Env, entry: string, bytes: Uint8Array): Pr
     if (type === '0' && size > 0) {
       n++;
       for (const hz of nameHazards(name)) env.addFact({ id: 'name-hazard', entry, detail: `${safeName(name, 120)}: ${HAZARD_LABEL[hz]}`, data: { hazard: hz } });
-      if (size > LIMITS.maxEntryBytes || p + size > bytes.length) { env.notOpened(`${entry} › ${safeName(name, 120)}`, size > LIMITS.maxEntryBytes ? 'larger than the extraction limit' : 'data runs past the end of the file'); }
-      else if (env.budget.bytes + size > LIMITS.maxTotalBytes) { env.budget.trip('total-bytes', 'Total extraction limit reached inside a TAR file.'); env.notOpened(`${entry} › ${safeName(name, 120)}`, 'the total extraction limit was reached'); }
+      if (size > LIMITS.maxEntryBytes || p + size > bytes.length) { env.notOpened(`${entry} › ${safeSegment(name, 120)}`, size > LIMITS.maxEntryBytes ? 'larger than the extraction limit' : 'data runs past the end of the file'); }
+      else if (env.budget.bytes + size > LIMITS.maxTotalBytes) { env.budget.trip('total-bytes', 'Total extraction limit reached inside a TAR file.'); env.notOpened(`${entry} › ${safeSegment(name, 120)}`, 'the total extraction limit was reached'); }
       else { env.budget.bytes += size; await env.child(name, bytes.subarray(p, p + size), 'TAR entry'); }
     } else if (type !== '5' && type !== '0') env.addFact({ id: 'tar-special', entry, detail: `${type}: ${safeName(name, 80)}` });
     p += Math.ceil(size / 512) * 512;
@@ -78,6 +81,7 @@ export async function extractGzip(env: Env, entry: string, bytes: Uint8Array, na
   const r = await inflate(bytes, 'gzip', cap);
   if (!r.ok) { env.notOpened(entry, `gzip data could not be inflated (${r.error})`); return; }
   if (r.truncated) {
+    env.budget.bytes += r.bytes.length; // the work was done: it counts toward the total even though the result is dropped
     const bomb = ratioCap <= Math.min(LIMITS.maxEntryBytes, room);
     env.budget.trip(bomb ? 'ratio' : 'entry-bytes', bomb ? `A gzip file inflated past ${LIMITS.maxRatio}:1.` : 'A gzip file was larger than the extraction limit.');
     env.addFact({ id: bomb ? 'zip-bomb' : 'oversize', entry, detail: 'gzip' });

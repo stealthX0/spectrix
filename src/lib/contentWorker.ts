@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /**
  * Web Worker entry: runs the content analysis off the main thread so a hostile file cannot freeze the page. The file
- * arrives as a File (its bytes are read here, not copied through the main thread). Nothing is sent anywhere.
+ * arrives as bytes the page already read (transferred, not copied) or as a File read here. Nothing is sent anywhere.
  */
 import { analyzeContent } from '../../shared/fileContent/analyze';
 

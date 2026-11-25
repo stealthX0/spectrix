@@ -5,7 +5,7 @@ import { enrichmentFindings, overviewLine, providerSummary, type HashRow, type U
 import type { ContentReport, EmbeddedFile, UrlRecord } from '../shared/fileContent/types';
 import type { FileReputation, UrlLookup } from '../shared/types';
 import type { SandboxCaptureResult } from '../shared/pageCapture';
-import { COST, PIPELINE, createPacer, createPipeline, rankEmbedded, type PipelineDeps, type PipelineState } from '../src/lib/fileContentPipeline';
+import { COST, PIPELINE, createPacer, createPipeline, pickLookups, rankEmbedded, type PipelineDeps, type PipelineState } from '../src/lib/fileContentPipeline';
 import { mergeContent, NOT_AN_ALL_CLEAR } from '../shared/fileContent/score';
 import { analyzeFile } from '../shared/fileAnalysis';
 import { cfb, docx, enc, run, vbaProject } from './contentFixtures';
@@ -189,6 +189,58 @@ describe('pipeline', () => {
     assert.ok(h.calls.slice(0, before).every((c) => c.aborted()));
     assert.equal(h.calls.length, before, 'nothing new was requested after abort');
     assert.equal(h.p.getState().urls.length, 0);
+  });
+  it('F-08: a capture slot whose lookup failed passes to the next candidate', async () => {
+    const h = harness({ lookup: async (u) => { if (u === 'https://u0.example/p') throw new Error('boom'); return lookupOf(u); } });
+    h.p.start(report(6));
+    const s = await h.settle();
+    const caps = h.calls.filter((c) => c.kind === 'capture').map((c) => c.arg);
+    assert.deepEqual(caps, [1, 2, 3].map((i) => `https://u${i}.example/p`), 'three captures, the failed slot filled from u3');
+    assert.equal(s.urls[0].capture.status, 'skipped');
+    assert.match((s.urls[0].capture as { reason: string }).reason, /next link/);
+  });
+  it('F-08: lookups are spread across sites, with slots for hyperlinks', async () => {
+    const same = (i: number): UrlRecord => ({ ...rec(i), url: `https://cdn.decoy.example/s${i}`, host: 'cdn.decoy.example', sources: [{ entry: 'f', kind: 'script' }] });
+    const urls = [...Array.from({ length: 12 }, (_, i) => same(i)), { ...rec(20, 10), url: 'https://real.example/login' }, { ...rec(21, 5), url: 'https://other.example/x', sources: [{ entry: 'f', kind: 'text' }] }];
+    const picks = pickLookups(urls);
+    assert.ok(picks.some((u) => u.url === 'https://real.example/login'), 'the hyperlink has a reserved slot');
+    assert.ok(picks.some((u) => u.url === 'https://other.example/x'), 'another site gets a turn before the decoy site fills up');
+    assert.equal(picks.length, PIPELINE.lookupTop);
+  });
+  it('F-10: a recipient-specific link is looked up but never captured automatically', async () => {
+    const r = report(3);
+    r.urls[0] = { ...r.urls[0], url: 'https://phish.example/login?token=abc123SECRETxyz' };
+    const h = harness();
+    h.p.start(r);
+    const s = await h.settle();
+    const caps = h.calls.filter((c) => c.kind === 'capture').map((c) => c.arg);
+    assert.ok(!caps.includes(r.urls[0].url));
+    assert.ok(h.calls.some((c) => c.kind === 'lookup' && c.arg === r.urls[0].url), 'the passive lookup still runs');
+    assert.equal(s.urls[0].capture.status, 'skipped');
+    assert.match((s.urls[0].capture as { reason: string }).reason, /one recipient/);
+  });
+  it('L-01: the Capture button captures nothing when its lookup fails', async () => {
+    let lookups = 0;
+    const h = harness({ lookup: async () => { lookups++; throw new Error('offline'); } });
+    h.p.start(report(14));
+    await h.settle();
+    const before = lookups;
+    await h.p.captureUrl('https://u12.example/p');
+    assert.equal(lookups, before + 1, 'the lookup was tried first');
+    assert.equal(h.calls.filter((c) => c.kind === 'capture').length, 0, 'and nothing was captured');
+    const row = h.p.getState().urls.find((u) => u.record.url === 'https://u12.example/p')!;
+    assert.equal(row.capture.status, 'skipped');
+    assert.match((row.capture as { reason: string }).reason, /lookup did not finish/);
+  });
+  it('L-02: reloading a file does not get a fresh allowance (one pacer per page)', async () => {
+    const h = harness();
+    for (let i = 0; i < 5; i++) { h.p.start(report(10)); await new Promise((r) => setTimeout(r, 2)); }
+    await h.settle();
+    const costs = h.calls.map((c) => ({ at: c.at, c: COST[c.kind as keyof typeof COST] }));
+    for (const e of costs) {
+      const used = costs.filter((x) => x.at > e.at - 60_000 && x.at <= e.at).reduce((n, x) => n + x.c, 0);
+      assert.ok(used <= PIPELINE.costPerMinute, `window ending ${e.at} spent ${used}`);
+    }
   });
   it('manual Look up and Capture work beyond the caps and run the lookup first', async () => {
     const h = harness();

@@ -79,13 +79,16 @@ function scanHtml(env: Env, entry: string, html: string, kind: 'html' | 'svg'): 
       if (kind === 'svg') env.addFact({ id: 'svg-script', entry, detail: (a.src ?? 'inline script').slice(0, 200) });
       const close = html.indexOf('</script', end);
       const body = html.slice(end, close < 0 ? Math.min(html.length, end + 300_000) : Math.min(close, end + 300_000));
-      if (body.trim() && scripts <= 100) env.addText(entry, 'script', body);
+      if (body.trim()) { if (scripts <= LIMITS.maxScripts) env.addText(entry, 'script', body); else env.budget.trip('scripts', `More than ${LIMITS.maxScripts} scripts in one page; the rest were not read.`); }
     } else if (t === 'foreignobject') env.addFact({ id: 'svg-foreignobject', entry });
     else if ((t === 'embed' || t === 'object') && IS_HTTP.test(a.src ?? a.data ?? '')) env.addUrl({ raw: a.src ?? a.data, kind: 'attribute', entry });
   });
 
-  for (const f of forms.slice(0, 50)) {
-    const action = (f.attrs.action ?? '').trim();
+  if (forms.length > LIMITS.maxForms) env.budget.trip('forms', `More than ${LIMITS.maxForms} forms in one page; the rest were not read.`);
+  for (const f of forms.slice(0, LIMITS.maxForms)) {
+    const given = (f.attrs.action ?? '').trim();
+    // a protocol-relative action (//host/path) goes to another host over the page's own scheme: read it as https
+    const action = /^\/\/[^/\\]/.test(given) ? `https:${given}` : given;
     const absolute = IS_HTTP.test(action);
     const host = absolute ? hostOf(action) : '';
     if (absolute) env.addUrl({ raw: action, kind: 'form-action', entry });
@@ -93,11 +96,18 @@ function scanHtml(env: Env, entry: string, html: string, kind: 'html' | 'svg'): 
   }
   if (looseClasses.size) env.addFact({ id: 'html-loose-fields', entry, data: { classes: [...looseClasses] } });
 
-  if (kind === 'svg' && /\son(?:load|click|mouseover|focus|error|begin)\s*=/i.test(html.slice(0, 2_000_000))) env.addFact({ id: 'svg-handler', entry });
+  if (kind === 'svg') {
+    const head = html.slice(0, 2_000_000);
+    if (/\son(?:load|click|mouseover|focus|error|begin|end|repeat|activate)\s*=/i.test(head)) env.addFact({ id: 'svg-handler', entry, detail: 'event handler attribute' });
+    // javascript: in any attribute value, and animation elements that rewrite a link target at run time
+    const js = /=\s{0,20}["']?\s{0,20}(?:javascript|vbscript)\s{0,5}:/i.exec(head);
+    if (js) env.addFact({ id: 'svg-handler', entry, detail: 'javascript: attribute value' });
+    if (/<(?:set|animate)\b[^>]{0,600}attributeName\s*=\s*["']?(?:xlink:)?href/i.test(head)) env.addFact({ id: 'svg-handler', entry, detail: '<set>/<animate> rewrites a link target' });
+  }
   // data: URIs (HTML smuggling carries whole files this way)
   let du = 0;
   for (const m of html.slice(0, 4_000_000).matchAll(/data:([\w/+.-]{3,60})(;base64)?,/gi)) {
-    if (du++ >= 50) break;
+    if (du++ >= LIMITS.maxDataUris) { env.budget.trip('data-uris', `More than ${LIMITS.maxDataUris} data: URIs in one page; the rest were not read.`); break; }
     let e = m.index + m[0].length;
     const limit = Math.min(html.length, e + 5_000_000);
     while (e < limit && !'"\'<> )\n\r'.includes(html[e])) e++;
@@ -106,7 +116,7 @@ function scanHtml(env: Env, entry: string, html: string, kind: 'html' | 'svg'): 
   env.addFact({ id: 'html-summary', entry, data: { images, links, scripts, forms: forms.length, textChars: readable.length, qrHints } });
 }
 
-const CSV_INJECTION = /(?:^|[,;\t"])\s*[=+\-@]\s*(?:cmd\b|powershell|mshta|msexcel\||rundll32|regsvr32|wscript|cscript|dde\b|hyperlink\s*\(|importxml|importdata|webservice|call\s*\()/gim;
+const CSV_INJECTION = /(?:^|[,;\t"])[ \t]*[=+\-@][ \t]*(?:cmd\b|powershell|mshta|msexcel\||rundll32|regsvr32|wscript|cscript|dde\b|hyperlink\s*\(|importxml|importdata|webservice|call\s*\()/gim;
 
 export async function extractText(env: Env, entry: string, bytes: Uint8Array, kind: 'text' | 'csv' | 'script' | 'html' | 'svg', name: string): Promise<void> {
   const { text, encoding, cut } = decodeText(bytes);

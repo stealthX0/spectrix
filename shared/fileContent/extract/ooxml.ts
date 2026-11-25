@@ -4,6 +4,8 @@
  */
 import { decodeText } from '../decode';
 import type { Env } from '../env';
+import { LIMITS } from '../limits';
+import { safeSegment } from '../names';
 import { eachElement, withoutElements, xmlText } from './xml';
 import { eachTagSafe } from './tags';
 
@@ -13,14 +15,55 @@ export interface ZipView {
 }
 
 const lastSeg = (s: string) => s.split('/').pop() ?? s;
-const WORD_TEXT = /^word\/(?:document|header\d*|footer\d*|comments|footnotes|endnotes)\.xml$/i;
+const WORD_TEXT = /^word\/(?:glossary\/)?(?:document|header\d*|footer\d*|comments|footnotes|endnotes)\.xml$/i;
+/** Document properties and custom XML parts: macros read payloads and settings from here. */
+const PROPERTY_PART = /^(?:docProps\/[^/]+|customXml\/item\d*)\.xml$/i;
 const SHEET = /^xl\/worksheets\/[^/]+\.xml$/i;
 const MACROSHEET = /^xl\/macrosheets\/[^/]+\.xml$/i;
 const SLIDE = /^ppt\/(?:slides\/slide\d+|notesSlides\/notesSlide\d+|slideMasters\/slideMaster\d+)\.xml$/i;
 
 /** Which package parts the OOXML extractor reads. Everything else is only listed, never inflated. */
 export const ooxmlWanted = (n: string): boolean =>
-  /\.rels$/i.test(n) || WORD_TEXT.test(n) || SHEET.test(n) || MACROSHEET.test(n) || SLIDE.test(n) || /^xl\/(?:workbook|sharedStrings)\.xml$/i.test(n);
+  /\.rels$/i.test(n) || WORD_TEXT.test(n) || PROPERTY_PART.test(n) || SHEET.test(n) || MACROSHEET.test(n) || SLIDE.test(n) || /^xl\/(?:workbook|sharedStrings)\.xml$/i.test(n);
+
+/**
+ * Field instructions of a Word part in document order. A complex field's instruction can be split over many runs
+ * (<w:instrText>DD</w:instrText><w:instrText>EAUTO …</w:instrText>), so the runs between its begin and separate/end
+ * markers are joined with nothing in between, as Word itself reads them. Nested fields are kept apart. Linear.
+ */
+export function wordFields(xml: string, cap = 4000): string[] {
+  const out: string[] = [];
+  const stack: { text: string; open: boolean }[] = [];
+  const re = /<w:(fldChar|instrText|fldSimple)\b/g;
+  let n = 0;
+  for (let m = re.exec(xml); m && n < cap; m = re.exec(xml)) {
+    n++;
+    const gt = xml.indexOf('>', m.index);
+    if (gt < 0) break;
+    const tag = xml.slice(m.index, Math.min(gt, m.index + 4000));
+    if (m[1] === 'fldChar') {
+      const type = /w:fldCharType\s*=\s*["']([a-z]+)/i.exec(tag)?.[1].toLowerCase();
+      if (type === 'begin') stack.push({ text: '', open: true });
+      else if (type === 'separate') { const top = stack[stack.length - 1]; if (top) top.open = false; }
+      else if (type === 'end') { const top = stack.pop(); if (top?.text.trim()) out.push(top.text.trim()); }
+    } else if (m[1] === 'fldSimple') {
+      const instr = /w:instr\s*=\s*"([^"]{0,4000})"|w:instr\s*=\s*'([^']{0,4000})'/.exec(tag);
+      const v = instr?.[1] ?? instr?.[2];
+      if (v) out.push(xmlText(v, []));
+    } else {
+      if (tag.endsWith('/')) continue;
+      const end = xml.indexOf('</w:instrText>', gt);
+      const inner = xml.slice(gt + 1, end < 0 ? Math.min(xml.length, gt + 4001) : end);
+      const t = xmlText(inner, []);
+      const top = stack[stack.length - 1];
+      if (top) { if (top.open) top.text += t; } // after "separate" comes the field's displayed result, not code
+      else if (t) out.push(t); // an instruction outside begin/end markers stands alone
+      if (end >= 0) re.lastIndex = end;
+    }
+  }
+  for (const f of stack) if (f.text.trim()) out.push(f.text.trim()); // fields never closed
+  return out;
+}
 
 /** Parts that are files in their own right: macro projects, embedded objects, ActiveX binaries, packages. */
 export const ooxmlEmbedded = (n: string): boolean => /(?:^|\/)(?:vbaProject\.bin|embeddings\/[^/]+|activeX\/[^/]+\.bin|oleObject\d*\.bin)$/i.test(n);
@@ -39,11 +82,15 @@ export async function extractOoxml(env: Env, zip: ZipView, entry: string): Promi
   if (xlm.length) env.addFact({ id: 'xlm-macrosheet', entry, detail: xlm.slice(0, 5).join(', ') });
 
   /* relationships: every external target */
-  for (const n of names.filter((x) => /\.rels$/i.test(x)).slice(0, 400)) {
+  const capped = (list: string[], max: number, what: string): string[] => {
+    if (list.length > max) env.budget.trip(`ooxml-${what.replace(/\W+/g, '-')}`, `${list.length} ${what} in the package; only the first ${max} were read.`);
+    return list.slice(0, max);
+  };
+  for (const n of capped(names.filter((x) => /\.rels$/i.test(x)), LIMITS.maxRelsParts, 'relationship parts')) {
     if (env.budget.expired()) return;
     const xml = await load(n);
     if (!xml) continue;
-    const where = `${entry} › ${n}`;
+    const where = `${entry} › ${safeSegment(n, 160)}`;
     eachTagSafe(xml, ['Relationship'], 4000, (_t, attrs) => {
       const type = lastSeg(attrs.type ?? '').toLowerCase();
       const target = (attrs.target ?? '').trim();
@@ -59,17 +106,22 @@ export async function extractOoxml(env: Env, zip: ZipView, entry: string): Promi
   }
 
   /* Word */
-  for (const n of names.filter((x) => WORD_TEXT.test(x)).slice(0, 60)) {
+  for (const n of capped(names.filter((x) => WORD_TEXT.test(x)), LIMITS.maxWordParts, 'Word parts')) {
     if (env.budget.expired()) return;
     const xml = await load(n);
     if (!xml) continue;
-    const where = `${entry} › ${n}`;
-    const fields: string[] = [];
-    eachElement(xml, 'w:instrText', 4000, (inner) => { const t = xmlText(inner, []); if (t) fields.push(t); });
-    eachTagSafe(xml, ['w:fldSimple'], 4000, (_t, a) => { if (a['w:instr']) fields.push(a['w:instr']); });
+    const where = `${entry} › ${safeSegment(n, 160)}`;
+    const fields = wordFields(xml);
     if (fields.length) env.addText(where, 'field', fields.join('\n'));
     if (/<w:altChunk\b/.test(xml.slice(0, 2_000_000))) env.addFact({ id: 'altchunk', entry: where });
     env.addText(where, 'text', xmlText(withoutElements(xml, 'w:instrText'), ['w:p']));
+  }
+
+  /* document properties and custom XML (macros read payloads from them) */
+  for (const n of capped(names.filter((x) => PROPERTY_PART.test(x)), LIMITS.maxPropertyParts, 'property parts')) {
+    if (env.budget.expired()) return;
+    const xml = await load(n);
+    if (xml) env.addText(`${entry} › ${safeSegment(n, 160)}`, 'text', xmlText(xml.replace(/></g, '>\n<'), []));
   }
 
   /* Excel */
@@ -77,7 +129,7 @@ export async function extractOoxml(env: Env, zip: ZipView, entry: string): Promi
   if (wb) {
     const xml = await load(wb);
     if (xml) {
-      const where = `${entry} › ${wb}`;
+      const where = `${entry} › ${safeSegment(wb, 160)}`;
       eachTagSafe(xml, ['sheet'], 500, (_t, a) => {
         const st = (a.state ?? '').toLowerCase();
         if (st === 'veryhidden') env.addFact({ id: 'very-hidden-sheet', entry: where, detail: a.name ?? '' });
@@ -96,13 +148,13 @@ export async function extractOoxml(env: Env, zip: ZipView, entry: string): Promi
   const ss = names.find((n) => /^xl\/sharedStrings\.xml$/i.test(n));
   if (ss) {
     const xml = await load(ss);
-    if (xml) { const parts: string[] = []; eachElement(xml, 't', 20_000, (inner) => parts.push(xmlText(inner, []))); env.addText(`${entry} › ${ss}`, 'text', parts.join('\n')); }
+    if (xml) { const parts: string[] = []; eachElement(xml, 't', 20_000, (inner) => parts.push(xmlText(inner, []))); env.addText(`${entry} › ${safeSegment(ss, 160)}`, 'text', parts.join('\n')); }
   }
-  for (const n of names.filter((x) => SHEET.test(x) || MACROSHEET.test(x)).slice(0, 80)) {
+  for (const n of capped(names.filter((x) => SHEET.test(x) || MACROSHEET.test(x)), LIMITS.maxSheets, 'sheets')) {
     if (env.budget.expired()) return;
     const xml = await load(n);
     if (!xml) continue;
-    const where = `${entry} › ${n}`;
+    const where = `${entry} › ${safeSegment(n, 160)}`;
     const macro = MACROSHEET.test(n);
     const formulas: string[] = [];
     eachElement(xml, 'f', 3000, (inner) => { const t = xmlText(inner, []); if (t) formulas.push(t); });
@@ -111,10 +163,10 @@ export async function extractOoxml(env: Env, zip: ZipView, entry: string): Promi
   }
 
   /* PowerPoint */
-  for (const n of names.filter((x) => SLIDE.test(x)).slice(0, 200)) {
+  for (const n of capped(names.filter((x) => SLIDE.test(x)), LIMITS.maxSlides, 'slides')) {
     if (env.budget.expired()) return;
     const xml = await load(n);
-    if (xml) env.addText(`${entry} › ${n}`, 'text', xmlText(xml, ['a:p']));
+    if (xml) env.addText(`${entry} › ${safeSegment(n, 160)}`, 'text', xmlText(xml, ['a:p']));
   }
 }
 
@@ -124,15 +176,17 @@ export async function extractOdf(env: Env, zip: ZipView, entry: string): Promise
   const load = async (n: string): Promise<string | null> => { const b = await zip.get(n); return b ? decodeText(b, 2_000_000).text : null; };
   const scripts = names.filter((n) => /^(?:Basic|Scripts)\//i.test(n) && !n.endsWith('/'));
   if (scripts.length) env.addFact({ id: 'odf-script', entry, detail: scripts.slice(0, 5).join(', ') });
-  for (const n of scripts.filter((x) => /\.(?:xml|py|js|bsh|java|bas)$/i.test(x)).slice(0, 40)) {
+  const readable = scripts.filter((x) => /\.(?:xml|py|js|bsh|java|bas)$/i.test(x));
+  if (readable.length > LIMITS.maxOdfScripts) env.budget.trip('odf-scripts', `${readable.length} script parts; only the first ${LIMITS.maxOdfScripts} were read.`);
+  for (const n of readable.slice(0, LIMITS.maxOdfScripts)) {
     const t = await load(n);
-    if (t) env.addText(`${entry} › ${n}`, 'macro', xmlText(t, ['script:module']));
+    if (t) env.addText(`${entry} › ${safeSegment(n, 160)}`, 'macro', xmlText(t, ['script:module']));
   }
   const content = names.find((n) => /^content\.xml$/i.test(n));
   if (content) {
     const xml = await load(content);
     if (xml) {
-      const where = `${entry} › ${content}`;
+      const where = `${entry} › ${safeSegment(content, 160)}`;
       eachTagSafe(xml, ['text:a', 'draw:a', 'draw:object', 'draw:image', 'form:form', 'script:event-listener'], 3000, (tag, a) => {
         const href = a['xlink:href'] ?? '';
         if (tag === 'script:event-listener') { env.addFact({ id: 'odf-script-event', entry: where, detail: `${a['script:event-name'] ?? ''} → ${(a['xlink:href'] ?? '').slice(0, 200)}` }); return; }
@@ -147,7 +201,7 @@ export async function extractOdf(env: Env, zip: ZipView, entry: string): Promise
     const t = await load(manifest);
     if (t) {
       const main = /^(Main-Class|Launcher-Agent-Class|Premain-Class):\s*(.+)$/im.exec(t);
-      if (main) env.addFact({ id: 'jar-main', entry: `${entry} › ${manifest}`, detail: `${main[1]}: ${main[2].trim().slice(0, 120)}` });
+      if (main) env.addFact({ id: 'jar-main', entry: `${entry} › ${safeSegment(manifest, 160)}`, detail: `${main[1]}: ${main[2].trim().slice(0, 120)}` });
     }
   }
 }
