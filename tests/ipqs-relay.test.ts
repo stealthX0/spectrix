@@ -60,7 +60,7 @@ describe('relay function', () => {
   });
 
   it('passes IPQS errors through but never the key', async () => {
-    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ success: false, message: `Invalid or unauthorized key ${KEY}.`, request_id: 'x1' }) : undefined)]); restore = m.restore;
+    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ success: false, message: `Invalid or unauthorized key ${KEY}.`, errors: `key ${KEY} rejected`, request_id: 'x1' }) : undefined)]); restore = m.restore;
     const r = await call({ secret: SECRET, body: JSON.stringify({ email: 'a@b.example' }) });
     assert.equal(r.status, 200);
     assert.equal(r.json.success, false);

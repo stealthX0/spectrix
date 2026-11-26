@@ -74,7 +74,7 @@ describe('buildReport', () => {
     assert.equal(report.schemaVersion, 1);
     assert.equal(report.generatedAt, '2026-11-07T10:30:00.000Z');
     assert.match(report.tool, /Spectrix/);
-    assert.deepEqual(Object.keys(report).sort(), ['actions', 'checkSummary', 'checks', 'conflicts', 'disclaimers', 'findings', 'gaps', 'generatedAt', 'indicators', 'message', 'mitigating', 'reasons', 'schemaVersion', 'senderDomain', 'tool', 'verdict'].sort());
+    assert.deepEqual(Object.keys(report).sort(), ['actions', 'caseId', 'checkSummary', 'checks', 'conflicts', 'disclaimers', 'findings', 'gaps', 'generatedAt', 'indicators', 'message', 'mitigating', 'reasons', 'schemaVersion', 'senderDomain', 'tool', 'verdict'].sort());
   });
 
   it('defangs every indicator type, everywhere in the report', async () => {
@@ -380,7 +380,7 @@ describe('pipeline strip', () => {
 /** React inserts <!-- --> between adjacent text nodes; they are removed so assertions read like the visible text. */
 const html = (el: unknown) => renderToString(el as never).replace(/<!-- -->/g, '');
 const noop = () => {};
-const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true };
+const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true, active: false };
 const senderDone = { plan: { requests: [], skipped: [] }, slots: [], findings: [], results: [], running: 0, finishedAt: null, settled: true };
 const attDone = { findings: [], checks: [], urls: [], results: [], panel: null, settled: true, emailFileResults: [] };
 
@@ -435,7 +435,10 @@ describe('server-render smoke tests: every tab and the form render without throw
     const f = await fixture();
     const out = html(createElement(UrlTab, { r: f.r, links: linkStub }));
     assert.match(out, /Investigate links/);
-    assert.match(out, /This is an active check/);
+    // passive by default; "active" only when the analyst ticked "Visit the links" (26 Nov review, docs mismatch)
+    assert.match(out, /Passive check/);
+    assert.doesNotMatch(out, /This is an active check/);
+    assert.match(html(createElement(UrlTab, { r: f.r, links: { ...linkStub, active: true } })), /This is an active check/);
     assert.match(out, /paypa1-secure\.example/);
     const empty = html(createElement(UrlTab, { r: await parseSubmission({ body: 'no links here at all' }), links: linkStub }));
     assert.match(empty, /No links were found/);
@@ -562,5 +565,24 @@ describe('UI safety rules', () => {
       const strings = [...readFileSync(p, 'utf8').matchAll(/>([^<>{}]{4,})</g)].map((m) => m[1]).join(' ');
       assert.doesNotMatch(strings, /\b(is|are|looks|marked) (safe|clean)\b/i, p);
     }
+  });
+});
+
+/* 26 Nov review (F-05): message-derived text never becomes HTML, a link or an image in the Markdown export. */
+describe('Markdown export escaping', () => {
+  it('subject, display name and check text with HTML, links and images are escaped everywhere', async () => {
+    const hostileSubject = '<img src=x onerror=alert(1)> [Reset now](javascript:alert(document.domain)) ![](//evil.example/p.png)';
+    const headers = ['From: "IT <b>Desk</b> [x](javascript:alert(1))" <it@corp-helpdesk.example>', 'To: user@corp.example', `Subject: ${hostileSubject}`, 'Date: Tue, 3 Nov 2026 18:04:00 +0000', 'Content-Type: text/plain'].join('\n');
+    const input = { headers, body: 'Hello' };
+    const r = await parseSubmission(input);
+    const findings = sortFindings(dedupeFindings(r.findings));
+    const verdict = computeVerdict({ parse: r, findings, checks: r.checks });
+    const checks: ReportCheckInput[] = [...r.checks.map((c) => ({ id: c.id, label: c.label, stage: c.stage, status: c.status, result: c.result, detail: c.detail })),
+      { id: 'x.1', label: 'Hostile <script>alert(1)</script>', stage: 'urls', status: 'failed', result: null, detail: '![](//evil.example/x.png) [click](javascript:void0)' }];
+    const md = renderMarkdown(buildReport({ verdict, findings, checks, parse: r, generatedAt: '2026-11-07T10:30:00Z' }));
+    assert.doesNotMatch(md, /(?<!\\)<(?:img|b>|script)/i, 'no raw HTML tag');
+    assert.doesNotMatch(md, /(?<!\\)\]\(/, 'no unescaped link or image');
+    assert.doesNotMatch(md, /(?<!\\)!(?<!\\)\[/, 'no unescaped image');
+    assert.match(md, /\\<img/, 'the subject is still shown, escaped');
   });
 });

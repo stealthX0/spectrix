@@ -93,7 +93,7 @@ describe('handoffInvestigation', () => {
     assert.equal(inv.id, 'g-test');
     assert.equal(inv.schemaVersion, 1);
     assert.deepEqual(inv.seed, { kind: 'message', value: MSG.slice('message:'.length) });
-    assert.equal(inv.title, SUBJECT);
+    assert.equal(inv.title, `Message of ${DATE}`);
     assert.equal(inv.createdAt, AT);
   });
 
@@ -224,5 +224,33 @@ describe('handoffInvestigation', () => {
       const left = build(null).steps.find((s) => s.label === 'Link lookups');
       assert.match(left?.detail ?? '', /^1 of 1 link had no full lookup/);
     });
+  });
+});
+
+/* 26 Nov review (F-06): what "Open in graph" copies is minimised. */
+describe('handoff minimisation', () => {
+  const SECRET_SUBJECT = 'Anna - your confidential salary review and termination notice';
+  const FILE = 'Anna Kowalski - salary review 2027 CONFIDENTIAL.pdf';
+  const URL_WITH_TOKEN = 'https://hr-portal.example/review/anna.k@corp.example/x?user=anna.k%40corp.example&otp=839201#frag';
+  const r = parse({
+    content: { subject: SECRET_SUBJECT, text: 'x', hasHtml: false, analysis: {} },
+    indicators: {
+      emails: [{ address: 'billing@evil.example', roles: ['from'] }], domains: [], ips: [],
+      urls: [URL_WITH_TOKEN],
+      attachments: [{ filename: FILE, hash: SHA, hashType: 'sha256', size: 1234, origin: 'embedded', declaredType: 'application/pdf' }],
+    },
+  });
+  const urlLookup = { url: URL_WITH_TOKEN, verdict: 'unknown', score: 0, intel: { urlhaus: null }, providers: [], trace: { hops: [{ url: URL_WITH_TOKEN, status: 302, ip: null }, { url: 'https://landing.example/p?session=abc', status: 200, ip: null }] }, domain: null } as never;
+  const inv = handoffInvestigation({ r, sender: sender([]), att: att([]), links: { stage: { ranked: [{ url: URL_WITH_TOKEN }], lookupData: { [URL_WITH_TOKEN]: urlLookup }, lookupErrors: {} } } as never }, NOW, 'g-min')!;
+  const json = JSON.stringify(inv);
+
+  it('holds no subject text, no file name and no query string, fragment or address in URL entities', () => {
+    assert.ok(!json.includes('salary'), 'no subject or file-name text');
+    assert.ok(!json.includes('Kowalski'));
+    assert.ok(!json.includes('839201'), 'no one-time code');
+    assert.ok(!json.includes('anna.k'), 'no recipient address');
+    for (const e of Object.values(inv.graph.entities).filter((x) => x.type === 'url')) assert.ok(!/[?#]/.test(e.value), e.value);
+    assert.ok(Object.hasOwn(inv.graph.entities, 'url:https://hr-portal.example/review/[redacted]/x'), 'the link and its lookup share one entity');
+    assert.equal(inv.graph.entities[`hash:${SHA}`].attrs.extension, '.pdf');
   });
 });

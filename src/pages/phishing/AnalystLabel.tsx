@@ -13,7 +13,7 @@ const btn = 'inline-flex h-8 items-center rounded-lg border px-3 text-sm transit
  * ids, severities and check statuses are kept (no content, addresses or URLs); the set downloads for
  * `npm run calibrate:labels`.
  */
-export function AnalystLabel({ verdict, parse, findings, checks }: { verdict: Verdict; parse: ParseStageResult; findings: Finding[]; checks: CheckRow[] }) {
+export function AnalystLabel({ verdict, parse, findings, checks, saveEnabled = false }: { verdict: Verdict; parse: ParseStageResult; findings: Finding[]; checks: CheckRow[]; saveEnabled?: boolean }) {
   const [chosen, setChosen] = useState<{ label: Label; id: string } | null>(null);
   const [count, setCount] = useState(() => loadLabels().length);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -24,10 +24,10 @@ export function AnalystLabel({ verdict, parse, findings, checks }: { verdict: Ve
   }, [chosen, verdict.label]);
 
   const pick = (label: Label) => {
-    if (chosen?.label === label) { setCount(removeLabel(chosen.id).length); setChosen(null); return; }
+    if (chosen?.label === label) { if (saveEnabled) setCount(removeLabel(chosen.id).length); setChosen(null); return; }
     const rec = toCalibrationRecord({ analyst: label, verdict, parse, findings, checks });
-    if (chosen) removeLabel(chosen.id);
-    const list = saveLabel(rec);
+    if (chosen && saveEnabled) removeLabel(chosen.id);
+    const list = saveLabel(rec, saveEnabled);
     setChosen({ label, id: rec.id });
     setCount(list.length);
   };
@@ -35,7 +35,7 @@ export function AnalystLabel({ verdict, parse, findings, checks }: { verdict: Ve
 
   return (
     <div className="ph-noprint flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-panel/60 px-4 py-2.5" role="group" aria-label="Your verdict">
-      <span className="text-sm font-semibold text-fg" title="Your own call on this e-mail. Saved only in this browser, to calibrate the verdict engine.">Your verdict</span>
+      <span className="text-sm font-semibold text-fg" title="Your own call on this e-mail, to calibrate the verdict engine. Stored only on this device, and only while saving is switched on.">Your verdict</span>
       {ANALYST_LABELS.map((l) => (
         <button key={l.id} type="button" disabled={disabled} title={l.hint} aria-pressed={chosen?.label === l.id} onClick={() => pick(l.id)}
           className={`${btn} ${chosen?.label === l.id ? 'border-teal bg-teal/15 text-teal' : 'border-line2 text-fg hover:border-teal/50'} disabled:cursor-not-allowed disabled:opacity-50`}>
@@ -44,7 +44,8 @@ export function AnalystLabel({ verdict, parse, findings, checks }: { verdict: Ve
       ))}
       <span role="status" aria-live="polite" className="text-xs text-muted">
         {disabled ? 'Available when all lookups have finished.'
-          : chosen ? `Saved${agrees === false ? ' — differs from the engine, which helps calibration most' : ''}. Click again to undo.` : ''}
+          : chosen ? `${saveEnabled ? 'Saved on this device' : 'Not saved: saving is switched off on this page'}${agrees === false ? '. It differs from the engine' : ''}. Click again to undo.`
+          : saveEnabled ? 'Labels are stored on this device only.' : 'Saving is off: a label is not kept.'}
       </span>
       <span className="ml-auto flex items-center gap-2 text-xs text-muted">
         {count} labelled in this browser

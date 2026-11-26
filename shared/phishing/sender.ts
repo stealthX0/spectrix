@@ -250,15 +250,31 @@ export function convertSpf(req: Extract<SenderCheckRequest, { check: 'spf' }>, e
 
 /**
  * "Did you mean …?" from an address-validation service. It corrects typos against popular MAILBOX PROVIDERS (gmial.com →
- * gmail.com), so a short corporate domain can be "corrected" to one (sap.com → mac.com). When the message is authenticated
- * for the address's organisation and the suggestion is a consumer mailbox provider, the hint is noise: shown, not counted.
- * A suggestion of another organisation's domain (paypa1.com → paypal.com) always counts.
+ * gmail.com), so a short corporate domain can be "corrected" to one that is not a typo of it at all (sap.com → mac.com).
+ * Such a hint is noise: shown, not counted. A real one-edit typo of a provider, or a suggestion of another organisation's
+ * domain (paypa1.com → paypal.com), always counts. Authentication plays no part: passing authentication never lowers risk
+ * (26 Nov review, F-09).
  */
-function misspeltDomain(base: Omit<Parameters<typeof makeFinding>[0], 'id' | 'severity' | 'title' | 'detail'>, domain: string, suggestion: string, authenticated: boolean | undefined, service: string): Finding {
-  const noise = !!authenticated && isFreeMail(suggestion) && !isFreeMail(domain);
+function misspeltDomain(base: Omit<Parameters<typeof makeFinding>[0], 'id' | 'severity' | 'title' | 'detail'>, domain: string, suggestion: string, _authenticated: boolean | undefined, service: string): Finding {
+  const label = (d: string) => d.split('.')[0];
+  const noise = isFreeMail(suggestion) && !isFreeMail(domain) && editDistance(label(domain), label(suggestion)) >= 2;
   return noise
-    ? F({ ...base, id: 'sender_address_misspelt_domain', severity: 'info', title: `${service} suggests ${domain} is a misspelling of ${suggestion}, not counted`, detail: `${service} corrects typos against popular mailbox providers. The message is authenticated for ${domain}'s organisation, and ${suggestion} is a consumer mailbox service, not an organisation ${domain} could be imitating, so the hint is not counted.` })
+    ? F({ ...base, id: 'sender_address_misspelt_domain', severity: 'info', title: `${service} suggests ${domain} is a misspelling of ${suggestion}, not counted`, detail: `${service} corrects typos against popular mailbox providers. ${suggestion} is a consumer mailbox service that ${domain} is not a typing slip of, so the hint is not counted.` })
     : F({ ...base, id: 'sender_address_misspelt_domain', severity: 'medium', title: `The sender address domain looks like a misspelling of ${suggestion}`, detail: `${service} flags the domain as a likely typo of a well-known domain, a common lookalike trick.` });
+}
+
+/** Optimal string alignment distance (Levenshtein plus adjacent transpositions, so "gmial" is one edit from "gmail"). */
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 3) return 4;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
 }
 
 export function convertUserCheck(req: Extract<SenderCheckRequest, { check: 'usercheck' }>, r: EmailCheck): { findings: Finding[]; check: CheckResult } {
@@ -299,15 +315,16 @@ export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>,
   if (r.fraudScore !== null && r.fraudScore >= IPQS_SUSPICIOUS) {
     const risky = r.fraudScore >= IPQS_RISKY;
     // The fraud score rates the address as a would-be USER (sign-ups, purchases), not as a sender of mail. It says nothing
-    // useful when the message is proven to come from the address's domain, or when the address is an automated mailbox
-    // (no-reply, or one IPQS lists as a spam trap): such addresses never "behave" like users, so their score runs high.
-    // Those cases are shown for information and not scored; recent_abuse above still counts.
+    // useful for an automated mailbox (no-reply, or one IPQS lists as a spam trap): such addresses never "behave" like
+    // users, so their score runs high. That case is shown for information and not scored; recent_abuse above still counts.
+    // Authentication does NOT demote it: passing authentication never lowers risk, and a compromised but real mailbox is
+    // exactly where authentication passes while the address shows recent abuse (26 Nov review, F-09).
     const local = r.email.slice(0, r.email.lastIndexOf('@'));
     const automated = AUTOMATED_LOCAL.test(local) ? `${local}@ is an automated sending address` : r.honeypot || r.spamTrapScore === 'high' ? 'IPQualityScore lists the address as a spam trap, a deliverability flag for bulk senders' : null;
-    const why = req.authenticated ? 'The message is authenticated for this address\'s domain (DMARC, or an aligned SPF / DKIM pass), so it really comes from that domain' : automated;
     const scale = `IPQualityScore rates addresses from 0 to 100 as prospective users (sign-ups, purchases); it treats ${IPQS_SUSPICIOUS} and above as suspicious and ${IPQS_RISKY} and above as risky.`;
-    if (why) f.push(F({ ...base, id: 'sender_address_fraud_score', severity: 'info', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100), not counted`, detail: `${scale} ${why}${req.authenticated && automated ? `, and ${automated}` : ''}: the score describes how the address looks as a user, not whether this message is malicious, so it is not counted.` }));
-    else f.push(F({ ...base, id: 'sender_address_fraud_score', severity: risky ? 'medium' : 'low', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100)`, detail: scale }));
+    const authNote = req.authenticated ? ' The message is authenticated for this address\'s domain, so the mailbox is real and may be compromised.' : '';
+    if (automated) f.push(F({ ...base, id: 'sender_address_fraud_score', severity: 'info', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100), not counted`, detail: `${scale} ${automated}: the score describes how the address looks as a user, not whether this message is malicious, so it is not counted.` }));
+    else f.push(F({ ...base, id: 'sender_address_fraud_score', severity: risky ? 'medium' : 'low', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100)`, detail: `${scale}${authNote}` }));
   }
   if (r.valid === false && r.dnsValid !== false) f.push(F({ ...base, id: 'sender_address_mailbox_missing', severity: 'low', title: 'The sender mailbox does not exist', detail: `The mail server for ${r.domain} reports that ${r.email} is not a real mailbox, so replies would bounce. Phishing often uses invented or spoofed addresses that cannot receive mail.` }));
   if (r.disposable) f.push(F({ ...base, id: 'sender_address_disposable', severity: 'low', title: 'Sender uses a disposable address', detail: 'Throwaway mailboxes are used to avoid accountability.' }));

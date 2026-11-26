@@ -33,15 +33,15 @@ const vtOk = (u: URL) =>
     : undefined;
 
 describe('provider quota budgets', () => {
-  it('VirusTotal is capped at 4/min globally; later lookups skip it with a budget message and the lookup still works', async () => {
+  it('VirusTotal is capped at 4/min globally, one held for attachment lookups; later lookups skip it with a budget message and the lookup still works', async () => {
     mf = mockFetch(baseMocks([vtOk]));
     const env = { VIRUSTOTAL_API_KEY: 'k' };
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 3; i++) {
       const d = (await call(ipLookup, `/api/ip/lookup?q=45.33.32.${i}`, { env })).body.data;
       assert.equal(d.providers.find((p: any) => p.name.startsWith('VirusTotal')).ok, true, `lookup ${i} reaches VT`);
     }
     const vtCallsBefore = mf.calls.filter((c) => c.includes('virustotal')).length;
-    assert.equal(vtCallsBefore, 4);
+    assert.equal(vtCallsBefore, 3);
 
     const r = await call(ipLookup, '/api/ip/lookup?q=45.33.32.5', { env });
     assert.equal(r.status, 200);
@@ -54,11 +54,13 @@ describe('provider quota budgets', () => {
 
   it('budget windows roll over and env overrides raise the limits', async () => {
     const t0 = Date.UTC(2026, 0, 1, 12, 0, 10);
-    for (let i = 0; i < 4; i++) assert.equal((await takeProviderBudget({} as never, 'virustotal', t0)).ok, true);
+    for (let i = 0; i < 3; i++) assert.equal((await takeProviderBudget({} as never, 'virustotal', t0)).ok, true);
     const blocked = await takeProviderBudget({} as never, 'virustotal', t0);
     assert.equal(blocked.ok, false);
-    assert.match(blocked.why!, /4\/min/);
+    assert.match(blocked.why!, /3\/min, 1 more held for attachment lookups\)/);
     assert.equal(blocked.retryAfter, 50, 'retry when the minute window resets, not a fixed 60 s');
+    assert.equal((await takeProviderBudget({} as never, 'virustotal', t0, 1, { priority: true })).ok, true, 'an attachment lookup still gets the held request');
+    assert.equal((await takeProviderBudget({} as never, 'virustotal', t0, 1, { priority: true })).ok, false, 'and the global 4/min still holds');
     assert.equal((await takeProviderBudget({} as never, 'virustotal', t0 + 61_000)).ok, true, 'next minute is allowed');
 
     resetRateLimitMemory();
@@ -154,6 +156,21 @@ it('with KV, provider budgets are written to KV but the per-client limiter is no
   assert.equal(k.puts(), 0, 'request limiter stays in memory');
   assert.equal((await takeProviderBudget(env, 'ipqs', now)).ok, true);
   assert.equal(k.puts(), 1, 'one KV write per provider call');
+  // a provider with both a per-minute and a daily cap keeps them in ONE value: still one write (26 Nov review, F-04)
+  assert.equal((await takeProviderBudget(env, 'virustotal', now)).ok, true);
+  assert.equal(k.puts(), 2, 'per-minute and daily counters are batched');
+});
+
+it('one client cannot spend the global IPQS budget: its daily share runs out while another client still succeeds (F-04)', async () => {
+  resetRateLimitMemory();
+  const k = fakeKv();
+  const env = { RATE_LIMIT: k.kv } as never;
+  const now = Date.now();
+  for (let i = 0; i < 10; i++) assert.equal((await takeProviderBudget(env, 'ipqs', now, 1, { clientId: '198.51.100.1' })).ok, true, `call ${i + 1}`);
+  const refused = await takeProviderBudget(env, 'ipqs', now, 1, { clientId: '198.51.100.1' });
+  assert.equal(refused.ok, false);
+  assert.match(refused.why!, /share/);
+  assert.equal((await takeProviderBudget(env, 'ipqs', now, 1, { clientId: '198.51.100.2' })).ok, true, 'a second client still succeeds');
 });
 
 it('when KV refuses writes, counting falls back to memory instead of allowing everything', async () => {

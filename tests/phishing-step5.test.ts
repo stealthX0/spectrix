@@ -2,6 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeContent, type ContentInput } from '../shared/phishing/content';
 import { parseSubmission } from '../shared/phishing/parse';
+import { computeVerdict } from '../shared/phishing/verdict';
+import { dedupeFindings } from '../shared/phishing/findings';
+import { mail, SENDER_DONE, LINKS_DONE } from './fixtures/phishing-corpus';
 
 const run = (over: Partial<ContentInput> & { text: string }) => {
   const r = analyzeContent({ subject: null, html: null, linkCount: 1, attachments: [], displayName: null, fromDomain: 'sender.example', fromIsFreeMail: false, ...over });
@@ -129,5 +132,80 @@ describe('parse stage integration', () => {
   it('skips the check for a message with no text', async () => {
     const r = await parseSubmission({ urls: ['https://example.org/a'] });
     assert.equal(r.checks.find((c) => c.id === 'content.rules')!.status, 'skipped');
+  });
+});
+
+/* ------------------------------------------- callback / TOAD (26 Nov review, F-03) */
+
+describe('callback phishing (TOAD)', () => {
+  const verdictOf = async (headers: string, body: string) => {
+    const r = await parseSubmission({ headers, body });
+    return { r, v: computeVerdict({ parse: r, findings: dedupeFindings(r.findings), checks: [...r.checks, ...SENDER_DONE, ...LINKS_DONE] }) };
+  };
+  const FN01 = 'Dear customer, your Norton 360 subscription has been renewed and $499.99 was charged to your account today. If you did not authorise this charge, call our billing department at +1 (808) 555-0142 within 24 hours to cancel and get a refund.';
+
+  it('FN01: a renewal charge with only a phone number, from a consumer mailbox, is Suspicious', async () => {
+    const { r, v } = await verdictOf(mail({ from: 'norton.billing.team@gmail.com', fromName: 'Norton Billing', subject: 'Order confirmation #NR-88213' }), FN01);
+    const f = r.findings.find((x) => x.id === 'content_callback_lure');
+    assert.equal(f?.severity, 'high');
+    assert.ok(f?.evidence?.some((e) => /555-0142/.test(e)));
+    assert.equal(v.label, 'suspicious');
+  });
+
+  it('FN02: the same from a random domain with a "Geek Squad" display name is Suspicious', async () => {
+    const body = 'Thank you for your purchase. Your Geek Squad Total Protection plan auto-renewed for $389.00. To cancel or dispute this transaction, contact our helpline: 1-808-555-0142.';
+    const { r, v } = await verdictOf(mail({ from: 'support@qwx-services.example', fromName: 'Geek Squad', subject: 'Invoice 55120' }), body);
+    assert.equal(r.findings.find((x) => x.id === 'content_callback_lure')?.severity, 'high');
+    assert.equal(v.label, 'suspicious');
+  });
+
+  it('a genuine "call us on …" signature stays Likely legitimate', async () => {
+    const body = 'Hi Sam, thanks for the meeting today. I have attached nothing, the notes are on the wiki. Kind regards, Alice Partner, Account Manager, Partner Ltd, tel +44 20 7946 0958';
+    const { r, v } = await verdictOf(mail({ from: 'alice@partner.example', recv: 'm365', subject: 'Thanks' }), body);
+    assert.ok(!r.findings.some((x) => x.id === 'content_callback_lure'));
+    assert.equal(v.label, 'likely_legitimate');
+  });
+
+  it('a brand\'s own billing mail with its support number is at most low', () => {
+    const r = run({ text: 'Your subscription renewed on 1 December. Questions about billing? Call 1-800-555-0199.', fromDomain: 'norton.com' });
+    assert.ok(r.findings.every((f) => f.id !== 'content_callback_lure' || f.severity === 'low'));
+  });
+});
+
+/* ------------------------------- file-share lures and thread hijack (26 Nov review, F-03) */
+
+describe('file-share host lures and hijacked threads', () => {
+  const verdictOf = async (headers: string, body: string) => {
+    const r = await parseSubmission({ headers, body });
+    return { r, v: computeVerdict({ parse: r, findings: dedupeFindings(r.findings), checks: [...r.checks, ...SENDER_DONE, ...LINKS_DONE] }) };
+  };
+
+  it('FN04: a personal SharePoint link with "sign in to view" from a partner is Suspicious', async () => {
+    const { r, v } = await verdictOf(mail({ from: 'j.doe@partner.example', recv: 'm365', subject: 'Shared: Q4 pricing' }),
+      'Hi, I have shared the Q4 pricing with you. Please sign in to view the file: https://partnerco-my.sharepoint.com/:x:/g/personal/j_doe_partnerco_com/EaBcDeF?e=x1Y2 Thanks, John');
+    assert.ok(r.findings.some((f) => f.id === 'url_file_share_lure'));
+    assert.equal(v.label, 'suspicious');
+  });
+
+  it('FN05: a Google Forms "validate your mailbox" request is Suspicious', async () => {
+    const { r, v } = await verdictOf(mail({ from: 'it-helpdesk@school.example', subject: 'Mailbox full' }),
+      'Your mailbox is full and will stop receiving mail. Validate your account and confirm your password here: https://docs.google.com/forms/d/e/1FAIpQLSf-abc/viewform');
+    assert.ok(r.findings.some((f) => f.id === 'url_file_share_lure'));
+    assert.equal(v.label, 'suspicious');
+  });
+
+  it('FN09: a reply to a quoted invoice thread that adds a OneDrive link is Suspicious', async () => {
+    const body = ['Hi Sam, please see the updated invoice here: https://1drv.ms/b/s!AbCdEfGh123 Regards, Pat', '', 'From: Sam Lee <sam.lee@corp.example>', 'Sent: Monday, 2 November 2026 10:04', 'To: Pat <pat@partner.example>', 'Subject: Q3 invoice', '', 'Hi Pat, can you resend the Q3 invoice? Thanks, Sam'].join('\n');
+    const { r, v } = await verdictOf(mail({ from: 'pat@partner.example', recv: 'm365', subject: 'RE: Q3 invoice' }), body);
+    assert.equal(r.findings.find((f) => f.id === 'content_forwarded_thread')?.severity, 'medium');
+    assert.ok(r.findings.some((f) => f.id === 'url_file_share_lure'));
+    assert.equal(v.label, 'suspicious');
+  });
+
+  it('a SharePoint link from an internal sender with no sign-in wording stays Likely legitimate', async () => {
+    const { r, v } = await verdictOf(mail({ from: 'bob@corp.example', recv: 'm365', subject: 'Team photos' }),
+      'The photos from Friday are in our folder: https://corp-my.sharepoint.com/:f:/g/personal/bob_corp_example/Ek1 Enjoy!');
+    assert.ok(!r.findings.some((f) => f.id === 'url_file_share_lure'));
+    assert.equal(v.label, 'likely_legitimate');
   });
 });

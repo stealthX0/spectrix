@@ -75,7 +75,28 @@ export function mergeStage(prev: UrlStageResult | null, next: UrlStageResult): U
   const lookupData = { ...(prev?.lookupData ?? {}), ...(next.lookupData ?? {}) };
   const lookupErrors = Object.fromEntries(Object.entries({ ...(prev?.lookupErrors ?? {}), ...next.lookupErrors }).filter(([u]) => !lookups[u]));
   const ranked: RankedLink[] = next.ranked.map((l) => ({ ...l, tier: lookups[l.url] || lookupErrors[l.url] ? 'deep' : l.tier }));
-  return assembleUrlStage({ ...next, ranked, lookups, lookupData, lookupErrors, deepChecked: [...new Set([...(prev?.deepChecked ?? []), ...next.deepChecked])], maxDeep: 2 });
+  // maxDeep only tells buildUrlChecks that full lookups were requested (any value above 0); it is not a cap here.
+  return assembleUrlStage({ ...next, ranked, lookups, lookupData, lookupErrors, deepChecked: [...new Set([...(prev?.deepChecked ?? []), ...next.deepChecked])], maxDeep: 1 });
+}
+
+/** True for a request that was cancelled on purpose (a newer run, or the result went away), which is never an error. */
+export const isAbort = (e: unknown, signal: AbortSignal): boolean => signal.aborted || (e instanceof Error && e.name === 'AbortError');
+
+/**
+ * One link-stage request on the controller of the run that made it (26 Nov review, F-16). Checking that run's own signal,
+ * not whichever controller is current, keeps a cancelled request (React StrictMode's mount → cleanup → mount, or a re-run)
+ * from leaving a stale error behind after the newer run succeeds.
+ */
+export async function callUrlStage(send: (signal: AbortSignal) => Promise<UrlStageResult>, signal: AbortSignal, on: { data: (d: UrlStageResult) => void; error: (message: string) => void }): Promise<UrlStageResult | null> {
+  try {
+    const data = await send(signal);
+    if (signal.aborted) return null;
+    on.data(data);
+    return data;
+  } catch (e) {
+    if (!isAbort(e, signal)) on.error(e instanceof Error ? e.message : 'The link investigation failed.');
+    return null;
+  }
 }
 
 export interface LinkStage {
@@ -90,6 +111,8 @@ export interface LinkStage {
   investigatedAt: number | null;
   /** True once the automatic investigation after parsing has finished (succeeded or failed), or when there are no links. */
   settled: boolean;
+  /** True when the analyst ticked "Visit the links": only then are the links themselves requested. */
+  active: boolean;
 }
 
 /**
@@ -121,17 +144,11 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
     active: visitLinks,
   });
 
-  const call = async (deep?: string[]): Promise<UrlStageResult | null> => {
-    try {
-      const { data } = await api<UrlStageResult>('/api/phishing/urls', { method: 'POST', body: payload(deep), signal: abort.current?.signal });
-      setStage((p) => mergeStage(p, data));
-      setInvestigatedAt(Date.now());
-      return data;
-    } catch (e) {
-      if (!abort.current?.signal.aborted) setError(e instanceof Error ? e.message : 'The link investigation failed.');
-      return null;
-    }
-  };
+  const call = (signal: AbortSignal, deep?: string[]): Promise<UrlStageResult | null> => callUrlStage(
+    async (sig) => (await api<UrlStageResult>('/api/phishing/urls', { method: 'POST', body: payload(deep), signal: sig })).data,
+    signal,
+    { data: (data) => { setStage((p) => mergeStage(p, data)); setInvestigatedAt(Date.now()); }, error: setError },
+  );
   const pending = (st: UrlStageResult | null) => (st ? st.deepCandidates.filter((u) => !st.lookups[u] && !st.lookupErrors[u]) : []);
 
   const run = async () => {
@@ -140,12 +157,12 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
     abort.current = ac;
     setBusy(true); setError(null);
     // Triage + feed check + the top link, then the next-ranked links one request each, up to MAX_FULL_LOOKUPS in all.
-    const first = await call();
+    const first = await call(ac.signal);
     let acc = first;
     for (let n = 1; acc && n < MAX_FULL_LOOKUPS; n++) {
       const next = pending(acc)[0];
       if (!next) break;
-      const d = await call([next]);
+      const d = await call(ac.signal, [next]);
       if (!d) break;
       acc = mergeStage(acc, d);
     }
@@ -157,5 +174,5 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
   // Always investigate once after parsing; the report waits for this to settle.
   useEffect(() => { if (r.links.length > 0) void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled };
+  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled, active: visitLinks };
 }

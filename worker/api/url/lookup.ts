@@ -5,7 +5,7 @@ import { bodyParams, param } from '../../_lib/input';
 import { USER_AGENT, fetchJson } from '../../_lib/safeFetch';
 import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
 import { base64Url, postForm, postJson, skipped, track } from '../../_lib/providers';
-import { takeProviderBudget } from '../../_lib/ratelimit';
+import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import { traceUrl } from '../../_lib/trace';
 import { oauthUrlSignals } from '../../../shared/oauthMs';
 import type { Env } from '../../_lib/env';
@@ -304,7 +304,7 @@ async function rdapAge(domain: string): Promise<{ ageDays: number | null; regist
 interface Gathered { signals: UrlSignal[]; intel: Intel; domain: Domain | null; providers: ProviderStatus[] }
 
 /** Runs every available source for one URL. `suffix` tags provider names for the final-destination pass. */
-async function gather(env: Env, p: ParsedUrl, suffix = ''): Promise<Gathered> {
+async function gather(env: Env, p: ParsedUrl, suffix = '', clientId: string | null = null): Promise<Gathered> {
   const providers: ProviderStatus[] = [];
   const intel: Intel = { urlhaus: null, safeBrowsing: null, cloudflareDns: null, virustotal: null, pulsedive: null, urlscan: null };
   const signals: UrlSignal[] = [];
@@ -314,7 +314,7 @@ async function gather(env: Env, p: ParsedUrl, suffix = ''): Promise<Gathered> {
 
   const name = (n: string) => `${n}${suffix}`;
   const budgeted = async <T>(provider: string, label: string, fn: () => Promise<T>): Promise<T | null> => {
-    const b = await takeProviderBudget(env, provider);
+    const b = await takeProviderBudget(env, provider, Date.now(), 1, { clientId });
     if (!b.ok) return skipped(providers, label, b.why ?? 'Request budget reached');
     return track(providers, label, fn);
   };
@@ -372,7 +372,8 @@ export const onRequestPost = route(async (ctx) => {
 
   const value = await (async () => {
     const heur = analyzeUrlHeuristics(p);
-    const main = await gather(env, p);
+    const clientId = budgetClientOf(ctx.request);
+    const main = await gather(env, p, '', clientId);
     const signals: UrlSignal[] = [...heur, ...main.signals];
     const providers: ProviderStatus[] = [...main.providers];
     let traceOut: UrlLookup['trace'] = null;
@@ -406,7 +407,7 @@ export const onRequestPost = route(async (ctx) => {
 
       // The destination is what the victim actually reaches, so check it as well (one level only, never recursive).
       if (fp && fp.lookupUrl !== p.lookupUrl) {
-        const fin = await gather(env, fp, FINAL);
+        const fin = await gather(env, fp, FINAL, clientId);
         const prefix = (s: UrlSignal): UrlSignal => ({ ...s, id: `final-${s.id}`, title: `Final destination: ${s.title}` });
         signals.push(...analyzeUrlHeuristics(fp).filter((s) => s.severity !== 'info').map(prefix), ...fin.signals.filter((s) => s.severity !== 'info').map(prefix));
         // keep the final-URL results, but not the "no key configured" noise a second time

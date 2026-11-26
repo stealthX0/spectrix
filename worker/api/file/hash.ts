@@ -2,7 +2,7 @@ import { ok, route } from '../../_lib/respond';
 import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
-import { takeProviderBudget } from '../../_lib/ratelimit';
+import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
 import { normalizeHash } from '../../../shared/fileHash';
 import type { FileReputation, ProviderStatus } from '../../../shared/types';
@@ -73,7 +73,8 @@ export const onRequestPost = route(async (ctx) => {
       return Promise.resolve(null);
     };
     const guarded = async <T>(provider: string, name: string, fn: () => Promise<T>): Promise<T | null> => {
-      const b = await takeProviderBudget(env, provider);
+      // Attachment hash lookups may use the VirusTotal capacity held back from link lookups (26 Nov review, F-04).
+      const b = await takeProviderBudget(env, provider, Date.now(), 1, { clientId: budgetClientOf(ctx.request), priority: true });
       if (!b.ok) {
         providers.push({ name, ok: false, ms: 0, skipped: true, error: b.why });
         return null;

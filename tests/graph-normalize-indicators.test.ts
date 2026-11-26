@@ -232,12 +232,13 @@ describe('normalizePhishingParse', () => {
   const d = normalizePhishingParse(parseResult(), ctx);
   const MSG = entityId('message', messageDigest(SUBJECT, DATE))!;
 
-  it('roots the delta in one message entity with only subject and date', () => {
+  it('roots the delta in one message entity with only the date: never the subject (26 Nov review, F-06)', () => {
     const msgs = d.entities.filter((e) => e.type === 'message');
     assert.equal(msgs.length, 1);
     assert.equal(msgs[0].id, MSG);
-    assert.equal(msgs[0].label, SUBJECT);
-    assert.deepEqual(msgs[0].attrs, { subject: SUBJECT, date: DATE });
+    assert.equal(msgs[0].label, `Message of ${DATE}`);
+    assert.deepEqual(msgs[0].attrs, { date: DATE });
+    assert.ok(!JSON.stringify(d).includes(SUBJECT));
     assert.deepEqual(msgs[0].tags, []);
   });
 
@@ -263,7 +264,8 @@ describe('normalizePhishingParse', () => {
     assert.ok(hasEdge(d, MSG, 'has_attachment', `hash:${ATT_SHA}`));
     assert.equal(d.edges.filter((e) => e.relation === 'has_attachment').length, 1);
     const att = entity(d, `hash:${ATT_SHA}`)!;
-    assert.equal(att.attrs.name, 'invoice.pdf');
+    assert.equal(att.attrs.name, undefined, 'the file name is not kept');
+    assert.equal(att.attrs.extension, '.pdf');
     assert.equal(att.attrs.size, 1234);
   });
 
@@ -291,21 +293,22 @@ describe('normalizePhishingParse', () => {
     assert.ok(!json.includes('Received:'));
   });
 
-  it('clips a long subject and copes with missing headers', () => {
+  it('keeps no subject at all, and copes with missing headers', () => {
     const long = 'S'.repeat(500);
     const r = normalizePhishingParse(parseResult({ forensics: null, content: { subject: long, text: MARKER } }), ctx);
     const msg = r.entities.find((e) => e.type === 'message')!;
     assert.equal(msg.id, entityId('message', messageDigest(long, null)));
-    assert.equal(String(msg.attrs.subject).length, 200);
+    assert.equal(msg.attrs.subject, undefined);
     assert.equal(msg.attrs.date, null);
-    assert.equal(msg.label.length, 80);
+    assert.equal(msg.label, 'Message');
     assert.ok(!JSON.stringify(r).includes(MARKER));
+    assert.ok(!JSON.stringify(r).includes('SSSS'));
   });
 
   it('labels a message without a subject', () => {
     const r = normalizePhishingParse(parseResult({ forensics: null, content: { subject: null, text: '' } }), ctx);
     const msg = r.entities.find((e) => e.type === 'message')!;
     assert.equal(msg.label, 'Message');
-    assert.equal(msg.attrs.subject, null);
+    assert.equal(msg.attrs.subject, undefined);
   });
 });

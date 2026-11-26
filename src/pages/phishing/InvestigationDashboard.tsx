@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dmyTimeLocal } from '../../../shared/dates';
-import { Badge, Copyable, type Tone } from '../../components/ui';
 import { Icon, type IconName } from '../../components/icons';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { PhishingInput, Finding, Severity } from '../../../shared/phishing/types';
@@ -9,6 +8,8 @@ import { VERDICT_TEXT } from '../../../shared/phishing/verdict';
 import type { Report } from '../../../shared/phishing/report';
 import type { CheckRowX, PipelineChip } from './model';
 import { ExportBar } from './ExportBar';
+import { ReportView } from './ReportView';
+import { TabList, TabPanel } from './Tabs';
 import { AnalystLabel } from './AnalystLabel';
 import { ContentPanel } from './ContentPanel';
 import { HeadersTab } from './HeadersTab';
@@ -33,16 +34,16 @@ import { emptyGraph } from '../../../shared/graph/types';
 import type { Graph, GraphStep, Investigation } from '../../../shared/graph/types';
 
 /* ─── colour maps ─── */
-const verdictTone: Record<VerdictLabel, Tone> = { malicious: 'bad', suspicious: 'warn', likely_legitimate: 'good', inconclusive: 'info', analysis_unavailable: 'neutral' };
 const verdictAccent: Record<VerdictLabel, string> = {
-  malicious: 'text-[#ef4444]', suspicious: 'text-[#facc15]', likely_legitimate: 'text-green',
+  malicious: 'text-[#ef4444]', suspicious: 'text-[#facc15]', likely_legitimate: 'text-teal',
   inconclusive: 'text-sky', analysis_unavailable: 'text-muted',
 };
 /** Verdict card: tinted gradient, coloured border and a soft glow in the verdict colour. */
 const verdictBannerBg: Record<VerdictLabel, string> = {
   malicious: 'border-[#ef4444]/80 bg-gradient-to-r from-[#ef4444]/30 via-[#ef4444]/15 to-[#ef4444]/10 shadow-[0_0_24px_-6px_rgba(239,68,68,0.5)]',
   suspicious: 'border-[#facc15]/70 bg-gradient-to-r from-[#facc15]/25 via-[#facc15]/12 to-[#facc15]/8 shadow-[0_0_24px_-6px_rgba(250,204,21,0.45)]',
-  likely_legitimate: 'border-green/70 bg-gradient-to-r from-green/25 via-green/12 to-green/8 shadow-[0_0_24px_-6px_rgba(52,211,153,0.4)]',
+  // Neutral teal, not green: "no indicators found" is not a safety verdict (26 Nov review, F-10).
+  likely_legitimate: 'border-teal/60 bg-gradient-to-r from-teal/20 via-teal/10 to-teal/5',
   inconclusive: 'border-sky/70 bg-gradient-to-r from-sky/25 via-sky/12 to-sky/8 shadow-[0_0_24px_-6px_rgba(56,189,248,0.4)]',
   analysis_unavailable: 'border-line bg-gradient-to-r from-line/40 to-line/15',
 };
@@ -50,32 +51,32 @@ const verdictBannerBg: Record<VerdictLabel, string> = {
 const verdictTitle: Record<VerdictLabel, string> = {
   malicious: 'Malicious Email Detected',
   suspicious: 'Suspicious Email Detected',
-  likely_legitimate: 'Likely Legitimate Email',
+  likely_legitimate: 'No Threat Indicators Found',
   inconclusive: 'Inconclusive Result',
   analysis_unavailable: 'Analysis Unavailable',
 };
 /** Solid fill for the verdict icon. */
 const verdictFill: Record<VerdictLabel, string> = {
-  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#22c55e', inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
+  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf', inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
 };
 const verdictGaugeHex: Record<VerdictLabel, string> = {
-  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#34d399',
+  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf',
   inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
 };
 const verdictPillBg: Record<VerdictLabel, string> = {
   malicious: 'bg-[#ef4444] text-white',
   suspicious: 'bg-[#facc15] text-[#1f1a00]',
-  likely_legitimate: 'bg-green/30 text-white',
+  likely_legitimate: 'bg-teal/25 text-white',
   inconclusive: 'bg-sky/30 text-white',
   analysis_unavailable: 'bg-line/60 text-fg',
 };
 /** Solid classification pill in the Detailed Analysis overview. */
 const verdictSolidPill: Record<VerdictLabel, string> = {
-  malicious: 'bg-[#ef4444] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#15803d] text-white',
+  malicious: 'bg-[#ef4444] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#0f766e] text-white',
   inconclusive: 'bg-[#0369a1] text-white', analysis_unavailable: 'bg-line text-fg',
 };
 const verdictWord: Record<VerdictLabel, string> = {
-  malicious: 'Malicious', suspicious: 'Suspicious', likely_legitimate: 'Likely Legitimate', inconclusive: 'Inconclusive', analysis_unavailable: 'Unavailable',
+  malicious: 'Malicious', suspicious: 'Suspicious', likely_legitimate: 'No indicators found', inconclusive: 'Inconclusive', analysis_unavailable: 'Unavailable',
 };
 
 /* ─── tab definitions ─── */
@@ -103,6 +104,8 @@ export interface DashboardProps {
   att: AttachmentStage;
   startedAt: number;
   onNewAnalysis?: () => void;
+  /** The page's saving switch (history and analyst labels). Off unless set. */
+  historyEnabled?: boolean;
   /** Tab shown first (Overview unless set; used by previews and tests). */
   initialTab?: AnalysisTab;
 }
@@ -114,7 +117,8 @@ const LINK_STEP = 'Link lookups';
  * The analysis as an investigation rooted at the message: the parse result plus every lookup payload the sender and
  * attachment stages hold, and every full link lookup. A lookup that failed, returned nothing or was still running becomes
  * a step, and so do the links that had no full lookup. Null when the message has no usable identity.
- * Only indicators are read: no body text, header values or file bytes. Attribution is applied as on the Investigate page.
+ * Only indicators are read, minimised (see shared/graph/normalize/phishing.ts): no body text, subject or other header
+ * values, attachment names, link query strings or file bytes. Attribution is applied as on the Investigate page.
  */
 export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'> & Partial<Pick<DashboardProps, 'links'>>, now: number, id: string): Investigation | null {
   const { r, sender, att } = parts;
@@ -161,6 +165,31 @@ export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' 
   };
 }
 
+/**
+ * "Open in graph" with its failure paths (26 Nov review, F-17): a hand-off that throws (unusual data in a normalizer or the
+ * merge) or a save that fails ends with a visible error and the button usable again, never "Opening…" for ever.
+ */
+export async function runOpenInGraph(
+  build: () => Investigation | null,
+  setState: (s: { busy: boolean; error: string | null }) => void,
+  deps: { handOff: (inv: Investigation) => void; save: (inv: Investigation) => Promise<unknown>; go: (path: string) => void } = {
+    handOff: handOffInvestigation, save: (inv) => saveInvestigation(inv, { store: browserGraphStore }), go: navigate,
+  },
+): Promise<void> {
+  setState({ busy: true, error: null });
+  try {
+    const inv = build();
+    if (!inv) { setState({ busy: false, error: 'This message has nothing to graph.' }); return; }
+    // The graph opens either way: when saving is off or storage is unavailable it is handed over in memory only.
+    deps.handOff(inv);
+    await deps.save(inv);
+    setState({ busy: false, error: null });
+    deps.go(`/investigate/${encodeURIComponent(inv.id)}`);
+  } catch (e) {
+    setState({ busy: false, error: `The graph could not be opened: ${e instanceof Error ? e.message : 'unknown error'}.` });
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════
    Semicircle Risk Gauge
    ═══════════════════════════════════════════════════════════ */
@@ -183,7 +212,7 @@ function SemiGauge({ score, label }: { score: number; label: VerdictLabel }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Verdict glyph: solid warning triangle / check / info, filled in the verdict colour
+   Verdict glyph: solid warning triangle, or an info mark (never a check: a clean result is not a safety verdict)
    ═══════════════════════════════════════════════════════════ */
 function VerdictGlyph({ label }: { label: VerdictLabel }) {
   const fill = verdictFill[label];
@@ -198,7 +227,7 @@ function VerdictGlyph({ label }: { label: VerdictLabel }) {
   }
   return (
     <div className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: fill }}>
-      <Icon name={label === 'likely_legitimate' ? 'check' : 'info'} size={24} className="text-[#0b1220]" strokeWidth={2.6} />
+      <Icon name="info" size={24} className="text-[#0b1220]" strokeWidth={2.6} />
     </div>
   );
 }
@@ -212,7 +241,7 @@ const worst = (fs: Finding[]): Severity | null => fs.reduce<Severity | null>((w,
 /* ═══════════════════════════════════════════════════════════
    THE FULL-PAGE DASHBOARD
    ═══════════════════════════════════════════════════════════ */
-export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, startedAt, onNewAnalysis, initialTab = 'overview' }: DashboardProps) {
+export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, startedAt, onNewAnalysis, historyEnabled = false, initialTab = 'overview' }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<AnalysisTab>(initialTab);
   const heading = useRef<HTMLHeadingElement>(null);
   const detail = useRef<HTMLElement>(null);
@@ -222,20 +251,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
 
   /** "Open in graph": saves the analysis as an investigation on this device and shows it. */
   const [graphState, setGraphState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const openInGraph = async () => {
-    setGraphState({ busy: true, error: null });
+  const openInGraph = () => runOpenInGraph(() => {
     const now = Date.now();
-    const inv = handoffInvestigation({ r, sender, att, links }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-    if (!inv) {
-      setGraphState({ busy: false, error: 'This message has nothing to graph.' });
-      return;
-    }
-    // The graph opens either way: when saving is off or storage is unavailable it is handed over in memory only.
-    handOffInvestigation(inv);
-    await saveInvestigation(inv, { store: browserGraphStore });
-    setGraphState({ busy: false, error: null });
-    navigate(`/investigate/${encodeURIComponent(inv.id)}`);
-  };
+    return handoffInvestigation({ r, sender, att, links }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+  }, setGraphState);
 
   /* ── derived data ── */
   const fx = r.forensics;
@@ -253,7 +272,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
   const linkCount = r.links.length;
   const attachmentCount = r.attachments.filter((a) => !a.inline).length;
   const analysisTime = useMemo(() => ((Date.now() - startedAt) / 1000).toFixed(1), [startedAt]);
-  const caseId = `PHI-${new Date(startedAt).toISOString().slice(2, 10).replace(/-/g, '')}-${String(startedAt).slice(-4)}`;
+  // The Case ID is the history entry's id, and it is in every export (26 Nov review, F-14).
+  const caseId = report.caseId ?? 'not assigned';
 
   /* per-area state (tone, score, findings) shared by Key Findings, Risk by Area and the bottom panels */
   const areas = useMemo(() => areaStates(verdict, findings), [verdict, findings]);
@@ -272,21 +292,20 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
     } as Partial<Record<AnalysisTab, Finding[]>>;
   }, [findings]);
 
-  /* threat type from dominant dimension */
-  const threatType = (() => {
-    const d = verdict.dimensions.filter(x => x.active).sort((a, b) => b.score - a.score)[0];
-    if (!d) return 'Unknown';
-    const m: Record<string, string> = { url: 'Credential Harvesting', attachment: 'Malware Delivery', content: 'Social Engineering', authentication: 'Sender Spoofing', infrastructure: 'Suspicious Infrastructure' };
-    return m[d.dimension] ?? 'Phishing';
-  })();
-
+  const threatType = threatTypeOf(verdict);
+  const areaCoverage = coverageByArea(verdict, r, rows);
 
 
   return (
     <div className="ph-results flex min-h-screen flex-col bg-bg" role="region" aria-label="Investigation results">
 
+      {/* Print / "Save as PDF" prints the whole report, not the active tab (26 Nov review, F-11). */}
+      <div className="ph-print-report hidden print:block">
+        <ReportView report={report} mode="print" />
+      </div>
+
       {/* ═══════════ TOP HEADER BAR (full width) ═══════════ */}
-      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-[#0a1128] px-6 py-3">
+      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-[#0a1128] px-6 py-3 print:hidden">
         <div className="flex items-center gap-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky/10 ring-1 ring-sky/25">
             <Icon name="shield" size={22} className="text-sky" />
@@ -299,7 +318,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
       </header>
 
       {/* ═══════════ BODY: sidebar + main ═══════════ */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden print:hidden">
 
       {/* ═══════════ LEFT SIDEBAR ═══════════ */}
       {/* No background or border of its own: the cards sit directly on the page. The width follows the longest value
@@ -352,6 +371,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                   {verdict.highRisk ? 'High-Risk Suspicious Email' : verdictTitle[verdict.label]}
                 </h2>
                 <p className="mt-0.5 text-sm text-fg/85">{verdict.headline}</p>
+                {/* The caveat sits in the banner, legible (text-muted), not only in the footer (26 Nov review, F-10). */}
+                <p className="mt-1 text-xs text-muted">{meta.short} Decision support for an analyst, not a guarantee.</p>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -366,8 +387,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
               <span><span className="text-faint">Case:</span> <span className="font-mono">{caseId}</span></span>
               <span><span className="text-faint">From:</span> <span className="font-mono">{from}</span></span>
+              <span><span className="text-faint">Domain:</span> {fromDomain}</span>
               <span><span className="text-faint">IP:</span> {senderIp}</span>
               <span><span className="text-faint">Links:</span> {linkCount}</span>
+              <span><span className="text-faint">Attachments:</span> {attachmentCount}</span>
               <span><span className="text-faint">Time:</span> {analysisTime}s</span>
             </div>
           </div>
@@ -383,24 +406,19 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
               tabs keep a readable 1180px column, so the box shrinks to that instead of leaving empty space on the right. */}
           <section ref={detail} className={`${activeTab === 'overview' ? 'max-w-[1390px]' : 'max-w-[1222px]'} scroll-mt-4 rounded-xl border border-line/70 bg-[#0c1529] px-5 pb-5 pt-4`}>
             <h3 className="text-lg font-bold text-fg">Detailed Analysis</h3>
-            {/* Tab bar */}
-            <div className="mb-5 mt-2 flex gap-2 no-scrollbar overflow-x-auto overflow-y-hidden border-b border-line/50" role="tablist">
-              {ANALYSIS_TABS.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}
-                  className={`-mb-px shrink-0 border-b-[3px] px-5 py-2.5 text-sm font-medium transition-colors ${
-                    activeTab === t.id ? 'border-sky text-sky' : 'border-transparent text-fg/75 hover:text-fg'
-                  }`}>
-                  {t.label}
-                  {(() => {
-                    const fs = tabFindings[t.id];
-                    const w = fs ? worst(fs) : null;
-                    return fs && fs.length > 0 && w ? <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${t.id === 'evidence' ? countChip.info : countChip[w]}`} aria-label={`${fs.length} findings`}>{fs.length}</span> : null;
-                  })()}
-                </button>
-              ))}
-            </div>
+            {/* Tab bar: WAI-ARIA tabs with arrow / Home / End keys and a roving tab stop (26 Nov review, F-15) */}
+            <TabList prefix="ph-db" variant="underline" ariaLabel="Detailed analysis sections" value={activeTab} onChange={setActiveTab}
+              tabs={ANALYSIS_TABS.map((t) => {
+                const fs = tabFindings[t.id];
+                const w = fs ? worst(fs) : null;
+                return fs && fs.length > 0 && w
+                  ? { ...t, badge: <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${t.id === 'evidence' ? countChip.info : countChip[w]}`}>{fs.length}</span>, badgeLabel: `${fs.length} finding${fs.length === 1 ? '' : 's'}` }
+                  : t;
+              })} />
 
-            {/* Tab content */}
+            {/* Tab content: one panel per tab (aria-controls targets), the selected one rendered */}
+            {ANALYSIS_TABS.filter((t) => t.id !== activeTab).map((t) => <TabPanel key={t.id} prefix="ph-db" id={t.id} active={false} />)}
+            <TabPanel prefix="ph-db" id={activeTab} active>
             <div className="ph-db-detail-content">
               {activeTab === 'overview' && (
                 // ph-overview-compact draws the whole Overview (boxes and text) at 85% size; the other tabs are unchanged.
@@ -421,7 +439,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                         <dt className="text-fg/80">Threat Type</dt>
                         <dd className="font-bold text-fg">{threatType}</dd>
                         <dt className="text-fg/80">Coverage</dt>
-                        <dd className="font-bold text-fg" title="Share of the planned checks that returned an answer">{Math.round(verdict.coverage * 100)}%</dd>
+                        <dd className="text-fg" title="Share of the planned checks that returned an answer, by area">
+                          <span className="font-bold">{Math.round(verdict.coverage * 100)}%</span>
+                          {areaCoverage.length > 0 && <span className="mt-1 block text-xs font-normal text-muted">{areaCoverage.join(' · ')}</span>}
+                        </dd>
                       </dl>
                     </div>
                     <RiskByArea areas={areas} onOpen={openTab} />
@@ -465,10 +486,11 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                 </div>
               )}
             </div>
+            </TabPanel>
           </section>
 
           {/* ── ANALYST VERDICT (calibration) ── */}
-          <AnalystLabel verdict={verdict} parse={r} findings={findings} checks={rows} />
+          <AnalystLabel verdict={verdict} parse={r} findings={findings} checks={rows} saveEnabled={historyEnabled} />
 
           {/* ── ACTION BAR ── */}
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel/60 px-4 py-2.5">
@@ -479,7 +501,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
               </button>
             )}
             <button type="button" onClick={() => void openInGraph()} disabled={graphState.busy}
-              title="Open the indicators and lookups of this message as an investigation graph. It is saved on this device unless saving is switched off. Message text is not copied."
+              title="Open the indicators and lookups of this message as an investigation graph. It is saved on this device unless saving is switched off. The subject, body and attachment names are not copied, and links are kept without their query strings."
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-4 text-sm text-fg transition-colors hover:border-teal/50 disabled:opacity-60">
               <Icon name="link" size={14} /> {graphState.busy ? 'Opening…' : 'Open in graph'}
             </button>
@@ -488,7 +510,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           </div>
 
           {/* ── DISCLAIMER ── */}
-          <p className="pb-4 text-center text-[11px] text-faint">
+          <p className="pb-4 text-center text-xs text-muted">
             {meta.short} Decision support for an analyst, not a guarantee.
           </p>
         </div>
@@ -496,6 +518,36 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
       </div>{/* end body flex (sidebar + main) */}
     </div>
   );
+}
+
+/* ─── threat type and per-area coverage ─── */
+
+/**
+ * The threat type named on the overview: only for Suspicious and Malicious, and only when the top area actually scored.
+ * A clean result names none (26 Nov review, F-10: every clean sample used to show one).
+ */
+export function threatTypeOf(verdict: Pick<Verdict, 'label' | 'dimensions'>): string {
+  if (verdict.label !== 'suspicious' && verdict.label !== 'malicious') return 'None identified';
+  const d = verdict.dimensions.filter((x) => x.active && x.score > 0).sort((a, b) => b.score - a.score)[0];
+  if (!d) return 'None identified';
+  const m: Record<string, string> = { url: 'Credential Harvesting', attachment: 'Malware Delivery', content: 'Social Engineering', authentication: 'Sender Spoofing', infrastructure: 'Suspicious Infrastructure' };
+  return m[d.dimension] ?? 'Phishing';
+}
+
+const AREA_NAME: Record<string, string> = { authentication: 'Authentication', infrastructure: 'Sender', url: 'Links', attachment: 'Attachments', content: 'Content' };
+
+/** Coverage per area, so 100% overall cannot hide an attachment that was never inspected ("Attachments: 0 of 1 inspected"). */
+export function coverageByArea(verdict: Pick<Verdict, 'dimensions'>, r: ParseStageResult, rows: Pick<CheckRowX, 'id' | 'status'>[]): string[] {
+  const out: string[] = [];
+  const atts = r.attachments.map((a, i) => ({ a, i })).filter((x) => !x.a.inline);
+  for (const d of verdict.dimensions) {
+    if (!d.active) continue;
+    if (d.dimension === 'attachment' && atts.length) {
+      const inspected = atts.filter((x) => rows.some((c) => c.id === `attach.${x.i}.static` && c.status === 'complete')).length;
+      out.push(`Attachments: ${inspected} of ${atts.length} inspected`);
+    } else out.push(`${AREA_NAME[d.dimension] ?? d.dimension}: ${Math.round(d.coverage * 100)}%`);
+  }
+  return out;
 }
 
 /* ─── small helpers ─── */
@@ -520,20 +572,4 @@ function InputRow({ icon, iconBg, label, value }: { icon: IconName; iconBg: stri
       </div>
     </div>
   );
-}
-
-function CRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="shrink-0 text-xs text-faint">{label}</span>
-      <span>{value}</span>
-    </div>
-  );
-}
-
-
-function fmtTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-  catch { return '—'; }
 }

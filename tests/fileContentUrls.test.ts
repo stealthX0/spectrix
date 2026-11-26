@@ -5,8 +5,8 @@ import { LIMITS } from '../shared/fileContent/limits';
 import type { UrlHit } from '../shared/fileContent/types';
 import { cfb, docx, doc, enc, hasTitle, run, vbaProject, zip } from './contentFixtures';
 
-const hits = (text: string, kind: UrlHit['kind'] = 'text', textKind: Parameters<typeof urlsFromText>[5] = 'text'): UrlHit[] => { const out: UrlHit[] = []; urlsFromText(text, kind, 'e', (h) => out.push(h), textKind); return out; };
-const urls = (text: string, textKind: Parameters<typeof urlsFromText>[5] = 'text') => hits(text, 'text', textKind).map((h) => `${h.raw}${h.decoded ? `|${h.decoded}` : ''}`);
+const hits = (text: string, kind: UrlHit['kind'] = 'text', textKind: Parameters<typeof urlsFromText>[4] = 'text'): UrlHit[] => { const out: UrlHit[] = []; urlsFromText(text, kind, 'e', (h) => out.push(h), textKind); return out; };
+const urls = (text: string, textKind: Parameters<typeof urlsFromText>[4] = 'text') => hits(text, 'text', textKind).map((h) => `${h.raw}${h.decoded ? `|${h.decoded}` : ''}`);
 
 describe('URL extraction forms', () => {
   it('plain URLs, trimming trailing punctuation', () => {

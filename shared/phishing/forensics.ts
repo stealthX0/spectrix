@@ -136,6 +136,17 @@ export function microsoftVerdict(pairs: [string, string][], auth: AuthAssessment
   return { cip, phish, spoof, spam, external: externalEvidence.length > 0, externalEvidence, evidence };
 }
 
+/** Unfolded header lines exactly as written, including ones whose name is not valid (such as "FROM : x"). */
+function rawHeaderLines(raw: string): string[] {
+  const head = raw.replace(/\r\n?/g, '\n').split(/\n\n/)[0] ?? '';
+  const out: string[] = [];
+  for (const line of head.split('\n')) {
+    if (/^[ \t]/.test(line) && out.length) out[out.length - 1] += ` ${line.trim()}`;
+    else if (line.trim()) out.push(line);
+  }
+  return out;
+}
+
 export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}): HeaderForensics {
   const base = analyzeHeaders(raw);
   const pairs = parseHeaderBlock(raw);
@@ -144,7 +155,18 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
 
   /* ---- addresses ---- */
   const fromHeaders = all(pairs, 'from');
-  const fromList = parseAddressList(fromHeaders[0]);
+  // "FROM : x" (a space before the colon) is not a valid header name, so the block parser drops it, but some clients still
+  // display it. Count every line that reads as a From header, valid or not (26 Nov review, F-07).
+  const fromLike = rawHeaderLines(raw).filter((l) => /^from[ \t]*:/i.test(l));
+  let fromList = parseAddressList(fromHeaders[0]);
+  // One From header listing several mailboxes: clients show the first one, while DMARC is evaluated for the domain the
+  // receiver reports as header.from. When those differ, the authenticated mailbox is the sender identity, keeping the
+  // display name the reader saw.
+  if (fromList.length > 1) {
+    const arFrom = parseAuthResults(all(pairs, 'authentication-results').slice(0, 1)).results.find((r) => r.method === 'dmarc')?.props['header.from']?.toLowerCase() ?? null;
+    const i = arFrom ? fromList.findIndex((m, k) => k > 0 && m.domain === arFrom) : -1;
+    if (i > 0) fromList = [{ ...fromList[i], display: fromList[i].display ?? fromList[0].display }, ...fromList.filter((_, k) => k !== i)];
+  }
   const from = fromList[0] ?? null;
   const replyTo = parseAddressList(first(pairs, 'reply-to'));
   const rpRaw = first(pairs, 'return-path');
@@ -166,8 +188,10 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
 
   /* ---- structure / spoofing patterns ---- */
   if (!pairs.length) F({ id: 'headers_unparsable', dimension: 'authentication', severity: 'info', title: 'No valid header lines found', detail: 'Paste the full raw headers ("Show original" / "View message source"), not the visible From/To/Subject lines.' });
-  if (fromHeaders.length > 1) {
-    F({ id: 'multiple_from_headers', dimension: 'authentication', severity: 'high', title: 'Message has more than one From header', detail: 'RFC 5322 allows exactly one From header. Duplicates are a known trick to make mail clients and authentication checks look at different senders.', exactness: 'exact', reliability: 'high', evidence: fromHeaders.map((v) => `From: ${cap(v)}`) });
+  if (fromHeaders.length > 1 || fromLike.length > 1) {
+    F({ id: 'multiple_from_headers', dimension: 'authentication', severity: 'high', title: 'Message has more than one From header', detail: 'RFC 5322 allows exactly one From header. Duplicates (including a misspelt "FROM :" line) are a known trick to make mail clients and authentication checks look at different senders.', exactness: 'exact', reliability: 'high', evidence: (fromLike.length > fromHeaders.length ? fromLike : fromHeaders.map((v) => `From: ${v}`)).map((v) => cap(v) ?? v) });
+  } else if (fromList.length > 1) {
+    F({ id: 'multiple_from_headers', dimension: 'authentication', severity: 'high', title: 'The From header lists more than one mailbox', detail: `Many mail clients show only the first address, while authentication can be checked against another one.${from && fromList[0] !== parseAddressList(fromHeaders[0])[0] ? ` The receiver evaluated DMARC for ${from.domain}, so that mailbox is treated as the sender here.` : ''} A single person sending mail never needs several From addresses.`, exactness: 'exact', reliability: 'high', evidence: [`From: ${cap(fromHeaders[0])}`] });
   }
   if (pairs.length && !from) F({ id: 'from_missing', dimension: 'authentication', severity: 'low', title: 'No usable From address', detail: 'The From header is missing or could not be parsed as an e-mail address.', exactness: 'exact' });
   if (senderHdr?.domain && fromDomain && !sameOrg(senderHdr.domain, fromDomain)) {

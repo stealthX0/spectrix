@@ -235,3 +235,42 @@ describe('parseSubmission', () => {
     assert.equal(r.indicators.emails[0].address, 'bob@evil.example');
   });
 });
+
+/* ---------------------------------- From-header tricks and look-alike names (26 Nov review, F-07 / F-08) */
+
+describe('sender identity tricks', () => {
+  const hdr = (from: string, dmarcFrom: string, extra: string[] = []) => [
+    'Received: from mail.evil.example (mail.evil.example [203.0.113.9]) by mx.google.com with ESMTPS id x; Tue, 3 Nov 2026 10:04:50 -0800',
+    `Authentication-Results: mx.google.com; spf=pass smtp.mailfrom=attacker@${dmarcFrom}; dkim=pass header.i=@${dmarcFrom}; dmarc=pass header.from=${dmarcFrom}`,
+    from, ...extra, 'To: user@corp.example', 'Subject: Account notice', 'Date: Tue, 3 Nov 2026 18:04:00 +0000', 'Content-Type: text/plain',
+  ].join('\n');
+
+  it('H5: a From header with two mailboxes raises multiple_from_headers and uses the DMARC-evaluated mailbox as the sender', async () => {
+    const r = await parseSubmission({ headers: hdr('From: "PayPal" <service@paypal.com>,\n\t<attacker@evil.example>', 'evil.example'), body: 'Please verify your password.' });
+    assert.equal(r.findings.find((f) => f.id === 'multiple_from_headers')?.severity, 'high');
+    assert.equal(r.forensics?.addresses.from[0].domain, 'evil.example');
+    assert.ok(r.findings.some((f) => f.id === 'display_name_brand_spoof'), 'the "PayPal" display name on evil.example is a brand spoof');
+  });
+
+  it('H6: a second header spelt "FROM :" is not silently dropped', async () => {
+    const r = await parseSubmission({ headers: hdr('From: <alerts@evil.example>', 'evil.example', ['FROM : "PayPal" <service@paypal.com>']), body: 'hello' });
+    assert.ok(r.findings.some((f) => f.id === 'multiple_from_headers'));
+  });
+
+  it('H8: a Cyrillic look-alike brand in the display name is a high display_name_brand_spoof', async () => {
+    const r = await parseSubmission({ headers: hdr('From: "Міcrosoft Support" <alerts@evil.example>', 'evil.example'), body: 'Please verify your password.' });
+    const f = r.findings.find((x) => x.id === 'display_name_brand_spoof');
+    assert.equal(f?.severity, 'high');
+    assert.ok(f?.evidence?.some((e) => /Reads as: Microsoft Support/.test(e)));
+  });
+
+  it('styled mathematical letters are folded too', async () => {
+    const r = await parseSubmission({ headers: hdr('From: "\u{1D40F}\u{1D41A}\u{1D432}\u{1D40F}\u{1D41A}\u{1D425}" <alerts@evil.example>', 'evil.example'), body: 'hello' });
+    assert.ok(r.findings.some((x) => x.id === 'display_name_brand_spoof'));
+  });
+
+  it('a single ordinary From mailbox raises nothing', async () => {
+    const r = await parseSubmission({ headers: hdr('From: Alice <alice@evil.example>', 'evil.example'), body: 'hello' });
+    assert.ok(!r.findings.some((f) => f.id === 'multiple_from_headers' || f.id === 'display_name_brand_spoof'));
+  });
+});

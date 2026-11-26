@@ -12,7 +12,7 @@ The page runs small stages and merges what each returns. Every stage returns the
 |---|---|---|---|---|
 | Parse | `POST /api/phishing/parse` | none | 2 | Header forensics (trusted receiver boundary, labelled SPF/DKIM/DMARC), MIME body, links with gateway unwrapping, attachment hashes and static analysis, local link screening, sender identity (brand / look-alike), wording analysis |
 | Sender | `POST /api/phishing/sender` | one lookup per call | 2 | IP intelligence, domain registration, mail-security DNS, independent SPF re-check, sender address reputation (IPQualityScore first, UserCheck fallback). Reuses `/api/ip/lookup`, `/api/domain/whois`, `/api/email/auth` |
-| Links | `POST /api/phishing/urls` | OpenPhish feed + at most 4 full lookups (the sender domain first) | 8 | Ranks links from offline evidence, checks all against the OpenPhish feed, runs the existing URL intelligence on the top few. Runs automatically after Analyse (full lookup on the top links). Passive unless the analyst ticked "Visit the links (active scan)" |
+| Links | `POST /api/phishing/urls` | OpenPhish feed + full lookups: at most 4 per request (`DEEP_HARD_CAP`); the page asks for one per request, up to 4 per analysis (the sender domain first) | 8 | Ranks links from offline evidence, checks all against the OpenPhish feed, runs the existing URL intelligence on the top few. Runs automatically after Analyse (full lookup on the top links). Passive unless the analyst ticked "Visit the links (active scan)" |
 | Attachments | `POST /api/phishing/attachments` | one hash per call | 2 | Hash reputation through `/api/file/hash` |
 | Verdict | none (in the browser, `shared/phishing/verdict.ts`) | none | | Rules, scoring, coverage, confidence |
 
@@ -35,6 +35,15 @@ Why small stages: a Worker has a limited number of outbound requests per invocat
 
 A test (`tests/phishing-hardening.test.ts`) fails if the message text, subject, display name or a file name ever appears in an outbound request, if a private IP is sent anywhere, or if an API key appears in a response.
 
+**What is kept on this device, and what goes into exports.** None of this leaves the browser unless the analyst exports or shares it.
+
+| Where | What it holds | When |
+|---|---|---|
+| History (`localStorage`, `spectrix.phishing.history.v1`) | The report object of the last 20 investigations. It includes the **subject**, the **From header with its display name**, attachment **file names** (in gap texts and indicators) and short evidence excerpts from headers and wording (up to a few hundred characters each), all defanged. Never the body, the full headers or file bytes | only while saving is switched on (off by default) |
+| Analyst labels (`localStorage`, `spectrix.phishing.labels.v1`) | Finding ids, severities, check statuses and a few structural facts. Indicator values are replaced by tokens numbered within the record (`t1`, `t2`), so nothing about them survives, not even a hash | only while saving is switched on |
+| Graph ("Open in graph", IndexedDB when graph saving is on) | Indicators only, minimised: the message is a digest labelled with its date (never the subject), links keep scheme, host and path (no query string, fragment or path segment holding an address), attachments keep their hash, extension and size (never the file name). The lookups' own results, as on the Investigate page | when the analyst opens it |
+| Exports (ticket text, Markdown, JSON, print) | The report object above, including the subject, the display name and file names. Every indicator is defanged and every message-derived value is escaped in Markdown | when the analyst exports |
+
 ## 3. Trust model
 
 Evidence carries a trust label and the verdict engine discounts it accordingly.
@@ -54,7 +63,11 @@ See the "How the verdict is decided" section of the README for the principles an
 
 ## 4b. Report, history and the dashboard
 
-The result page has six tabs: Overview (verdict, pipeline strip, key facts, top findings, wording analysis, indicators, export), Email Headers, Sender Intelligence, URL Analysis, Attachment Analysis and Evidence (all findings with filters and every check with its status).
+The result page is a dashboard: a verdict banner (with the "decision support, not a guarantee" caveat in it), an investigation summary with the **Case ID**, Key Findings, and seven tabs: Overview (risk gauge, classification, confidence, threat type, coverage per area, risk by area, reasoning), Sender Analysis, Link Analysis, Attachments, Domain & IP Intelligence, Content Analysis and Evidence (all findings with filters and every check with its status). The tabs are WAI-ARIA tabs (arrow keys, Home, End).
+
+* **Wording.** A clean result reads "No threat indicators found", in a neutral colour with an info mark, never a green check. A threat type is named only for Suspicious and Malicious. Confidence for a clean result is capped at medium when the message has an attachment, a file-sharing link, a phone number or a reply thread, where some techniques leave no trace the rules can see. Coverage is shown per area ("Attachments: 0 of 1 inspected"), so a high overall figure cannot hide an uninspected file.
+* **Case ID.** The id of the investigation's history entry (`PHI-…`). It is in every export, so a ticket, an export and the history entry can be matched.
+* **Print / save as PDF** prints the whole report (every finding, check and indicator), not the tab that happens to be open.
 
 * **Export.** `shared/phishing/report.ts` builds one plain object (`schemaVersion: 1`) from the verdict, findings and checks, and renders it as ticket text, Markdown or JSON (or print / save as PDF). Every URL, domain, IP and address in a report is defanged. A report never contains the pasted body, the headers or attachment content, only summary fields and the short evidence excerpts attached to findings, and it states that the weights are uncalibrated.
 * **History.** The last 20 investigations are kept in this browser's `localStorage` (`spectrix.phishing.history.v1`), as the report object only: the pasted input is never stored. It is off until switched on in the History panel, can be cleared there, and nothing is synced anywhere.
@@ -79,7 +92,9 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `attachment_type_mismatch` | high 22, medium 12 | attachment | The real file type (from its content) differs from its extension or declared type. |
 | `attachment_macro_present` | high 20, medium 12 | attachment | An Office file contains a VBA macro project, or one that runs automatically on open. |
 | `attachment_html_credential_form` | 28 | attachment | An HTML/SVG attachment contains a password field or a form posting to an external site. |
+| `attachment_html_script_active` | 22 | attachment | An HTML/SVG attachment runs script that decodes data, builds or downloads a file, or redirects the browser (HTML smuggling). |
 | `attachment_pdf_active_content` | 10 | attachment | A PDF contains JavaScript, launch actions or embedded files. |
+| `attachment_calendar_links` | medium 14, low 0 | attachment | A calendar invite (.ics) carries links. Medium when its text uses account or payment wording next to a link that is not an online-meeting service. |
 | `attachment_archive_dangerous_content` | 22 | attachment | An archive contains an executable, script or other dangerous file. |
 | `attachment_password_protected` | 10 | attachment | The archive or document is encrypted, so its content could not be inspected. |
 | `attachment_embedded_urls` | 0 | attachment | URLs found inside the file (information; fed to the link stage). |
@@ -118,6 +133,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `url_risky_file_type` | 12 | url hygiene | The URL points straight at an executable, script or archive download. |
 | `url_download_on_open` | 10 | url hygiene | Opening the URL triggers a file download. |
 | `url_shortener` | 3 | url hygiene | A link-shortening service hides the real destination. |
+| `url_file_share_lure` | 12 | url hygiene | A link to a file-sharing or form host (personal SharePoint/OneDrive, Dropbox, Box, Google Drive or Forms, Notion…) in a message with sign-in or document-share wording, or added by a reply to a quoted thread. |
 | `url_unusual_tld` | 3 | url hygiene | The link uses a top-level domain heavily associated with abuse. |
 | `url_domain_young` | high 10, medium 7, low 3 | url hygiene | The link domain was registered very recently. |
 | `url_domain_dead` | 3 | url hygiene | The link domain does not resolve. |
@@ -235,7 +251,8 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `content_brand_impersonation` | 10 | sender impersonation | The message speaks as a brand the sender does not own. |
 | `content_multiple_lure_signals` | 14 | lure wording | Several different lure types appear together. |
 | `content_payment_demand` | medium 10, low 4 | payment request | Instructs you to pay, strongest when it demands payment now by a named method ("pay via ACH today"). |
-| `content_forwarded_thread` | 3 | none | Forwards a thread from an unrelated organisation with only a short note (a common way to fake prior approval). |
+| `content_forwarded_thread` | medium 10, low 3 | none | Forwards a thread from an unrelated organisation with only a short note (a common way to fake prior approval). |
+| `content_callback_lure` | high 18, medium 12, low 3 | lure wording | A charge, renewal or refund notice that asks you to phone a number (callback phishing / TOAD). High from a consumer mailbox or when it names a brand the sender does not own. |
 | `content_language_not_analysed` | 0 | none | The wording is not in a language the rules can read (information; widens the evidence gap). |
 
 <!-- finding-catalogue:end -->
@@ -250,11 +267,11 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `IPQS_FALLBACK_DETAILS` | `false` hides on the dashboard why an address check fell back from IPQS to UserCheck (shown by default; always logged) |
 | `AZURE_TRANSLATOR_KEY` (secret), `AZURE_TRANSLATOR_REGION`, `AZURE_TRANSLATOR_ENDPOINT`, `AZURETRANSLATOR_DAILY` | Azure Translator, the server translator for non-English e-mails: key, resource region (required unless the resource is global), optional geography endpoint, and an optional daily character cap (none by default: the free F0 tier's 2,000,000 a month is the limit). Without the key it is shown as not configured and the browser's built-in translator is offered |
 | `TRANSLATE_CONTENT` | `false` turns server translation (Azure Translator) off. Cloudflare Workers AI is not used for translation: its no-retention commitment could not be confirmed in Cloudflare's data processing addendum. Without any translation, non-English wording is reported as not analysed (never as clean) |
-| `IPQS_API_KEY`, `IPQS_DAILY` | IPQualityScore key for the sender address check (primary provider); daily cap, default 35, after which UserCheck answers for the rest of the day |
+| `IPQS_API_KEY`, `IPQS_DAILY`, `IPQS_CLIENT_DAILY` | IPQualityScore key for the sender address check (primary provider); daily cap, default 35, after which UserCheck answers for the rest of the day; and one client's daily share of it (by `cf-connecting-ip`, default 10), so a single session cannot leave everyone on the fallback |
 | `OPENPHISH_FEED_URL`, `OPENPHISH_DAILY` | Optional https-only override of the OpenPhish community feed, and its daily download budget (default 300) |
-| `RATE_LIMIT` (KV) and `RATE_LIMIT_PER_MIN` | KV holds the provider quota budgets (IPQS, VirusTotal, AbuseIPDB, …) shared across isolates: about one write per provider call, well inside the free 1,000 writes a day for normal use. The per-client request limit (`RATE_LIMIT_PER_MIN`: 120 cost units a minute per client IP in wrangler.toml, 60 if unset) is per isolate on purpose. If KV fails or its write allowance is spent, counters fall back to per-isolate memory |
+| `RATE_LIMIT` (KV) and `RATE_LIMIT_PER_MIN` | KV holds the provider quota budgets (IPQS, VirusTotal, AbuseIPDB, …) shared across isolates. A provider's per-minute and daily counters share one KV value, so each budgeted call costs one write, plus one for a per-client share (IPQS). In numbers: about 3 writes per full URL lookup (Safe Browsing, VirusTotal, urlscan), so about 13 for the link stage of one analysis (4 lookups plus an occasional OpenPhish feed download), 2 per IPQS check and 1 to 2 per attachment hash. The free 1,000 writes a day therefore cover roughly 50 to 60 complete investigations; past that the counters fall back to per-isolate memory, the budgets are no longer shared and real upstream quotas can be exceeded, so use the paid KV plan for heavier use. The per-client request limit (`RATE_LIMIT_PER_MIN`: 120 cost units a minute per client IP in wrangler.toml, 60 if unset) is per isolate on purpose |
 
-* Provider budgets (VirusTotal per minute, AbuseIPDB per day, ...) are shared across all tools, so a busy investigation can pause a provider for other users; it is then reported as skipped.
+* Provider budgets (VirusTotal per minute, AbuseIPDB per day, ...) are shared across all tools, so a busy investigation can pause a provider for other users; it is then reported as skipped. One of VirusTotal's 4 requests a minute is held for attachment hash lookups, so the link stage (which alone could use all four) cannot skip the same investigation's file checks.
 * The OpenPhish feed is downloaded about every 30 minutes at most and reused; a failed refresh falls back to the previous copy and is marked stale. An empty or oversized feed is reported as a failure, not as "no listings".
 * CPU time: an ordinary HTML email took about 4 ms to parse in a local measurement, and a hostile multi-megabyte message a few hundred milliseconds. Workers CPU accounting differs from a laptop, and the free plan's per-request CPU allowance is small, so use a paid plan if you expect to receive large or hostile input.
 
@@ -268,7 +285,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | URLs entered by hand / attachments listed | 50 / 20 |
 | Unique links analysed | 200 (more is reported as truncated and counts as an evidence gap) |
 | MIME parts / nesting | 120 / 6 (beyond that is a critical evidence gap) |
-| Full URL lookups per request | 3 hard cap, the page asks for 1 |
+| Full URL lookups per request | 4 hard cap (`DEEP_HARD_CAP`), the page asks for 1 per request and at most 4 per analysis |
 
 * All HTML and text scanning is linear: tag, comment and block scanners remember where the next `>` or closing tag is and refuse tags longer than 2,000 characters. 2 MB of unclosed `<a href>` once took about a minute; it now takes under 0.2 s. Regression tests cover these shapes and run with a time budget.
 * A message that is padded to hide a bad link among hundreds of harmless ones, or to push an attachment past the MIME limits, is reported as incompletely examined and can never be cleared.
@@ -277,7 +294,8 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 ## 8. Known limits
 
-* The wording rules read English. Messages in other scripts are marked "not analysed"; fewer indicators there does not mean clean.
+* The wording rules read English. Other languages are machine-translated first (Azure Translator when configured, otherwise the browser's translator when it can); when neither can, the wording is reported as not analysed, which is a critical gap: fewer indicators there never means clean.
+* Known detection gaps from the 26 Nov 2026 review that are still open (tracked as `todo` in `tests/phishing-adversarial.test.ts`): a link-free BEC request from a compromised but authenticated partner, QR codes in images, an encrypted archive with its password in the body, and ISO / IMG containers.
 * QR codes inside images are not decoded; a message that is mostly images is flagged, and "scan the QR code" wording is detected.
 * Attachments get hash reputation and static analysis only; nothing is executed or detonated, and an encrypted or unreadable file is reported as a coverage gap.
 * DKIM signatures are not cryptographically verified and ARC chains are read, not validated.
@@ -296,6 +314,7 @@ The parse stage adds the From domain (`xyz@abcd.com` gives `https://abcd.com/`) 
 - **Consumer mailbox providers are included** (gmail.com, outlook.com ...): every sender domain is looked up. Those domains have a clean reputation of their own, so the result says little about the individual sender; the useful signals there are the other checks (authentication, display name, content).
 - **Not an IOC URL.** It is not listed under `indicators.urls` (it is already under `indicators.domains`), and it is not counted in the "Link extraction" total, which counts URLs found in the message.
 - **No brand-mismatch finding for it.** Sender domain versus claimed brand is already covered by the sender identity analysis; the link-level look-alike, reputation and domain-age checks do apply.
-- **Active check.** Like every URL check, the lookup requests the domain from Cloudflare's network (headers only), so the sender can in principle see it was probed. Paste headers only when that is acceptable.
+- **Passive by default.** Like every URL check, the lookup asks the intelligence providers about the domain without opening it. Only when "Visit the links (active scan)" is ticked is the domain requested from Cloudflare's network (headers only), so the sender could in principle see it was probed.
+- **Never half of a Malicious call.** Every message has this link, so a host-level rating on it can never complete the `impersonation_with_bad_destination` rule.
 - **Verdict coverage.** Because it is a link, an unchecked sender domain counts as an unchecked link, which prevents a "likely legitimate" result until the link investigation has run.
 

@@ -7,7 +7,7 @@
 import { extractMessage } from './mime';
 import { analyzeIdentity } from './brand';
 import { analyzeNotificationImpersonation } from './platform';
-import { offlineLinkFindings } from './urlTriage';
+import { fileShareLureFindings, offlineLinkFindings } from './urlTriage';
 import { translateForAnalysis, TRANSLATE_MAX_CHARS, type PretranslatedText, type ServerTranslator, type TranslationRequest } from './language';
 import { analyzeContent, stripReceiverBanners, RECEIVER_BANNER_LINK, type ContentAnalysis } from './content';
 import { isFreeMail } from './domains';
@@ -190,7 +190,9 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   const senderHtml = htmlBanner.text;
 
   /* links */
-  const ext = extractLinks({ text: senderText, html: senderHtml, manual: input.urls });
+  // Links inside a calendar invite (.ics DESCRIPTION, LOCATION, URL) are investigated like body links: invites are used to
+  // deliver sign-in links past body scanners (26 Nov review, F-03).
+  const ext = extractLinks({ text: msg.calendarText.length ? `${senderText}\n${msg.calendarText.join('\n')}` : senderText, html: senderHtml, manual: input.urls });
   const bannerLinks = ext.links.filter((l) => RECEIVER_BANNER_LINK.test(l.normalized) && !l.sources.includes('manual' as never));
   if (bannerLinks.length) ext.links = ext.links.filter((l) => !bannerLinks.includes(l));
   /* the sender's own domain is investigated like any link in the message: listed first, looked up first */
@@ -246,6 +248,12 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     fromDomain: identityFrom, fromIsFreeMail: isFreeMail(identityFrom),
   });
   findings.push(...wording.findings);
+  /* a document or form link on a file-sharing host, in a message that asks to sign in or open a share (26 Nov review, F-03) */
+  const catIds = new Set(wording.analysis.categories.map((c) => c.id));
+  findings.push(...fileShareLureFindings(ext.links.map((l) => ({ url: l.normalized, sources: l.sources })), {
+    credentialWording: catIds.has('credential'), documentShareWording: catIds.has('document_share'),
+    replyAddsLink: !!wording.analysis.categories.find((c) => c.id === 'forwarded_thread')?.matches.some((m) => m.rule === 'reply_adds_link'),
+  }));
   /* the classic invoice-fraud pairing: replies go to a different organisation AND the message asks for money */
   const replyRedirect = findings.find((f) => f.id === 'reply_to_mismatch' && f.severity === 'medium');
   const moneyAsk = wording.findings.filter((f) => ['content_payment_demand', 'content_payment_redirection', 'content_financial_request', 'content_payroll_diversion', 'content_gift_card_request'].includes(f.id));

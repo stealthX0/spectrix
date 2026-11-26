@@ -6,7 +6,7 @@
  * Output contract (consumed by the Step 6 verdict engine). Finding ids, all with dimension "attachment":
  *   reputation (from /api/file/hash):  attachment_hash_malicious | attachment_hash_suspicious | attachment_hash_known_good | attachment_hash_unknown
  *   static (bytes or filename):        attachment_dangerous_type | attachment_double_extension | attachment_type_mismatch | attachment_macro_present |
- *                                      attachment_html_credential_form | attachment_pdf_active_content | attachment_archive_dangerous_content |
+ *                                      attachment_html_credential_form | attachment_html_script_active | attachment_calendar_links | attachment_pdf_active_content | attachment_archive_dangerous_content |
  *                                      attachment_password_protected | attachment_embedded_urls | attachment_high_entropy | attachment_not_inspected
  * Check ids (stage "attachments"):     attach.<n>.static,  attach.<n>.hash.<virustotal|malwarebazaar|circl|hybrid>  and  attach.<n>.scan.virustotal
  *   active scan (file uploaded to VirusTotal): attachment_hash_malicious | attachment_hash_suspicious (same ids and thresholds)
@@ -15,6 +15,7 @@
  * safe, and a provider that failed or was skipped is reported as such. Attachments are never executed or rendered.
  */
 import { eachTag } from './html';
+import { unfoldCalendar } from './mime';
 import { detectType, inspect } from '../fileAnalysis';
 import type { FileAnalysisReport, FileReputation } from '../types';
 import { check, makeFinding } from './findings';
@@ -278,9 +279,19 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
   }
 
   // HTML / SVG: credential forms
-  const htmlLike = type.id === 'html' || (['html', 'htm', 'shtml', 'xhtml', 'svg', 'mht', 'mhtml'].includes(ext ?? '') && (type.id === 'text' || type.id === 'unknown'));
+  const htmlLike = type.id === 'html' || ((['html', 'htm', 'shtml', 'xhtml', 'svg', 'mht', 'mhtml'].includes(ext ?? '') || mimeFamily(declaredType) === 'html') && (type.id === 'text' || type.id === 'unknown'));
   if (htmlLike) {
     const body = latin1.decode(bytes.subarray(0, 2_000_000));
+    const active = activeScriptTraits(body.length > 800_000 ? body.slice(0, 800_000) : body);
+    if (active.length) {
+      const svg = ext === 'svg' || /^image\/svg/i.test(declaredType ?? '') || /<svg\b/i.test(body.slice(0, 4096));
+      out.push(mk(subject, 'exact', {
+        id: 'attachment_html_script_active', severity: 'high', reliability: 'medium',
+        title: `${svg ? 'SVG image' : 'Web page'} attachment runs script that ${active.some((t) => /download|Blob|object URL|data:/.test(t)) ? 'builds or downloads a file' : 'redirects or decodes hidden code'}`,
+        detail: `${svg ? 'An SVG is a picture format that can carry script; opened from disk it runs in the browser.' : 'A web page attachment runs from the recipient’s own disk, where link scanners never see it.'} Script that decodes data, assembles a file or sends the browser elsewhere is how HTML smuggling and attachment redirects work. Ordinary receipts and newsletters do not need it.`,
+        evidence: active.slice(0, 5),
+      }));
+    }
     // linear scan: a file of "<input <input <input ..." must not make this quadratic
     let pw: string | null = null;
     let form: string | null = null;
@@ -298,6 +309,25 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
         title: pw && form ? 'Web page attachment asks for a password and posts it to an external address' : pw ? 'Web page attachment contains a password field' : 'Web page attachment contains a form that posts to an external address',
         detail: 'A web page delivered as an attachment that collects credentials is a standard way to harvest logins: the page runs from the recipient’s own disk, so link scanners never see it.',
         evidence: [...(pw ? [clip((pw as string).replace(/\s+/g, ' '), 120)] : []), ...(form ? [`form action: ${clip(action, 120)}`] : [])],
+      }));
+    }
+  }
+
+  // Calendar invites: an .ics whose text carries links (sign-in pages delivered as a meeting invite)
+  if (ext === 'ics' || ext === 'ical' || ext === 'vcs' || /^text\/calendar/i.test(declaredType ?? '') || /^BEGIN:VCALENDAR/i.test(latin1.decode(bytes.subarray(0, 64)).trim())) {
+    const ics = unfoldCalendar(latin1.decode(bytes.subarray(0, 500_000)));
+    const links = [...new Set(ics.match(/https?:\/\/[^\s"'<>\\]+/gi) ?? [])].slice(0, 10);
+    if (links.length) {
+      const offMeeting = links.filter((u) => !MEETING_HOSTS.test(u));
+      const lure = /\b(sign[\s-]?in|log[\s-]?in|password|verify|validate|confirm|account|mailbox|invoice|payment|unlock|suspend|expire)/i.test(ics.replace(/https?:\/\/\S+/gi, ''));
+      const medium = offMeeting.length > 0 && lure;
+      out.push(mk(subject, 'exact', {
+        id: 'attachment_calendar_links', severity: medium ? 'medium' : 'low', reliability: 'medium',
+        title: medium ? 'Calendar invite asks you to sign in or act through a link' : `Calendar invite contains ${links.length} link${links.length === 1 ? '' : 's'}`,
+        detail: medium
+          ? 'The invite text uses account or payment wording next to a link that is not an online-meeting service. Invites are added to the calendar automatically and their links are rarely scanned, which is why phishing uses them.'
+          : 'Links in a calendar invite are investigated like links in the message body.',
+        evidence: links.slice(0, 4),
       }));
     }
   }
@@ -369,6 +399,51 @@ export function analyzeAttachmentBytes(bytes: Uint8Array, subject: Subject, decl
   const detail = [others.length ? `Other traits noted (not scored): ${others.slice(0, 5).join('; ')}.` : '', 'No traits found does not mean a file is safe.'].filter(Boolean).join(' ');
   return { findings: out, check: staticCheck(subject, 'complete', `${type.label}, entropy ${r.entropy.toFixed(1)}`, detail), summary };
 }
+
+/**
+ * Script traits that turn a web page or SVG into a delivery mechanism (HTML smuggling, redirects, decoded payloads). Reads
+ * <script> blocks and on…= handlers with indexOf, so a hostile file cannot make it quadratic. Returns short evidence lines.
+ */
+const ACTIVE_TRAITS: [RegExp, string][] = [
+  [/\batob\s*\(/, 'decodes base64 (atob)'],
+  [/\bnew\s+Blob\s*\(|\bBlob\s*\(/, 'assembles a file in memory (Blob)'],
+  [/createObjectURL\s*\(/, 'creates an object URL'],
+  [/\.download\s*=|\bdownload\s*:/, 'triggers a file download'],
+  [/\blocation(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(|window\.open\s*\(/, 'sends the browser to another address'],
+  [/\beval\s*\(|\bnew\s+Function\s*\(|\bFunction\s*\(\s*['"`]/, 'runs dynamically built code (eval)'],
+  [/\bunescape\s*\(|String\.fromCharCode\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+/, 'decodes obfuscated text'],
+  [/\bdocument\.write\s*\(/, 'writes the page from script (document.write)'],
+];
+export function activeScriptTraits(body: string): string[] {
+  const code: string[] = [];
+  const lower = body.toLowerCase();
+  let i = 0;
+  let total = 0;
+  for (let n = 0; n < 200 && total < 400_000; n++) {
+    const open = lower.indexOf('<script', i);
+    if (open < 0) break;
+    const gt = lower.indexOf('>', open);
+    if (gt < 0) break;
+    const close = lower.indexOf('</script', gt);
+    const chunk = body.slice(gt + 1, close < 0 ? Math.min(body.length, gt + 200_000) : close);
+    code.push(chunk);
+    total += chunk.length;
+    if (close < 0) break;
+    i = close + 8;
+  }
+  // Event handler attributes (onload="…", onclick='…') carry script too, notably in SVG.
+  const handler = /\son[a-z]{3,20}\s*=\s*(?:"([^"]{1,4000})"|'([^']{1,4000})')/gi;
+  let m: RegExpExecArray | null;
+  for (let n = 0; n < 500 && (m = handler.exec(body)); n++) code.push(m[1] ?? m[2]);
+  const joined = code.join('\n');
+  const out = ACTIVE_TRAITS.filter(([re]) => re.test(joined)).map(([, label]) => label);
+  // A large inline data: payload (an embedded file, not a small icon).
+  const data = /\bdata:[a-z0-9.+/-]{1,80};base64,([A-Za-z0-9+/=\s]{1024,})/i.exec(body.length > 800_000 ? body.slice(0, 800_000) : body);
+  if (data && (code.length || !/^image\//i.test(data[0].slice(5)))) out.push(`embeds a ${Math.round(data[1].length / 1024)} KB data: payload`);
+  return out;
+}
+
+const MEETING_HOSTS = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com|gotomeeting\.com|goto\.com|whereby\.com|bluejeans\.com|chime\.aws)(?:[/:?#]|$)/i;
 
 /* ------------------------------------------------- the whole parsed message */
 

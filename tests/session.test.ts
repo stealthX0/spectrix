@@ -28,7 +28,7 @@ describe('page session tokens', () => {
   });
 
   it('are refused to requests without a matching Origin (pasted links, bare scripts, other sites)', async () => {
-    for (const headers of [{}, { origin: 'https://evil.example' }]) {
+    for (const headers of [{}, { origin: 'https://evil.example' }] as Record<string, string>[]) {
       const res = await realWorker.fetch(issue(headers), env(), exec);
       assert.equal(res.status, 403);
       assert.equal((await errorCode(res)).code, 'SESSION_REQUIRED');

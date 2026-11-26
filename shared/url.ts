@@ -281,6 +281,21 @@ const CONFUSABLE: Record<string, string> = {
 
 const skeleton = (s: string): string => [...s].map((c) => CONFUSABLE[c] ?? c).join('');
 
+/** Capital Cyrillic and Greek letters that render like Latin capitals (their lower-case forms often do not: М / м). */
+const CONFUSABLE_UPPER: Record<string, string> = {
+  А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', І: 'I', Ј: 'J', К: 'K', М: 'M', О: 'O', Р: 'P', Ѕ: 'S', Т: 'T', Х: 'X', У: 'Y', Ԛ: 'Q', Ԝ: 'W',
+  Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X',
+};
+
+/**
+ * Folds text to the Latin letters it LOOKS like, in the spirit of the Unicode TR39 skeleton: compatibility forms first
+ * (mathematical bold / italic / script letters, full-width letters), then Cyrillic and Greek look-alikes of either case.
+ * Used before brand matching so "Міcrosoft" or "𝐏𝐚𝐲𝐏𝐚𝐥" is read as the brand it imitates.
+ */
+export function foldConfusables(s: string): string {
+  return [...s.normalize('NFKC')].map((c) => CONFUSABLE_UPPER[c] ?? CONFUSABLE[c] ?? c).join('');
+}
+
 const scriptOf = (ch: string): 'latin' | 'cyrillic' | 'greek' | 'other' | 'neutral' => {
   if (/[0-9\-_.]/.test(ch)) return 'neutral';
   if (/\p{Script=Latin}/u.test(ch)) return 'latin';

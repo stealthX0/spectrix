@@ -2,7 +2,7 @@
  * Sender identity analysis (no network): is the sender dressed up as someone it is not?
  * Reuses the brand table and look-alike detection of the URL heuristics so a domain is judged the same way everywhere.
  */
-import { BRANDS, analyzeUrlHeuristics, deLeet, isOfficial, levenshtein, parseTargetUrl } from '../url';
+import { BRANDS, analyzeUrlHeuristics, deLeet, foldConfusables, isOfficial, levenshtein, parseTargetUrl } from '../url';
 import { isFreeMail, registrableOf, sameOrg } from './domains';
 import { makeFinding } from './findings';
 import type { Finding, Severity } from './types';
@@ -99,17 +99,24 @@ export function analyzeIdentity(i: IdentityInput): Finding[] {
     }
   }
 
-  /* 2. display name pretends to be a known brand */
-  const words = new Set((i.display ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
-  const compact = (i.display ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  /* 2. display name pretends to be a known brand. The name is folded to the Latin letters it looks like first, so
+        Cyrillic, Greek or "styled" mathematical letters cannot hide the brand (26 Nov review, F-08). */
+  const shown = i.display ?? '';
+  const folded = foldConfusables(shown);
+  const wordsOf = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const compactOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const words = wordsOf(folded);
+  const compact = compactOf(folded);
   if (i.display && reg) {
     const brand = Object.keys(BRANDS).find((b) => (words.has(b) || (b.length >= 6 && compact.includes(b))) && !isOfficial(b, domain, reg));
     if (brand) {
+      const plainWords = wordsOf(shown);
+      const disguised = !(plainWords.has(brand) || (brand.length >= 6 && compactOf(shown).includes(brand)));
       F({
-        id: 'display_name_brand_spoof', severity: free ? 'high' : 'medium',
-        title: `Display name uses the "${brand}" brand but the sender is not ${brand}`,
-        detail: `The visible sender name suggests ${brand}, yet the address is at ${domain}, which is not one of that brand's domains.${free ? ' It is a consumer mailbox provider, which a real company would not use.' : ''}`,
-        evidence: [`Display name: ${i.display}`, `Sender domain: ${domain}`], indicator: ind, reliability: 'high',
+        id: 'display_name_brand_spoof', severity: free || disguised ? 'high' : 'medium',
+        title: disguised ? `Display name imitates "${brand}" with look-alike characters from other alphabets` : `Display name uses the "${brand}" brand but the sender is not ${brand}`,
+        detail: `The visible sender name suggests ${brand}, yet the address is at ${domain}, which is not one of that brand's domains.${disguised ? ' Some letters are Cyrillic, Greek or styled look-alikes, which only someone dodging brand filters would use.' : ''}${free ? ' It is a consumer mailbox provider, which a real company would not use.' : ''}`,
+        evidence: [`Display name: ${i.display}`, ...(disguised ? [`Reads as: ${folded}`] : []), `Sender domain: ${domain}`], indicator: ind, reliability: 'high',
       });
     }
     if (free && ROLE.test(i.display)) {

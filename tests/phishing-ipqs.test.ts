@@ -88,10 +88,10 @@ describe('IPQS findings', () => {
     assert.equal(convertIpqs(req, rep({ fraudScore: 80 })).findings[0].severity, 'low');
     assert.equal(convertIpqs(req, rep({ fraudScore: 95 })).findings[0].severity, 'medium');
   });
-  it('the fraud score is shown but not counted for an authenticated sender, a no-reply address or a spam trap', () => {
+  it('the fraud score is shown but not counted for a no-reply address or a spam trap; authentication never demotes it (F-09)', () => {
     const counted = (f: { severity: string }[]) => f.filter((x) => x.severity !== 'info').length;
     const auth = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95 })).findings;
-    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'info'); assert.match(auth[0].detail, /authenticated/);
+    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'medium'); assert.match(auth[0].detail, /authenticated.*compromised/);
     for (const email of ['noreply@po.vendor.example', 'no-reply@vendor.example', 'DoNotReply@vendor.example', 'notifications+abc@vendor.example', 'bounces-123@vendor.example']) {
       assert.equal(counted(convertIpqs({ ...req, email }, rep({ email, fraudScore: 82 })).findings), 0, email);
     }
@@ -148,11 +148,11 @@ describe('POST /api/phishing/sender with check "ipqs"', () => {
     assert.ok(!JSON.stringify(json).includes('k123'), 'the key is not in the response');
   });
 
-  it('passes the authenticated flag through, so the fraud score is shown but not counted', async () => {
+  it('passes the authenticated flag through, and it never lowers the fraud score\'s severity', async () => {
     const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 92 }) : undefined)]);
     restore = m.restore;
     const sev = async (body: Record<string, unknown>) => (await post('/api/phishing/sender', body, { IPQS_API_KEY: 'k123' })).json.data.findings.find((f: { id: string }) => f.id === 'sender_address_fraud_score')?.severity;
-    assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'info');
+    assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'medium');
     assert.equal(await sev({ check: 'ipqs', email: 'b@evil.example', roles: ['from'], authenticated: 'yes' }), 'medium', 'only a literal true is accepted');
   });
 
@@ -417,6 +417,31 @@ describe('IPQS request planning', () => {
   });
   it('does not mark it when nothing aligned passed', async () => {
     const plan = planSenderChecks(await parseSubmission({ headers: headers('spf=softfail smtp.mailfrom=vendor.example; dkim=none; dmarc=fail header.from=po.vendor.example') }));
-    assert.equal(plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example')?.authenticated, undefined);
+    const req = plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example');
+    assert.equal(req?.check === 'ipqs' ? req.authenticated : undefined, undefined);
+  });
+});
+
+/* 26 Nov review (F-04): one client cannot drain the global IPQS budget for everyone. */
+describe('per-client IPQS share', () => {
+  afterEach(() => resetRateLimitMemory());
+  it('with a counting KV, one client is refused after its share while a second client still succeeds', async () => {
+    const store = new Map<string, string>();
+    let puts = 0;
+    const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => { puts++; store.set(k, v); }, delete: async (k: string) => { store.delete(k); } };
+    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 10 }) : undefined)]);
+    try {
+      const as = async (ip: string) => {
+        const res = await worker.fetch(new Request('https://app.test/api/email/ipqs', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ email: 'a@vendor.example' }) }), { ...(env as object), IPQS_API_KEY: 'k123', RATE_LIMIT: kv } as never, exec);
+        return (await res.json()) as { ok: boolean; error?: { code: string; message: string } };
+      };
+      for (let i = 0; i < 10; i++) assert.equal((await as('198.51.100.20')).ok, true, `call ${i + 1}`);
+      const refused = await as('198.51.100.20');
+      assert.equal(refused.ok, false);
+      assert.equal(refused.error?.code, 'PROVIDER_BUDGET');
+      assert.match(refused.error!.message, /share/);
+      assert.equal((await as('198.51.100.21')).ok, true, 'another client is not affected');
+      assert.ok(puts <= 2 * 11 + 2, `${puts} KV writes`);
+    } finally { m.restore(); }
   });
 });

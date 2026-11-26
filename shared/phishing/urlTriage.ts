@@ -400,6 +400,42 @@ export function offlineLinkFindings(links: LinkInput[], ctx: TriageContext): { f
   return { findings: stage.findings, claimed, linkCount: items.length };
 }
 
+/* ------------------------------------------------------ file-share lures */
+
+/**
+ * Hosts anyone can put a document or form on. Compromised-account phishing points at them because their reputation is
+ * clean, so listings never catch a fresh lure page there. A personal SharePoint site ("tenant-my.sharepoint.com") counts;
+ * a team site does not.
+ */
+const FILE_SHARE_HOST = /(?:^|\.)(?:[a-z0-9-]+-my\.sharepoint\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|dropboxusercontent\.com|db\.tt|box\.com|app\.box\.com|notion\.site|notion\.so|drive\.google\.com|sites\.google\.com|forms\.gle|forms\.office\.com|forms\.microsoft\.com|wetransfer\.com|we\.tl|docsend\.com|canva\.com|sway\.office\.com|sway\.cloud\.microsoft|jotform\.com|typeform\.com)$/i;
+const FILE_SHARE_PATH = /^(?:docs\.google\.com\/(?:forms|document|spreadsheets|presentation|drawings)\/|[a-z0-9-]+\.sharepoint\.com\/:[a-z]:\/g\/personal\/)/i;
+
+export function isFileShareLink(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    return FILE_SHARE_HOST.test(host) || FILE_SHARE_PATH.test(`${host}${u.pathname}`);
+  } catch { return false; }
+}
+
+/**
+ * url_file_share_lure: a link to a file-sharing or form host in a message whose wording asks the reader to sign in or open
+ * a shared document, or that a reply added to a quoted thread. The host itself is legitimate, so the finding is about the
+ * combination, never about the host alone.
+ */
+export function fileShareLureFindings(links: { url: string; sources: LinkSource[] }[], ctx: { credentialWording: boolean; documentShareWording: boolean; replyAddsLink: boolean }): Finding[] {
+  if (!ctx.credentialWording && !ctx.documentShareWording && !ctx.replyAddsLink) return [];
+  const hits = links.filter((l) => l.sources.some((x) => x !== 'sender') && isFileShareLink(l.url)).slice(0, 5);
+  const why = [ctx.credentialWording ? 'asks the reader to sign in' : '', ctx.documentShareWording ? 'says a document was shared' : '', ctx.replyAddsLink ? 'is a reply that adds this link to a quoted thread' : ''].filter(Boolean).join(' and ');
+  return hits.map((l) => makeFinding({
+    id: 'url_file_share_lure', dimension: 'url', severity: 'medium', reliability: 'medium', exactness: 'exact', trust: 'derived', source: 'url-heuristics',
+    title: `Link to a file-sharing or form service in a message that ${why}`,
+    detail: 'Anyone can host a page on these services, so a fake sign-in page or "shared document" there inherits a clean reputation and is rarely listed. Compromised mailboxes send exactly this. Open the share only if you expected it, and never enter a password on the page it opens.',
+    evidence: [l.url.length > 140 ? `${l.url.slice(0, 139)}…` : l.url],
+    indicator: { type: 'url', value: l.url },
+  }));
+}
+
 /* -------------------------------------------------------- signal -> finding */
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -424,7 +460,7 @@ function mapSignal(rawId: string, severity: UrlSeverity): Mapped | null {
   if (id === 'pd-risk') return m('url_threat_intel_rating', 'related', 'medium');
   if (id === 'urlscan-malicious') return m('url_scan_malicious', 'exact', 'medium');
   if (id === 'urlscan-host-malicious') return m('url_host_scan_malicious', 'related', 'low');
-  if (id === 'cfdns-blocked') return m('url_dns_blocked', 'exact', 'medium');
+  if (id === 'cfdns-blocked') return m('url_dns_blocked', 'related', 'medium'); // the security resolver blocks DOMAINS, not URLs (F-12)
   if (id === 'nxdomain') return m('url_domain_dead', 'contextual', 'low');
   if (id.startsWith('age-')) return m('url_domain_young', 'contextual', 'medium');
   if (id === 'cross-domain') return m('url_redirect_cross_domain', 'contextual', 'low');

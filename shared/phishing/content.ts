@@ -24,7 +24,7 @@ import type { TranslationAttempt, TranslationEngine } from './language';
 export type ContentCategoryId =
   | 'urgency' | 'credential' | 'financial' | 'gift_card' | 'payment_redirection' | 'payroll' | 'bec' | 'extortion'
   | 'delivery' | 'advance_fee' | 'document_share' | 'attachment_lure' | 'qr' | 'image_only' | 'hidden_text' | 'obfuscation' | 'brand'
-  | 'payment_demand' | 'forwarded_thread';
+  | 'payment_demand' | 'forwarded_thread' | 'callback';
 
 export interface ContentMatch { rule: string; excerpt: string }
 export interface ContentCategory { id: ContentCategoryId; label: string; strong: boolean; matches: ContentMatch[] }
@@ -154,7 +154,7 @@ const LABELS: Record<ContentCategoryId, string> = {
   urgency: 'Urgency and threats', credential: 'Credential harvesting', financial: 'Financial request', gift_card: 'Gift-card request', payment_redirection: 'Payment redirection',
   payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize, investment or advance-fee lure',
   document_share: 'Document-share lure', attachment_lure: 'Attachment lure', qr: 'QR-code lure', image_only: 'Image-only body', hidden_text: 'Hidden text', obfuscation: 'Text obfuscation', brand: 'Brand impersonation',
-  payment_demand: 'Payment instruction', forwarded_thread: 'Forwarded third-party thread',
+  payment_demand: 'Payment instruction', forwarded_thread: 'Forwarded third-party thread', callback: 'Callback (phone) lure',
 };
 
 /* ----------------------------------------------------------------- helpers */
@@ -221,11 +221,38 @@ export function latinLookalikes(text: string): [string, string][] {
  * A forwarded or quoted e-mail header block inside the body ("From: … Sent: … To: … Subject: …"). Returns the quoted
  * sender's address and how much text sits above it (the forwarder's own note).
  */
-export function quotedThread(body: string): { address: string; domain: string; noteChars: number } | null {
+export function quotedThread(body: string): { address: string; domain: string; noteChars: number; noteEnd: number } | null {
   const m = /(^|\n)[ \t>]*(?:-{2,}\s*(?:original|forwarded) message\s*-{2,}\s*\n[ \t>]*)?(?:from|de|von)\s*:[^\n]*?([\w.+-]+@((?:[\w-]+\.)+[a-z]{2,}))[^\n]*\n(?:[^\n]*\n){0,2}?[ \t>]*(?:sent|date|envoy[ée]|gesendet)\s*:/i.exec(body);
   if (!m) return null;
   const note = body.slice(0, m.index).replace(/\s+/g, ' ').trim();
-  return { address: m[2].toLowerCase(), domain: m[3].toLowerCase(), noteChars: note.length };
+  return { address: m[2].toLowerCase(), domain: m[3].toLowerCase(), noteChars: note.length, noteEnd: m.index };
+}
+
+/* ------------------------------------------------- callback / TOAD lures */
+
+/** A phone number: E.164 ("+1 (808) 555-0142", "+44 20 7946 0958") or North American ("(808) 555-0142", "1-800-555-0199"). */
+const PHONE = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]?\d{3,4}\b|\b1[\s.-]?8\d{2}[\s.-]\d{3}[\s.-]\d{4}\b/g;
+const BILLING = /\b(renew(al|ed|s)?|auto-?renew|charged?|debited|billed|subscription|membership|order (confirm|#|no)|invoice|payment of|purchase|transaction|refund|cancel(l?ation|l?ed)?|dispute|unauthori[sz]ed)\b/i;
+const CALL_TO_DISPUTE = /\b(call|dial|phone|ring|contact|reach|helpline|hotline|toll[- ]free|support (team|line|desk))\b[^\n]{0,120}\b(cancel|refund|dispute|unauthori[sz]ed|did not (make|authori[sz]e|order)|didn'?t (make|authori[sz]e|order)|stop (the|this) (charge|payment|renewal)|reverse)\b|\b(cancel|refund|dispute|unauthori[sz]ed|did not (make|authori[sz]e|order)|didn'?t (make|authori[sz]e|order))\b[^\n]{0,120}\b(call|dial|phone|contact|reach|helpline|hotline|toll[- ]free)\b/i;
+const MONEY = /(?:[$€£¥]\s?\d[\d,]*(?:\.\d{2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:usd|eur|gbp|dollars)\b)/i;
+/** Brands that callback scams name most often (antivirus, retail support, payments). */
+const CALLBACK_BRANDS = ['norton', 'mcafee', 'geek squad', 'best buy', 'paypal', 'amazon', 'microsoft', 'apple', 'coinbase', 'ebay', 'netflix', 'avast', 'kaspersky', 'lifelock', 'walmart', 'zelle', 'venmo', 'bitdefender'];
+
+/**
+ * Callback phishing (telephone-oriented attack delivery): a charge, renewal or refund notice whose only "action" is a phone
+ * number. There is no link or attachment for the other rules to see. Returns the excerpt around the number, or null.
+ */
+export function callbackLure(text: string): { excerpt: string; disputeWording: boolean; money: boolean } | null {
+  let m: RegExpExecArray | null;
+  PHONE.lastIndex = 0;
+  for (let n = 0; n < 50 && (m = PHONE.exec(text)); n++) {
+    const digits = m[0].replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 15) continue;
+    const around = text.slice(Math.max(0, m.index - 200), Math.min(text.length, m.index + m[0].length + 200));
+    if (!BILLING.test(around)) continue;
+    return { excerpt: excerpt(text, m.index, m[0].length), disputeWording: CALL_TO_DISPUTE.test(around) || CALL_TO_DISPUTE.test(text.slice(0, 4000)), money: MONEY.test(around) };
+  }
+  return null;
 }
 
 /** Zero values only: "font-size:0.9em" or "opacity:0.5" hide nothing. */
@@ -348,8 +375,28 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   /* forwarded third-party thread: a short note above a quoted e-mail from an unrelated organisation */
   const thread = quotedThread(body);
   const fromReg = registrableOf(input.fromDomain);
+  // A reply whose short note adds a link the quoted conversation never had is the shape of a hijacked thread: the attacker
+  // answers a real conversation from a compromised mailbox with a "document" link (26 Nov review, F-03).
+  let threadAddsLink = false;
   if (thread && fromReg && registrableOf(thread.domain) !== fromReg && thread.noteChars <= 400) {
     addMatch('forwarded_thread', 'forwarded_external_thread', body, Math.max(0, body.toLowerCase().indexOf(thread.address)), thread.address.length);
+    const quoted = body.slice(thread.noteEnd).toLowerCase();
+    const noteLinks = body.slice(0, thread.noteEnd).match(/https?:\/\/[^\s<>"')\]]+/gi) ?? [];
+    threadAddsLink = noteLinks.some((u) => !quoted.includes(u.toLowerCase().replace(/[.,;:!?]+$/, '')));
+    if (threadAddsLink) cats.get('forwarded_thread')!.matches.push({ rule: 'reply_adds_link', excerpt: `The note above the quoted thread adds a link the conversation did not have: ${(noteLinks[0] ?? '').slice(0, 100)}` });
+  }
+
+  /* callback / TOAD: a charge or renewal notice that only gives a phone number to call (26 Nov review, F-03) */
+  const callback = callbackLure(read);
+  let callbackSeverity: Severity | null = null;
+  if (callback && (callback.disputeWording || callback.money)) {
+    const regDomain = registrableOf(input.fromDomain);
+    const lowerAll = `${normalise(input.displayName ?? '')}\n${subject}\n${read}`.toLowerCase();
+    const brandNamed = CALLBACK_BRANDS.find((b) => new RegExp(`\\b${b}\\b`).test(lowerAll) && !(regDomain && (isOfficial(b.replace(/\s+/g, ''), input.fromDomain ?? '', regDomain) || regDomain.split('.')[0] === b.replace(/\s+/g, ''))));
+    callbackSeverity = input.fromIsFreeMail || brandNamed ? 'high' : callback.disputeWording && callback.money ? 'medium' : 'low';
+    const matches: ContentMatch[] = [{ rule: 'callback_number', excerpt: callback.excerpt }];
+    if (brandNamed) matches.push({ rule: 'callback_brand', excerpt: `Names ${brandNamed}, but the sender domain is ${regDomain ?? 'unknown'}` });
+    cats.set('callback', { id: 'callback', label: LABELS.callback, strong: callbackSeverity !== 'low', matches });
   }
 
   /* BEC: a short, link-free request is the signal; long newsletters that say "quick task" are not */
@@ -412,10 +459,10 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   /* ------------------------------------------------------------ findings */
   const ev = (c: ContentCategory) => c.matches.map((m) => m.excerpt);
   // specific, high-precision patterns (a request for gift cards, a change of bank details, a crypto threat) are more reliable than general lure wording
-  const SPECIFIC = new Set(['content_gift_card_request', 'content_payment_redirection', 'content_payroll_diversion', 'content_extortion', 'content_brand_impersonation', 'content_text_obfuscation']);
+  const SPECIFIC = new Set(['content_forwarded_thread', 'content_gift_card_request', 'content_payment_redirection', 'content_payroll_diversion', 'content_extortion', 'content_brand_impersonation', 'content_text_obfuscation']);
   // Reliability per rule: a deterministic, specific match (look-alike spelling of a key word, "pay via ACH today", a request to
   // change bank details or buy gift cards) is solid evidence that the text says it; generic lure wording is weak on its own.
-  const DETERMINISTIC = new Set(['content_text_obfuscation', 'content_payment_demand', 'content_payment_redirection', 'content_gift_card_request', 'content_payroll_diversion', 'content_extortion']);
+  const DETERMINISTIC = new Set(['content_callback_lure', 'content_text_obfuscation', 'content_payment_demand', 'content_payment_redirection', 'content_gift_card_request', 'content_payroll_diversion', 'content_extortion']);
   const F = (id: string, c: ContentCategory, severity: Severity, title: string, detail: string) =>
     findings.push(makeFinding({ id, dimension: 'content', severity, title, detail, source: 'content-rules', exactness: 'exact', reliability: DETERMINISTIC.has(id) && severity !== 'low' && severity !== 'info' ? 'high' : SPECIFIC.has(id) || (id === 'content_bec_request' && input.fromIsFreeMail) ? 'medium' : 'low', evidence: ev(c) }));
   const get = (id: ContentCategoryId) => cats.get(id);
@@ -442,11 +489,12 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   if ((c = get('hidden_text'))) F('content_hidden_text', c, 'low', 'Large amount of hidden text', 'Hidden text is used to dilute spam filters. Marketing pre-headers are short; this much hidden text is unusual.');
   if ((c = get('obfuscation'))) F('content_text_obfuscation', c, c.strong ? 'medium' : 'low', c.matches[0].rule === 'latin_lookalike' ? 'Key words are spelt with look-alike characters (such as "lnvoice" for "invoice")' : c.strong ? 'Words mix look-alike letters from other alphabets' : 'Invisible characters inside the text', 'Look-alike letters and invisible characters are used to slip words past keyword filters. Genuine senders have no reason to misspell their own invoice or brand.');
   if ((c = get('payment_demand'))) F('content_payment_demand', c, c.strong ? 'medium' : 'low', c.strong ? 'Instructs you to pay now by a specific method (such as "pay via ACH today")' : 'Instructs you to make a payment', 'A direct instruction to send money, especially immediately and by a named transfer method, is the core of invoice and business-email-compromise fraud. Genuine reminders give a due date and are verified through known contacts.');
-  if ((c = get('forwarded_thread'))) F('content_forwarded_thread', c, 'low', 'Forwards an e-mail thread from an unrelated organisation with only a short note', 'Fraudsters paste a fabricated "forwarded" conversation (often an invoice) to make a request look already approved. Check the original with the named organisation directly.');
+  if ((c = get('forwarded_thread'))) F('content_forwarded_thread', c, threadAddsLink ? 'medium' : 'low', threadAddsLink ? 'Replies to a quoted thread with a short note that adds a new link' : 'Forwards an e-mail thread from an unrelated organisation with only a short note', threadAddsLink ? 'A short reply that adds a link the quoted conversation never had is how a hijacked thread looks: an attacker in a compromised mailbox answers a real conversation with a "document" link. Confirm with the sender by phone before opening it.' : 'Fraudsters paste a fabricated "forwarded" conversation (often an invoice) to make a request look already approved. Check the original with the named organisation directly.');
+  if ((c = get('callback')) && callbackSeverity) F('content_callback_lure', c, callbackSeverity, 'Charge, renewal or refund notice that asks you to phone a number', `Callback phishing ("TOAD") sends a fake invoice or renewal with no link at all, so link and attachment scanners see nothing; the victim calls the number and is talked into installing remote-access tools or paying.${input.fromIsFreeMail ? ' It comes from a consumer mailbox, which genuine billing departments do not use.' : ''} Look up the company's number yourself instead of calling the one in the message.`);
   if ((c = get('brand'))) F('content_brand_impersonation', c, 'medium', `The message speaks as ${c.matches[0].rule.replace('brand_', '')} but the sender is not ${c.matches[0].rule.replace('brand_', '')}`, `The subject or text uses the ${c.matches[0].rule.replace('brand_', '')} brand while the sender domain (${reg ?? 'unknown'}) is not one of that brand's domains.`);
 
   /* combination: several different lures together are what separates phishing from an ordinary notice */
-  const LURES: ContentCategoryId[] = ['urgency', 'credential', 'financial', 'gift_card', 'payment_redirection', 'payroll', 'extortion', 'delivery', 'advance_fee', 'document_share', 'attachment_lure', 'qr', 'payment_demand', 'forwarded_thread'];
+  const LURES: ContentCategoryId[] = ['urgency', 'credential', 'financial', 'gift_card', 'payment_redirection', 'payroll', 'extortion', 'delivery', 'advance_fee', 'document_share', 'attachment_lure', 'qr', 'payment_demand', 'forwarded_thread', 'callback'];
   const present = LURES.filter((k) => cats.has(k));
   if (present.length >= 3) {
     findings.push(makeFinding({
@@ -462,7 +510,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   const conf = (n: number): ContentIntent['confidence'] => (n >= 3 ? 'high' : n === 2 ? 'medium' : 'low');
   const pushIntent = (id: IntentId, label: string, reasons: ContentCategoryId[]) => { const r = reasons.filter(has); if (r.length) intents.push({ id, label, confidence: conf(r.length + (r.some((k) => cats.get(k)!.strong) ? 1 : 0)), reasons: r.map((k) => LABELS[k]) }); };
   pushIntent('credential_harvesting', 'Credential harvesting', ['credential', 'urgency', 'document_share', 'qr']);
-  pushIntent('financial_fraud', 'Financial fraud / payment redirection', ['payment_redirection', 'payment_demand', 'financial', 'payroll', 'gift_card', 'urgency']);
+  pushIntent('financial_fraud', 'Financial fraud / payment redirection', ['payment_redirection', 'payment_demand', 'financial', 'payroll', 'gift_card', 'callback', 'urgency']);
   pushIntent('business_email_compromise', 'Business email compromise', ['bec', 'gift_card', 'payment_redirection', 'payroll', 'payment_demand', 'forwarded_thread']);
   pushIntent('delivery_scam', 'Delivery notification scam', ['delivery']);
   pushIntent('malware_delivery', 'Malware delivery via attachment', ['attachment_lure', 'document_share']);

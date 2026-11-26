@@ -45,6 +45,26 @@ export const labelTextOf = (v: Pick<Verdict, 'label' | 'highRisk'>) => (v.label 
 /** A check row as shown in the status table; "running" means a lookup has not finished yet. */
 export type CheckRow = { id: string; label: string; status: CheckResult['status'] | 'running'; result?: string | null; detail?: string };
 
+/** Parts of a message where techniques the rules cannot fully see live: used to cap the confidence of a clean result. */
+const PHONE_NUMBER = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{3,4})[\s.-]\d{3,4}[\s.-]?\d{3,4}\b/;
+const FILE_SHARE = /(?:^|\.)(?:[a-z0-9-]+-my\.sharepoint\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|box\.com|drive\.google\.com|docs\.google\.com|forms\.gle|forms\.office\.com|wetransfer\.com|we\.tl|notion\.site)$/i;
+export function blindSpotsOf(parse: ParseStageResult): string[] {
+  const out: string[] = [];
+  const n = parse.attachments.filter((a) => !a.inline).length;
+  if (n) out.push(n === 1 ? 'an attachment' : `${n} attachments`);
+  // (defensive reads: a replayed calibration record carries only the structure of the message)
+  if (parse.links.some((l) => l.sources?.some((x) => x !== 'sender') && FILE_SHARE.test(l.host ?? ''))) out.push('a file-sharing link');
+  const text = (parse.content.text ?? '').slice(0, 50_000);
+  if (PHONE_NUMBER.test(text)) out.push('a phone number');
+  if (/^\s*(?:re|aw|sv|fw|fwd|wg)\s*:/i.test(parse.content.subject ?? '') || /(^|\n)[ \t>]*(?:from|de|von)\s*:[^\n]*@[^\n]*\n(?:[^\n]*\n){0,2}?[ \t>]*(?:sent|date)\s*:/i.test(text)) out.push('a reply thread');
+  return out;
+}
+
+/** Anchor text of a link the reader is asked to click (the call to action). */
+const CTA_TEXT = /\b(sign[\s-]?in|log[\s-]?in|verify|validate|confirm|update|review|view|open|download|access|unlock|reset|pay|restore|reactivate|claim|accept|secure)\b/i;
+/** A link the reader is asked to use: a form target, or an anchor whose text is a call to action. */
+export const isCallToActionLink = (l: { sources?: string[]; text?: string | null }): boolean => !!l.sources?.includes('form') || (!!l.text && CTA_TEXT.test(l.text));
+
 export interface VerdictInput {
   parse: ParseStageResult | null;
   /** Findings from every stage, de-duplicated. */
@@ -266,7 +286,10 @@ export function computeVerdict(input: VerdictInput): Verdict {
   /* 5. verdict rules */
   const URL_STRONG = new Set(['url_listed_phishing', 'url_listed_malware']);
   const confirmUrl = (f: Finding) => (URL_STRONG.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact') || (norm(f.id) === 'url_engine_detections' && f.severity === 'critical' && f.exactness === 'exact');
-  const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_threat_intel_rating', 'url_dns_blocked']);
+  // Sources that can confirm a destination. A Pulsedive rating (url_threat_intel_rating) is left out: it rates the URL OR its
+  // host, so it is never about the exact link (26 Nov review, F-02). A DNS block is about the domain, so it is "related" and
+  // only takes part through the related-with-high-reliability path, which it does not meet (F-12).
+  const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_dns_blocked']);
   const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'sender_address_names_other_org', 'content_claims_recipient_org', 'notification_platform_impersonation', 'content_brand_impersonation']);
 
   let rule: RuleHit | null = null;
@@ -282,11 +305,19 @@ export function computeVerdict(input: VerdictInput): Verdict {
     for (const f of byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact' && !!f.indicator)) (perUrl.get(f.indicator!.value) ?? perUrl.set(f.indicator!.value, []).get(f.indicator!.value)!).push(f);
     const multi = [...perUrl.values()].find((l) => new Set(l.map((f) => f.source)).size >= 2);
     const impersonation = byId((f) => IMPERSONATION.has(f.id) && atLeast(f.severity, 'medium'));
-    const strongDestination = byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && (f.exactness === 'exact' || f.exactness === 'related') && f.source !== 'url-heuristics');
+    // The destination half needs a source that is about the exact link (or a related one with high reliability), and never
+    // the sender domain the parse stage adds as a link: every message has one, so a host rating on it proves nothing (F-02).
+    const linkOf = (f: Finding) => (f.indicator ? parse.links.find((l) => l.normalized === f.indicator!.value || l.url === f.indicator!.value) : undefined);
+    const senderOnly = (f: Finding) => { const l = linkOf(f); return !!l?.sources && l.sources.every((x) => x === 'sender'); };
+    const isCallToAction = (f: Finding) => { const l = linkOf(f); return !!l && isCallToActionLink(l); };
+    const strongDestination = byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && (f.exactness === 'exact' || (f.exactness === 'related' && f.reliability === 'high')) && f.source !== 'url-heuristics' && !senderOnly(f));
+    // ... and a medium impersonation (a brand mention) only counts when the flagged link is the one the reader is asked to use.
+    const strongImpersonation = impersonation.filter((f) => atLeast(f.severity, 'high'));
+    const impersonationPair = strongImpersonation.length ? strongDestination : strongDestination.filter(isCallToAction);
     const credForm = byId((f) => f.id === 'attachment_html_credential_form');
     const extortion = byId((f) => f.id === 'content_extortion' && (f.evidence?.length ?? 0) >= 2);
     if (multi) hit('independent_confirmation', `${new Set(multi.map((f) => f.source)).size} independent sources flag the same exact URL: ${[...new Set(multi.map((f) => f.source))].join(', ')}.`, multi);
-    else if (impersonation.length && strongDestination.length) hit('impersonation_with_bad_destination', 'The sender impersonates a trusted organisation and a link or file leads to a destination flagged by an external source.', [...impersonation, ...strongDestination]);
+    else if (impersonation.length && impersonationPair.length) hit('impersonation_with_bad_destination', 'The sender impersonates a trusted organisation and a link or file leads to a destination flagged by an external source.', [...(strongImpersonation.length ? strongImpersonation : impersonation), ...impersonationPair]);
     else if (credForm.length && (impersonation.length || byId((f) => f.id === 'content_credential_request' || f.id === 'link_text_mismatch').length)) hit('credential_form_attachment', 'An attachment contains a sign-in form and the message uses impersonation or credential-harvesting wording: a classic credential-phishing page delivered as a file.', [...credForm, ...impersonation]);
     else if (extortion.length) hit('extortion_scam', 'The message is an extortion scam: it threatens exposure unless a cryptocurrency payment is made.', extortion);
   }
@@ -358,7 +389,8 @@ export function computeVerdict(input: VerdictInput): Verdict {
     // A reliable categorical DNS blocklist hit and a named scanning engine, agreeing on the exact same destination, are
     // more than two weak signals happening to coincide — even when the engine consensus alone is too thin (one engine
     // out of several) to clear the bars that confirmation_url / independent_confirmation require on their own.
-    const dnsBlocked = byId((f) => norm(f.id) === 'url_dns_blocked' && f.exactness === 'exact' && !!f.indicator);
+    // The DNS block is about the domain ("related" since the 26 Nov review); the engine hit on the same link is exact.
+    const dnsBlocked = byId((f) => norm(f.id) === 'url_dns_blocked' && f.exactness !== 'contextual' && !!f.indicator);
     const engineHits = byId((f) => norm(f.id) === 'url_engine_detections' && atLeast(f.severity, 'medium') && f.exactness === 'exact' && !!f.indicator);
     const dnsEngineMatch = dnsBlocked.find((d) => engineHits.some((e) => e.indicator!.value === d.indicator!.value));
     if (has('bec_payment_reply_redirect') && corroborated.length) {
@@ -404,6 +436,14 @@ export function computeVerdict(input: VerdictInput): Verdict {
   } else if (label === 'likely_legitimate') {
     const margin = span(T.legitimateRisk - risk, 0, T.legitimateRisk);
     conf = 35 + 15 * margin + 40 * coverage + (mitigating.length ? 8 : 0);
+    // Coverage counts checks, not which techniques the rules can see. Attachments, file-sharing links, phone numbers and
+    // reply threads are where the known blind spots are (smuggling, callback scams, hijacked threads), so a clean result
+    // for such a message is never reported with high confidence (26 Nov review, F-10).
+    const blindSpots = blindSpotsOf(parse);
+    if (blindSpots.length) {
+      conf = Math.min(conf, T.highConfidence - 1);
+      confNotes.push(`Capped at medium: the message has ${blindSpots.join(', ')}, where some phishing techniques leave no trace this analysis can see.`);
+    }
   } else {
     // Inconclusive means the evidence does not support a call either way, so it is never reported with high confidence.
     conf = Math.min(T.highConfidence - 15, 20 + 35 * coverage);

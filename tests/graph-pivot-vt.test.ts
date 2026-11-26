@@ -118,13 +118,13 @@ describe('VirusTotal relationship pivots', () => {
 
   it('draws on the virustotal budget once per call; a spent budget is a skipped step', async () => {
     mf = mockFetch([vt(() => jsonRes({ data: [] }))]);
-    const env = { ...KEY, VIRUSTOTAL_RPM: '2' };
+    const env = { ...KEY, VIRUSTOTAL_RPM: '3' }; // 2 for pivots and link lookups, 1 held for attachment hash lookups
     assert.equal((await call('vt-resolutions', 'domain', 'one.example', env)).data.providers[0].ok, true);
     assert.equal((await call('vt-files', 'domain', 'one.example', env)).data.providers[0].ok, true);
     const third = await call('vt-resolutions', 'domain', 'two.example', env);
     assert.equal(third.status, 200);
     assert.deepEqual(read(third.data).steps.map((s) => s.status), ['skipped']);
-    assert.match(third.data.providers[0].error ?? '', /budget reached \(2\/min\)/i);
+    assert.match(third.data.providers[0].error ?? '', /budget reached \(2\/min, 1 more held for attachment lookups\)/i);
     assert.equal(mf.calls.length, 2, 'the third call sent nothing');
   });
 

@@ -36,7 +36,7 @@ function result(x: Partial<PageCapture> = {}): SandboxCaptureResult {
     status: 'captured', reason: null, url: 'https://login.example.net/', capturedAt: new Date(NOW).toISOString(), capture,
     signals: [{ id: 'sandbox-form-cross-site', severity: 'high', source: 'sandbox', title: 'password form posts to another site', detail: 'd', confidence: 'high', evidence: ['POST c.attacker.example.org/p'] }],
     screenshot: { dataUri: `data:image/jpeg;base64,${jpeg()}`, mime: 'image/jpeg', width: 32, height: 16, bytes: 23, takenAt: '', pageUrl: null },
-    providers: [], trace: null, kept: { handle: 'SEALED_HANDLE', expiresAt: NOW + 1000 }, quota: null, rawHtml: '<html>RAW_HTML_BODY</html>',
+    providers: [], trace: null, closed: true, ...({ kept: { handle: 'SEALED_HANDLE', expiresAt: NOW + 1000 } } as object), quota: null, rawHtml: '<html>RAW_HTML_BODY</html>',
   };
 }
 const id = (n = 1) => `c-test-${String(n).padStart(4, '0')}`;

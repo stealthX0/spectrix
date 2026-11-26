@@ -14,6 +14,7 @@ import { computeVerdict, type CheckRow, type Verdict } from '../shared/phishing/
 import { POINTS } from '../shared/phishing/verdictRules';
 import { parseSubmission, type ParseStageResult } from '../shared/phishing/parse';
 import { dedupeFindings, makeFinding } from '../shared/phishing/findings';
+import { signalFinding } from '../shared/phishing/urlTriage';
 import type { Dimension, Finding, Severity } from '../shared/phishing/types';
 
 /* ------------------------------------------------------------------ fixtures */
@@ -125,11 +126,31 @@ describe('calibration corpus: phishing', () => {
   });
   it('impersonation plus an externally flagged destination is malicious; impersonation with only local heuristics is suspicious', async () => {
     const imp = F('display_name_brand_spoof', 'high', 'content', { source: 'identity-analysis', trust: 'derived' });
-    const ext = F('url_threat_intel_rating', 'high', 'url', { source: 'Pulsedive', exactness: 'related' });
+    const ext = F('url_scan_malicious', 'high', 'url', { source: 'urlscan.io', exactness: 'exact' });
     const heur = F('url_lookalike_domain', 'medium', 'url', { source: 'url-heuristics', trust: 'derived', indicator: { type: 'url', value: 'https://p.example' } });
     assert.equal((await verdict({ headers: PHISH, body: 'x' }, { findings: [imp, ext], checks: [...senderOk, ...linksChecked] })).v.rule?.id, 'impersonation_with_bad_destination');
+    // 26 Nov review (F-02): a host-level Pulsedive rating is not about the exact link, so it never completes the rule.
+    const pd = F('url_threat_intel_rating', 'high', 'url', { source: 'Pulsedive', exactness: 'related', reliability: 'medium' });
+    assert.notEqual((await verdict({ headers: PHISH, body: 'x' }, { findings: [imp, pd], checks: [...senderOk, ...linksChecked] })).v.label, 'malicious');
     const h = await verdict({ headers: PHISH, body: 'https://p.example' }, { findings: [imp, heur], checks: [...senderOk, ...linksChecked] });
     assert.equal(h.v.label, 'suspicious');
+  });
+  it('a medium impersonation only pairs with a flagged link the reader is asked to use; the sender-domain link never counts (F-02)', async () => {
+    const mention = F('content_brand_impersonation', 'medium', 'content', { source: 'content-analysis', trust: 'derived' });
+    const at = (value: string) => F('url_scan_malicious', 'high', 'url', { source: 'urlscan.io', exactness: 'exact', indicator: { type: 'url', value } });
+    const html = '<p>Hi</p><a href="https://plain.example/a">our site</a> <a href="https://cta.example/b">Sign in now</a>';
+    const headers = M365.replace('Content-Type: text/plain', 'Content-Type: text/html');
+    assert.notEqual((await verdict({ headers, body: html }, { findings: [mention, at('https://plain.example/a')], checks: [...senderOk, ...linksChecked] })).v.label, 'malicious');
+    assert.equal((await verdict({ headers, body: html }, { findings: [mention, at('https://cta.example/b')], checks: [...senderOk, ...linksChecked] })).v.rule?.id, 'impersonation_with_bad_destination');
+    const imp = F('display_name_brand_spoof', 'high', 'content', { source: 'identity-analysis', trust: 'derived' });
+    const r = await verdict({ headers: M365, body: 'hello' }, { findings: [], checks: [] });
+    const senderLink = r.r.links.find((l) => l.sources.every((x) => x === 'sender'));
+    assert.ok(senderLink, 'the parse stage adds the sender domain as a link');
+    assert.notEqual((await verdict({ headers: M365, body: 'hello' }, { findings: [imp, at(senderLink!.normalized)], checks: [...senderOk, ...linksChecked] })).v.rule?.id, 'impersonation_with_bad_destination');
+  });
+  it('a Cloudflare DNS block is about the domain, so it is mapped as related (F-12)', () => {
+    const f = signalFinding({ id: 'cfdns-blocked', severity: 'high', source: 'cloudflare-dns', title: 'Blocked' }, 'https://x.example/a');
+    assert.equal(f?.exactness, 'related');
   });
   it('an HTML attachment with a sign-in form plus impersonation is malicious; alone it is suspicious', async () => {
     const form = F('attachment_html_credential_form', 'high', 'attachment', { trust: 'derived', indicator: { type: 'hash', value: 'b'.repeat(64) } });

@@ -2,7 +2,7 @@ import { mock } from 'node:test';
 import realWorker from '../worker/index';
 import { issueSession, SESSION_HEADER } from '../worker/_lib/session';
 
-export type Handler = (url: URL, init?: RequestInit) => Response | Promise<Response> | undefined;
+export type Handler = (url: URL, init?: RequestInit) => Response | undefined | Promise<Response | undefined>;
 
 /** Replaces global fetch for the duration of a test; unmatched requests throw so nothing hits the network. */
 export function mockFetch(handlers: Handler[]) {
