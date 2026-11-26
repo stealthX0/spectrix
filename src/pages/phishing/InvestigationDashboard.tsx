@@ -104,6 +104,8 @@ export interface DashboardProps {
   att: AttachmentStage;
   startedAt: number;
   onNewAnalysis?: () => void;
+  /** The page's saving switch (history and analyst labels). Off unless set. */
+  historyEnabled?: boolean;
   /** Tab shown first (Overview unless set; used by previews and tests). */
   initialTab?: AnalysisTab;
 }
@@ -239,7 +241,7 @@ const worst = (fs: Finding[]): Severity | null => fs.reduce<Severity | null>((w,
 /* ═══════════════════════════════════════════════════════════
    THE FULL-PAGE DASHBOARD
    ═══════════════════════════════════════════════════════════ */
-export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, startedAt, onNewAnalysis, initialTab = 'overview' }: DashboardProps) {
+export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, startedAt, onNewAnalysis, historyEnabled = false, initialTab = 'overview' }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<AnalysisTab>(initialTab);
   const heading = useRef<HTMLHeadingElement>(null);
   const detail = useRef<HTMLElement>(null);
@@ -488,7 +490,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           </section>
 
           {/* ── ANALYST VERDICT (calibration) ── */}
-          <AnalystLabel verdict={verdict} parse={r} findings={findings} checks={rows} />
+          <AnalystLabel verdict={verdict} parse={r} findings={findings} checks={rows} saveEnabled={historyEnabled} />
 
           {/* ── ACTION BAR ── */}
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel/60 px-4 py-2.5">

@@ -12,8 +12,12 @@ export const LABELS_MAX = 1000;
 export function loadLabels(): CalibrationRecord[] {
   try { return parseCalibrationFile(readJSON<unknown>(LABELS_KEY, [])); } catch { return []; }
 }
-/** Adds or replaces (same id) a record, newest first. Returns the new list. */
-export function saveLabel(rec: CalibrationRecord): CalibrationRecord[] {
+/**
+ * Adds or replaces (same id) a record, newest first. Returns the new list. Labels follow the page's saving switch (the same
+ * one as the history): with saving off nothing is written to this browser (26 Nov review, F-18).
+ */
+export function saveLabel(rec: CalibrationRecord, enabled = true): CalibrationRecord[] {
+  if (!enabled) return loadLabels();
   const next = [rec, ...loadLabels().filter((r) => r.id !== rec.id)].slice(0, LABELS_MAX);
   writeJSON(LABELS_KEY, next);
   return next;

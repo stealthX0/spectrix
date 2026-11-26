@@ -62,6 +62,8 @@ export function blindSpotsOf(parse: ParseStageResult): string[] {
 
 /** Anchor text of a link the reader is asked to click (the call to action). */
 const CTA_TEXT = /\b(sign[\s-]?in|log[\s-]?in|verify|validate|confirm|update|review|view|open|download|access|unlock|reset|pay|restore|reactivate|claim|accept|secure)\b/i;
+/** A link the reader is asked to use: a form target, or an anchor whose text is a call to action. */
+export const isCallToActionLink = (l: { sources?: string[]; text?: string | null }): boolean => !!l.sources?.includes('form') || (!!l.text && CTA_TEXT.test(l.text));
 
 export interface VerdictInput {
   parse: ParseStageResult | null;
@@ -307,7 +309,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
     // the sender domain the parse stage adds as a link: every message has one, so a host rating on it proves nothing (F-02).
     const linkOf = (f: Finding) => (f.indicator ? parse.links.find((l) => l.normalized === f.indicator!.value || l.url === f.indicator!.value) : undefined);
     const senderOnly = (f: Finding) => { const l = linkOf(f); return !!l?.sources && l.sources.every((x) => x === 'sender'); };
-    const isCallToAction = (f: Finding) => { const l = linkOf(f); return !!l && (!!l.sources?.includes('form') || (!!l.text && CTA_TEXT.test(l.text))); };
+    const isCallToAction = (f: Finding) => { const l = linkOf(f); return !!l && isCallToActionLink(l); };
     const strongDestination = byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && (f.exactness === 'exact' || (f.exactness === 'related' && f.reliability === 'high')) && f.source !== 'url-heuristics' && !senderOnly(f));
     // ... and a medium impersonation (a brand mention) only counts when the flagged link is the one the reader is asked to use.
     const strongImpersonation = impersonation.filter((f) => atLeast(f.severity, 'high'));

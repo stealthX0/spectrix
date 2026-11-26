@@ -5,14 +5,15 @@
  * "unsure").
  * The record keeps only what the verdict engine scores (finding ids, severities, multiplier inputs, check statuses and a
  * few structural facts about the message) so the investigation can be REPLAYED through a newer engine later. It never
- * contains the message body, subjects, addresses, URLs or evidence text: indicators are reduced to a short one-way hash,
- * which still lets the engine see that two findings concern the same URL or file.
+ * contains the message body, subjects, addresses, URLs or evidence text. Indicators are replaced by tokens numbered in
+ * order of appearance WITHIN the record ("t1", "t2"): the engine still sees that two findings concern the same URL or
+ * file, and nothing about the value survives, not even a hash that a dictionary could reverse (26 Nov review, F-18).
  *
  * `npm run calibrate:labels -- <file.json>` replays an exported set and reports agreement (scripts/calibrate-labels.ts).
  */
 import type { Finding } from './types';
 import type { ParseStageResult } from './parse';
-import type { CheckRow, Verdict, VerdictLabel } from './verdict';
+import { isCallToActionLink, type CheckRow, type Verdict, type VerdictLabel } from './verdict';
 
 export const CALIBRATION_SCHEMA = 'spectrix.calibration.v1';
 
@@ -52,10 +53,12 @@ export interface CalibrationRecord {
     attachments: { inline: boolean; hasHash: boolean }[];
     indicatorCounts: { emails: number; domains: number; ips: number };
     auth: { dmarcPassReported: boolean; dkimAligned: boolean; spfAligned: boolean };
+    /** The role of each link, by the same tokens as the finding indicators (the Malicious rules read it). Older records lack it. */
+    links?: { token: string; senderOnly: boolean; callToAction: boolean }[];
   };
 }
 
-/** Short, one-way digest of an indicator value (FNV-1a, 2 x 32 bit): equal values stay equal, nothing is recoverable. */
+/** Short digest (FNV-1a, 2 x 32 bit) used for the record id only. It is NOT applied to indicator values: unkeyed, it can be reversed by brute force. */
 export function digest(value: string): string {
   let h1 = 0x811c9dc5, h2 = 0x01000193 ^ value.length;
   for (let i = 0; i < value.length; i++) {
@@ -69,11 +72,14 @@ export function digest(value: string): string {
 export function toCalibrationRecord(a: { analyst: AnalystLabel; note?: string; verdict: Verdict; parse: ParseStageResult; findings: Finding[]; checks: CheckRow[]; now?: Date }): CalibrationRecord {
   const { parse: p, verdict: v } = a;
   const auth = p.forensics?.authentication;
+  const tokens = new Map<string, string>();
+  const token = (value: string) => { const k = value.toLowerCase(); if (!tokens.has(k)) tokens.set(k, `t${tokens.size + 1}`); return tokens.get(k)!; };
   const findings = a.findings.map((f) => ({
     id: f.id, dimension: f.dimension, severity: f.severity, exactness: f.exactness, reliability: f.reliability, trust: f.trust, source: f.source,
     evidenceCount: f.evidence?.length ?? 0,
-    ...(f.indicator ? { indicator: { type: f.indicator.type, value: digest(f.indicator.value.toLowerCase()) } } : {}),
+    ...(f.indicator ? { indicator: { type: f.indicator.type, value: token(f.indicator.value) } } : {}),
   }));
+  const links = p.links.map((l) => ({ token: token(l.normalized), senderOnly: l.sources.every((x) => x === 'sender'), callToAction: isCallToActionLink(l) }));
   const at = (a.now ?? new Date()).toISOString();
   return {
     id: digest(`${at}|${findings.map((f) => f.id).join(',')}|${v.risk}`),
@@ -88,6 +94,7 @@ export function toCalibrationRecord(a: { analyst: AnalystLabel; note?: string; v
       attachments: p.attachments.map((x) => ({ inline: !!x.inline, hasHash: !!x.hash })),
       indicatorCounts: { emails: p.indicators.emails.length, domains: p.indicators.domains.length, ips: p.indicators.ips.length },
       auth: { dmarcPassReported: auth?.dmarc?.result === 'pass' && auth.dmarc.trust === 'receiver_reported', dkimAligned: !!auth?.alignment.dkimAligned, spfAligned: !!auth?.alignment.spfAligned },
+      links,
     },
   };
 }
@@ -101,7 +108,9 @@ export function replayInput(rec: CalibrationRecord): { parse: ParseStageResult; 
       alignment: { dkimAligned: m.auth.dkimAligned, spfAligned: m.auth.spfAligned },
     } } : null,
     content: { text: m.hasText ? 'x' : '', analysis: { languageSupported: m.languageSupported } },
-    links: Array.from({ length: m.linkCount }, () => ({})),
+    links: m.links?.length === m.linkCount
+      ? m.links.map((l) => ({ normalized: l.token, url: l.token, sources: l.senderOnly ? ['sender'] : l.callToAction ? ['form'] : ['text'], text: null }))
+      : Array.from({ length: m.linkCount }, () => ({})),
     truncation: m.truncation,
     attachments: m.attachments.map((x, i) => ({ inline: x.inline, filename: `attachment ${i + 1}`, hash: x.hasHash ? 'h' : null })),
     indicators: { emails: Array(m.indicatorCounts.emails).fill({}), domains: Array(m.indicatorCounts.domains).fill({}), ips: Array(m.indicatorCounts.ips).fill({}) },

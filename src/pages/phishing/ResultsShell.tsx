@@ -114,7 +114,7 @@ export function FinishedReport({ r: parsed, input, sender, links, att, startedAt
         r={r} input={input} verdict={verdict} findings={findings} rows={rows}
         pipeline={pipeline} report={report}
         sender={sender} links={links} att={att} startedAt={startedAt}
-        onNewAnalysis={onNewAnalysis}
+        onNewAnalysis={onNewAnalysis} historyEnabled={historyEnabled}
       />
     </div>
   );
