@@ -128,7 +128,37 @@ export interface PageContent {
   /** Microsoft sign-in element ids / field names present in the DOM. */
   kit: string[];
   identity: IdentityIndicators;
+  /**
+   * What the extraction's behaviour block saw on the rendered page: booleans, counts and short page-drawn strings only.
+   * Field values and the e-mail address are compared inside the page and never leave it. Absent on older captures.
+   */
+  behaviour?: PageBehaviour;
 }
+
+/** The behaviour block (worker/_lib/pageExtract.ts), re-validated by behaviourOf. */
+export interface PageBehaviour {
+  /** Fixed, near-full-viewport elements with a high z-index (overlays drawn over the page). */
+  overlays: number;
+  /** Leaf elements whose own text is a bare URL; `windowLike` when drawn inside a floating box holding a form or frame. */
+  urlBars: { text: string; windowLike: boolean }[];
+  fullscreen: boolean;
+  historyLength: number | null;
+  contextMenuBlocked: boolean;
+  /** Which of CAPTCHA_SELECTORS matched (never a page-chosen string). */
+  captcha: string[];
+  /** `a[download][href^="blob:"]` and `a[href^="data:application/"]` links. */
+  blobDownloads: number;
+  htmlChars: number | null;
+  /** An e-mail address is in the URL's fragment or query (plain or base64) … */
+  emailInUrl: boolean;
+  /** … and is pre-filled into an input … */
+  emailPrefilled: boolean;
+  /** … or shown in the page text. */
+  emailShown: boolean;
+}
+
+export const CAPTCHA_SELECTORS = ['iframe[src*="challenges.cloudflare.com"]', '.cf-turnstile', 'iframe[src*="hcaptcha.com"]', '.h-captcha', 'iframe[src*="/recaptcha/"]', '.g-recaptcha'] as const;
+export const emptyBehaviour = (): PageBehaviour => ({ overlays: 0, urlBars: [], fullscreen: false, historyLength: null, contextMenuBlocked: false, captcha: [], blobDownloads: 0, htmlChars: null, emailInUrl: false, emailPrefilled: false, emailShown: false });
 
 export const emptyIdentity = (): IdentityIndicators => ({ urls: [], clientIds: [], clipboardWrite: false, opensIdentityWindow: false, navigatesToIdentity: false, kitStrings: [] });
 export const emptyPage = (): PageContent => ({ headings: [], actions: [], labels: [], noscript: '', images: [], quoted: [], quotedCodes: [], kit: [], identity: emptyIdentity() });
@@ -222,7 +252,11 @@ export function reduceLiveCapture(c: PageCapture): PageCapture {
     favicon: c.favicon ? { ...c.favicon, url: r(c.favicon.url) } : null,
     forms: c.forms.map((f) => ({ ...f, actionUrl: r(f.actionUrl) })),
     // Text the page shows after the analyst typed may echo what was typed: only the derived indicators stay.
-    page: { ...c.page, headings: [], labels: [], noscript: '', actions: [], quoted: [], quotedCodes: [], identity: { ...c.page.identity, urls: c.page.identity.urls.map((u) => r(u) ?? '').filter(Boolean) } },
+    page: {
+      ...c.page, headings: [], labels: [], noscript: '', actions: [], quoted: [], quotedCodes: [], identity: { ...c.page.identity, urls: c.page.identity.urls.map((u) => r(u) ?? '').filter(Boolean) },
+      // A drawn address bar is page text: keep scheme + host + path only, like every other live-session URL.
+      ...(c.page.behaviour ? { behaviour: { ...c.page.behaviour, urlBars: c.page.behaviour.urlBars.map((b) => ({ ...b, text: b.text.split(/[?#]/)[0] })) } } : {}),
+    },
     iframes: c.iframes.map((x) => ({ ...x, src: r(x.src) })),
     requests: c.requests.map((x) => ({ ...x, url: r(x.url) ?? '' })),
     downloads: c.downloads.map((x) => ({ ...x, url: r(x.url) ?? '' })),
@@ -436,7 +470,7 @@ export async function sanitizeCapture(requestedUrl: string, data: CaptureBqlData
     cookies,
     text: str(textAll, CAPTURE_LIMITS.textChars),
     favicon: favUrl || sha(fav.sha256) ? { url: favUrl, sha256: sha(fav.sha256), bytes: num(fav.bytes), contentType: strOrNull(fav.type, 80) } : null,
-    forms, page: pageOf(obj(ex.page), finalUrl, truncated), iframes,
+    forms, page: { ...pageOf(obj(ex.page), finalUrl, truncated), behaviour: behaviourOf(obj(ex.behaviour)) }, iframes,
     links: { total: num(linkObj.total) ?? 0, externalHosts: cap([...new Set(linkHosts)], CAPTURE_LIMITS.linkHosts, 'linked hosts') },
     requests, hosts, downloads, tls: null, truncated: [...truncated],
   };
@@ -477,6 +511,24 @@ function pageOf(raw: Raw, pageUrl: string | null, truncated: Set<string>): PageC
   const quoted = capList(arr(raw.quoted), L.quoted, 'quoted or code text').map((q) => oneLine(q, L.quotedChars)).filter(Boolean);
   const quotedCodes = [...new Set(arr(raw.quotedCodes).slice(0, L.quotedCodes).filter((t): t is string => typeof t === 'string' && /^[A-Z0-9]{9}$/.test(t)))];
   return { headings, actions, labels, noscript: oneLine(raw.noscript, L.noscriptChars), images, quoted, quotedCodes, kit, identity: emptyIdentity() };
+}
+
+/** The behaviour block, re-validated: booleans must be true, counts are capped, strings are one line and short. */
+export function behaviourOf(raw: Raw): PageBehaviour {
+  const bool = (v: unknown) => v === true;
+  const small = (v: unknown, max: number) => Math.max(0, Math.min(num(v) ?? 0, max));
+  return {
+    overlays: small(raw.overlays, 50),
+    urlBars: arr(raw.urlBars).slice(0, 5).map(obj).map((b) => ({ text: oneLine(b.text, 200), windowLike: bool(b.windowLike) })).filter((b) => b.text),
+    fullscreen: bool(raw.fullscreen),
+    historyLength: num(raw.historyLength) === null ? null : small(raw.historyLength, 1000),
+    contextMenuBlocked: bool(raw.contextMenuBlocked),
+    // Only the selectors this code asked about: a page cannot inject its own strings here.
+    captcha: [...new Set(arr(raw.captcha).filter((s): s is string => typeof s === 'string' && (CAPTCHA_SELECTORS as readonly string[]).includes(s)))],
+    blobDownloads: small(raw.blobDownloads, 100),
+    htmlChars: num(raw.htmlChars) === null ? null : small(raw.htmlChars, 100_000_000),
+    emailInUrl: bool(raw.emailInUrl), emailPrefilled: bool(raw.emailPrefilled), emailShown: bool(raw.emailShown),
+  };
 }
 
 /**

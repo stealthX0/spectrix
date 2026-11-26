@@ -14,7 +14,18 @@ import type { Combination, CombinationSignal, UrlSignal } from './types';
 
 export interface ConclusiveTechnique { name: string; required: readonly { key: string; label: string }[] }
 
-/** Techniques that may reach "malicious" from page evidence alone. Keep this list tiny. */
+/**
+ * Techniques that may reach "malicious" from page evidence alone. Keep this list tiny: each entry is a combination no
+ * legitimate page produces, and its reasoning is written down in docs/url-sandbox.md.
+ *
+ * - telegram-exfil: a password, card, one-time-code or recovery-phrase field whose content can only leave through
+ *   page script, in a page whose code names a Telegram bot with its token. A legitimate site never ships a bot token
+ *   to the browser next to a credential field (the token would let anyone post as the bot), and a field with a real,
+ *   same-site form destination does not need one.
+ * - wallet-drainer: an unlimited token approval / Permit2 / marketplace signature request, a wallet-connect prompt, an
+ *   unquoted claim or airdrop lure, and a crypto brand on a host it does not operate. Real dApps have the first two; the
+ *   brand on a foreign host plus the lure is what separates a drainer from the dApp it copies.
+ */
 export const CONCLUSIVE_TECHNIQUES: Readonly<Record<string, ConclusiveTechnique>> = {
   'device-code': {
     name: 'Device code phishing',
@@ -30,6 +41,23 @@ export const CONCLUSIVE_TECHNIQUES: Readonly<Record<string, ConclusiveTechnique>
       { key: 'A', label: 'Page presents itself as a brand on a domain that brand does not operate, or the domain imitates a brand' },
       { key: 'B', label: 'Page asks for a password or one-time code' },
       { key: 'C', label: 'The credential form sends what is typed somewhere suspicious (another non-provider site, a raw IP, plain HTTP, a script-only destination, a look-alike host), or the domain is under 30 days old' },
+    ],
+  },
+  'telegram-exfil': {
+    name: 'Credential exfiltration to a Telegram bot',
+    required: [
+      { key: 'A', label: 'Page has a password, card, one-time-code or recovery-phrase field' },
+      { key: 'B', label: 'Page code or a request targets the Telegram Bot API with a bot token' },
+      { key: 'C', label: 'The same script reads that field, or the field has no real form destination (scripted, orphan, or the form posts to Telegram)' },
+    ],
+  },
+  'wallet-drainer': {
+    name: 'Crypto wallet drainer',
+    required: [
+      { key: 'A', label: 'Page code requests an unlimited token approval, a Permit2 or a marketplace signature' },
+      { key: 'B', label: 'Page code asks to connect a wallet' },
+      { key: 'C', label: 'Visible claim, airdrop or wallet-validation lure (not quoted)' },
+      { key: 'D', label: 'Page presents a crypto brand on a host that brand does not operate' },
     ],
   },
 };

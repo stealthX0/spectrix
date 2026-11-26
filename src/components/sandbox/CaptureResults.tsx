@@ -69,10 +69,13 @@ export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
             </li>
           ))}
         </ul>
-      ) : conclusive.length ? null : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures) matched. That is not an all-clear.</p>}
+      ) : conclusive.length ? null : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures, exfiltration to chat bots, wallet drainers, skimmers, webmail kits, browser-in-the-browser, HTML smuggling, scareware) matched. That is not an all-clear.</p>}
     </div>
   );
 }
+
+/** Under the screenshot when the page looks gated or cloaked: what the browser saw may not be what a victim sees. */
+export const GATED_HINT = 'The page may hide its real content from automated browsers; open it in the URL Sandbox live view to interact.';
 
 export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
   const c = result.capture;
@@ -98,6 +101,7 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
           {result.screenshot
             ? <figure className="space-y-1"><img src={result.screenshot.dataUri} alt="Screenshot of the page in the sandbox browser" className="w-full rounded-lg border border-line" /><figcaption className="text-xs text-faint">{result.screenshot.width}×{result.screenshot.height} · {Math.round(result.screenshot.bytes / 1024)} KB · taken by the remote browser</figcaption></figure>
             : <p className="text-sm text-amber">No screenshot: {result.providers.find((p) => p.name === 'Screenshot')?.error ?? 'not returned'}.</p>}
+          {result.signals.some((s) => s.id === 'sandbox-gated') && <p role="note" className="mt-2 rounded-md border border-amber/40 bg-amber/10 p-2 text-xs text-amber">{GATED_HINT}</p>}
         </Section>
       </div>
 

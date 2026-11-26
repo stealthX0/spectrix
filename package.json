@@ -13,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:fast": "tsx --test --experimental-test-isolation=none tests/*.test.ts",
     "data:extract": "node scripts/extract-data.mjs",
+    "data:favicons": "tsx scripts/favicon-hashes.ts",
     "deploy": "npm run build && wrangler deploy",
     "types": "wrangler types",
     "setup:kv": "node scripts/setup-kv.mjs",

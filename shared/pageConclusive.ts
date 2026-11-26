@@ -19,7 +19,10 @@ import { parseIP } from './ip';
 import { analyzeUrlHeuristics, parseTargetUrl } from './url';
 import { CONCLUSIVE_TECHNIQUES, validCombination } from './conclusive';
 import { emptyPage } from './pageCapture';
-import type { PageContext } from './pageAnalysis';
+import type { PageContext } from './pageRules/core';
+import { featuresOf } from './pageRules/features';
+import { LEXICON } from './pageRules/catalogue/lexicon';
+import { TAKE_TAGS, cryptoBrandOf } from './pageRules/crypto';
 import type { Combination, CombinationSignal, UrlSignal } from './types';
 
 /** A conclusive result: the technique, its matching signals and the evidence per signal. */
@@ -219,8 +222,74 @@ function credentialHarvest(ctx: PageContext, ordinary: readonly UrlSignal[]): Co
   return validCombination({ technique: 'credential-harvest', signals });
 }
 
+/**
+ * Credential exfiltration to a Telegram bot: A a password, card, one-time-code or recovery-phrase field; B page code, a
+ * form, a link or a recorded request targets the Telegram Bot API with a bot token (the token is redacted to the bot id
+ * before it reaches any evidence); C the script that names the bot also reads a credential field, or the field cannot
+ * leave any other way (it is outside a form, the form action is a script, or the form posts to Telegram itself).
+ *
+ * Not C: a field in an ordinary same-site form on a page that merely links to a Telegram channel or names a bot in an
+ * unrelated script (support widgets). Without B nothing is reported.
+ */
+function telegramExfil(ctx: PageContext): Combination | null {
+  const f = featuresOf(ctx);
+  const def = CONCLUSIVE_TECHNIQUES['telegram-exfil'];
+  const fields = ctx.capture.forms.filter((x) => x.hasPassword || x.hasCard || x.hasOtp);
+  const kind = (x: (typeof fields)[number]) => [x.hasPassword && 'password', x.hasCard && 'card', x.hasOtp && 'one-time code'].filter(Boolean).join(' + ');
+  const a = fields.length ? `${kind(fields[0])} field` : f.seedInputs ? `${f.seedInputs} recovery-word fields` : null;
+  const tg = f.exfil.filter((h) => h.kind === 'telegram' && /\/bot\d{5,12}:/.test(h.url));
+  const reader = tg.find((h) => h.script !== undefined && f.apis.some((x) => x.script === h.script && x.tag === 'input-read'));
+  const hit = reader ?? tg[0];
+  const b = hit ? `${hit.where}: ${hit.url}` : null;
+  const noDest = fields.find((x) => !x.real || x.scriptedAction || x.actionHost === 'api.telegram.org');
+  const c = reader ? `${reader.where} reads a credential field and names the bot`
+    : noDest ? (noDest.actionHost === 'api.telegram.org' ? 'the form posts straight to the Telegram Bot API' : `the ${kind(noDest)} field has no form destination: only page script can send it`)
+    : f.seedInputs && !fields.length && tg.length ? 'the recovery-word fields have no form destination of their own' : null;
+  const matched = [a, b, c];
+  if (!b || matched.filter(Boolean).length < 2) return null;
+  const signals: CombinationSignal[] = def.required.map((r, i) => ({ key: r.key, label: r.label, matched: !!matched[i], evidence: matched[i] ? clip(matched[i]!, 300) : null }));
+  return validCombination({ technique: 'telegram-exfil', signals });
+}
+
+/**
+ * Crypto wallet drainer: A an approval / Permit2 / Seaport or typed-data signature request in page code; B a
+ * wallet-connect prompt; C a claim, airdrop or wallet-validation lure in the visible text, not inside quotation marks
+ * or code/blockquote text (security blogs and tutorials quote drainer lures); D a crypto brand in the title, site name
+ * or first headings on a host that brand does not operate (browser-reported host).
+ *
+ * A real dApp has A and B on its own domain; it is reported as partial only when C or D is also present.
+ */
+function walletDrainerCombo(ctx: PageContext): Combination | null {
+  const f = featuresOf(ctx);
+  const def = CONCLUSIVE_TECHNIQUES['wallet-drainer'];
+  const page = ctx.capture.page ?? emptyPage();
+  const quoted = Array.isArray(page.quoted) ? page.quoted : [];
+  const take = TAKE_TAGS.filter((t) => f.has(t));
+  const a = take.length ? `${f.apis.find((x) => take.includes(x.tag))!.label}: ${take.join(', ')}` : null;
+  const connect = f.apis.find((x) => x.tag === 'wallet-connect' || x.tag === 'solana-sign');
+  const b = connect ? `${connect.label} asks to connect a wallet` : null;
+  let c: string | null = null;
+  const text = f.corpus;
+  for (const re of Object.values(LEXICON.claim)) {
+    const m = re ? new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`) : null;
+    for (const hit of m ? text.matchAll(m) : []) {
+      const i = hit.index ?? 0;
+      if (inQuotes(text, i) || inQuotedElement(hit[0], quoted)) continue;
+      c = `lure: “${around(text, i, hit[0].length)}”`;
+      break;
+    }
+    if (c) break;
+  }
+  const brand = cryptoBrandOf(ctx);
+  const d = brand ? `presents itself as ${brand} on ${ctx.capture.finalHost}` : null;
+  const matched = [a, b, c, d];
+  if (matched.filter(Boolean).length < 2 || !(c || d)) return null;
+  const signals: CombinationSignal[] = def.required.map((r, i) => ({ key: r.key, label: r.label, matched: !!matched[i], evidence: matched[i] ? clip(matched[i]!, 300) : null }));
+  return validCombination({ technique: 'wallet-drainer', signals });
+}
+
 type Evaluator = (ctx: PageContext, ordinary: readonly UrlSignal[]) => Combination | null;
-const EVALUATORS: readonly Evaluator[] = [deviceCode, credentialHarvest];
+const EVALUATORS: readonly Evaluator[] = [deviceCode, credentialHarvest, telegramExfil, walletDrainerCombo];
 
 /**
  * Every conclusive technique's evaluation on this page: complete ones and partial ones (two or more signals).

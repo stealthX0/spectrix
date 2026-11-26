@@ -250,6 +250,14 @@ export const BRANDS: Record<string, string[]> = {
   telegram: ['telegram.org', 't.me', 'telegram.me'],
   zoom: ['zoom.us', 'zoom.com'],
   github: ['github.com', 'githubusercontent.com', 'github.io', 'githubassets.com'],
+  // Crypto brands with distinctive names (shared/pageRules/catalogue/crypto.ts keeps the ones that are ordinary words).
+  opensea: ['opensea.io'],
+  uniswap: ['uniswap.org'],
+  trustwallet: ['trustwallet.com'],
+  pancakeswap: ['pancakeswap.finance'],
+  magiceden: ['magiceden.io'],
+  trezor: ['trezor.io'],
+  arbitrum: ['arbitrum.io', 'arbitrum.foundation'],
 };
 
 export const SUSPICIOUS_TLDS = new Set([
