@@ -6,8 +6,8 @@ import { sevTone, statusText, statusTone, trustLabel } from './common';
 const senderTone: Record<SenderDomainResult, Tone> = { malicious: 'bad', suspicious: 'warn', no_detections: 'good', not_assessed: 'neutral', heuristics_only: 'neutral', lookup_failed: 'bad' };
 const labelTone: Record<VerdictLabel, Tone> = { malicious: 'bad', suspicious: 'warn', likely_legitimate: 'good', inconclusive: 'info', analysis_unavailable: 'neutral' };
 
-/** Read-only view of an exported (defanged) report, used for stored history entries. */
-export function ReportView({ report }: { report: Report }) {
+/** Read-only view of an exported (defanged) report: stored history entries, and the whole report when the dashboard is printed. */
+export function ReportView({ report, mode = 'saved' }: { report: Report; mode?: 'saved' | 'print' }) {
   const v = report.verdict;
   const m = report.message;
   return (
@@ -18,10 +18,11 @@ export function ReportView({ report }: { report: Report }) {
         <Badge>confidence {v.confidence.level}</Badge>
         <Badge>coverage {Math.round(v.coverage * 100)}%</Badge>
         {v.provisional && <Badge tone="info">provisional</Badge>}
-        <span className="text-xs text-faint">saved report · read-only</span>
+        <span className="text-xs text-faint">{mode === 'print' ? 'full report (defanged)' : 'saved report · read-only'}</span>
       </div>
       <p>{v.headline}</p>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">
+        {report.caseId && <><dt className="text-muted">Case ID</dt><dd className="font-mono">{report.caseId}</dd></>}
         <dt className="text-muted">From</dt><dd className="break-all font-mono">{m.from ?? 'unknown'}</dd>
         <dt className="text-muted">Subject</dt><dd className="break-words">{m.subject ?? 'unknown'}</dd>
         <dt className="text-muted">Connecting IP</dt><dd className="break-all font-mono">{m.connectingIp ?? 'not established'}</dd>

@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dmyTimeLocal } from '../../../shared/dates';
-import { Badge, Copyable, type Tone } from '../../components/ui';
 import { Icon, type IconName } from '../../components/icons';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { PhishingInput, Finding, Severity } from '../../../shared/phishing/types';
@@ -9,6 +8,8 @@ import { VERDICT_TEXT } from '../../../shared/phishing/verdict';
 import type { Report } from '../../../shared/phishing/report';
 import type { CheckRowX, PipelineChip } from './model';
 import { ExportBar } from './ExportBar';
+import { ReportView } from './ReportView';
+import { TabList, TabPanel } from './Tabs';
 import { AnalystLabel } from './AnalystLabel';
 import { ContentPanel } from './ContentPanel';
 import { HeadersTab } from './HeadersTab';
@@ -269,7 +270,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
   const linkCount = r.links.length;
   const attachmentCount = r.attachments.filter((a) => !a.inline).length;
   const analysisTime = useMemo(() => ((Date.now() - startedAt) / 1000).toFixed(1), [startedAt]);
-  const caseId = `PHI-${new Date(startedAt).toISOString().slice(2, 10).replace(/-/g, '')}-${String(startedAt).slice(-4)}`;
+  // The Case ID is the history entry's id, and it is in every export (26 Nov review, F-14).
+  const caseId = report.caseId ?? 'not assigned';
 
   /* per-area state (tone, score, findings) shared by Key Findings, Risk by Area and the bottom panels */
   const areas = useMemo(() => areaStates(verdict, findings), [verdict, findings]);
@@ -295,8 +297,13 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
   return (
     <div className="ph-results flex min-h-screen flex-col bg-bg" role="region" aria-label="Investigation results">
 
+      {/* Print / "Save as PDF" prints the whole report, not the active tab (26 Nov review, F-11). */}
+      <div className="ph-print-report hidden print:block">
+        <ReportView report={report} mode="print" />
+      </div>
+
       {/* ═══════════ TOP HEADER BAR (full width) ═══════════ */}
-      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-[#0a1128] px-6 py-3">
+      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-[#0a1128] px-6 py-3 print:hidden">
         <div className="flex items-center gap-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky/10 ring-1 ring-sky/25">
             <Icon name="shield" size={22} className="text-sky" />
@@ -309,7 +316,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
       </header>
 
       {/* ═══════════ BODY: sidebar + main ═══════════ */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden print:hidden">
 
       {/* ═══════════ LEFT SIDEBAR ═══════════ */}
       {/* No background or border of its own: the cards sit directly on the page. The width follows the longest value
@@ -378,8 +385,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
               <span><span className="text-faint">Case:</span> <span className="font-mono">{caseId}</span></span>
               <span><span className="text-faint">From:</span> <span className="font-mono">{from}</span></span>
+              <span><span className="text-faint">Domain:</span> {fromDomain}</span>
               <span><span className="text-faint">IP:</span> {senderIp}</span>
               <span><span className="text-faint">Links:</span> {linkCount}</span>
+              <span><span className="text-faint">Attachments:</span> {attachmentCount}</span>
               <span><span className="text-faint">Time:</span> {analysisTime}s</span>
             </div>
           </div>
@@ -395,24 +404,19 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
               tabs keep a readable 1180px column, so the box shrinks to that instead of leaving empty space on the right. */}
           <section ref={detail} className={`${activeTab === 'overview' ? 'max-w-[1390px]' : 'max-w-[1222px]'} scroll-mt-4 rounded-xl border border-line/70 bg-[#0c1529] px-5 pb-5 pt-4`}>
             <h3 className="text-lg font-bold text-fg">Detailed Analysis</h3>
-            {/* Tab bar */}
-            <div className="mb-5 mt-2 flex gap-2 no-scrollbar overflow-x-auto overflow-y-hidden border-b border-line/50" role="tablist">
-              {ANALYSIS_TABS.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}
-                  className={`-mb-px shrink-0 border-b-[3px] px-5 py-2.5 text-sm font-medium transition-colors ${
-                    activeTab === t.id ? 'border-sky text-sky' : 'border-transparent text-fg/75 hover:text-fg'
-                  }`}>
-                  {t.label}
-                  {(() => {
-                    const fs = tabFindings[t.id];
-                    const w = fs ? worst(fs) : null;
-                    return fs && fs.length > 0 && w ? <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${t.id === 'evidence' ? countChip.info : countChip[w]}`} aria-label={`${fs.length} findings`}>{fs.length}</span> : null;
-                  })()}
-                </button>
-              ))}
-            </div>
+            {/* Tab bar: WAI-ARIA tabs with arrow / Home / End keys and a roving tab stop (26 Nov review, F-15) */}
+            <TabList prefix="ph-db" variant="underline" ariaLabel="Detailed analysis sections" value={activeTab} onChange={setActiveTab}
+              tabs={ANALYSIS_TABS.map((t) => {
+                const fs = tabFindings[t.id];
+                const w = fs ? worst(fs) : null;
+                return fs && fs.length > 0 && w
+                  ? { ...t, badge: <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${t.id === 'evidence' ? countChip.info : countChip[w]}`}>{fs.length}</span>, badgeLabel: `${fs.length} finding${fs.length === 1 ? '' : 's'}` }
+                  : t;
+              })} />
 
-            {/* Tab content */}
+            {/* Tab content: one panel per tab (aria-controls targets), the selected one rendered */}
+            {ANALYSIS_TABS.filter((t) => t.id !== activeTab).map((t) => <TabPanel key={t.id} prefix="ph-db" id={t.id} active={false} />)}
+            <TabPanel prefix="ph-db" id={activeTab} active>
             <div className="ph-db-detail-content">
               {activeTab === 'overview' && (
                 // ph-overview-compact draws the whole Overview (boxes and text) at 85% size; the other tabs are unchanged.
@@ -480,6 +484,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                 </div>
               )}
             </div>
+            </TabPanel>
           </section>
 
           {/* ── ANALYST VERDICT (calibration) ── */}
@@ -565,20 +570,4 @@ function InputRow({ icon, iconBg, label, value }: { icon: IconName; iconBg: stri
       </div>
     </div>
   );
-}
-
-function CRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="shrink-0 text-xs text-faint">{label}</span>
-      <span>{value}</span>
-    </div>
-  );
-}
-
-
-function fmtTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-  catch { return '—'; }
 }

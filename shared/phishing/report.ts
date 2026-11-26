@@ -29,7 +29,13 @@ export interface ReportInput {
   /** The link investigation, when it ran: the sender domain's result is read from it. */
   urlStage?: UrlStageResult | null;
   generatedAt?: Date | string | number;
+  /** The investigation's Case ID (caseIdOf the history entry id), carried into every export. */
+  caseId?: string | null;
 }
+
+/** "PHI-MI8X3K2A-4F9Q" from the history id "h-mi8x3k2a-4f9q": unique per investigation and the key of its history entry. */
+export const caseIdOf = (historyId: string): string => `PHI-${historyId.replace(/^h-/, '').toUpperCase()}`;
+const CASE_ID = /^PHI-[A-Z0-9-]{4,40}$/;
 
 export interface ReportFinding {
   id: string; severity: Severity; dimension: Dimension; title: string; detail: string; source: string; trust: TrustLevel; exactness: string;
@@ -73,6 +79,8 @@ export interface Report {
   schemaVersion: typeof REPORT_SCHEMA_VERSION;
   tool: string;
   generatedAt: string;
+  /** Case ID shown on the dashboard, so a ticket, an export and the history entry can be matched (26 Nov review, F-14). */
+  caseId: string | null;
   verdict: {
     label: VerdictLabel; labelText: string; headline: string; risk: number;
     confidence: { level: 'low' | 'medium' | 'high'; score: number; notes: string[] };
@@ -189,6 +197,7 @@ export function buildReport(input: ReportInput): Report {
     schemaVersion: REPORT_SCHEMA_VERSION,
     tool: REPORT_TOOL,
     generatedAt: iso(input.generatedAt),
+    caseId: input.caseId && CASE_ID.test(input.caseId) ? input.caseId : null,
     verdict: {
       label: v.label, labelText: labelTextOf(v), headline: d(v.headline, 400) ?? '',
       risk: Math.max(0, Math.min(100, Math.round(v.risk))),
@@ -267,6 +276,7 @@ export function parseStoredReport(raw: unknown): Report | null {
   for (const c of checks) checkSummary[c.status]++;
   return {
     schemaVersion: REPORT_SCHEMA_VERSION, tool: REPORT_TOOL, generatedAt: new Date(raw.generatedAt).toISOString(),
+    caseId: typeof raw.caseId === 'string' && CASE_ID.test(raw.caseId) ? raw.caseId : null,
     verdict: {
       label: v.label as VerdictLabel, labelText: v.label === 'suspicious' && v.labelText === HIGH_RISK_LABEL ? HIGH_RISK_LABEL : VERDICT_TEXT[v.label as VerdictLabel].label, headline: s(v.headline, 400), risk: Math.round(num(v.risk, 0, 100)),
       confidence: { level: (['low', 'medium', 'high'] as const).includes(conf.level as 'low') ? (conf.level as 'low' | 'medium' | 'high') : 'low', score: num(conf.score, 0, 100), notes: strs(conf.notes, 10, 300) },
@@ -300,7 +310,7 @@ const oneLine = (x: string) => x.replace(/\s+/g, ' ').trim();
 export function renderTicketText(r: Report): string {
   const L: string[] = [];
   const v = r.verdict;
-  L.push(`${r.tool.toUpperCase()}`, `Date: ${utc(r.generatedAt)}`, '');
+  L.push(`${r.tool.toUpperCase()}`, ...(r.caseId ? [`Case ID: ${r.caseId}`] : []), `Date: ${utc(r.generatedAt)}`, '');
   L.push(`Verdict: ${v.labelText}${v.provisional ? ' (provisional: lookups were still running)' : ''}`);
   L.push(`Risk: ${v.risk}/100 · Confidence: ${v.confidence.level} · Check coverage: ${pct(v.coverage)}`);
   if (v.headline) L.push(v.headline);
@@ -347,7 +357,7 @@ const mdCode = (x: string | null | undefined) => (x ?? '').replace(/\|/g, '\\|')
 export function renderMarkdown(r: Report): string {
   const v = r.verdict;
   const L: string[] = [];
-  L.push(`# ${r.tool}`, '', `Generated ${utc(r.generatedAt)}`, '');
+  L.push(`# ${r.tool}`, '', ...(r.caseId ? [`Case ID: \`${r.caseId}\``, ''] : []), `Generated ${utc(r.generatedAt)}`, '');
   L.push(`## Verdict: ${v.labelText}`, '', `- Risk: **${v.risk}/100**`, `- Confidence: **${v.confidence.level}** (check coverage ${pct(v.coverage)})`);
   if (v.provisional) L.push('- Provisional: lookups were still running when this was exported');
   if (v.rule) L.push(`- Decided by rule: ${mdText(v.rule)}`);

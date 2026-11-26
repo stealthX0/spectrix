@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { parseSubmission } from '../shared/phishing/parse';
 import { computeVerdict } from '../shared/phishing/verdict';
 import { dedupeFindings, sortFindings } from '../shared/phishing/findings';
-import { buildReport } from '../shared/phishing/report';
+import { buildReport, caseIdOf, parseStoredReport, renderJson, renderMarkdown, renderTicketText } from '../shared/phishing/report';
 import { summarizeReasoning } from '../shared/phishing/summary';
 import { EXAMPLE_FORM, buildInput } from '../src/pages/phishing/formHelpers';
 import { InvestigationDashboard, runOpenInGraph, threatTypeOf } from '../src/pages/phishing/InvestigationDashboard';
@@ -66,7 +66,7 @@ describe('analysis tabs', () => {
   it('has an Attachments tab with a finding count, and each tab shows its findings', async () => {
     const f = await fixture();
     const overview = render(f);
-    assert.match(overview, />Attachments(?:<!-- -->)?<span[^>]*aria-label="2 findings"/);
+    assert.match(overview, />Attachments(?:<!-- -->)?<span aria-hidden="true"><span[^>]*>2<\/span><\/span><span class="sr-only">, <!-- -->2 findings<\/span>/);
     const att = render(f, 'attachments');
     assert.ok(att.includes('Attachment findings') && att.includes('ATTACHMENT-PANEL'));
     assert.ok(render(f, 'urls').includes('Link findings'));
@@ -170,5 +170,40 @@ describe('link-stage aborts and the graph hand-off', () => {
     let went = '';
     await runOpenInGraph(() => ({ id: 'g 2' }) as never, () => {}, { ...deps, go: (p) => { went = p; } });
     assert.equal(went, '/investigate/g%202');
+  });
+});
+
+/* 26 Nov review (F-11, F-14, F-15): Case ID, accessible tabs, full-report print. */
+describe('Case ID, tabs and print', () => {
+  it('the Case ID comes from the report and is in every export', async () => {
+    const f = await fixture();
+    const report = buildReport({ verdict: f.verdict, findings: f.findings, checks: f.rows as never, parse: f.r, generatedAt: '2026-11-07T10:30:00Z', caseId: caseIdOf('h-mi8x3k2a-4f9q') });
+    assert.equal(report.caseId, 'PHI-MI8X3K2A-4F9Q');
+    assert.match(renderTicketText(report), /Case ID: PHI-MI8X3K2A-4F9Q/);
+    assert.match(renderMarkdown(report), /Case ID: `PHI-MI8X3K2A-4F9Q`/);
+    assert.equal(JSON.parse(renderJson(report)).caseId, 'PHI-MI8X3K2A-4F9Q');
+    assert.equal(parseStoredReport(JSON.parse(renderJson(report)))?.caseId, 'PHI-MI8X3K2A-4F9Q');
+    assert.equal(parseStoredReport({ ...JSON.parse(renderJson(report)), caseId: '<b>x</b>' })?.caseId, null, 'a stored Case ID is validated');
+    const out = render({ ...f, report });
+    assert.ok(out.includes('PHI-MI8X3K2A-4F9Q'), 'the dashboard shows the same Case ID');
+  });
+
+  it('the tab bar is a WAI-ARIA tablist whose tabs control labelled panels', async () => {
+    const out = render(await fixture());
+    assert.match(out, /role="tablist" aria-label="Detailed analysis sections"/);
+    assert.match(out, /role="tab" id="ph-db-tab-overview" aria-selected="true" aria-controls="ph-db-panel-overview" tabindex="0"/);
+    assert.match(out, /role="tab" id="ph-db-tab-urls" aria-selected="false" aria-controls="ph-db-panel-urls" tabindex="-1"/);
+    for (const id of ['overview', 'sender', 'urls', 'attachments', 'domain', 'content', 'evidence']) assert.match(out, new RegExp(`role="tabpanel" id="ph-db-panel-${id}" aria-labelledby="ph-db-tab-${id}"`), id);
+    assert.ok(out.includes('class="ph-tablist'), 'the print CSS hides the tab bar');
+  });
+
+  it('printing renders the whole report (ReportView), and the interactive dashboard is hidden in print', async () => {
+    const out = render(await fixture());
+    const print = out.slice(out.indexOf('ph-print-report'), out.indexOf('Email Investigation Dashboard'));
+    assert.match(print, /hidden print:block/);
+    assert.ok(print.includes('full report (defanged)'), 'ReportView is rendered for print');
+    assert.match(print, /Findings \(/);
+    assert.match(print, /Checks \(/);
+    assert.match(out, /<header class="[^"]*print:hidden/);
   });
 });

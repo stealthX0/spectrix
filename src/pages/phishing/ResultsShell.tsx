@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Spinner } from '../../components/ui';
 import { computeVerdict } from '../../../shared/phishing/verdict';
 import { dedupeFindings, sortFindings } from '../../../shared/phishing/findings';
-import { buildReport } from '../../../shared/phishing/report';
+import { buildReport, caseIdOf } from '../../../shared/phishing/report';
 import { withEmailFileResults, type ParseStageResult } from '../../../shared/phishing/parse';
 import type { PhishingInput } from '../../../shared/phishing/types';
 import { newHistoryId, saveToHistory } from '../../lib/phishingHistory';
@@ -85,11 +85,12 @@ export function FinishedReport({ r: parsed, input, sender, links, att, startedAt
   const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: links.stage?.checks ?? [], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, att.checks]);
   const verdict = useMemo(() => computeVerdict({ parse: r, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, status: c.status, result: c.result ?? null, detail: c.detail })) }), [r, findings, rows]);
   const pipeline = useMemo(() => buildPipeline(rows, { provisional: verdict.provisional, unavailable: verdict.label === 'analysis_unavailable' }), [rows, verdict]);
-  const report = useMemo(() => buildReport({ verdict, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, stage: c.stage, status: c.status, result: c.result, detail: c.detail })), parse: r, urlStage: links.stage, generatedAt: Date.now() }), [verdict, findings, rows, r, links.stage]);
-
-  // History: one entry per investigation, updated as lookups complete. Only the exported report is stored.
+  // History: one entry per investigation, updated as lookups complete. Only the exported report is stored. Its id is also
+  // the Case ID shown on the dashboard and written into every export.
   const runId = useRef<string>('');
-  if (!runId.current) runId.current = newHistoryId();
+  if (!runId.current) runId.current = newHistoryId(startedAt);
+  const report = useMemo(() => buildReport({ verdict, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, stage: c.stage, status: c.status, result: c.result, detail: c.detail })), parse: r, urlStage: links.stage, generatedAt: Date.now(), caseId: caseIdOf(runId.current) }), [verdict, findings, rows, r, links.stage]);
+
   useEffect(() => {
     if (!historyEnabled) return;
     saveToHistory(report, { id: runId.current });
