@@ -159,6 +159,8 @@ export interface RawAttachment {
 
 export interface ExtractedMessage {
   text: string;
+  /** Unfolded text of calendar attachments (.ics / text/calendar), so the links in an invite are investigated like body links. */
+  calendarText: string[];
   html: string | null;
   bodyKind: 'none' | 'plain' | 'html' | 'multipart';
   attachments: RawAttachment[];
@@ -174,7 +176,7 @@ export interface ExtractedMessage {
 export function extractMessage(pairs: [string, string][], body: string): ExtractedMessage {
   const budget: Budget = { parts: 0, warnings: [] };
   const trimmed = body.replace(/\r\n?/g, '\n');
-  if (!trimmed.trim()) return { text: '', html: null, bodyKind: 'none', attachments: [], partCount: 0, truncated: false, warnings: [] };
+  if (!trimmed.trim()) return { text: '', calendarText: [], html: null, bodyKind: 'none', attachments: [], partCount: 0, truncated: false, warnings: [] };
 
   let root = parsePart(pairs, trimmed, 0, budget);
   const declaredMultipart = root.contentType.startsWith('multipart/');
@@ -186,18 +188,23 @@ export function extractMessage(pairs: [string, string][], body: string): Extract
   const plain: string[] = [];
   const html: string[] = [];
   const attachments: RawAttachment[] = [];
+  const inlineCandidates: { att: RawAttachment; cid: string | null }[] = [];
+  const calendar: string[] = [];
   const walk = (p: MimePart) => {
     if (p.children.length) { p.children.forEach(walk); return; }
     const isAttachment = p.disposition === 'attachment' || !!p.filename || (!p.contentType.startsWith('text/') && !p.contentType.startsWith('multipart/'));
     if (isAttachment) {
       const size = p.bytes?.byteLength ?? (p.text ? new TextEncoder().encode(p.text).byteLength : 0);
-      attachments.push({
+      const att: RawAttachment = {
         filename: p.filename,
         declaredType: p.contentType,
-        inline: p.disposition === 'inline' || (!!p.contentId && p.contentType.startsWith('image/') && p.disposition !== 'attachment'),
+        inline: false, // decided below, once the HTML body is known
         size,
         bytes: p.bytes ?? (p.text !== null ? new TextEncoder().encode(p.text) : null),
-      });
+      };
+      attachments.push(att);
+      if (att.bytes && (p.contentType === 'text/calendar' || /\.(ics|ical|ifb|vcs)$/i.test(p.filename ?? ''))) calendar.push(unfoldCalendar(new TextDecoder().decode(att.bytes.subarray(0, 500_000))));
+      if (p.disposition !== 'attachment') inlineCandidates.push({ att, cid: p.contentId });
       return;
     }
     if (p.text === null) return;
@@ -214,12 +221,23 @@ export function extractMessage(pairs: [string, string][], body: string): Extract
   }
 
   const htmlJoined = html.length ? html.join('\n') : null;
+
+  // The sender chooses the disposition, so "inline" alone proves nothing: a part is only treated as an embedded picture
+  // (and left out of attachment analysis) when its bytes really are a raster image and the HTML body references it by cid:.
+  // Everything else marked inline (an executable, a web page, an archive, an SVG) is analysed as an attachment.
+  if (inlineCandidates.length && htmlJoined) {
+    const cids = referencedCids(htmlJoined);
+    for (const { att, cid } of inlineCandidates) {
+      if (cid && cids.has(cid.toLowerCase()) && att.declaredType.startsWith('image/') && isRasterImage(att.bytes)) att.inline = true;
+    }
+  }
   let text = plain.length ? plain.join('\n').trim() : htmlJoined ? htmlToText(htmlJoined) : '';
   let truncated = false;
   if (text.length > LIMITS.textChars) { text = text.slice(0, LIMITS.textChars); truncated = true; }
 
   return {
     text,
+    calendarText: calendar,
     html: htmlJoined,
     bodyKind: root.children.length ? 'multipart' : htmlJoined ? 'html' : 'plain',
     attachments,
@@ -227,4 +245,31 @@ export function extractMessage(pairs: [string, string][], body: string): Extract
     truncated,
     warnings: budget.warnings,
   };
+}
+
+/** Content-IDs the HTML body references as `cid:…` (lower case, angle brackets and URL escapes removed). */
+function referencedCids(html: string): Set<string> {
+  const out = new Set<string>();
+  const re = /cid:([^"'\s>)]+)/gi;
+  let m: RegExpExecArray | null;
+  let n = 0;
+  while ((m = re.exec(html)) && n++ < 500) {
+    let v = m[1].replace(/[<>]/g, '');
+    try { v = decodeURIComponent(v); } catch { /* keep as written */ }
+    out.add(v.toLowerCase());
+  }
+  return out;
+}
+
+/** True when the bytes start with a raster image signature (PNG, JPEG, GIF, BMP, WebP, ICO). SVG is not one: it can carry script. */
+export function isRasterImage(b: Uint8Array | null): boolean {
+  if (!b || b.length < 4) return false;
+  const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
+  return at(0, 0x89, 0x50, 0x4e, 0x47) || at(0, 0xff, 0xd8, 0xff) || at(0, 0x47, 0x49, 0x46, 0x38) || at(0, 0x42, 0x4d)
+    || (b.length >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) || at(0, 0x00, 0x00, 0x01, 0x00);
+}
+
+/** iCalendar text with folded lines joined and the TEXT escapes undone (RFC 5545 sections 3.1 and 3.3.11). */
+export function unfoldCalendar(ics: string): string {
+  return ics.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').replace(/\\([nN])/g, '\n').replace(/\\([,;\\])/g, '$1');
 }

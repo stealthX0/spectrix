@@ -79,7 +79,9 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `attachment_type_mismatch` | high 22, medium 12 | attachment | The real file type (from its content) differs from its extension or declared type. |
 | `attachment_macro_present` | high 20, medium 12 | attachment | An Office file contains a VBA macro project, or one that runs automatically on open. |
 | `attachment_html_credential_form` | 28 | attachment | An HTML/SVG attachment contains a password field or a form posting to an external site. |
+| `attachment_html_script_active` | 22 | attachment | An HTML/SVG attachment runs script that decodes data, builds or downloads a file, or redirects the browser (HTML smuggling). |
 | `attachment_pdf_active_content` | 10 | attachment | A PDF contains JavaScript, launch actions or embedded files. |
+| `attachment_calendar_links` | medium 14, low 0 | attachment | A calendar invite (.ics) carries links. Medium when its text uses account or payment wording next to a link that is not an online-meeting service. |
 | `attachment_archive_dangerous_content` | 22 | attachment | An archive contains an executable, script or other dangerous file. |
 | `attachment_password_protected` | 10 | attachment | The archive or document is encrypted, so its content could not be inspected. |
 | `attachment_embedded_urls` | 0 | attachment | URLs found inside the file (information; fed to the link stage). |
@@ -118,6 +120,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `url_risky_file_type` | 12 | url hygiene | The URL points straight at an executable, script or archive download. |
 | `url_download_on_open` | 10 | url hygiene | Opening the URL triggers a file download. |
 | `url_shortener` | 3 | url hygiene | A link-shortening service hides the real destination. |
+| `url_file_share_lure` | 12 | url hygiene | A link to a file-sharing or form host (personal SharePoint/OneDrive, Dropbox, Box, Google Drive or Forms, Notion…) in a message with sign-in or document-share wording, or added by a reply to a quoted thread. |
 | `url_unusual_tld` | 3 | url hygiene | The link uses a top-level domain heavily associated with abuse. |
 | `url_domain_young` | high 10, medium 7, low 3 | url hygiene | The link domain was registered very recently. |
 | `url_domain_dead` | 3 | url hygiene | The link domain does not resolve. |
@@ -235,7 +238,8 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `content_brand_impersonation` | 10 | sender impersonation | The message speaks as a brand the sender does not own. |
 | `content_multiple_lure_signals` | 14 | lure wording | Several different lure types appear together. |
 | `content_payment_demand` | medium 10, low 4 | payment request | Instructs you to pay, strongest when it demands payment now by a named method ("pay via ACH today"). |
-| `content_forwarded_thread` | 3 | none | Forwards a thread from an unrelated organisation with only a short note (a common way to fake prior approval). |
+| `content_forwarded_thread` | medium 10, low 3 | none | Forwards a thread from an unrelated organisation with only a short note (a common way to fake prior approval). |
+| `content_callback_lure` | high 18, medium 12, low 3 | lure wording | A charge, renewal or refund notice that asks you to phone a number (callback phishing / TOAD). High from a consumer mailbox or when it names a brand the sender does not own. |
 | `content_language_not_analysed` | 0 | none | The wording is not in a language the rules can read (information; widens the evidence gap). |
 
 <!-- finding-catalogue:end -->

@@ -43,7 +43,9 @@ export const POINTS: Record<string, Spec> = {
   attachment_type_mismatch: by({ high: 22, medium: 12 }),
   attachment_macro_present: by({ high: 20, medium: 12 }),
   attachment_html_credential_form: 28,
+  attachment_html_script_active: 22, // HTML smuggling, script redirects and SVG script (26 Nov review, F-03)
   attachment_pdf_active_content: 10,
+  attachment_calendar_links: by({ medium: 14, low: 0 }), // medium: account or payment wording next to a non-meeting link in an .ics (26 Nov review, F-03)
   attachment_archive_dangerous_content: 22,
   attachment_password_protected: 10,
   attachment_embedded_urls: 0,
@@ -79,6 +81,7 @@ export const POINTS: Record<string, Spec> = {
   url_risky_file_type: 12,
   url_download_on_open: 10,
   url_shortener: 3,
+  url_file_share_lure: 12, // file-sharing or form host plus sign-in / document-share wording or a hijacked-thread reply (26 Nov review, F-03)
   url_unusual_tld: 3,
   url_domain_young: by({ high: 10, medium: 7, low: 3 }), // doc: newly registered +5
   url_domain_dead: 3,
@@ -186,7 +189,8 @@ export const POINTS: Record<string, Spec> = {
   content_brand_impersonation: 10,
   content_multiple_lure_signals: 14,
   content_payment_demand: by({ medium: 10, low: 4 }),
-  content_forwarded_thread: 3,
+  content_forwarded_thread: by({ medium: 10, low: 3 }), // medium: the reply adds a link the quoted thread did not have (thread hijack)
+  content_callback_lure: by({ high: 18, medium: 12, low: 3 }), // TOAD: charge or renewal notice with only a phone number (26 Nov review, F-03)
   bec_payment_reply_redirect: 20,
   content_language_not_analysed: 0,
 };
@@ -217,7 +221,7 @@ const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detectio
 const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_fraud_score', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
 const URL_REPUTATION = new Set(['url_listed_phishing', 'url_listed_malware', 'url_engine_detections', 'url_engine_suspicious', 'url_scan_malicious', 'url_host_scan_malicious', 'url_threat_intel_rating', 'url_dns_blocked', 'url_host_listed', 'url_blocklisted_host']);
 const LINK_IMPERSONATION = new Set(['notification_platform_impersonation', 'url_brand_mismatch', 'url_lookalike_domain', 'url_homograph_domain', 'url_deceptive_userinfo', 'link_text_mismatch']);
-const LURE_WORDING = new Set(['content_urgency', 'content_credential_request', 'content_financial_request', 'content_delivery_scam', 'content_advance_fee', 'content_document_share_lure', 'content_attachment_lure', 'content_qr_lure', 'content_multiple_lure_signals']);
+const LURE_WORDING = new Set(['content_urgency', 'content_credential_request', 'content_financial_request', 'content_delivery_scam', 'content_advance_fee', 'content_document_share_lure', 'content_attachment_lure', 'content_qr_lure', 'content_multiple_lure_signals', 'content_callback_lure']);
 /** One request for money, however many rules describe it: the BEC combination includes the payment ask it is built from. */
 const PAYMENT_REQUEST = new Set(['bec_payment_reply_redirect', 'content_payment_demand', 'content_payment_redirection', 'content_payroll_diversion', 'content_gift_card_request']);
 

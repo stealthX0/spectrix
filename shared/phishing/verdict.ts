@@ -45,6 +45,9 @@ export const labelTextOf = (v: Pick<Verdict, 'label' | 'highRisk'>) => (v.label 
 /** A check row as shown in the status table; "running" means a lookup has not finished yet. */
 export type CheckRow = { id: string; label: string; status: CheckResult['status'] | 'running'; result?: string | null; detail?: string };
 
+/** Anchor text of a link the reader is asked to click (the call to action). */
+const CTA_TEXT = /\b(sign[\s-]?in|log[\s-]?in|verify|validate|confirm|update|review|view|open|download|access|unlock|reset|pay|restore|reactivate|claim|accept|secure)\b/i;
+
 export interface VerdictInput {
   parse: ParseStageResult | null;
   /** Findings from every stage, de-duplicated. */
@@ -266,7 +269,10 @@ export function computeVerdict(input: VerdictInput): Verdict {
   /* 5. verdict rules */
   const URL_STRONG = new Set(['url_listed_phishing', 'url_listed_malware']);
   const confirmUrl = (f: Finding) => (URL_STRONG.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact') || (norm(f.id) === 'url_engine_detections' && f.severity === 'critical' && f.exactness === 'exact');
-  const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_threat_intel_rating', 'url_dns_blocked']);
+  // Sources that can confirm a destination. A Pulsedive rating (url_threat_intel_rating) is left out: it rates the URL OR its
+  // host, so it is never about the exact link (26 Nov review, F-02). A DNS block is about the domain, so it is "related" and
+  // only takes part through the related-with-high-reliability path, which it does not meet (F-12).
+  const CONFIRMING = new Set(['url_engine_detections', 'url_scan_malicious', 'url_listed_phishing', 'url_listed_malware', 'url_dns_blocked']);
   const IMPERSONATION = new Set(['sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'display_name_brand_spoof', 'sender_address_names_other_org', 'content_claims_recipient_org', 'notification_platform_impersonation', 'content_brand_impersonation']);
 
   let rule: RuleHit | null = null;
@@ -282,11 +288,19 @@ export function computeVerdict(input: VerdictInput): Verdict {
     for (const f of byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && f.exactness === 'exact' && !!f.indicator)) (perUrl.get(f.indicator!.value) ?? perUrl.set(f.indicator!.value, []).get(f.indicator!.value)!).push(f);
     const multi = [...perUrl.values()].find((l) => new Set(l.map((f) => f.source)).size >= 2);
     const impersonation = byId((f) => IMPERSONATION.has(f.id) && atLeast(f.severity, 'medium'));
-    const strongDestination = byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && (f.exactness === 'exact' || f.exactness === 'related') && f.source !== 'url-heuristics');
+    // The destination half needs a source that is about the exact link (or a related one with high reliability), and never
+    // the sender domain the parse stage adds as a link: every message has one, so a host rating on it proves nothing (F-02).
+    const linkOf = (f: Finding) => (f.indicator ? parse.links.find((l) => l.normalized === f.indicator!.value || l.url === f.indicator!.value) : undefined);
+    const senderOnly = (f: Finding) => { const l = linkOf(f); return !!l && l.sources.every((x) => x === 'sender'); };
+    const isCallToAction = (f: Finding) => { const l = linkOf(f); return !!l && (l.sources.includes('form') || (!!l.text && CTA_TEXT.test(l.text))); };
+    const strongDestination = byId((f) => CONFIRMING.has(norm(f.id)) && atLeast(f.severity, 'high') && (f.exactness === 'exact' || (f.exactness === 'related' && f.reliability === 'high')) && f.source !== 'url-heuristics' && !senderOnly(f));
+    // ... and a medium impersonation (a brand mention) only counts when the flagged link is the one the reader is asked to use.
+    const strongImpersonation = impersonation.filter((f) => atLeast(f.severity, 'high'));
+    const impersonationPair = strongImpersonation.length ? strongDestination : strongDestination.filter(isCallToAction);
     const credForm = byId((f) => f.id === 'attachment_html_credential_form');
     const extortion = byId((f) => f.id === 'content_extortion' && (f.evidence?.length ?? 0) >= 2);
     if (multi) hit('independent_confirmation', `${new Set(multi.map((f) => f.source)).size} independent sources flag the same exact URL: ${[...new Set(multi.map((f) => f.source))].join(', ')}.`, multi);
-    else if (impersonation.length && strongDestination.length) hit('impersonation_with_bad_destination', 'The sender impersonates a trusted organisation and a link or file leads to a destination flagged by an external source.', [...impersonation, ...strongDestination]);
+    else if (impersonation.length && impersonationPair.length) hit('impersonation_with_bad_destination', 'The sender impersonates a trusted organisation and a link or file leads to a destination flagged by an external source.', [...(strongImpersonation.length ? strongImpersonation : impersonation), ...impersonationPair]);
     else if (credForm.length && (impersonation.length || byId((f) => f.id === 'content_credential_request' || f.id === 'link_text_mismatch').length)) hit('credential_form_attachment', 'An attachment contains a sign-in form and the message uses impersonation or credential-harvesting wording: a classic credential-phishing page delivered as a file.', [...credForm, ...impersonation]);
     else if (extortion.length) hit('extortion_scam', 'The message is an extortion scam: it threatens exposure unless a cryptocurrency payment is made.', extortion);
   }
