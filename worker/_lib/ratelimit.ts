@@ -75,7 +75,7 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/email/ipqs')) return 2;
   if (pathname.startsWith('/api/phishing/sender')) return 2; // one upstream lookup per call
   if (pathname.startsWith('/api/phishing/parse')) return 2; // CPU-heavy parsing, no outbound requests
-  if (pathname.startsWith('/api/phishing/urls')) return 8; // OpenPhish feed + up to 3 full URL lookups (each fans out to many providers)
+  if (pathname.startsWith('/api/phishing/urls')) return 8; // OpenPhish feed + up to 4 full URL lookups (DEEP_HARD_CAP; the page asks for 1), each fanning out to many providers
   if (pathname.startsWith('/api/phishing/attachments')) return 2; // one hash per request (fans out to up to four providers)
   if (pathname.startsWith('/api/graph/pivot')) return 4; // one source per call, but each draws on a shared daily quota
   if (pathname.startsWith('/api/health')) return 0;

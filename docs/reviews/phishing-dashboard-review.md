@@ -614,4 +614,31 @@ Each task is self-contained. Run `npm run typecheck` and `npm test` after each o
 
 ## 10. Resolution
 
-_(empty: to be filled in when the findings are addressed)_
+Addressed on 2026-11-26, following the plan in section 9. `npm run typecheck` (now including the tests) and `npm test` pass: 1,682 tests, 0 failures, 4 `todo`. `npm run calibrate:phishing`: 85/85, no bad sample cleared.
+
+| Finding | Status | What changed |
+| --- | --- | --- |
+| F-01 inline attachments | Fixed | `mime.ts`: a part is inline only when its bytes are a raster image and the HTML references it by `cid:`. Everything else (exe, HTML, ZIP, SVG) is analysed, hashed, counted and in coverage. Tests in `phishing-step4.test.ts` |
+| F-02 brand mention + host rating = Malicious | Fixed | `verdict.ts`: the destination half needs an exact source (or related with high reliability), never the sender-domain link; Pulsedive is out of `CONFIRMING`; a medium impersonation pairs only with a flagged call-to-action or form link. Corpus samples `M03b`, `L24`, `L25` (Malicious before, Suspicious now) |
+| F-03 common techniques cleared | Partly fixed | New rules: `content_callback_lure` (TOAD), `attachment_html_script_active` (HTML smuggling, SVG script), `.ics` links into the link stage plus `attachment_calendar_links`, `url_file_share_lure`, thread-hijack weighting of `content_forwarded_thread`. FN01, 02, 04, 05, 09, 10, 11 are Suspicious; FN12 and FN15 are no longer cleared. Still open, as `todo` in `tests/phishing-adversarial.test.ts`: FN03, FN06, FN07, FN14 |
+| F-04 shared budgets | Fixed | `ratelimit.ts`: per-client daily share (IPQS 10 per client, `IPQS_CLIENT_DAILY`), one VirusTotal request a minute held for attachment hash lookups (`priority`), per-minute and daily counters in one KV value. Link stage ≈13 KV writes instead of 21; docs corrected |
+| F-05 Markdown injection | Fixed | `report.ts`: `mdCell` escapes like `mdText` (now also `( ) ! \| ~`); code spans use `mdCode`. Test in `phishing-step7.test.ts` |
+| F-06 graph hand-off copies text | Fixed | `normalize/phishing.ts`: no subject (digest, labelled with the date), URLs without query, fragment or address segments, attachments as extension + size. Tooltip, header comment and docs §2 corrected. Test in `graph-handoff.test.ts` |
+| F-07 two-mailbox From | Fixed | `forensics.ts`: `multiple_from_headers` for several mailboxes or a second `FROM :` line; the DMARC `header.from` mailbox becomes the sender identity |
+| F-08 confusable display names | Fixed | `foldConfusables` (NFKC + Cyrillic/Greek capitals and small letters) before brand matching; a match that needed folding is high |
+| F-09 auth lowers risk | Fixed | `sender.ts`: the fraud score keeps its severity when authenticated ("mailbox is real and may be compromised"); the typo hint is judged by edit distance, not authentication. Property test over the corpus |
+| F-10 overclaiming wording | Fixed | "No threat indicators found" in teal with an info mark; threat type only for Suspicious / Malicious with a scoring area; caveat in the banner in `text-muted`; confidence capped at medium for attachments, file-sharing links, phone numbers and reply threads; coverage per area |
+| F-11 print | Fixed | Print renders `ReportView` (whole report); the interactive dashboard is hidden in print |
+| F-12 DNS block exactness | Fixed | `cfdns-blocked` → `related`; sample `S29`. The DNS + engine high-risk pattern still works with the related DNS block |
+| F-13 forged auth in non-Microsoft paths | Not changed | Low exposure for Microsoft 365 tenants (section 3); left for a follow-up |
+| F-14 Case ID | Fixed | Case ID = history entry id (`PHI-…`), in `Report.caseId` and every renderer |
+| F-15 tabs | Fixed | The dashboard uses `TabList` / `TabPanel` (arrow keys, roving tab stop, `tabpanel` with `aria-labelledby`, count read as text) |
+| F-16 StrictMode abort | Fixed | `callUrlStage` checks the signal of its own run and ignores `AbortError` |
+| F-17 openInGraph errors | Fixed | `runOpenInGraph` catches a throwing hand-off or save, shows the error and frees the button |
+| F-18 label privacy | Fixed | Indicator values become per-record tokens (`t1`, `t2`), not a reversible hash; labels follow the saving switch and say they are stored on this device |
+| Info: relay scrub | Fixed | Every string field of the IPQS answer is scrubbed of the key |
+| Info: dead code | Partly fixed | Unused imports and helpers removed from the dashboard; `OverviewTab`, `VerdictCard` and the unused `pipeline` / `input` props remain |
+| Test gaps | Fixed | `tsconfig.tests.json` in `npm run typecheck` (fixed the errors it found); `tests/phishing-adversarial.test.ts` with the section 4 table and generated mutations of clean samples |
+| Docs mismatches | Fixed | Tabs, pipeline strip, hard cap (4), passive sender link and `UrlTab` wording, §2 storage table, KV estimate, §8 languages, S02 margin |
+
+Not done from section 8 (experience improvements): items 1–4, 6, 7 and 10. Item 8 is done in part (accessible tabs, Domain and Attachments in the mobile summary).

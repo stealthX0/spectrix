@@ -64,7 +64,8 @@ export default async function handler(req, res) {
   let data;
   try { data = await upstream.json(); } catch { return send(502, { success: false, message: `IPQS returned HTTP ${upstream.status} without JSON.` }); }
   if (!data || typeof data !== 'object') return send(502, { success: false, message: 'IPQS returned an unexpected answer.' });
-  if (typeof data.message === 'string') data.message = data.message.split(key).join('[key]');
+  // Every string field is scrubbed, not only `message`: an upstream error could echo the key anywhere.
+  for (const [k, v] of Object.entries(data)) if (typeof v === 'string' && v.includes(key)) data[k] = v.split(key).join('[key]');
   // IPQS reports its own errors (bad key, quota) as HTTP 200 + success:false; pass those through unchanged.
   return send(upstream.ok ? 200 : 502, data);
 }

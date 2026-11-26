@@ -380,7 +380,7 @@ describe('pipeline strip', () => {
 /** React inserts <!-- --> between adjacent text nodes; they are removed so assertions read like the visible text. */
 const html = (el: unknown) => renderToString(el as never).replace(/<!-- -->/g, '');
 const noop = () => {};
-const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true };
+const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true, active: false };
 const senderDone = { plan: { requests: [], skipped: [] }, slots: [], findings: [], results: [], running: 0, finishedAt: null, settled: true };
 const attDone = { findings: [], checks: [], urls: [], results: [], panel: null, settled: true, emailFileResults: [] };
 
@@ -435,7 +435,10 @@ describe('server-render smoke tests: every tab and the form render without throw
     const f = await fixture();
     const out = html(createElement(UrlTab, { r: f.r, links: linkStub }));
     assert.match(out, /Investigate links/);
-    assert.match(out, /This is an active check/);
+    // passive by default; "active" only when the analyst ticked "Visit the links" (26 Nov review, docs mismatch)
+    assert.match(out, /Passive check/);
+    assert.doesNotMatch(out, /This is an active check/);
+    assert.match(html(createElement(UrlTab, { r: f.r, links: { ...linkStub, active: true } })), /This is an active check/);
     assert.match(out, /paypa1-secure\.example/);
     const empty = html(createElement(UrlTab, { r: await parseSubmission({ body: 'no links here at all' }), links: linkStub }));
     assert.match(empty, /No links were found/);

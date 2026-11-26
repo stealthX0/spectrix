@@ -111,6 +111,8 @@ export interface LinkStage {
   investigatedAt: number | null;
   /** True once the automatic investigation after parsing has finished (succeeded or failed), or when there are no links. */
   settled: boolean;
+  /** True when the analyst ticked "Visit the links": only then are the links themselves requested. */
+  active: boolean;
 }
 
 /**
@@ -172,5 +174,5 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
   // Always investigate once after parsing; the report waits for this to settle.
   useEffect(() => { if (r.links.length > 0) void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled };
+  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled, active: visitLinks };
 }

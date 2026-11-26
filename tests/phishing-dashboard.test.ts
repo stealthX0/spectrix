@@ -14,7 +14,7 @@ import { callUrlStage } from '../src/pages/phishing/hooks';
 import { mail, SENDER_DONE, LINKS_DONE } from './fixtures/phishing-corpus';
 import { areaStates, type AnalysisTab } from '../src/pages/phishing/OverviewParts';
 
-const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true };
+const linkStub = { stage: null, busy: false, error: null, run: async () => {}, remaining: [], investigatedAt: null, settled: true, active: false };
 const senderDone = { plan: { requests: [], skipped: [] }, slots: [], findings: [], results: [], running: 0, finishedAt: null, settled: true };
 const attDone = { findings: [], checks: [], urls: [], results: [], panel: createElement('div', null, 'ATTACHMENT-PANEL'), settled: true, emailFileResults: [] };
 

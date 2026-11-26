@@ -38,6 +38,8 @@ export interface Env {
   IPQS_FALLBACK_DETAILS?: string;
   /** Daily cap on IPQS lookups (default 35). Once spent, sender address checks fall back to UserCheck for the rest of the day. */
   IPQS_DAILY?: string;
+  /** One client's daily share of the IPQS budget (default 10). */
+  IPQS_CLIENT_DAILY?: string;
   /** Azure Translator key (secret; free F0 tier: 2,000,000 characters a month): the server translator for non-English e-mails. Without it the browser's built-in translator is offered. */
   AZURE_TRANSLATOR_KEY?: string;
   /** Azure region of the Translator resource (e.g. "westeurope"); required unless the resource is global. */
