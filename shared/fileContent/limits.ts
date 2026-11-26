@@ -39,6 +39,45 @@ export const LIMITS = {
   maxParseMs: 25_000,
   /** Embedded files offered for hash lookup. */
   maxEmbedded: 200,
+  /** Characters scanned by one rule pattern across all texts (each text is also capped at 600,000). */
+  maxScanChars: 4_000_000,
+
+  /* Per-format ceilings inside the extractors. Each one trips a named limit when reached, so a cut is never silent. */
+  /** PDF bytes read: the first part and the last 2 MiB of a larger file (scripts are often appended at the end). */
+  maxPdfBytes: 16 * 1024 * 1024,
+  pdfTailBytes: 2 * 1024 * 1024,
+  maxPdfStreams: 600,
+  maxPdfStreamOut: 4 * 1024 * 1024,
+  maxPdfStreamTotal: 32 * 1024 * 1024,
+  maxPdfEmbedded: 5,
+  maxPdfScripts: 50,
+  maxPdfLinks: 500,
+  maxPdfSubmits: 20,
+  /** RTF bytes read, \objdata objects decoded, and hex characters taken from one object. */
+  maxRtfBytes: 16 * 1024 * 1024,
+  maxRtfObjects: 10,
+  maxRtfObjectHex: 8 * 1024 * 1024,
+  maxRtfFields: 500,
+  /** OLE: VBA projects and modules read, nested objects opened, text read from streams, and the largest non-document stream read for strings. */
+  maxVbaProjects: 4,
+  maxVbaModules: 80,
+  maxVbaModuleBytes: 4 * 1024 * 1024,
+  maxOleChildren: 10,
+  maxOleTextBytes: 8 * 1024 * 1024,
+  maxOleStringStream: 512 * 1024,
+  /** OOXML / ODF parts read for text and relationships. */
+  maxRelsParts: 400,
+  maxWordParts: 60,
+  maxSheets: 80,
+  maxSlides: 200,
+  maxPropertyParts: 40,
+  maxOdfScripts: 40,
+  /** HTML: scripts read, data: URIs looked at, forms read. */
+  maxScripts: 100,
+  maxDataUris: 50,
+  maxForms: 50,
+  /** OneNote embedded files opened. */
+  maxOneNoteFiles: 20,
 } as const;
 
 /** The browser kills the analysis worker after this long, whatever it is doing (a regex that never ends included). */

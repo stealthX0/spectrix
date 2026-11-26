@@ -32,13 +32,14 @@ export function useContentAnalysis() {
     setState({ status: 'idle' });
   }, []);
 
-  const start = useCallback(async (file: File) => {
+  /** `bytes`, when the page already read the file, are handed to the worker (transferred, not copied). */
+  const start = useCallback(async (file: File, bytes?: Uint8Array) => {
     reset();
     const token = ++run.current;
     const c = new AbortController();
     ctrl.current = c;
     setState({ status: 'running', files: 0, entry: '' });
-    const out = await runContentAnalysis(file, file.name, {
+    const out = await runContentAnalysis(bytes ?? file, file.name, {
       signal: c.signal,
       createWorker: createContentWorker,
       onProgress: (p) => { if (token === run.current) setState({ status: 'running', files: p.files, entry: p.entry }); },

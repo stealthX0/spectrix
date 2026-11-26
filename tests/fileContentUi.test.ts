@@ -21,7 +21,7 @@ const report = (over: Partial<ContentReport> = {}): ContentReport => ({
 });
 const noop = () => undefined;
 const props = (over: Partial<ContentAnalysisProps> = {}): ContentAnalysisProps => ({
-  state: { status: 'done', report: report() }, pipe: emptyState(), onCancel: noop, onLookupUrl: noop, onCaptureUrl: noop, onLookupHash: noop, onOpenGraph: noop, onCopyMarkdown: noop, findings: report().findings, ...over,
+  state: { status: 'done', report: report() }, pipe: emptyState(), onCancel: noop, onLookupUrl: noop, onCaptureUrl: noop, onLookupHash: noop, onOpenGraph: noop, onCopyMarkdown: noop, redact: true, onRedactChange: noop, findings: report().findings, ...over,
 });
 const html = (p: ContentAnalysisProps) => renderToStaticMarkup(createElement(() => ContentAnalysis(p) as ReactElement));
 

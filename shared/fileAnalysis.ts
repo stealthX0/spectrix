@@ -298,37 +298,59 @@ const SUSPICIOUS_TERMS = [
   'your files have been encrypted', 'bitcoin', '.onion', 'decrypt', 'ransom',
 ];
 
-function extractStrings(b: Uint8Array, limit: number): string[] {
+export interface StringRunOptions {
+  /** Shortest run kept (characters). */
+  min?: number;
+  /** Bytes scanned from the start. */
+  end?: number;
+  /** Also accept tab, CR and LF inside a run (document text), not only printable ASCII. */
+  whitespace?: boolean;
+  /** Longest piece kept; a longer run is split into pieces of this size. */
+  runChars?: number;
+  /** Characters kept in total, both encodings together. */
+  maxChars?: number;
+  /** Runs kept from the ASCII pass, and from the two UTF-16LE passes together. */
+  maxAscii?: number;
+  maxWide?: number;
+}
+
+/**
+ * Printable ASCII runs, then UTF-16LE runs at both byte alignments, of at least `min` characters. One implementation
+ * for the static strings check and for content analysis (legacy Office text, LNK targets, OneNote strings). Linear.
+ */
+export function stringRuns(b: Uint8Array, o: StringRunOptions = {}): string[] {
+  const min = o.min ?? 6, end = Math.min(b.length, o.end ?? b.length), runChars = o.runChars ?? 2000;
+  const maxChars = o.maxChars ?? Infinity, maxAscii = o.maxAscii ?? Infinity, maxWide = o.maxWide ?? Infinity;
+  const ws = !!o.whitespace;
+  const ok = (c: number) => (c >= 32 && c < 127) || (ws && (c === 9 || c === 10 || c === 13));
   const out: string[] = [];
-  const end = Math.min(b.length, limit);
-  // ASCII runs
+  let total = 0;
+  const full = () => total >= maxChars;
+  const push = (str: string) => {
+    for (let i = 0; i < str.length && !full(); i += runChars) { const piece = str.slice(i, i + runChars); out.push(piece); total += piece.length + 1; }
+  };
+  let ascii = 0;
   let start = -1;
-  for (let i = 0; i <= end; i++) {
-    const c = i < end ? b[i] : 0;
-    const printable = c >= 32 && c < 127;
-    if (printable) { if (start < 0) start = i; }
-    else {
-      if (start >= 0 && i - start >= 6) out.push(enc.decode(b.subarray(start, Math.min(i, start + 2000))));
-      start = -1;
-    }
-    if (out.length > 60_000) break;
+  for (let i = 0; i <= end && !full() && ascii < maxAscii; i++) {
+    if (i < end && ok(b[i])) { if (start < 0) start = i; continue; }
+    if (start >= 0 && i - start >= min) { const before = out.length; push(enc.decode(b.subarray(start, i))); ascii += out.length - before; }
+    start = -1;
   }
-  // UTF-16LE runs (strings may start at an odd offset, so scan both alignments)
-  const wide: string[] = [];
+  let wide = 0;
   for (const parity of [0, 1]) {
     let cur = '';
-    for (let i = parity; i + 1 < end; i += 2) {
-      const lo = b[i], hi = b[i + 1];
-      if (hi === 0 && lo >= 32 && lo < 127) cur += String.fromCharCode(lo);
-      else {
-        if (cur.length >= 6) wide.push(cur.slice(0, 2000));
-        cur = '';
-      }
-      if (wide.length > 20_000) break;
+    for (let i = parity; i + 1 < end && !full() && wide < maxWide; i += 2) {
+      if (b[i + 1] === 0 && ok(b[i])) { cur += String.fromCharCode(b[i]); if (cur.length < runChars * 4) continue; }
+      if (cur.length >= min) { const before = out.length; push(cur); wide += out.length - before; }
+      cur = '';
     }
-    if (cur.length >= 6) wide.push(cur);
+    if (cur.length >= min && !full() && wide < maxWide) { const before = out.length; push(cur); wide += out.length - before; }
   }
-  return out.concat(wide);
+  return out;
+}
+
+function extractStrings(b: Uint8Array, limit: number): string[] {
+  return stringRuns(b, { min: 6, end: limit, maxAscii: 60_000, maxWide: 20_000 });
 }
 
 export function analyzeStrings(b: Uint8Array, limit = 16 * 1024 * 1024): StringsInfo {
@@ -364,6 +386,18 @@ export async function hashBytes(b: Uint8Array): Promise<{ md5: string; sha1: str
 }
 
 /* -------------------------------------------------------------------- main */
+
+/**
+ * Entry points Office runs by itself: on open, close, save or activation, and ActiveX control events that fire while
+ * the document is displayed (InkPicture1_Painted, Frame1_Layout, …). One list for the static check and content analysis.
+ */
+const AUTO_RUN_FIXED = '(?:Auto_?Open|Auto_?Close|Auto_?Exec|Auto_?New|Auto_?Activate|AutoExit|Document_Open|Document_Close|Document_New|Document_BeforeClose|Document_ContentControlOnEnter|Document_ContentControlOnExit|Workbook_Open|Workbook_Activate|Workbook_BeforeClose|Presentation_Open|Worksheet_Activate|Worksheet_Change|Worksheet_Calculate)';
+const ACTIVEX_EVENTS = '_(?:Painted|Painting|GotFocus|LostFocus|MouseHover|Resize|Layout|BeforeNavigate2|DocumentComplete|DownloadBegin|DownloadComplete|NavigateComplete2|NavigateError|ProgressChange|StatusTextChange|TitleChange|OnConnecting|OnDisconnected)';
+/** Whole-word match, for macro source: a fixed entry point or <Control>_<event>. */
+export const AUTO_RUN_NAMES = new RegExp(`\\b(?:${AUTO_RUN_FIXED}|[A-Za-z]\\w{0,39}${ACTIVEX_EVENTS})\\b`, 'i');
+/** In raw bytes (no word boundary can be relied on there). Linear: the event is found first, then one name character before it. */
+const AUTO_RUN_RAW = new RegExp(AUTO_RUN_FIXED, 'i');
+const ACTIVEX_RAW = new RegExp(`[A-Za-z0-9]${ACTIVEX_EVENTS}(?![A-Za-z])`);
 
 const RLO = /[‪-‮⁦-⁩]/;
 const SEV_WEIGHT: Record<Severity, number> = { info: 0, low: 6, medium: 16, high: 32 };
@@ -485,7 +519,7 @@ export function inspect(bytes: Uint8Array, name: string): Omit<FileAnalysis, 'md
     const flat = latin.replace(/\0/g, '');
     const hasVba = /_VBA_PROJECT|Attribute VB_|\bMacros\b.*\bVBA\b/s.test(flat) || /\bVBA(?:_PROJECT)?\b/.test(flat.slice(0, 2_000_000));
     if (hasVba) add('high', 'Legacy Office file with VBA macros', 'Check the strings below for auto-run procedures and shell/download calls.');
-    if (/(AutoOpen|Auto_Open|Document_Open|Workbook_Open|AutoExec)/i.test(flat)) add('high', 'Macro runs automatically when the file is opened');
+    if (AUTO_RUN_RAW.test(flat) || (hasVba && ACTIVEX_RAW.test(flat))) add('high', 'Macro runs automatically when the file is opened');
   }
 
   if (t.id === 'pdf') {

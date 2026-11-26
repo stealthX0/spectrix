@@ -14,11 +14,11 @@ import { extractRtf } from './extract/rtf';
 import { extractText } from './extract/text';
 import { extractGzip, extractLnk, extractOneNote, extractTar, looksLikeTar } from './extract/misc';
 import { Budget, LIMITS } from './limits';
-import { baseOf, extOf, HAZARD_LABEL, safeName } from './names';
+import { baseOf, extOf, HAZARD_LABEL, safeName, safeSegment } from './names';
 import { runRules } from './rules';
 import type { ContentEntry, ContentReport, EmbeddedFile, TextBlock } from './types';
 import { collectUrls } from './urls';
-import { readZipDirectory, readZipEntry } from './zip';
+import { entryRange, findAppendedZip, readZipDirectory, readZipEntry } from './zip';
 
 export interface AnalyzeOptions {
   /** Monotonic clock in ms (performance.now). Without one there is no soft time limit. */
@@ -28,8 +28,22 @@ export interface AnalyzeOptions {
   signal?: AbortSignal;
 }
 
-interface NodeInfo { size?: number; compressedSize?: number; flags?: string[]; why?: string }
+interface NodeInfo { size?: number; compressedSize?: number; flags?: string[]; why?: string; /** Read as a ZIP whatever its first bytes say (an archive appended to another file). */ forceZip?: boolean }
 const EXEC_EXT_NESTED = new Set(['exe', 'dll', 'scr', 'com', 'pif', 'sys', 'cpl', 'msi', 'jar']);
+
+/** Payload flags from a name alone, for entries whose bytes were never read (encrypted, unsupported, past a limit). */
+function flagsByName(name: string): string[] {
+  const ext = extOf(name);
+  if (!ext) return [];
+  const out: string[] = [];
+  if (EXEC_EXT_NESTED.has(ext)) out.push('executable');
+  if (SCRIPT_EXT.has(ext) && ext !== 'url') out.push('script');
+  if (ext === 'lnk') out.push('shortcut');
+  if (ext === 'iso' || ext === 'img') out.push('disk-image');
+  if (MACRO_DOC_EXT.has(ext)) out.push('macro-document');
+  return out.length ? [...out, 'type from name only'] : out;
+}
+const ZIP_LIKE = new Set(['zip', 'ooxml', 'odf', 'jar']);
 const PACKAGE_EXEC = /\.(?:exe|dll|scr|com|bat|cmd|ps1|vbs|js|hta|wsf|lnk|iso|img|jar|msi)$/i;
 
 export async function analyzeContent(bytes: Uint8Array, name: string, opts: AnalyzeOptions = {}): Promise<ContentReport> {
@@ -57,10 +71,11 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
   let env: Env;
   const child = async (cname: string, cbytes: Uint8Array, why: string) => {
     const cur = currentPath[currentPath.length - 1];
-    await processFile(cbytes, `${cur.path} › ${safeName(cname, 120)}`, cur.id, cur.depth + 1, { why });
+    await processFile(cbytes, `${cur.path} › ${safeSegment(cname, 120)}`, cur.id, cur.depth + 1, { why });
   };
   env = makeEnv(budget, child, (path, reason) => { markNotOpened(path, reason); });
   const currentPath: { path: string; id: number; depth: number }[] = [];
+  const packageParts = new Set<string>();
 
   async function processFile(data: Uint8Array, path: string, parent: number | null, depth: number, info: NodeInfo & { rawName?: string }): Promise<number> {
     aborted();
@@ -71,7 +86,7 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     opts.onProgress?.({ files: entries.length, entry: path });
 
     const baseName = baseOf(path.split(' › ').pop() ?? path);
-    const kind: Kind = detectKind(data, baseName);
+    const kind: Kind = info.forceZip ? { id: 'zip', label: 'ZIP archive (appended)' } : detectKind(data, baseName);
     node.kind = kind.id;
     node.typeLabel = kind.label;
     node.sha256 = await sha256Hex(data);
@@ -82,16 +97,31 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     if (kind.id === 'iso' || ext === 'iso' || ext === 'img') node.flags.push('disk-image');
     if (ext && MACRO_DOC_EXT.has(ext)) node.flags.push('macro-document');
     if (['zip', 'rar', '7z', 'gzip', 'tar', 'cab'].includes(kind.id)) node.flags.push('archive');
-    if (depth > 0) {
+    // Parts an Office package always stores under fixed names (vbaProject.bin, oleObject1.bin, activeX1.bin): their
+    // ".bin" says nothing about the type, and their macros belong to the document, which is flagged on its own.
+    const parentKind = parent !== null && parent >= 0 ? entries[parent]?.kind : null;
+    const packagePart = (parentKind === 'ooxml' || parentKind === 'odf') && ooxmlEmbedded(path.split(' › ').pop() ?? '');
+    if (packagePart) packageParts.add(path);
+    if (depth > 0 && !(packagePart && ext === 'bin')) {
       const mism = inspectName(data, baseName, detectType(data)).filter((f) => f.severity !== 'info' && /does not match|Executable code|Double extension|override/i.test(f.title));
       if (mism.length) { node.flags.push('disguised'); env.addFact({ id: 'disguised-entry', entry: path, detail: mism.map((f) => f.title).join('; ').slice(0, 300), data: { severe: mism.some((f) => f.severity === 'high') } }); }
     }
-    if (depth > LIMITS.maxDepth) { budget.trip('depth', `Containers nested more than ${LIMITS.maxDepth} levels deep were not opened.`); node.status = 'not-opened'; node.reason = 'nesting depth limit'; notOpened.push({ entry: path, reason: 'nesting depth limit' }); return node.id; }
+    if (depth > LIMITS.maxDepth) {
+      budget.trip('depth', `Containers nested more than ${LIMITS.maxDepth} levels deep were not opened.`);
+      node.status = 'not-opened'; node.reason = 'nesting depth limit'; notOpened.push({ entry: path, reason: 'nesting depth limit' });
+      // the directory costs nothing to read: payload names below the limit are still reported
+      if (kind.id === 'zip') {
+        const names = (readZipDirectory(data)?.entries ?? []).map((e) => e.name).filter((n) => flagsByName(n).length);
+        if (names.length) env.addFact({ id: 'payload-name-unopened', entry: path, detail: names.slice(0, 5).map((n) => safeName(n, 80)).join(', '), data: { count: names.length } });
+      }
+      return node.id;
+    }
     if (budget.expired()) { node.status = 'not-opened'; node.reason = 'time budget spent'; notOpened.push({ entry: path, reason: 'time budget spent' }); return node.id; }
 
     currentPath.push({ path, id: node.id, depth });
     try {
       await dispatch(data, path, node, kind, depth, baseName);
+      if (!ZIP_LIKE.has(node.kind)) await appendedZip(data, path, node, depth);
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') throw e;
       node.status = 'not-opened';
@@ -120,12 +150,22 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     }
   }
 
+  /** A ZIP archive after the end of another format (polyglot, self-extractor): opened as a child and flagged. */
+  async function appendedZip(data: Uint8Array, path: string, node: ContentEntry, depth: number): Promise<void> {
+    const z = findAppendedZip(data);
+    if (!z) return;
+    node.flags.push('appended archive');
+    env.addFact({ id: 'polyglot', entry: path, detail: `${node.typeLabel} with a ZIP archive ${z.absolute ? 'built in (self-extractor layout)' : `appended at byte ${z.start}`}` });
+    await processFile(z.absolute ? data : data.subarray(z.start), `${path} › appended ZIP`, node.id, depth + 1, { why: 'ZIP archive appended to the file', forceZip: true });
+  }
+
   async function processZip(data: Uint8Array, path: string, node: ContentEntry, depth: number): Promise<void> {
     const dir = readZipDirectory(data);
     if (!dir) { markNotOpened(path, 'ZIP directory not found (truncated or corrupt)'); env.addFact({ id: 'zip-corrupt', entry: path }); return; }
     node.status = 'opened';
     for (const p of dir.problems) env.addFact({ id: 'zip-damaged', entry: path, detail: p });
     if (dir.cut) budget.trip('entries', `${dir.total} entries listed in the directory; only the first ${dir.entries.length} were read.`);
+    else if (dir.total > dir.entries.length) notOpened.push({ entry: path, reason: `the ZIP directory is damaged: ${dir.total - dir.entries.length} of ${dir.total} entries could not be read` });
     const files = dir.entries.filter((e) => !/[\\/]$/.test(e.name));
     const lower = new Set(files.map((e) => e.name.replace(/\\/g, '/').toLowerCase()));
     const hasName = (n: string) => lower.has(n.toLowerCase());
@@ -141,7 +181,8 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     const isPackage = sub !== 'zip';
     if (sub === 'jar') node.flags.push('executable');
 
-    let usizeSum = 0, csizeSum = 0, hazards = 0;
+    let usizeSum = 0, csizeSum = 0, hazards = 0, overlaps = 0;
+    const ranges: [number, number][] = [];
     const cache = new Map<string, Uint8Array | null>();
     const byName = new Map(files.map((e) => [e.name.replace(/\\/g, '/').toLowerCase(), e]));
     const view: ZipView = {
@@ -153,7 +194,7 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
         if (!e) return null;
         const r = await readZipEntry(data, e, budget);
         cache.set(key, r.ok ? r.bytes : null);
-        if (!r.ok) markNotOpened(`${path} › ${safeName(e.name, 120)}`, r.reason);
+        if (!r.ok) markNotOpened(`${path} › ${safeSegment(e.name, 120)}`, r.reason);
         return r.ok ? r.bytes : null;
       },
     };
@@ -162,14 +203,14 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
       aborted();
       if (budget.expired()) { markNotOpened(path, 'time budget spent before every entry was read'); break; }
       usizeSum += e.usize; csizeSum += e.csize;
-      const epath = `${path} › ${safeName(e.name, 160)}`;
+      const epath = `${path} › ${safeSegment(e.name, 160)}`;
       const flags: string[] = [];
       for (const h of e.hazards) { flags.push(`name: ${HAZARD_LABEL[h]}`); if (hazards++ < 40) env.addFact({ id: 'name-hazard', entry: path, detail: `${safeName(e.name, 120)}: ${HAZARD_LABEL[h]}`, data: { hazard: h } }); }
       if (e.duplicate) { flags.push('name: duplicate name'); if (hazards++ < 40) env.addFact({ id: 'name-hazard', entry: path, detail: `${safeName(e.name, 120)}: duplicate name`, data: { hazard: 'duplicate' } }); }
       if (e.encrypted) {
         flags.push('encrypted');
         env.addFact({ id: 'encrypted-entry', entry: path, detail: safeName(e.name, 120) });
-        const n = listNode(epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags }, 'not-opened', 'encrypted entry (password protected)');
+        const n = listNode(epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags: [...flags, ...flagsByName(e.name)] }, 'not-opened', 'encrypted entry (password protected)');
         if (n) { n.kind = 'encrypted'; n.typeLabel = 'Encrypted entry'; notOpened.push({ entry: epath, reason: 'encrypted entry (password protected)' }); }
         continue;
       }
@@ -179,14 +220,27 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
         if (n) { const ext = extOf(e.name); n.kind = ext ?? 'file'; n.typeLabel = ooxmlWanted(e.name) ? 'Package part (read for text and relationships)' : 'Package part'; }
         continue;
       }
+      // checked before inflating: the entry would not be listed anyway, so its data must not be read either
+      if (entries.length >= LIMITS.maxEntriesTotal) { budget.trip('entries-total', `More than ${LIMITS.maxEntriesTotal} entries in total; the rest were not listed.`); break; }
+      // entries whose data overlaps another's: one stream read many times is a decompression-bomb technique
+      const range = entryRange(data, e);
+      if (range && range[1] > range[0] && ranges.some(([a, b]) => range[0] < b && a < range[1])) {
+        flags.push('overlapping data');
+        if (overlaps++ < 20) env.addFact({ id: 'zip-overlap', entry: path, detail: `${safeName(e.name, 120)} reuses another entry's data` });
+        const n = listNode(epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags: [...flags, ...flagsByName(e.name)] }, 'not-opened', 'its data overlaps another entry (overlapping entries)');
+        if (n) notOpened.push({ entry: epath, reason: 'its data overlaps another entry (overlapping entries)' });
+        continue;
+      }
+      if (range) ranges.push(range);
       const r = await readZipEntry(data, e, budget);
       if (!r.ok) {
-        const n = listNode(epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags }, 'not-opened', r.reason);
+        const n = listNode(epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags: [...flags, ...flagsByName(e.name)] }, 'not-opened', r.reason);
         if (n) notOpened.push({ entry: epath, reason: r.reason });
         if (r.bomb) env.addFact({ id: 'zip-bomb', entry: path, detail: `${safeName(e.name, 120)}: ${r.reason}` });
         continue;
       }
       if (r.mismatch) { flags.push('size mismatch'); env.addFact({ id: 'size-mismatch', entry: path, detail: safeName(e.name, 120) }); }
+      if (r.lying) env.addFact({ id: 'zip-bomb', entry: path, detail: `${safeName(e.name, 120)}: inflates to ${r.bytes.length} bytes, its header says ${e.usize}` });
       cache.set(e.name.replace(/\\/g, '/').toLowerCase(), r.bytes);
       await processFile(r.bytes, epath, node.id, depth + 1, { size: e.usize, compressedSize: e.csize, flags });
     }
@@ -197,11 +251,11 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
   }
 
   /* run */
-  const rootId = await processFile(bytes, safeName(name, 200) || 'file', null, 0, {});
+  const rootId = await processFile(bytes, safeSegment(name, 200) || 'file', null, 0, {});
   const rootNode = entries[rootId];
 
   // an Office document with a VBA project is a macro document whatever its extension says
-  for (const f of env.facts) if (f.id === 'vba-present') { const id = idByPath.get(f.entry); if (id !== undefined && !entries[id].flags.includes('macro-document')) entries[id].flags.push('macro-document'); }
+  for (const f of env.facts) if (f.id === 'vba-present' && !packageParts.has(f.entry)) { const id = idByPath.get(f.entry); if (id !== undefined && !entries[id].flags.includes('macro-document')) entries[id].flags.push('macro-document'); }
 
   const collected = collectUrls(env.urlHits);
   const embedded: EmbeddedFile[] = [];
@@ -212,16 +266,16 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     embedded.push({ entry: e.path, sha256: e.sha256, typeLabel: e.typeLabel, kind: e.kind, size: e.size, flags: e.flags, why: whyOf.get(e.id) ? `${why} (${whyOf.get(e.id)})` : why });
   }
 
-  const ctx = { name, fileKind: rootNode?.kind ?? 'unknown', entries, facts: env.facts, texts: env.texts, urls: collected.records, embedded, truncated: budget.truncated, notOpened };
+  const ctx = { name, fileKind: rootNode?.kind ?? 'unknown', entries, facts: env.facts, texts: env.texts, urls: collected.records, embedded, truncated: budget.truncated, notOpened, expired: () => budget.expired() };
   const findings = runRules(ctx).slice(0, LIMITS.maxFindings);
 
   const report: ContentReport = {
     version: 1, name, size: bytes.length, sha256: rootNode?.sha256 ?? '', kind: rootNode?.kind ?? 'unknown', typeLabel: rootNode?.typeLabel ?? 'Unknown',
-    entries, findings, urls: collected.records, urlTotal: collected.total, urlsCut: collected.cut, urlsRejected: collected.rejected,
+    entries, findings, urls: collected.records, urlTotal: collected.total, urlsCut: collected.cut, urlsRejected: collected.rejected, urlsIgnored: collected.ignored,
     embedded, notOpened, truncated: budget.truncated, excerpt: buildExcerpt(env.texts),
     stats: { files: entries.length, urls: collected.total, findings: findings.length, bytesRead: budget.bytes, ms: budget.elapsed() },
-    // a partial result: a limit tripped, something was not opened, or the wording could not be read in this language
-    complete: budget.truncated.length === 0 && notOpened.length === 0 && !findings.some((f) => f.rule === 'lure-wording' && f.severity === 'info'),
+    // a partial result: a limit tripped, something was not opened, a rule could not run, or the wording could not be read
+    complete: budget.truncated.length === 0 && notOpened.length === 0 && !findings.some((f) => f.partial),
   };
   return report;
 }
@@ -235,7 +289,7 @@ function buildExcerpt(texts: TextBlock[]): string {
   for (const t of sorted) {
     if (used >= LIMITS.maxExcerpt) break;
     // eslint-disable-next-line no-control-regex
-    const body = t.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '·').slice(0, Math.min(2000, LIMITS.maxExcerpt - used));
+    const body = t.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200d\u2028\u2029\u2060\ufeff\u202a-\u202e\u2066-\u2069]/g, '·').slice(0, Math.min(2000, LIMITS.maxExcerpt - used));
     if (!body.trim()) continue;
     const head = `── ${safeName(t.entry, 100)} [${t.kind}] ──\n`;
     parts.push(head + body);

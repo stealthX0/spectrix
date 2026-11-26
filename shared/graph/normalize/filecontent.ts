@@ -5,13 +5,16 @@
  */
 import { safeName } from '../../fileContent/names';
 import type { ContentReport } from '../../fileContent/types';
+import { redactUrl } from '../../fileContent/urls';
 import { makeEdge, makeEntity, makeEvidence, makeStep } from '../ids';
 import { SRC } from '../sources';
 import type { Edge, Entity, GraphDelta, NormalizeCtx } from '../types';
 
 export const FILE_GRAPH_LIMITS = { urls: 100, embedded: 50, notOpenedSteps: 20 } as const;
 
-export function normalizeFileContent(report: ContentReport, ctx: NormalizeCtx): GraphDelta {
+/** `redact` (default true): URL entities keep host and path, with token-like and e-mail query values replaced by REDACTED. */
+export function normalizeFileContent(report: ContentReport, ctx: NormalizeCtx, opts: { redact?: boolean } = {}): GraphDelta {
+  const redact = opts.redact ?? true;
   const at = ctx.collectedAt;
   const root = makeEntity('hash', report.sha256, { attrs: { name: safeName(report.name, 120), size: report.size, fileType: report.typeLabel } });
   const entities = new Map<string, Entity>();
@@ -22,7 +25,7 @@ export function normalizeFileContent(report: ContentReport, ctx: NormalizeCtx): 
   const ev = (detail: string) => makeEvidence({ source: SRC.fileContent, basis: 'observed', reliability: 'medium', collectedAt: at, detail: detail.slice(0, 240) });
 
   for (const u of report.urls.slice(0, FILE_GRAPH_LIMITS.urls)) {
-    const e = makeEntity('url', u.url);
+    const e = makeEntity('url', redact ? redactUrl(u.url) : u.url);
     if (!e) continue;
     entities.set(e.id, entities.get(e.id) ?? e);
     const s = u.sources[0];

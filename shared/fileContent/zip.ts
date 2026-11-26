@@ -25,11 +25,47 @@ const u64 = (b: Uint8Array, o: number) => u32(b, o) + u32(b, o + 4) * 2 ** 32;
 const latin1 = new TextDecoder('latin1');
 const utf8 = new TextDecoder('utf-8');
 
-export function readZipDirectory(b: Uint8Array, maxEntries: number = LIMITS.maxEntriesPerArchive): ZipDir | null {
-  let eocd = -1;
+/** Offset of the end-of-central-directory record in the last 64 KiB, or -1. */
+function findEocd(b: Uint8Array): number {
   for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 65_535); i--) {
-    if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 0x05 && b[i + 3] === 0x06) { eocd = i; break; }
+    if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 0x05 && b[i + 3] === 0x06) return i;
   }
+  return -1;
+}
+
+/**
+ * A ZIP archive appended to another file (a PDF or an executable followed by a zip: a polyglot or a self-extractor).
+ * Returns where the archive starts, or null when the tail holds no valid archive. With offsets relative to the archive
+ * (cat a.pdf b.zip) it is the bytes from `start` on; with offsets counted from the file start (self-extractors,
+ * `absolute`) the whole buffer is read as the archive.
+ */
+export function findAppendedZip(b: Uint8Array): { start: number; absolute: boolean } | null {
+  if (b.length < 22 + 30) return null;
+  const eocd = findEocd(b);
+  if (eocd < 0) return null;
+  const cdSize = u32(b, eocd + 12), cdOff = u32(b, eocd + 16);
+  const cdStart = eocd - cdSize;
+  if (cdSize === 0 || cdStart < 0 || u32(b, cdStart) !== 0x02014b50) return null;
+  const shift = cdStart - cdOff; // > 0 when the archive's own offsets start at its first byte
+  const first = u32(b, cdStart + 42);
+  for (const base of shift > 0 ? [shift, 0] : [0]) {
+    const local = base + first;
+    if (u32(b, local) === 0x04034b50) {
+      // relative offsets: the archive is the bytes from `base` on; absolute offsets: it must be read in place
+      return base > 0 ? { start: base, absolute: false } : { start: local, absolute: true };
+    }
+  }
+  return null;
+}
+
+/** The byte range an entry's local header and data occupy, for overlap checks; null when the header is missing. */
+export function entryRange(b: Uint8Array, e: ZipEntry): [number, number] | null {
+  if (u32(b, e.offset) !== 0x04034b50) return null;
+  return [e.offset, e.offset + 30 + u16(b, e.offset + 26) + u16(b, e.offset + 28) + e.csize];
+}
+
+export function readZipDirectory(b: Uint8Array, maxEntries: number = LIMITS.maxEntriesPerArchive): ZipDir | null {
+  const eocd = findEocd(b);
   if (eocd < 0) return null;
   const problems: string[] = [];
   let total = u16(b, eocd + 10);
@@ -78,10 +114,14 @@ export function readZipDirectory(b: Uint8Array, maxEntries: number = LIMITS.maxE
     entries.push({ index: i, name, method, encrypted: !!(flags & 1), csize, usize, offset, hazards: nameHazards(name), duplicate });
     p += 46 + nlen + xlen + clen;
   }
-  return { entries, total, cut: total > entries.length, problems };
+  // cut means "stopped at the cap"; a directory that ends early is damage, reported in `problems`
+  return { entries, total, cut: entries.length >= maxEntries && total > entries.length, problems };
 }
 
-export type EntryRead = { ok: true; bytes: Uint8Array; mismatch: boolean } | { ok: false; reason: string; bomb?: boolean };
+export type EntryRead = { ok: true; bytes: Uint8Array; mismatch: boolean; /** Inflated far past the size its header declares. */ lying?: boolean } | { ok: false; reason: string; bomb?: boolean };
+
+/** True when output this size is far beyond what the header declared: a lying header, a decompression-bomb technique. */
+const liesAboutSize = (declared: number, actual: number): boolean => actual > Math.max(LIMITS.ratioFloorBytes, declared * LIMITS.maxRatio);
 
 /** Reads one entry's bytes. The result is bounded by the entry cap, the total cap and the ratio ceiling, in that order of strictness. */
 export async function readZipEntry(b: Uint8Array, e: ZipEntry, budget: Budget): Promise<EntryRead> {
@@ -112,14 +152,19 @@ export async function readZipEntry(b: Uint8Array, e: ZipEntry, budget: Budget): 
   const cap = Math.min(limit, ratioCap);
   const r = await inflate(data, 'deflate-raw', cap);
   if (!r.ok) return { ok: false, reason: `could not be inflated (${r.error})` };
+  // every inflated byte counts toward the total, kept or not: the work was done either way
+  budget.bytes += r.bytes.length;
   if (r.truncated) {
     if (ratioCap <= limit) {
       budget.trip('ratio', `An entry inflated past ${LIMITS.maxRatio}:1.`);
       return { ok: false, reason: `inflated past a ${LIMITS.maxRatio}:1 ratio (decompression bomb)`, bomb: true };
     }
+    if (liesAboutSize(e.usize, r.bytes.length)) {
+      budget.trip('ratio', 'An entry inflated far past the size its header declares.');
+      return { ok: false, reason: `inflates far past its declared size of ${e.usize} bytes (decompression bomb)`, bomb: true };
+    }
     budget.trip('entry-bytes', 'An entry was larger than the extraction limit.');
     return { ok: false, reason: 'larger than the extraction limit' };
   }
-  budget.bytes += r.bytes.length;
-  return { ok: true, bytes: r.bytes, mismatch: e.usize !== r.bytes.length };
+  return { ok: true, bytes: r.bytes, mismatch: e.usize !== r.bytes.length, ...(liesAboutSize(e.usize, r.bytes.length) ? { lying: true } : {}) };
 }

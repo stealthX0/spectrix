@@ -18,6 +18,7 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 - Wrap provider calls in `track()` and report unconfigured or over-budget ones with `skipped()` (`worker/_lib/providers.ts`).
 - Draw on the quota-budget system before every budgeted call: `takeProviderBudget` and `PROVIDER_BUDGETS` in `worker/_lib/ratelimit.ts`. Do not build another limiter.
+  - The one client-side exception is the File page's pacer (`createPacer` in `src/lib/fileContentPipeline.ts`): it only spaces out the page's own automatic lookups so they stay under the Worker's per-client limit instead of hitting 429s. It enforces nothing on the server, there is one per page (not per file), and the Worker's limits still apply. Do not copy it elsewhere.
 - Export handlers through `route()` and copy the structure of `worker/api/url/lookup.ts`.
 - Never cache lookup results (they carry analysts' indicators); `cached()` is only for public data such as the OpenPhish feed.
 - Worker tests use `mockFetch`, `jsonRes` and `ctxFor` from `tests/helpers.ts`.

@@ -52,9 +52,23 @@ export function ContentFindings({ findings }: { findings: ContentFinding[] }) {
   );
 }
 
+/** Rows rendered at first, and how many more each "show more" adds: large results are paged, not rendered at once. */
+export const PAGE = { first: 80, more: 500 } as const;
+
+function More({ shown, total, onMore, onLess }: { shown: number; total: number; onMore: () => void; onLess: () => void }) {
+  if (total <= PAGE.first) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-faint">
+      <span>Showing {Math.min(shown, total)} of {total}.</span>
+      {shown < total && <button type="button" className={small} onClick={onMore}>Show {Math.min(PAGE.more, total - shown)} more</button>}
+      {shown > PAGE.first && <button type="button" className={small} onClick={onLess}>Show fewer</button>}
+    </div>
+  );
+}
+
 function Tree({ entries }: { entries: ContentEntry[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? entries : entries.slice(0, 80);
+  const [limit, setLimit] = useState<number>(PAGE.first);
+  const shown = entries.slice(0, limit);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
@@ -74,20 +88,23 @@ function Tree({ entries }: { entries: ContentEntry[] }) {
           ))}
         </tbody>
       </table>
-      {entries.length > 80 && <button type="button" className={`${small} mt-2`} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${entries.length}`}</button>}
+      <More shown={limit} total={entries.length} onMore={() => setLimit(limit + PAGE.more)} onLess={() => setLimit(PAGE.first)} />
     </div>
   );
 }
 
 function UrlTable({ report, pipe, onLookup, onCapture }: { report: ContentReport; pipe: PipelineState; onLookup: (u: string) => void; onCapture: (u: string) => void }) {
   const { flags } = useCaptureFlags();
-  if (!report.urls.length) return <p className="text-sm text-muted">No URLs were found in the readable content.</p>;
-  const rows = pipe.urls.length ? pipe.urls : report.urls.map((record) => ({ record, lookup: { status: 'idle' } as const, capture: { status: 'idle' } as const }));
+  const [limit, setLimit] = useState<number>(PAGE.first);
+  if (!report.urls.length) return <p className="text-sm text-muted">No URLs were found in the readable content.{report.urlsIgnored ? ` ${report.urlsIgnored} XML namespace identifier${report.urlsIgnored === 1 ? ' was' : 's were'} not counted as links.` : ''}</p>;
+  const allRows = pipe.urls.length ? pipe.urls : report.urls.map((record) => ({ record, lookup: { status: 'idle' } as const, capture: { status: 'idle' } as const }));
+  const rows = allRows.slice(0, limit);
   return (
     <div className="space-y-2">
       <p className="text-xs text-faint">
         {report.urlTotal} URL{report.urlTotal === 1 ? '' : 's'} found; {report.urls.length} listed{report.urlsCut ? `, ${report.urlsCut} not kept (the analysis keeps at most ${report.urls.length})` : ''}. The links are never requested from your device; lookups are passive and pages are only visited by the remote browser.
         {report.urlsRejected ? ` ${report.urlsRejected} candidate${report.urlsRejected === 1 ? '' : 's'} could not be parsed as a URL.` : ''}
+        {report.urlsIgnored ? ` ${report.urlsIgnored} XML namespace identifier${report.urlsIgnored === 1 ? ' was' : 's were'} not counted as links.` : ''}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
@@ -108,7 +125,8 @@ function UrlTable({ report, pipe, onLookup, onCapture }: { report: ContentReport
           </tbody>
         </table>
       </div>
-      {rows.filter((r) => r.capture.status === 'done').map((r) => r.capture.status === 'done' && (
+      <More shown={limit} total={allRows.length} onMore={() => setLimit(limit + PAGE.more)} onLess={() => setLimit(PAGE.first)} />
+      {allRows.filter((r) => r.capture.status === 'done').map((r) => r.capture.status === 'done' && (
         <details key={`c-${r.record.url}`} className="rounded-lg border border-line/70 p-3">
           <summary className="cursor-pointer text-sm">Rendered page for <span className="font-mono">{shownUrl(r.record.url, 70)}</span></summary>
           <div className="mt-3">
@@ -163,6 +181,9 @@ export interface ContentAnalysisProps {
   onOpenGraph: () => void;
   onCopyMarkdown: () => void;
   note?: string | null;
+  /** Redact token-like query values in the Markdown export and the graph. */
+  redact: boolean;
+  onRedactChange: (v: boolean) => void;
   /** Findings including those from lookups (the File page merges them into the file's own level). */
   findings: ContentFinding[];
 }
@@ -194,13 +215,14 @@ export function ContentAnalysis(p: ContentAnalysisProps): ReactNode {
 
 function Done({ report, pipe, findings, ...p }: { report: ContentReport } & ContentAnalysisProps) {
   const bad = findings.filter((f) => f.severity !== 'info').length;
+  const unchecked = pipe.urls.filter((u) => u.lookup.status === 'idle').length;
   return (
     <>
       <div className="space-y-2">
         <p className="text-sm">
           {report.typeLabel}: opened {report.stats.files} file{report.stats.files === 1 ? '' : 's'}, found {report.urlTotal} URL{report.urlTotal === 1 ? '' : 's'}, {bad} finding{bad === 1 ? '' : 's'} worth reading{report.notOpened.length ? `, ${report.notOpened.length} part${report.notOpened.length === 1 ? '' : 's'} not opened` : ''}.
         </p>
-        {(pipe.urls.length > 0 || pipe.hashes.length > 0) && <p className="text-sm text-muted">{overviewLine(report.urlTotal, pipe.urls, pipe.hashes)}</p>}
+        {(pipe.urls.length > 0 || pipe.hashes.length > 0) && <p className="text-sm text-muted">{overviewLine(report.urlTotal, pipe.urls, pipe.hashes)}{unchecked > 0 ? ` ${unchecked} URL${unchecked === 1 ? ' was' : 's were'} not checked automatically (use Look up).` : ''}</p>}
         <p className="text-xs text-faint">{NOT_AN_ALL_CLEAR}</p>
         {pipe.pausedFor && <p role="status" className="text-xs text-amber">{pipe.pausedFor}</p>}
         {pipe.stopped && <p role="status" className="text-xs text-amber">{pipe.stopped}</p>}
@@ -229,6 +251,9 @@ function Done({ report, pipe, findings, ...p }: { report: ContentReport } & Cont
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={p.onOpenGraph}><Icon name="network" size={14} /> Open in investigation graph</button>
         <button type="button" className={btn} onClick={p.onCopyMarkdown}><Icon name="copy" size={14} /> Copy Markdown summary</button>
+        <label className="inline-flex items-center gap-1.5 text-xs text-muted" title="Query values that look like tokens or e-mail addresses are replaced by REDACTED in the Markdown summary and in the graph">
+          <input type="checkbox" checked={p.redact} onChange={(e) => p.onRedactChange(e.target.checked)} /> Redact tokens in export and graph
+        </label>
         {p.note && <span role="status" className="text-xs text-muted">{p.note}</span>}
       </div>
     </>

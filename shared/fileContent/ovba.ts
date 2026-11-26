@@ -8,7 +8,17 @@ const u32 = (b: Uint8Array, o: number) => (o + 4 <= b.length ? (b[o] | (b[o + 1]
 
 export function decompressOvba(data: Uint8Array, offset = 0, maxOut = 4 * 1024 * 1024): Uint8Array | null {
   if (offset >= data.length || data[offset] !== 0x01) return null;
-  const out = new Uint8Array(Math.min(maxOut, 16 * 1024 * 1024));
+  const limit = Math.min(maxOut, 16 * 1024 * 1024);
+  // grown as needed (a module is usually a few KB): no up-front allocation of the whole cap per call
+  let out = new Uint8Array(Math.min(limit, Math.max(4096, (data.length - offset) * 4)));
+  const room = (n: number): boolean => {
+    if (n <= out.length) return true;
+    if (out.length >= limit) return false;
+    const next = new Uint8Array(Math.min(limit, Math.max(n, out.length * 2)));
+    next.set(out);
+    out = next;
+    return true;
+  };
   let o = 0;
   let p = offset + 1;
   while (p + 2 <= data.length) {
@@ -19,13 +29,13 @@ export function decompressOvba(data: Uint8Array, offset = 0, maxOut = 4 * 1024 *
     p += 2;
     const chunkStart = o;
     if (!compressed) {
-      for (let i = 0; i < 4096 && p < chunkEnd && o < out.length; i++) out[o++] = data[p++];
+      for (let i = 0; i < 4096 && p < chunkEnd && room(o + 1); i++) out[o++] = data[p++];
       continue;
     }
-    while (p < chunkEnd && o < out.length) {
+    while (p < chunkEnd && room(o + 1)) {
       const flags = data[p++];
       for (let bit = 0; bit < 8 && p < chunkEnd; bit++) {
-        if (!((flags >> bit) & 1)) { if (o >= out.length) return out.subarray(0, o); out[o++] = data[p++]; continue; }
+        if (!((flags >> bit) & 1)) { if (!room(o + 1)) return out.subarray(0, o); out[o++] = data[p++]; continue; }
         if (p + 2 > chunkEnd) return out.subarray(0, o);
         const token = u16(data, p);
         p += 2;
@@ -35,6 +45,7 @@ export function decompressOvba(data: Uint8Array, offset = 0, maxOut = 4 * 1024 *
         const length = (token & lengthMask) + 3;
         const off = ((token & ~lengthMask & 0xffff) >> (16 - bitCount)) + 1;
         if (off > o - chunkStart) return out.subarray(0, o);
+        room(o + length);
         for (let i = 0; i < length && o < out.length; i++, o++) out[o] = out[o - off];
       }
     }
@@ -65,5 +76,5 @@ export function parseVbaDir(dir: Uint8Array): VbaModule[] {
 }
 const latin = (d: Uint8Array) => new TextDecoder('latin1').decode(d).replace(/\0/g, '');
 
-/** Entry points Office runs by itself when a file opens, closes or is saved. */
-export const AUTO_RUN_NAMES = /\b(?:Auto_?Open|Auto_?Close|Auto_?Exec|Auto_?New|Document_Open|Document_Close|Document_New|Workbook_Open|Workbook_Activate|Workbook_BeforeClose|Presentation_Open|Worksheet_Activate|Worksheet_Change|Auto_Activate)\b/i;
+/** Entry points Office runs by itself (one list, shared with the static check). */
+export { AUTO_RUN_NAMES } from '../fileAnalysis';

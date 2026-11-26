@@ -3,7 +3,7 @@ import type { Truncation } from './limits';
 
 export type TextKind = 'text' | 'script' | 'macro' | 'formula' | 'html-source' | 'strings' | 'field';
 export type UrlKind = 'text' | 'hyperlink' | 'relationship' | 'template' | 'form-action' | 'pdf-action' | 'macro' | 'script' | 'attribute';
-export type Decoded = 'defanged' | 'url-encoded' | 'base64' | 'char-codes';
+export type Decoded = 'defanged' | 'url-encoded' | 'base64' | 'char-codes' | 'hex' | 'joined';
 
 /** Readable content pulled from one entry. Kept in memory for the rules only; the report keeps a capped excerpt. */
 export interface TextBlock { entry: string; kind: TextKind; text: string }
@@ -18,6 +18,8 @@ export interface ContentFinding extends Finding {
   evidence?: Evidence[];
   /** Titles of findings from the existing static check that this one replaces, so one fact never scores twice. */
   supersedes?: string[];
+  /** Set when the finding says part of the analysis is missing (a rule that could not run, wording that could not be read). */
+  partial?: boolean;
 }
 
 export type EntryStatus = 'opened' | 'listed' | 'not-opened';
@@ -65,6 +67,8 @@ export interface ContentReport {
   urlTotal: number;
   urlsCut: number;
   urlsRejected: number;
+  /** URLs left out as XML namespace identifiers (schemas.openxmlformats.org and the like), counted so the cut is visible. */
+  urlsIgnored?: number;
   embedded: EmbeddedFile[];
   notOpened: { entry: string; reason: string }[];
   truncated: Truncation[];
