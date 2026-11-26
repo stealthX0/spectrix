@@ -420,3 +420,27 @@ describe('IPQS request planning', () => {
     assert.equal(plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example')?.authenticated, undefined);
   });
 });
+
+/* 26 Nov review (F-04): one client cannot drain the global IPQS budget for everyone. */
+describe('per-client IPQS share', () => {
+  afterEach(() => resetRateLimitMemory());
+  it('with a counting KV, one client is refused after its share while a second client still succeeds', async () => {
+    const store = new Map<string, string>();
+    let puts = 0;
+    const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => { puts++; store.set(k, v); }, delete: async (k: string) => { store.delete(k); } };
+    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 10 }) : undefined)]);
+    try {
+      const as = async (ip: string) => {
+        const res = await worker.fetch(new Request('https://app.test/api/email/ipqs', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ email: 'a@vendor.example' }) }), { ...(env as object), IPQS_API_KEY: 'k123', RATE_LIMIT: kv } as never, exec);
+        return (await res.json()) as { ok: boolean; error?: { code: string; message: string } };
+      };
+      for (let i = 0; i < 10; i++) assert.equal((await as('198.51.100.20')).ok, true, `call ${i + 1}`);
+      const refused = await as('198.51.100.20');
+      assert.equal(refused.ok, false);
+      assert.equal(refused.error?.code, 'PROVIDER_BUDGET');
+      assert.match(refused.error!.message, /share/);
+      assert.equal((await as('198.51.100.21')).ok, true, 'another client is not affected');
+      assert.ok(puts <= 2 * 11 + 2, `${puts} KV writes`);
+    } finally { m.restore(); }
+  });
+});

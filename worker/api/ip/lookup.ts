@@ -3,7 +3,7 @@ import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param, requireIP } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { resolve } from '../../_lib/doh';
-import { takeProviderBudget } from '../../_lib/ratelimit';
+import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
 import { classifyIP, normalizeIP, ptrName } from '../../../shared/ip';
 import type { IpLookup, ProviderStatus } from '../../../shared/types';
@@ -77,6 +77,7 @@ export const onRequestPost = route(async (ctx) => {
   }
   const cls = classifyIP(ip)!;
 
+  const clientId = budgetClientOf(ctx.request);
   const value = await (async () => {
     const providers: ProviderStatus[] = [];
     const base: IpLookup = {
@@ -92,7 +93,7 @@ export const onRequestPost = route(async (ctx) => {
 
     // Quota-limited providers go through a global budget so a burst of lookups cannot exhaust a free-tier key.
     const guarded = async <T>(provider: string, name: string, fn: () => Promise<T>): Promise<T | null> => {
-      const b = await takeProviderBudget(env, provider);
+      const b = await takeProviderBudget(env, provider, Date.now(), 1, { clientId });
       if (!b.ok) {
         providers.push({ name, ok: false, ms: 0, skipped: true, error: b.why });
         return null;

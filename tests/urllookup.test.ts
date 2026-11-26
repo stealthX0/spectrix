@@ -157,6 +157,7 @@ describe('/api/url/lookup: detections', () => {
     let vtPath = '';
     const run = async (m: number, s = 0) => {
       mf?.restore();
+      resetRateLimitMemory(); // each run is a separate scenario, not a burst against the 3/min link share of VirusTotal
       mf = mockFetch(world({ vt: (u) => { vtPath = u.pathname; return vtBody(m, s, { Alpha: { category: 'malicious', result: 'phishing' }, Beta: { category: 'harmless', result: 'clean' } }); } }));
       return (await call(q('http://example.org/a?b=c'), { ...ALL })).body.data;
     };
