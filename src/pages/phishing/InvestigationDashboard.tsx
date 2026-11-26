@@ -114,7 +114,8 @@ const LINK_STEP = 'Link lookups';
  * The analysis as an investigation rooted at the message: the parse result plus every lookup payload the sender and
  * attachment stages hold, and every full link lookup. A lookup that failed, returned nothing or was still running becomes
  * a step, and so do the links that had no full lookup. Null when the message has no usable identity.
- * Only indicators are read: no body text, header values or file bytes. Attribution is applied as on the Investigate page.
+ * Only indicators are read, minimised (see shared/graph/normalize/phishing.ts): no body text, subject or other header
+ * values, attachment names, link query strings or file bytes. Attribution is applied as on the Investigate page.
  */
 export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' | 'att'> & Partial<Pick<DashboardProps, 'links'>>, now: number, id: string): Investigation | null {
   const { r, sender, att } = parts;
@@ -478,7 +479,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
               </button>
             )}
             <button type="button" onClick={() => void openInGraph()} disabled={graphState.busy}
-              title="Open the indicators and lookups of this message as an investigation graph. It is saved on this device unless saving is switched off. Message text is not copied."
+              title="Open the indicators and lookups of this message as an investigation graph. It is saved on this device unless saving is switched off. The subject, body and attachment names are not copied, and links are kept without their query strings."
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-4 text-sm text-fg transition-colors hover:border-teal/50 disabled:opacity-60">
               <Icon name="link" size={14} /> {graphState.busy ? 'Opening…' : 'Open in graph'}
             </button>
