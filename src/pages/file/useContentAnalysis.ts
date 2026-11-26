@@ -16,7 +16,9 @@ export type ContentState =
   | { status: 'running'; files: number; entry: string }
   | { status: 'done'; report: ContentReport }
   | { status: 'stopped'; reason: 'timeout' | 'cancelled' }
-  | { status: 'failed'; message: string };
+  | { status: 'failed'; message: string }
+  /** The analysis worker could not load, so the file was not read (not a sign about the file). */
+  | { status: 'unavailable'; message: string };
 
 /** Machine translation of foreign-language wording: idle when none was needed. */
 export type WordingState =
@@ -73,6 +75,7 @@ export function useContentAnalysis() {
       }
     }
     else if (out.status === 'failed') setState({ status: 'failed', message: out.message });
+    else if (out.status === 'unavailable') setState({ status: 'unavailable', message: out.message });
     else setState({ status: 'stopped', reason: out.status });
   }, [reset]);
 

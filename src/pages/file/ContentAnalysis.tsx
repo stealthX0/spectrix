@@ -208,6 +208,7 @@ export function ContentAnalysis(p: ContentAnalysisProps): ReactNode {
             {s.reason === 'timeout' ? 'Analysis stopped: limit reached (time). The file took too long to read, which can itself be a sign of a hostile file. Nothing about its content is known from this step.' : 'Analysis cancelled. Nothing about this file\'s content is known from this step.'}
           </div>
         )}
+        {s.status === 'unavailable' && <div role="alert" className="rounded-lg border border-amber/40 bg-amber/10 p-3 text-sm text-amber">Content analysis did not run: {s.message}</div>}
         {s.status === 'failed' && <div role="alert" className="rounded-lg border border-rose/40 bg-rose/10 p-3 text-sm text-rose">The content could not be analysed: {s.message}</div>}
         {s.status === 'done' && <Done report={s.report} {...p} />}
       </div>
