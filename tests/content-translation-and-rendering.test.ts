@@ -17,7 +17,7 @@ import { pointsFor } from '../shared/phishing/verdictRules';
 import { assembleUrlStage, triageLinks, validateUrlRequest } from '../shared/phishing/urlTriage';
 import { translateWording, type FileTranslateDeps } from '../src/lib/fileTranslate';
 import { lookupOrder } from '../src/pages/phishing/hooks';
-import { BUSY_RETRY_MS, renderRefusal, runRenders, type RenderRow } from '../src/pages/phishing/renderStage';
+import { BUSY_RETRY_MS, NOT_OPTED_IN, renderRefusal, runRenders, startRows, type RenderRow } from '../src/pages/phishing/renderStage';
 import { onRequestPost as translateHandler } from '../worker/api/file/translate';
 import { costFor } from '../worker/_lib/ratelimit';
 import { ctxFor, jsonRes, mockFetch } from './helpers';
@@ -364,5 +364,22 @@ describe('rendered pages (Browserless): at most 3, in priority order', () => {
     assert.equal(n, 2);
     assert.deepEqual(waits, [BUSY_RETRY_MS]);
     assert.ok(second.rows[0].status === 'final' && second.rows[0].outcome.status === 'done' && second.rows[0].outcome.result.status === 'captured');
+  });
+
+  it('renders nothing unless "Visit the links" was ticked: each chosen page is a visible skipped step', () => {
+    const off = startRows(targets, false);
+    assert.equal(off.run, false);
+    assert.equal(off.rows.length, 3);
+    for (const r of off.rows) {
+      assert.ok(r.status === 'final' && r.outcome.status === 'skipped' && r.outcome.reason === NOT_OPTED_IN);
+      const res = renderResult(r.target, (r as Extract<RenderRow, { status: 'final' }>).outcome);
+      assert.equal(res.check.status, 'skipped');
+      assert.equal(res.findings.length, 0);
+      assert.match(res.check.detail ?? '', /Visit the links/);
+    }
+    const on = startRows(targets, true);
+    assert.equal(on.run, true);
+    assert.ok(on.rows.every((r) => r.status === 'queued'));
+    assert.equal(startRows([], true).run, false);
   });
 });

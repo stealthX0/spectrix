@@ -4,6 +4,9 @@
  * browser through the existing capture endpoint, RENDER_CONCURRENCY at a time (Browserless's free plan runs 2 sessions;
  * the third starts as soon as one has ended). The Worker closes each browser as soon as the page data is back.
  *
+ * Opt-in: pages are rendered only when the analyst ticked "Visit the links (active scan)" for this investigation. Without
+ * the tick each chosen page is a visible skipped step and no browser is started.
+ *
  * A page is rendered only after its URL lookup finished and was not kept from external services (internal or out-of-scope
  * targets), and never automatically when the link looks made for one recipient (a token or e-mail address in it): visiting
  * it would tell the sender and can use up a one-time link. Each of those is a visible skipped step, never a silent one.
@@ -26,6 +29,18 @@ export function renderRefusal(t: RenderTarget, lookup: UrlLookup | undefined, lo
   if (!lookup) return lookupError ? `Not rendered: its URL lookup failed (${lookupError}), and a page is only rendered after its lookup.` : 'Not rendered: its URL lookup did not finish, and a page is only rendered after its lookup.';
   const blocked = captureBlocked(lookup);
   return blocked ? `Not rendered: ${blocked}` : null;
+}
+
+/** Why nothing is rendered when the analyst did not opt in to visiting the links. */
+export const NOT_OPTED_IN = 'Not rendered: "Visit the links (active scan)" was not ticked for this investigation, so no page was opened. Tick it before Analyse to render the top attachment link, the sender domain and the top message link.';
+
+/**
+ * The rows a render stage starts with: queued when the analyst opted in (then `run` is true), otherwise every chosen page
+ * already final as skipped with NOT_OPTED_IN, and nothing is requested.
+ */
+export function startRows(targets: RenderTarget[], active: boolean): { rows: RenderRow[]; run: boolean } {
+  if (!active) return { rows: targets.map((target) => ({ target, status: 'final', outcome: { status: 'skipped', reason: NOT_OPTED_IN } })), run: false };
+  return { rows: targets.map((target) => ({ target, status: 'queued' })), run: targets.length > 0 };
 }
 
 export interface RenderDeps {
@@ -86,9 +101,11 @@ export function useRenderStage(links: LinkStage, deps: RenderDeps = browserDeps)
     if (!links.settled) return;
     const st = links.stage;
     const targets = st ? pickRenderTargets(st.ranked, links.attachmentTop ?? null) : [];
-    if (!targets.length) { setSettled(true); return; }
+    // Opt-in: without "Visit the links" no browser is started; each chosen page is shown as skipped, never left out.
+    const start = startRows(targets, links.active);
+    setRows(start.rows);
+    if (!start.run) { setSettled(true); return; }
     const ac = new AbortController();
-    setRows(targets.map((target) => ({ target, status: 'queued' })));
     // Started on the next tick: React's development double-mount cancels the first start before any browser is requested.
     const timer = setTimeout(() => {
       void runRenders(targets, (t) => renderRefusal(t, st?.lookupData?.[t.url], st?.lookupErrors[t.url]), deps, ac.signal,

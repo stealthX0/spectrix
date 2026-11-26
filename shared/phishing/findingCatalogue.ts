@@ -56,7 +56,7 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   url_download_on_open: 'Opening the URL triggers a file download.',
   url_file_share_lure: 'A link to a file-sharing or form host (personal SharePoint/OneDrive, Dropbox, Box, Google Drive or Forms, Notion…) in a message with sign-in or document-share wording, or added by a reply to a quoted thread.',
   url_shortener: 'A link-shortening service hides the real destination.',
-  url_rendered_credential_form: 'A remote browser rendered the page (at most 3 per message: the top attachment link, the sender domain and the top body link) and found a form that collects passwords or codes.',
+  url_rendered_credential_form: 'With "Visit the links" ticked, a remote browser rendered the page (at most 3 per message: the top attachment link, the sender domain and the top body link) and found a form that collects passwords or codes.',
   url_rendered_page_signal: 'A remote browser rendered the page and found other phishing traits (phishing-kit code, OAuth or device-code tricks, forced downloads, cloaking).',
   url_unusual_tld: 'The link uses a top-level domain heavily associated with abuse.',
   url_domain_young: 'The link domain was registered very recently.',

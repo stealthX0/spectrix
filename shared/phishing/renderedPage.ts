@@ -1,5 +1,6 @@
 /**
- * Rendered-page analysis for the phishing investigation: a remote browser (Browserless, through the existing
+ * Rendered-page analysis for the phishing investigation, only when the analyst ticked "Visit the links (active scan)":
+ * a remote browser (Browserless, through the existing
  * /api/url/sandbox/capture endpoint, which closes the browser as soon as the page data is back) loads at most
  * RENDER_MAX pages per message, chosen in this order:
  *   1. the top-ranked URL found inside the attachments,
