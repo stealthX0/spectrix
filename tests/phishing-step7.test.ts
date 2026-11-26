@@ -564,3 +564,22 @@ describe('UI safety rules', () => {
     }
   });
 });
+
+/* 26 Nov review (F-05): message-derived text never becomes HTML, a link or an image in the Markdown export. */
+describe('Markdown export escaping', () => {
+  it('subject, display name and check text with HTML, links and images are escaped everywhere', async () => {
+    const hostileSubject = '<img src=x onerror=alert(1)> [Reset now](javascript:alert(document.domain)) ![](//evil.example/p.png)';
+    const headers = ['From: "IT <b>Desk</b> [x](javascript:alert(1))" <it@corp-helpdesk.example>', 'To: user@corp.example', `Subject: ${hostileSubject}`, 'Date: Tue, 3 Nov 2026 18:04:00 +0000', 'Content-Type: text/plain'].join('\n');
+    const input = { headers, body: 'Hello' };
+    const r = await parseSubmission(input);
+    const findings = sortFindings(dedupeFindings(r.findings));
+    const verdict = computeVerdict({ parse: r, findings, checks: r.checks });
+    const checks: ReportCheckInput[] = [...r.checks.map((c) => ({ id: c.id, label: c.label, stage: c.stage, status: c.status, result: c.result, detail: c.detail })),
+      { id: 'x.1', label: 'Hostile <script>alert(1)</script>', stage: 'urls', status: 'failed', result: null, detail: '![](//evil.example/x.png) [click](javascript:void0)' }];
+    const md = renderMarkdown(buildReport({ verdict, findings, checks, parse: r, generatedAt: '2026-11-07T10:30:00Z' }));
+    assert.doesNotMatch(md, /(?<!\\)<(?:img|b>|script)/i, 'no raw HTML tag');
+    assert.doesNotMatch(md, /(?<!\\)\]\(/, 'no unescaped link or image');
+    assert.doesNotMatch(md, /(?<!\\)!(?<!\\)\[/, 'no unescaped image');
+    assert.match(md, /\\<img/, 'the subject is still shown, escaped');
+  });
+});

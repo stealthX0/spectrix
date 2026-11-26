@@ -33,16 +33,16 @@ import { emptyGraph } from '../../../shared/graph/types';
 import type { Graph, GraphStep, Investigation } from '../../../shared/graph/types';
 
 /* ─── colour maps ─── */
-const verdictTone: Record<VerdictLabel, Tone> = { malicious: 'bad', suspicious: 'warn', likely_legitimate: 'good', inconclusive: 'info', analysis_unavailable: 'neutral' };
 const verdictAccent: Record<VerdictLabel, string> = {
-  malicious: 'text-[#ef4444]', suspicious: 'text-[#facc15]', likely_legitimate: 'text-green',
+  malicious: 'text-[#ef4444]', suspicious: 'text-[#facc15]', likely_legitimate: 'text-teal',
   inconclusive: 'text-sky', analysis_unavailable: 'text-muted',
 };
 /** Verdict card: tinted gradient, coloured border and a soft glow in the verdict colour. */
 const verdictBannerBg: Record<VerdictLabel, string> = {
   malicious: 'border-[#ef4444]/80 bg-gradient-to-r from-[#ef4444]/30 via-[#ef4444]/15 to-[#ef4444]/10 shadow-[0_0_24px_-6px_rgba(239,68,68,0.5)]',
   suspicious: 'border-[#facc15]/70 bg-gradient-to-r from-[#facc15]/25 via-[#facc15]/12 to-[#facc15]/8 shadow-[0_0_24px_-6px_rgba(250,204,21,0.45)]',
-  likely_legitimate: 'border-green/70 bg-gradient-to-r from-green/25 via-green/12 to-green/8 shadow-[0_0_24px_-6px_rgba(52,211,153,0.4)]',
+  // Neutral teal, not green: "no indicators found" is not a safety verdict (26 Nov review, F-10).
+  likely_legitimate: 'border-teal/60 bg-gradient-to-r from-teal/20 via-teal/10 to-teal/5',
   inconclusive: 'border-sky/70 bg-gradient-to-r from-sky/25 via-sky/12 to-sky/8 shadow-[0_0_24px_-6px_rgba(56,189,248,0.4)]',
   analysis_unavailable: 'border-line bg-gradient-to-r from-line/40 to-line/15',
 };
@@ -50,32 +50,32 @@ const verdictBannerBg: Record<VerdictLabel, string> = {
 const verdictTitle: Record<VerdictLabel, string> = {
   malicious: 'Malicious Email Detected',
   suspicious: 'Suspicious Email Detected',
-  likely_legitimate: 'Likely Legitimate Email',
+  likely_legitimate: 'No Threat Indicators Found',
   inconclusive: 'Inconclusive Result',
   analysis_unavailable: 'Analysis Unavailable',
 };
 /** Solid fill for the verdict icon. */
 const verdictFill: Record<VerdictLabel, string> = {
-  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#22c55e', inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
+  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf', inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
 };
 const verdictGaugeHex: Record<VerdictLabel, string> = {
-  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#34d399',
+  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf',
   inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
 };
 const verdictPillBg: Record<VerdictLabel, string> = {
   malicious: 'bg-[#ef4444] text-white',
   suspicious: 'bg-[#facc15] text-[#1f1a00]',
-  likely_legitimate: 'bg-green/30 text-white',
+  likely_legitimate: 'bg-teal/25 text-white',
   inconclusive: 'bg-sky/30 text-white',
   analysis_unavailable: 'bg-line/60 text-fg',
 };
 /** Solid classification pill in the Detailed Analysis overview. */
 const verdictSolidPill: Record<VerdictLabel, string> = {
-  malicious: 'bg-[#ef4444] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#15803d] text-white',
+  malicious: 'bg-[#ef4444] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#0f766e] text-white',
   inconclusive: 'bg-[#0369a1] text-white', analysis_unavailable: 'bg-line text-fg',
 };
 const verdictWord: Record<VerdictLabel, string> = {
-  malicious: 'Malicious', suspicious: 'Suspicious', likely_legitimate: 'Likely Legitimate', inconclusive: 'Inconclusive', analysis_unavailable: 'Unavailable',
+  malicious: 'Malicious', suspicious: 'Suspicious', likely_legitimate: 'No indicators found', inconclusive: 'Inconclusive', analysis_unavailable: 'Unavailable',
 };
 
 /* ─── tab definitions ─── */
@@ -183,7 +183,7 @@ function SemiGauge({ score, label }: { score: number; label: VerdictLabel }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Verdict glyph: solid warning triangle / check / info, filled in the verdict colour
+   Verdict glyph: solid warning triangle, or an info mark (never a check: a clean result is not a safety verdict)
    ═══════════════════════════════════════════════════════════ */
 function VerdictGlyph({ label }: { label: VerdictLabel }) {
   const fill = verdictFill[label];
@@ -198,7 +198,7 @@ function VerdictGlyph({ label }: { label: VerdictLabel }) {
   }
   return (
     <div className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: fill }}>
-      <Icon name={label === 'likely_legitimate' ? 'check' : 'info'} size={24} className="text-[#0b1220]" strokeWidth={2.6} />
+      <Icon name="info" size={24} className="text-[#0b1220]" strokeWidth={2.6} />
     </div>
   );
 }
@@ -272,14 +272,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
     } as Partial<Record<AnalysisTab, Finding[]>>;
   }, [findings]);
 
-  /* threat type from dominant dimension */
-  const threatType = (() => {
-    const d = verdict.dimensions.filter(x => x.active).sort((a, b) => b.score - a.score)[0];
-    if (!d) return 'Unknown';
-    const m: Record<string, string> = { url: 'Credential Harvesting', attachment: 'Malware Delivery', content: 'Social Engineering', authentication: 'Sender Spoofing', infrastructure: 'Suspicious Infrastructure' };
-    return m[d.dimension] ?? 'Phishing';
-  })();
-
+  const threatType = threatTypeOf(verdict);
+  const areaCoverage = coverageByArea(verdict, r, rows);
 
 
   return (
@@ -352,6 +346,8 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                   {verdict.highRisk ? 'High-Risk Suspicious Email' : verdictTitle[verdict.label]}
                 </h2>
                 <p className="mt-0.5 text-sm text-fg/85">{verdict.headline}</p>
+                {/* The caveat sits in the banner, legible (text-muted), not only in the footer (26 Nov review, F-10). */}
+                <p className="mt-1 text-xs text-muted">{meta.short} Decision support for an analyst, not a guarantee.</p>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -421,7 +417,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                         <dt className="text-fg/80">Threat Type</dt>
                         <dd className="font-bold text-fg">{threatType}</dd>
                         <dt className="text-fg/80">Coverage</dt>
-                        <dd className="font-bold text-fg" title="Share of the planned checks that returned an answer">{Math.round(verdict.coverage * 100)}%</dd>
+                        <dd className="text-fg" title="Share of the planned checks that returned an answer, by area">
+                          <span className="font-bold">{Math.round(verdict.coverage * 100)}%</span>
+                          {areaCoverage.length > 0 && <span className="mt-1 block text-xs font-normal text-muted">{areaCoverage.join(' · ')}</span>}
+                        </dd>
                       </dl>
                     </div>
                     <RiskByArea areas={areas} onOpen={openTab} />
@@ -488,7 +487,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           </div>
 
           {/* ── DISCLAIMER ── */}
-          <p className="pb-4 text-center text-[11px] text-faint">
+          <p className="pb-4 text-center text-xs text-muted">
             {meta.short} Decision support for an analyst, not a guarantee.
           </p>
         </div>
@@ -496,6 +495,36 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
       </div>{/* end body flex (sidebar + main) */}
     </div>
   );
+}
+
+/* ─── threat type and per-area coverage ─── */
+
+/**
+ * The threat type named on the overview: only for Suspicious and Malicious, and only when the top area actually scored.
+ * A clean result names none (26 Nov review, F-10: every clean sample used to show one).
+ */
+export function threatTypeOf(verdict: Pick<Verdict, 'label' | 'dimensions'>): string {
+  if (verdict.label !== 'suspicious' && verdict.label !== 'malicious') return 'None identified';
+  const d = verdict.dimensions.filter((x) => x.active && x.score > 0).sort((a, b) => b.score - a.score)[0];
+  if (!d) return 'None identified';
+  const m: Record<string, string> = { url: 'Credential Harvesting', attachment: 'Malware Delivery', content: 'Social Engineering', authentication: 'Sender Spoofing', infrastructure: 'Suspicious Infrastructure' };
+  return m[d.dimension] ?? 'Phishing';
+}
+
+const AREA_NAME: Record<string, string> = { authentication: 'Authentication', infrastructure: 'Sender', url: 'Links', attachment: 'Attachments', content: 'Content' };
+
+/** Coverage per area, so 100% overall cannot hide an attachment that was never inspected ("Attachments: 0 of 1 inspected"). */
+export function coverageByArea(verdict: Pick<Verdict, 'dimensions'>, r: ParseStageResult, rows: Pick<CheckRowX, 'id' | 'status'>[]): string[] {
+  const out: string[] = [];
+  const atts = r.attachments.map((a, i) => ({ a, i })).filter((x) => !x.a.inline);
+  for (const d of verdict.dimensions) {
+    if (!d.active) continue;
+    if (d.dimension === 'attachment' && atts.length) {
+      const inspected = atts.filter((x) => rows.some((c) => c.id === `attach.${x.i}.static` && c.status === 'complete')).length;
+      out.push(`Attachments: ${inspected} of ${atts.length} inspected`);
+    } else out.push(`${AREA_NAME[d.dimension] ?? d.dimension}: ${Math.round(d.coverage * 100)}%`);
+  }
+  return out;
 }
 
 /* ─── small helpers ─── */

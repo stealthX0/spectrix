@@ -334,8 +334,14 @@ export function renderTicketText(r: Report): string {
   return L.join('\n');
 }
 
-const mdCell = (x: string | null | undefined) => (x ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-const mdText = (x: string) => x.replace(/([\\`*_{}[\]<>#])/g, '\\$1').replace(/\s+/g, ' ').trim();
+/**
+ * Markdown escaping for message-derived text (subject, display name, check text): the file is pasted into tickets, wikis
+ * and chat, so no value may become HTML, a link or an image (26 Nov review, F-05). mdCell also escapes the table pipe;
+ * mdCode is for values inside a `code span`, where backslashes would show literally.
+ */
+const mdText = (x: string) => x.replace(/([\\`*_{}[\]()<>#!|~])/g, '\\$1').replace(/\s+/g, ' ').trim();
+const mdCell = (x: string | null | undefined) => mdText(x ?? '');
+const mdCode = (x: string | null | undefined) => (x ?? '').replace(/\|/g, '\\|').replace(/`/g, "'").replace(/\s+/g, ' ').trim();
 
 /** Markdown evidence report. */
 export function renderMarkdown(r: Report): string {
@@ -357,20 +363,20 @@ export function renderMarkdown(r: Report): string {
   if (r.senderDomain) {
     const sd = r.senderDomain;
     L.push('## Sender domain', '', 'Looked up like a link in the message (the same sources as any URL).', '', '| Field | Value |', '| --- | --- |',
-      `| Domain URL | \`${mdCell(sd.url).replace(/`/g, "'")}\` |`,
+      `| Domain URL | \`${mdCode(sd.url)}\` |`,
       `| Result | **${mdCell(sd.resultText)}**${sd.sourcesAttempted !== null ? ` · ${sd.sourcesChecked}/${sd.sourcesAttempted} sources` : ''} |`);
     if (sd.lookupScore !== null) L.push(`| Lookup score | ${sd.lookupScore}/100 |`);
     if (sd.summary) L.push(`| Summary | ${mdCell(sd.summary)} |`);
     L.push(`| OpenPhish | ${sd.openphish.replace(/_/g, ' ')} |`);
     if (sd.domainAgeDays !== null) L.push(`| Domain age | ${sd.domainAgeDays} days |`);
-    if (sd.finalUrl) L.push(`| Redirects to | \`${mdCell(sd.finalUrl).replace(/`/g, "'")}\` |`);
+    if (sd.finalUrl) L.push(`| Redirects to | \`${mdCode(sd.finalUrl)}\` |`);
     if (sd.error) L.push(`| Lookup error | ${mdCell(sd.error)} |`);
     L.push('');
     if (sd.reasons.length) L.push('Why it ranked here:', '', ...sd.reasons.map((x) => `- ${mdText(x)}`), '');
     if (sd.signals.length) L.push('Risks detected:', '', ...sd.signals.map((x) => `- **[${x.severity}]** ${mdText(x.title)} (${mdText(x.source)})`), '');
     if (sd.providers.length) L.push(`Sources: ${sd.providers.map((p) => `${mdText(p.name)} ${p.status}`).join(', ')}`, '');
   }
-  if (r.indicators.length) { L.push('## Indicators (defanged)', '', '| Type | Value | Note |', '| --- | --- | --- |', ...r.indicators.map((i) => `| ${mdCell(i.type)} | \`${mdCell(i.value).replace(/`/g, "'")}\` | ${mdCell(i.reason)} |`), ''); }
+  if (r.indicators.length) { L.push('## Indicators (defanged)', '', '| Type | Value | Note |', '| --- | --- | --- |', ...r.indicators.map((i) => `| ${mdCell(i.type)} | \`${mdCode(i.value)}\` | ${mdCell(i.reason)} |`), ''); }
   if (r.findings.length) {
     L.push('## Findings', '');
     for (const f of [...r.findings].sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity])) {
