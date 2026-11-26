@@ -124,7 +124,7 @@ describe('VirusTotal relationship pivots', () => {
     const third = await call('vt-resolutions', 'domain', 'two.example', env);
     assert.equal(third.status, 200);
     assert.deepEqual(read(third.data).steps.map((s) => s.status), ['skipped']);
-    assert.match(third.data.providers[0].error ?? '', /budget reached \(2\/min\)/i);
+    assert.match(third.data.providers[0].error ?? '', /budget reached \(2\/min, 1 more held for attachment lookups\)/i);
     assert.equal(mf.calls.length, 2, 'the third call sent nothing');
   });
 

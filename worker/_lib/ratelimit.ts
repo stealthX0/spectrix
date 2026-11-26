@@ -280,7 +280,7 @@ export async function takeProviderBudget(env: Env, provider: string, now = Date.
   const minute = rpmFor ? states[0] : null;
   const day = daily ? states[states.length - 1] : null;
   if (minute && !minute.allowed) {
-    const reserved = rpmFor !== rpm ? ` (${rpm! - rpmFor!} more held for attachment lookups)` : '';
+    const reserved = rpmFor !== rpm ? `, ${rpm! - rpmFor!} more held for attachment lookups` : '';
     return { ok: false, why: `Request budget reached (${rpmFor}/min${reserved}); retry in ${minute.resetSeconds}s`, retryAfter: Math.max(1, minute.resetSeconds) };
   }
   if (day && !day.allowed) {

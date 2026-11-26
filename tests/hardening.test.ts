@@ -57,7 +57,7 @@ describe('provider quota budgets', () => {
     for (let i = 0; i < 3; i++) assert.equal((await takeProviderBudget({} as never, 'virustotal', t0)).ok, true);
     const blocked = await takeProviderBudget({} as never, 'virustotal', t0);
     assert.equal(blocked.ok, false);
-    assert.match(blocked.why!, /3\/min \(1 more held for attachment lookups\)/);
+    assert.match(blocked.why!, /3\/min, 1 more held for attachment lookups\)/);
     assert.equal(blocked.retryAfter, 50, 'retry when the minute window resets, not a fixed 60 s');
     assert.equal((await takeProviderBudget({} as never, 'virustotal', t0, 1, { priority: true })).ok, true, 'an attachment lookup still gets the held request');
     assert.equal((await takeProviderBudget({} as never, 'virustotal', t0, 1, { priority: true })).ok, false, 'and the global 4/min still holds');
