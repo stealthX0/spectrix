@@ -3,6 +3,20 @@ import type { FileReputation, UrlLookup } from '../../shared/types';
 import { startCapture } from '../components/sandbox/sandboxApi';
 import { api } from './api';
 import type { PipelineDeps } from './fileContentPipeline';
+import type { FileTranslateResponse } from '../../shared/fileContent/wording';
+import { browserLabel, hasBrowserTranslator, translateInBrowser } from './browserTranslate';
+import type { FileTranslateDeps } from './fileTranslate';
+
+/** Translation of a file's foreign-language wording: the Worker's Azure Translator, then this browser's own translator. */
+export function translateDeps(): FileTranslateDeps {
+  return {
+    server: (text, signal) => api<FileTranslateResponse>('/api/file/translate', { method: 'POST', body: { text }, signal }).then((r) => r.data),
+    hasBrowser: hasBrowserTranslator,
+    // the automatic path never starts a language-pack download (that needs a click)
+    browser: (req, signal) => translateInBrowser(req, { allowDownload: false, signal }),
+    browserName: browserLabel,
+  };
+}
 
 export function browserDeps(): PipelineDeps {
   return {

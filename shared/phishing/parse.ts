@@ -4,7 +4,7 @@
  *
  * Pure apart from SHA-256 hashing (WebCrypto). No network access: this stage never contacts a third party.
  */
-import { extractMessage } from './mime';
+import { extractMessage, type RawAttachment } from './mime';
 import { analyzeIdentity } from './brand';
 import { analyzeNotificationImpersonation } from './platform';
 import { fileShareLureFindings, offlineLinkFindings } from './urlTriage';
@@ -126,6 +126,15 @@ export const hashTypeOf = (h: string): HashType | null => (/^[a-f0-9]{64}$/i.tes
 const extOf = (name: string | null) => { const m = name?.toLowerCase().match(/\.([a-z0-9]{1,8})$/); return m ? m[1] : null; };
 
 /* ------------------------------------------------------------------- main */
+
+/**
+ * The raw attachments of the pasted message, extracted exactly as the parse stage does and in the same order, so the
+ * browser can open them for content analysis: the k-th entry is the parse result's attachment k (origin "embedded").
+ */
+export function embeddedAttachmentParts(input: Pick<PhishingInput, 'headers' | 'body'>): RawAttachment[] {
+  const { headers, body } = splitSubmission(input.headers ?? '', input.body ?? '');
+  return extractMessage(headers.trim() ? parseHeaderBlock(headers) : [], body).attachments;
+}
 
 export interface ParseOptions {
   /** Server translators for non-English wording, tried in order (the Worker supplies Azure Translator). */

@@ -8,8 +8,16 @@ import { navigate, publicHref } from '../../lib/router';
 import { hashBytes } from '../../../shared/fileAnalysis';
 import { analyzeDroppedFile, convertActiveScan, unreadableFileCheck, type ActiveScanOutcome, type AttachmentHashRequest, type AttachmentHashResponse, type StaticResult } from '../../../shared/phishing/attachments';
 import type { FileAnalysisReport } from '../../../shared/types';
-import type { BrowserFileResult, ParseStageResult } from '../../../shared/phishing/parse';
-import type { AttachmentOrigin, CheckResult, Finding, Severity } from '../../../shared/phishing/types';
+import { embeddedAttachmentParts, type BrowserFileResult, type ParseStageResult } from '../../../shared/phishing/parse';
+import type { AttachmentOrigin, CheckResult, Finding, PhishingInput, Severity } from '../../../shared/phishing/types';
+import { attachmentContentResult, rankedAttachmentUrls, type AttachmentContentOutcome } from '../../../shared/phishing/attachmentContent';
+import { applyWordingTranslation, type WordingSource } from '../../../shared/fileContent/wording';
+import type { ContentReport, UrlRecord } from '../../../shared/fileContent/types';
+import { runContentAnalysis } from '../../lib/contentAnalysis';
+import { createContentWorker } from '../../lib/contentWorkerFactory';
+import { translateDeps } from '../../lib/fileContentApi';
+import { translateWording } from '../../lib/fileTranslate';
+import { ContentFindings } from '../file/ContentAnalysis';
 
 const sevTone: Record<Severity, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
 const statusTone: Record<CheckResult['status'], Tone> = { complete: 'neutral', failed: 'bad', skipped: 'warn', not_applicable: 'neutral' };
@@ -19,6 +27,10 @@ interface LocalFile { index: number; name: string; size: number; md5: string; sh
 type Origin = AttachmentOrigin | 'dropped';
 type RepState = { status: 'loading' } | { status: 'done'; res: AttachmentHashResponse } | { status: 'error'; message: string };
 type ScanState = { status: 'uploading' } | { status: 'scanning'; link: string | null } | { status: 'final'; outcome: ActiveScanOutcome };
+/** One attachment's content analysis (the File page's engine, in a Web Worker): running, translating its wording, or final. */
+type ContentRun = { name: string; sha256: string | null } & ({ status: 'running' } | { status: 'translating'; language: string } | { status: 'final'; outcome: AttachmentContentOutcome });
+/** A file the browser holds, to open for content analysis: a File, or the bytes of an attachment of the pasted message. */
+interface ContentItem { index: number; name: string; sha256: string | null; source: Blob | Uint8Array }
 
 /**
  * Waits between VirusTotal analysis polls. A small file usually finishes in 20–60 s, so polling starts early and stays at
@@ -76,6 +88,10 @@ export interface AttachmentStage {
   settled: boolean;
   /** Hash, size and static summary of each attachment of the loaded email file, for `withEmailFileResults` (no bytes). */
   emailFileResults: BrowserFileResult[];
+  /** URLs the content analysis found inside the attachments, best first (fed to the link stage). */
+  contentUrls?: UrlRecord[];
+  /** True once every attachment's content was read (URLs known), before wording translation and hash lookups finish. */
+  contentUrlsReady?: boolean;
 }
 
 /** The Attachment Analysis tab: the panel the hook built (drop zone, hash lookups, per-file findings). */
@@ -100,7 +116,7 @@ function providerBadge(c: CheckResult): ReactNode {
  * from an email file) uploaded to VirusTotal, which shares them with its subscribers. Without it each file is inspected in
  * the browser and only its hash leaves the device; the scan is shown as a skipped step.
  */
-export function useAttachmentStage(r: ParseStageResult, files: File[] = [], fromEmail: ReadonlySet<File> = NO_FILES, uploadFiles = false): AttachmentStage {
+export function useAttachmentStage(r: ParseStageResult, files: File[] = [], fromEmail: ReadonlySet<File> = NO_FILES, uploadFiles = false, input?: PhishingInput): AttachmentStage {
   const [locals, setLocals] = useState<LocalFile[]>([]);
   const [rep, setRep] = useState<Record<number, RepState>>({});
   const [scans, setScans] = useState<Record<number, ScanState>>({});
@@ -108,9 +124,12 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
   const [err, setErr] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const [unreadable, setUnreadable] = useState<CheckResult[]>([]);
+  const [contents, setContents] = useState<Record<number, ContentRun>>({});
+  const [contentUrls, setContentUrls] = useState<UrlRecord[]>([]);
+  const [contentUrlsReady, setContentUrlsReady] = useState(false);
   // A new analysis starts clean: dropped files and lookups belong to the message they were added to.
   const [forResult, setForResult] = useState(r);
-  if (forResult !== r) { setForResult(r); setLocals([]); setRep({}); setScans({}); setErr(null); setUnreadable([]); }
+  if (forResult !== r) { setForResult(r); setLocals([]); setRep({}); setScans({}); setErr(null); setUnreadable([]); setContents({}); setContentUrls([]); setContentUrlsReady(false); }
 
   const rows: Row[] = useMemo(() => {
     const forItem = (hash: string | null, name: string | null) =>
@@ -127,6 +146,8 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
     return [...embedded, ...dropped];
   }, [r, locals]);
 
+  const contentResults = useMemo(() => Object.entries(contents).flatMap(([i, c]) => (c.status === 'final' ? [attachmentContentResult({ index: Number(i), filename: c.name, sha256: c.sha256 }, c.outcome)] : [])), [contents]);
+
   const scanResults = useMemo(() => locals.flatMap((l) => {
     const st = scans[l.index];
     return st?.status === 'final' ? [{ index: l.index, ...convertActiveScan(st.outcome, { index: l.index, filename: l.name, sha256: l.sha256 }) }] : [];
@@ -137,13 +158,13 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
     // A file the hash lookup already flags is not counted a second time from its fresh scan.
     const flagged = new Set(repFindings.filter((f) => f.id === 'attachment_hash_malicious' || f.id === 'attachment_hash_suspicious').map((f) => f.indicator?.value));
     const scanFindings = scanResults.flatMap((x) => x.findings).filter((f) => !flagged.has(f.indicator?.value));
-    return [...locals.flatMap((l) => l.result.findings), ...repFindings, ...scanFindings];
-  }, [locals, rep, scanResults]);
+    return [...locals.flatMap((l) => l.result.findings), ...repFindings, ...scanFindings, ...contentResults.flatMap((x) => x.findings)];
+  }, [locals, rep, scanResults, contentResults]);
   const checks = useMemo<CheckResult[]>(
-    () => [...locals.map((l) => l.result.check), ...unreadable, ...Object.values(rep).flatMap((s) => (s.status === 'done' ? s.res.checks : [])), ...scanResults.flatMap((x) => x.checks)],
-    [locals, unreadable, rep, scanResults],
+    () => [...locals.map((l) => l.result.check), ...unreadable, ...Object.values(rep).flatMap((s) => (s.status === 'done' ? s.res.checks : [])), ...scanResults.flatMap((x) => x.checks), ...contentResults.flatMap((x) => x.checks)],
+    [locals, unreadable, rep, scanResults, contentResults],
   );
-  const urls = useMemo(() => [...new Set([...r.attachmentStatic.flatMap((s) => s.urls), ...locals.flatMap((l) => l.result.summary.urls)])], [r, locals]);
+  const urls = useMemo(() => [...new Set([...r.attachmentStatic.flatMap((s) => s.urls), ...locals.flatMap((l) => l.result.summary.urls), ...contentUrls.map((u) => u.url)])], [r, locals, contentUrls]);
 
   const lookup = async (row: Pick<Row, 'index' | 'name' | 'hash' | 'hashType'>): Promise<AttachmentHashResponse | null> => {
     if (!row.hash || !row.hashType) return null;
@@ -219,10 +240,11 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
     setBusy(false);
   };
 
-  // Runs once per analysis: inspect the files attached in the form, look up every hash (embedded, typed or attached),
-  // two at a time, then upload the attached files to VirusTotal for an active scan. The report is held back until this has finished, so the verdict never rests on half the evidence.
+  // Runs once per analysis: inspect the files attached in the form, read the content of every file this browser holds
+  // (alongside), look up every hash (embedded, typed or attached), two at a time, then upload the attached files to VirusTotal for an active scan. The report is held back until this has finished, so the verdict never rests on half the evidence.
   useEffect(() => {
     let live = true;
+    const contentAbort = new AbortController();
     void (async () => {
       const added: LocalFile[] = [];
       const errs: string[] = [];
@@ -245,6 +267,12 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
       if (added.length) setLocals(added);
       if (failed.length) setUnreadable(failed);
       if (errs.length) setErr(errs.join(' '));
+      // Content analysis runs alongside the hash lookups: it reads the inside of every file this browser holds (the files
+      // attached in the form and the attachments of a pasted raw message). The link stage waits for its URLs.
+      const contentTask = analyseContents([
+        ...embeddedItems(r, input),
+        ...added.map((l) => ({ index: l.index, name: l.name, sha256: l.sha256, source: l.file as Blob })),
+      ], () => live, contentAbort.signal, { setContents, setContentUrls, setContentUrlsReady }).catch(() => { if (live) setContentUrlsReady(true); });
       const todo = [
         ...r.attachments.flatMap((a, i) => (!a.inline && a.hash && a.hashType ? [{ index: i, name: a.filename, hash: a.hash, hashType: a.hashType }] : [])),
         ...added.map((l) => ({ index: l.index, name: l.name, hash: l.sha256, hashType: 'sha256' as const })),
@@ -261,9 +289,10 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
         if (uploadFiles) await activeScan(added, () => live, known);
         else setScans((p) => ({ ...p, ...Object.fromEntries(added.map((l) => [l.index, { status: 'final', outcome: { status: 'skipped', reason: NOT_UPLOADED } } satisfies ScanState])) }));
       }
+      await contentTask;
       if (live) setSettled(true);
     })();
-    return () => { live = false; };
+    return () => { live = false; contentAbort.abort(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hashed = rows.filter((x) => x.hash).length;
@@ -313,6 +342,8 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
         })} />
       ) : <Empty>No attachments were found in the message or added to the form.</Empty>}
 
+      <ContentSection contents={contents} />
+
       {urls.length > 0 && (
         <Card title={`URLs and IPs found inside attachments (${urls.length})`}>
           <ul className="space-y-1 text-sm">{urls.map((u) => <li key={u} className="flex flex-wrap items-center gap-2"><Copyable value={u} ioc /><a className="text-xs text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(u)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(u)}`); }}>investigate</a></li>)}</ul>
@@ -327,7 +358,97 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
     [locals],
   );
 
-  return { findings, checks, urls, results, panel, settled, emailFileResults };
+  return { findings, checks, urls, results, panel, settled, emailFileResults, contentUrls, contentUrlsReady };
+}
+
+/** The attachments of the pasted raw message, with their bytes, to open for content analysis (inline parts skipped). */
+function embeddedItems(r: ParseStageResult, input: PhishingInput | undefined): ContentItem[] {
+  if (!input || !r.attachments.some((a) => a.origin === 'embedded' && !a.inline)) return [];
+  let parts: ReturnType<typeof embeddedAttachmentParts>;
+  try { parts = embeddedAttachmentParts(input); } catch { return []; }
+  return parts.flatMap((p, i) => {
+    const meta = r.attachments[i];
+    if (!meta || meta.origin !== 'embedded' || meta.inline || !p.bytes?.byteLength) return [];
+    return [{ index: i, name: meta.filename ?? `attachment ${i + 1}`, sha256: meta.hash && meta.hash.length === 64 ? meta.hash : null, source: p.bytes.slice() }];
+  });
+}
+
+/**
+ * Opens each file with the File page's content analysis (one Web Worker at a time, each with its hard time limit), then
+ * publishes the URLs found inside so the link stage can start, then machine-translates foreign-language wording (only the
+ * extracted text is sent, never the file) and redoes the wording findings. Every file ends with a final outcome.
+ */
+async function analyseContents(items: ContentItem[], alive: () => boolean, signal: AbortSignal, set: {
+  setContents: (f: (p: Record<number, ContentRun>) => Record<number, ContentRun>) => void;
+  setContentUrls: (u: UrlRecord[]) => void;
+  setContentUrlsReady: (b: boolean) => void;
+}): Promise<void> {
+  const put = (it: ContentItem, run: ContentRun) => { if (alive()) set.setContents((p) => ({ ...p, [it.index]: run })); };
+  const base = (it: ContentItem) => ({ name: it.name, sha256: it.sha256 });
+  if (!items.length) { set.setContentUrlsReady(true); return; }
+  if (typeof Worker === 'undefined') {
+    for (const it of items) put(it, { ...base(it), status: 'final', outcome: { status: 'not_run', reason: 'This browser cannot run the content analysis (no Web Worker support), so the inside of the file was not read.' } });
+    set.setContentUrlsReady(true);
+    return;
+  }
+  const done: { it: ContentItem; report: ContentReport; wording: WordingSource | null }[] = [];
+  for (const it of items) {
+    if (!alive()) return;
+    put(it, { ...base(it), status: 'running' });
+    const out = await runContentAnalysis(it.source, it.name, { signal, createWorker: createContentWorker });
+    if (!alive()) return;
+    if (out.status === 'done') { done.push({ it, report: out.report, wording: out.wording ?? null }); if (!out.wording) put(it, { ...base(it), status: 'final', outcome: { status: 'done', report: out.report } }); }
+    else put(it, { ...base(it), status: 'final', outcome: { status: 'stopped', stop: out.status === 'failed' ? 'failed' : out.status } });
+  }
+  set.setContentUrls(rankedAttachmentUrls(done.map((d) => d.report)));
+  set.setContentUrlsReady(true);
+  for (const d of done.filter((x) => x.wording)) {
+    if (!alive()) return;
+    put(d.it, { ...base(d.it), status: 'translating', language: d.wording!.language.name });
+    try {
+      const t = await translateWording(d.wording!, translateDeps(), signal);
+      put(d.it, { ...base(d.it), status: 'final', outcome: { status: 'done', report: applyWordingTranslation(d.report, d.wording!, t), translation: t } });
+    } catch {
+      put(d.it, { ...base(d.it), status: 'final', outcome: { status: 'done', report: d.report } });
+    }
+  }
+}
+
+/** The "Content analysis" section: what was found inside each attachment the browser opened. */
+function ContentSection({ contents }: { contents: Record<number, ContentRun> }) {
+  const list = Object.entries(contents).sort(([a], [b]) => Number(a) - Number(b));
+  if (!list.length) return null;
+  return (
+    <Card title={`Content analysis (${list.length} file${list.length === 1 ? '' : 's'})`}>
+      <p className="mb-3 text-xs text-muted">Each attachment was opened in this browser and its inside read (text, macros, scripts, links and embedded files; nothing was run). Wording in another language was machine-translated first (only the extracted text is sent, never the file). URLs found inside are investigated in Link Analysis. No findings is not proof of safety.</p>
+      <ul className="space-y-4">
+        {list.map(([i, c]) => (
+          <li key={i} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2"><span className="break-all text-sm font-medium">{c.name}</span>{contentBadge(c)}</div>
+            {c.status === 'final' && c.outcome.status === 'done' && (
+              <>
+                {c.outcome.translation && c.outcome.translation.status !== 'not_needed' && <p className="text-xs text-muted">{c.outcome.translation.detail}</p>}
+                <p className="text-xs text-faint">{c.outcome.report.typeLabel}: {c.outcome.report.stats.files} part{c.outcome.report.stats.files === 1 ? '' : 's'} read, {c.outcome.report.urlTotal} URL{c.outcome.report.urlTotal === 1 ? '' : 's'} found{c.outcome.report.complete ? '' : '; partial result (a limit was reached or a part could not be opened)'}.</p>
+                <ContentFindings findings={c.outcome.report.findings.filter((f) => f.rule !== 'url-enrichment')} />
+              </>
+            )}
+            {c.status === 'final' && c.outcome.status === 'not_run' && <p className="text-xs text-muted">{c.outcome.reason}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function contentBadge(c: ContentRun): ReactNode {
+  if (c.status === 'running') return <Spinner label="Reading the content" />;
+  if (c.status === 'translating') return <Spinner label={`Translating the ${c.language} wording`} />;
+  const o = c.outcome;
+  if (o.status === 'not_run') return <Badge tone="warn">not analysed</Badge>;
+  if (o.status === 'stopped') return <Badge tone={o.stop === 'cancelled' ? 'warn' : 'bad'}>{o.stop === 'timeout' ? 'stopped: time limit (possible evasion)' : o.stop === 'failed' ? 'analysis failed (possible evasion)' : 'cancelled'}</Badge>;
+  const scored = o.report.findings.filter((f) => f.severity !== 'info' && f.rule !== 'url-enrichment');
+  const top = scored.some((f) => f.severity === 'high') ? 'high' : scored.some((f) => f.severity === 'medium') ? 'medium' : scored.length ? 'low' : null;
+  return top ? <Badge tone={top === 'low' ? 'info' : top === 'medium' ? 'warn' : 'bad'}>{scored.length} trait{scored.length === 1 ? '' : 's'}, highest {top}</Badge> : <Badge tone="neutral">no suspicious traits found</Badge>;
 }
 
 const NO_FILES: ReadonlySet<File> = new Set();

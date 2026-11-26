@@ -9,7 +9,8 @@ import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
 import { registrableOf } from './domains';
 import { LIMITS } from './types';
 
-export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender';
+/** Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage). */
+export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment';
 
 export interface LinkWrapper { service: string; wrapperUrl: string; /** true when the original could only be recovered approximately */ approximate?: boolean }
 

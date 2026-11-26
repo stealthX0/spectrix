@@ -9,6 +9,7 @@ import { newHistoryId, saveToHistory } from '../../lib/phishingHistory';
 import { useAttachmentStage, type AttachmentStage } from './AttachmentPanel';
 import { allCheckRows, buildPipeline } from './model';
 import { useLinkStage, useSenderStage, type LinkStage, type SenderStage } from './hooks';
+import { useRenderStage, type RenderStage } from './renderStage';
 import { InvestigationDashboard } from './InvestigationDashboard';
 import { NO_ACTIVE_SCANS, type ScanChoices } from './formHelpers';
 
@@ -38,27 +39,32 @@ export interface ResultsShellProps {
  */
 export function ResultsShell({ r, input, files = [], fromEmail, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
   const sender = useSenderStage(r);
-  const att = useAttachmentStage(r, files, fromEmail, scan.uploadFiles);
-  const links = useLinkStage(r, input, scan.visitLinks);
-  const ready = sender.settled && links.settled && att.settled;
+  const att = useAttachmentStage(r, files, fromEmail, scan.uploadFiles, input);
+  // The link investigation starts once the attachments' content was read, so the URLs found inside them are investigated too.
+  const attachmentUrls = useMemo(() => (att.contentUrls ?? []).map((u) => u.url), [att.contentUrls]);
+  const links = useLinkStage(r, input, scan.visitLinks, { urls: attachmentUrls, ready: att.contentUrlsReady ?? true });
+  const render = useRenderStage(links);
+  const ready = sender.settled && links.settled && att.settled && render.settled;
   const firedReady = useRef(false);
   useEffect(() => {
     if (ready && !firedReady.current) { firedReady.current = true; onReady?.(); }
   }, [ready, onReady]);
   return ready
-    ? <FinishedReport r={r} input={input} sender={sender} links={links} att={att} startedAt={startedAt} historyEnabled={historyEnabled} onHistorySaved={onHistorySaved} onNewAnalysis={onNewAnalysis} />
-    : <RunningChecks sender={sender} links={links} att={att} linkCount={r.links.length} fileCount={files.length} />;
+    ? <FinishedReport r={r} input={input} sender={sender} links={links} att={att} render={render} startedAt={startedAt} historyEnabled={historyEnabled} onHistorySaved={onHistorySaved} onNewAnalysis={onNewAnalysis} />
+    : <RunningChecks sender={sender} links={links} att={att} render={render} linkCount={r.links.length} fileCount={files.length} />;
 }
 
 /** What the analyst sees while the lookups run: one line per stage, and no result. */
-function RunningChecks({ sender, links, att, linkCount, fileCount }: { sender: SenderStage; links: LinkStage; att: AttachmentStage; linkCount: number; fileCount: number }) {
+function RunningChecks({ sender, links, att, render, linkCount, fileCount }: { sender: SenderStage; links: LinkStage; att: AttachmentStage; render: RenderStage; linkCount: number; fileCount: number }) {
+  const renderDone = render.rows.filter((x) => x.status === 'final').length;
   const total = sender.plan.requests.length;
   const done = total - sender.running;
   const rows: { id: string; label: string; state: 'done' | 'running' | 'none'; note: string }[] = [
     { id: 'parse', label: 'Message parsed', state: 'done', note: 'headers, links, attachments and wording' },
     { id: 'sender', label: 'Sender intelligence', state: total === 0 ? 'none' : sender.settled ? 'done' : 'running', note: total === 0 ? 'nothing to look up' : `${done} of ${total} lookups finished` },
-    { id: 'links', label: 'Links', state: linkCount === 0 ? 'none' : links.settled ? 'done' : 'running', note: linkCount === 0 ? 'no links found' : `${linkCount} link${linkCount === 1 ? '' : 's'} being checked` },
-    { id: 'attachments', label: 'Attachments', state: att.settled ? 'done' : 'running', note: fileCount > 0 ? `${fileCount} file${fileCount === 1 ? '' : 's'}: hash lookups and VirusTotal active scan (can take a few minutes)` : 'hash lookups' },
+    { id: 'attachments', label: 'Attachments', state: att.settled ? 'done' : 'running', note: fileCount > 0 ? `${fileCount} file${fileCount === 1 ? '' : 's'}: content analysis, hash lookups and VirusTotal active scan (can take a few minutes)` : 'content analysis and hash lookups' },
+    { id: 'links', label: 'Links', state: links.settled ? (linkCount === 0 && !links.stage ? 'none' : 'done') : 'running', note: !att.contentUrlsReady && att.contentUrlsReady !== undefined ? 'waiting for the URLs inside the attachments' : linkCount === 0 && !links.stage && links.settled ? 'no links found' : `${linkCount} link${linkCount === 1 ? '' : 's'} in the message${att.contentUrls?.length ? ` and ${att.contentUrls.length} from attachments` : ''} being checked` },
+    { id: 'render', label: 'Rendered pages', state: !links.settled ? 'running' : render.settled && !render.rows.length ? 'none' : render.settled ? 'done' : 'running', note: !links.settled ? (links.active ? 'waiting for the link lookups' : 'not selected: "Visit the links" was not ticked') : !links.active ? 'not selected: "Visit the links" was not ticked' : render.rows.length ? `${renderDone} of ${render.rows.length} pages rendered by a remote browser (2 at a time)` : 'nothing to render' },
   ];
   return (
     <div className="ph-results space-y-3 rounded-xl border border-line bg-bg2/60 p-4" role="status" aria-live="polite">
@@ -77,12 +83,12 @@ function RunningChecks({ sender, links, att, linkCount, fileCount }: { sender: S
 }
 
 /** The single-page investigation dashboard. Mounted only after every stage has settled, so the verdict is computed once from complete evidence. */
-export function FinishedReport({ r: parsed, input, sender, links, att, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
+export function FinishedReport({ r: parsed, input, sender, links, att, render, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; render?: RenderStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
   // The loaded email file's attachments were hashed and inspected in the browser: fold that in so the inventory, coverage
   // and report treat them as the message's own attachments.
   const r = useMemo(() => withEmailFileResults(parsed, att.emailFileResults), [parsed, att.emailFileResults]);
-  const findings = useMemo(() => sortFindings(dedupeFindings([...r.findings, ...sender.findings, ...(links.stage?.findings ?? []), ...att.findings])), [r.findings, sender.findings, links.stage, att.findings]);
-  const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: links.stage?.checks ?? [], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, att.checks]);
+  const findings = useMemo(() => sortFindings(dedupeFindings([...r.findings, ...sender.findings, ...(links.stage?.findings ?? []), ...(render?.findings ?? []), ...att.findings])), [r.findings, sender.findings, links.stage, render?.findings, att.findings]);
+  const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: [...(links.stage?.checks ?? []), ...(render?.checks ?? [])], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, render?.checks, att.checks]);
   const verdict = useMemo(() => computeVerdict({ parse: r, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, status: c.status, result: c.result ?? null, detail: c.detail })) }), [r, findings, rows]);
   const pipeline = useMemo(() => buildPipeline(rows, { provisional: verdict.provisional, unavailable: verdict.label === 'analysis_unavailable' }), [rows, verdict]);
   // History: one entry per investigation, updated as lookups complete. Only the exported report is stored. Its id is also
@@ -113,7 +119,7 @@ export function FinishedReport({ r: parsed, input, sender, links, att, startedAt
       <InvestigationDashboard
         r={r} input={input} verdict={verdict} findings={findings} rows={rows}
         pipeline={pipeline} report={report}
-        sender={sender} links={links} att={att} startedAt={startedAt}
+        sender={sender} links={links} att={att} render={render} startedAt={startedAt}
         onNewAnalysis={onNewAnalysis} historyEnabled={historyEnabled}
       />
     </div>

@@ -20,7 +20,7 @@ import type { LinkSource } from './links';
 
 /* ------------------------------------------------------------------ types */
 
-export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender'];
+export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment'];
 /** Full lookups per request. Each one fans out into ~10-40 outbound subrequests, so the cap is deliberately small. */
 export const DEEP_HARD_CAP = 4;
 export const DEEP_DEFAULT = 2;
@@ -298,6 +298,7 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
     const signals = analyzeUrlHeuristics(p);
     const reasons: string[] = [];
     if (fromSender) reasons.push('Sender domain (From address): looked up first, like a link in the message');
+    if (m.sources.has('attachment')) reasons.push('Found inside an attachment');
     let score = signals.reduce((n, s) => n + POINTS[s.severity], 0);
     for (const s of signals) if (s.severity !== 'info' && reasons.length < 4) reasons.push(s.title);
 

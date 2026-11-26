@@ -5,9 +5,10 @@
  */
 import { CONTENT_HARD_TIMEOUT_MS } from '../../shared/fileContent/limits';
 import type { ContentReport } from '../../shared/fileContent/types';
+import type { WordingSource } from '../../shared/fileContent/wording';
 
 export type ContentOutcome =
-  | { status: 'done'; report: ContentReport }
+  | { status: 'done'; report: ContentReport; /** Foreign-language text to translate (see shared/fileContent/wording.ts). */ wording?: WordingSource | null }
   | { status: 'timeout' }
   | { status: 'cancelled' }
   | { status: 'failed'; message: string };
@@ -49,9 +50,9 @@ export function runContentAnalysis(source: Blob | Uint8Array, name: string, o: R
     try { worker = o.createWorker(); }
     catch (e) { done({ status: 'failed', message: e instanceof Error ? e.message : 'The analysis worker could not start.' }); return; }
     worker.onmessage = (e) => {
-      const m = e.data as { type?: string; report?: ContentReport; message?: string; files?: number; entry?: string };
+      const m = e.data as { type?: string; report?: ContentReport; wording?: WordingSource | null; message?: string; files?: number; entry?: string };
       if (m?.type === 'progress') o.onProgress?.({ files: m.files ?? 0, entry: m.entry ?? '' });
-      else if (m?.type === 'done' && m.report) done({ status: 'done', report: m.report });
+      else if (m?.type === 'done' && m.report) done({ status: 'done', report: m.report, wording: m.wording ?? null });
       else if (m?.type === 'error') done({ status: 'failed', message: m.message ?? 'The analysis failed.' });
     };
     worker.onerror = (e) => done({ status: 'failed', message: e.message ?? 'The analysis worker crashed.' });

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { planSenderChecks, type SenderCheckRequest, type SenderCheckResponse } from '../../../shared/phishing/sender';
 import { assembleUrlStage, type RankedLink, type UrlStageResult } from '../../../shared/phishing/urlTriage';
+import { pickRenderTargets } from '../../../shared/phishing/renderedPage';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { PhishingInput } from '../../../shared/phishing/types';
 
@@ -99,6 +100,28 @@ export async function callUrlStage(send: (signal: AbortSignal) => Promise<UrlSta
   }
 }
 
+/** Links found inside attachments by the content analysis, added to the link stage once that analysis has finished. */
+export interface AttachmentLinks {
+  /** Attachment URLs, best first. */
+  urls: string[];
+  /** False while the attachments are still being read: the link investigation waits for their URLs. */
+  ready: boolean;
+}
+/** Attachment URLs sent with the message's own links (the request takes at most 200 links in all). */
+export const MAX_ATTACHMENT_LINKS = 20;
+const NO_ATTACHMENT_LINKS: AttachmentLinks = { urls: [], ready: true };
+
+/**
+ * The order of the full lookups after the first request: the top attachment URL, the sender domain and the top body link
+ * first (they are also the pages rendered by Browserless, see shared/phishing/renderedPage.ts), then the other candidates
+ * by rank. Only links not looked up yet are returned.
+ */
+export function lookupOrder(st: UrlStageResult, attachmentTop: string | null): string[] {
+  const priority = pickRenderTargets(st.ranked, attachmentTop).map((t) => t.url);
+  const open = (u: string) => !st.lookups[u] && !st.lookupErrors[u];
+  return [...new Set([...priority, ...st.deepCandidates])].filter(open);
+}
+
 export interface LinkStage {
   stage: UrlStageResult | null;
   busy: boolean;
@@ -113,6 +136,8 @@ export interface LinkStage {
   settled: boolean;
   /** True when the analyst ticked "Visit the links": only then are the links themselves requested. */
   active: boolean;
+  /** The top-ranked URL found inside the attachments, when any (it is looked up and its page rendered). */
+  attachmentTop?: string | null;
 }
 
 /**
@@ -121,17 +146,23 @@ export interface LinkStage {
  * `visitLinks` is the analyst's opt-in for this investigation: only then do the full lookups request the links themselves
  * (redirect trace). Otherwise every lookup, including re-runs, is passive.
  */
-export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLinks = false): LinkStage {
+export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLinks = false, fromAttachments: AttachmentLinks = NO_ATTACHMENT_LINKS): LinkStage {
   const [stage, setStage] = useState<UrlStageResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [investigatedAt, setInvestigatedAt] = useState<number | null>(null);
-  const [settled, setSettled] = useState(r.links.length === 0);
+  const attachmentUrls = useMemo(() => fromAttachments.urls.slice(0, MAX_ATTACHMENT_LINKS), [fromAttachments.urls]);
+  const attachmentTop = attachmentUrls[0] ?? null;
+  const hasLinks = r.links.length > 0 || attachmentUrls.length > 0;
+  const [settled, setSettled] = useState(r.links.length === 0 && fromAttachments.ready && attachmentUrls.length === 0);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
   const payload = (deep?: string[]) => ({
-    links: r.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper })),
+    links: [
+      ...r.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper })),
+      ...attachmentUrls.map((url) => ({ url, text: null, sources: ['attachment' as const], count: 1, wrapped: false })),
+    ].slice(0, 200),
     context: {
       senderDomains: r.indicators.domains.filter((d) => d.roles.some((x) => ['from', 'return_path', 'dkim', 'sender_header'].includes(x))).map((d) => d.domain),
       claimedDomains: input.sender?.domain ? [input.sender.domain] : [],
@@ -156,11 +187,12 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
     const ac = new AbortController();
     abort.current = ac;
     setBusy(true); setError(null);
-    // Triage + feed check + the top link, then the next-ranked links one request each, up to MAX_FULL_LOOKUPS in all.
+    // Triage + feed check + the top link, then the top attachment link, the sender domain and the top body link (the pages
+    // that are also rendered), then the next-ranked links, one request each, up to MAX_FULL_LOOKUPS in all.
     const first = await call(ac.signal);
     let acc = first;
     for (let n = 1; acc && n < MAX_FULL_LOOKUPS; n++) {
-      const next = pending(acc)[0];
+      const next = lookupOrder(acc, attachmentTop)[0];
       if (!next) break;
       const d = await call(ac.signal, [next]);
       if (!d) break;
@@ -171,8 +203,11 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
     setSettled(true);
   };
 
-  // Always investigate once after parsing; the report waits for this to settle.
-  useEffect(() => { if (r.links.length > 0) void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Always investigate once after parsing, once the attachments' URLs are known; the report waits for this to settle.
+  useEffect(() => {
+    if (!fromAttachments.ready) return;
+    if (hasLinks) void run(); else setSettled(true);
+  }, [fromAttachments.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled, active: visitLinks };
+  return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled, active: visitLinks, attachmentTop };
 }

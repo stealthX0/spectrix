@@ -18,6 +18,7 @@ import { baseOf, extOf, HAZARD_LABEL, safeName, safeSegment } from './names';
 import { runRules } from './rules';
 import type { ContentEntry, ContentReport, EmbeddedFile, TextBlock } from './types';
 import { collectUrls } from './urls';
+import { wordingSource, type WordingSource } from './wording';
 import { entryRange, findAppendedZip, readZipDirectory, readZipEntry } from './zip';
 
 export interface AnalyzeOptions {
@@ -47,6 +48,15 @@ const ZIP_LIKE = new Set(['zip', 'ooxml', 'odf', 'jar']);
 const PACKAGE_EXEC = /\.(?:exe|dll|scr|com|bat|cmd|ps1|vbs|js|hta|wsf|lnk|iso|img|jar|msi)$/i;
 
 export async function analyzeContent(bytes: Uint8Array, name: string, opts: AnalyzeOptions = {}): Promise<ContentReport> {
+  return (await analyzeContentWithWording(bytes, name, opts)).report;
+}
+
+/**
+ * The report, plus the readable text when it is prose in a language other than English (`wording`): the caller sends
+ * that text, never the file, for machine translation and applies the result with applyWordingTranslation (./wording.ts).
+ * Kept out of the report so the text is never exported or stored with it.
+ */
+export async function analyzeContentWithWording(bytes: Uint8Array, name: string, opts: AnalyzeOptions = {}): Promise<{ report: ContentReport; wording: WordingSource | null }> {
   const budget = new Budget(opts.now ?? null, opts.maxMs ?? LIMITS.maxParseMs);
   const entries: ContentEntry[] = [];
   const whyOf = new Map<number, string>();
@@ -277,7 +287,7 @@ export async function analyzeContent(bytes: Uint8Array, name: string, opts: Anal
     // a partial result: a limit tripped, something was not opened, a rule could not run, or the wording could not be read
     complete: budget.truncated.length === 0 && notOpened.length === 0 && !findings.some((f) => f.partial),
   };
-  return report;
+  return { report, wording: report.findings.some((f) => f.rule === 'lure-wording' && f.partial) ? wordingSource(env.texts) : null };
 }
 
 const EXCERPT_ORDER: Record<string, number> = { macro: 0, script: 1, formula: 2, field: 3, text: 4, strings: 5, 'html-source': 9 };
