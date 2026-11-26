@@ -19,7 +19,7 @@ export const PAGE_TEXT_SHOWN = 6000;
  * The conclusive tier's result (shared/pageConclusive.ts): "Conclusive: <technique>" with every signal (A to C) and its
  * evidence, or "Not conclusive" with the missing signals. Defanged plain text; nothing is a link.
  */
-export function CombinationBlock({ c }: { c: Combination }) {
+export function CombinationBlock({ c, confidence }: { c: Combination; confidence?: UrlSignal['confidence'] }) {
   return (
     <div role="group" aria-label={c.conclusive ? 'Conclusive combination' : 'Partial combination'} className={`mt-2 rounded-md border p-2 ${c.conclusive ? 'border-rose/60 bg-rose/15' : 'border-amber/40 bg-amber/10'}`}>
       <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -37,26 +37,35 @@ export function CombinationBlock({ c }: { c: Combination }) {
           </li>
         ))}
       </ul>
+      {confidence && <p className="mt-1 text-[11px] text-faint">Sandbox capture · {confidence} confidence</p>}
     </div>
   );
 }
 
+/**
+ * True for a finding the "Attack technique" block shows in full (a named technique, or a conclusive or partial
+ * combination). The page-findings list leaves these out, so one finding is never shown twice.
+ */
+export const inTechniqueBlock = (s: UrlSignal): boolean => !!techniqueOf(s) || !!(s.combination && validCombination(s.combination));
+
 /** "Attack technique detected": each named technique with severity, one line and its evidence, as defanged plain text. */
 export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
   const hits = signals.map((s) => ({ s, name: techniqueOf(s) })).filter((x): x is { s: UrlSignal; name: string } => !!x.name);
-  const combos = signals.map((s) => (s.combination ? validCombination(s.combination) : null)).filter((c): c is Combination => !!c).sort((a, b) => Number(b.conclusive) - Number(a.conclusive));
-  const conclusive = combos.filter((c) => c.conclusive);
+  const combos = signals.map((s) => ({ s, c: s.combination ? validCombination(s.combination) : null })).filter((x): x is { s: UrlSignal; c: Combination } => !!x.c).sort((a, b) => Number(b.c.conclusive) - Number(a.c.conclusive));
+  const conclusive = combos.filter((x) => x.c.conclusive);
   return (
     <div role="region" aria-label="Attack technique" className={`rounded-lg border p-3 ${hits.length || conclusive.length ? 'border-rose/40 bg-rose/10' : 'border-line bg-bg2/40'}`}>
       <h4 className="text-sm font-semibold">{hits.length || conclusive.length ? `Attack technique detected (${hits.length + conclusive.length})` : 'No known technique matched'}</h4>
-      {combos.map((c) => <CombinationBlock key={`${c.technique}-${c.conclusive}`} c={c} />)}
+      {combos.map(({ s, c }) => <CombinationBlock key={`${c.technique}-${c.conclusive}`} c={c} confidence={s.confidence} />)}
       {hits.length ? (
         <ul className="mt-2 space-y-2">
           {hits.map(({ s, name }) => (
             <li key={s.id} className="text-sm">
               <span className="flex flex-wrap items-center gap-2"><Badge tone={SEV_TONE[s.severity]}>{s.severity}</Badge><span className="font-medium">{name}</span></span>
               <p className="mt-0.5 break-words text-[13px] text-muted">{s.title}</p>
-              {!!s.evidence?.length && <ul className="mt-1 space-y-0.5">{s.evidence.slice(0, 4).map((e, i) => <li key={i} className="break-all font-mono text-[11px] text-faint">{defang(e)}</li>)}</ul>}
+              {s.detail && <p className="mt-0.5 break-words text-[13px] text-muted">{s.detail}</p>}
+              {!!s.evidence?.length && <ul className="mt-1 space-y-0.5">{s.evidence.map((e, i) => <li key={i} className="break-all font-mono text-[11px] text-faint">{defang(e)}</li>)}</ul>}
+              {s.confidence && <p className="mt-1 text-[11px] text-faint">Sandbox capture · {s.confidence} confidence</p>}
             </li>
           ))}
         </ul>
@@ -71,14 +80,19 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
   const findings = result.signals.filter((s) => s.severity !== 'info');
   const notes = result.signals.filter((s) => s.severity === 'info');
   const otherHosts = c.hosts.filter((h) => h !== c.finalHost);
+  const rest = result.signals.filter((s) => !inTechniqueBlock(s));
+  const above = result.signals.length - rest.length;
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px]">
         <Section title={`Page findings (${findings.length}${notes.length ? ` + ${notes.length} notes` : ''})`} note={CLEAN_IS_NOT_SAFE}>
           <TechniqueBlock signals={result.signals} />
-          {result.signals.length
-            ? <ul className="space-y-2">{result.signals.map((s) => <PageFinding key={s.id} s={s} />)}</ul>
-            : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="info" /> The page rules found nothing. That is not an all-clear.</p>}
+          {rest.length
+            ? <>
+                {above > 0 && <h4 className="pt-1 text-sm font-semibold">Other findings ({rest.length})</h4>}
+                <ul className="space-y-2">{rest.map((s) => <PageFinding key={s.id} s={s} />)}</ul>
+              </>
+            : above > 0 ? null : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="info" /> The page rules found nothing. That is not an all-clear.</p>}
         </Section>
         <Section title="Screenshot">
           {result.screenshot

@@ -357,6 +357,19 @@ describe('conclusive tier: both pages render it as escaped plain text', () => {
     });
   }
 
+  it('each finding is shown once: the technique block has it in full and the page-findings list leaves it out', () => {
+    const html = renderToString(createElement(CaptureResults, { result: res })).replace(/<!-- -->/g, '');
+    const count = (t: string) => html.split(t).length - 1;
+    assert.equal(count('Conclusive: Device code phishing'), 1, 'the conclusive combination once');
+    const dc = res.signals.find((x) => x.id === 'sandbox-device-code')!;
+    assert.ok(dc);
+    const esc = (t: string) => renderToString(createElement('i', null, t)).slice(3, -4);
+    assert.equal(count(esc(dc.title)), 1, 'the device-code finding once');
+    if (dc.detail) assert.equal(count(esc(dc.detail)), 1, 'its description is kept, once');
+    assert.equal(count('Every independent signal this technique needs'), 0, 'the conclusive finding is not repeated as a list item');
+    assert.match(html, /Sandbox capture · high confidence/, 'the confidence line is kept in the block');
+  });
+
   it('a partial match renders "Not conclusive" with the missing signal', () => {
     const c = lure(LURE_HOST, LURE_TEXT.replace('HXQ4M8BTP', 'XXXXXXXXX'));
     const html = renderToString(createElement(CaptureResults, { result: { ...res, capture: c, signals: run(c) } })).replace(/<!-- -->/g, '');
