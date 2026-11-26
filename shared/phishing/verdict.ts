@@ -112,7 +112,7 @@ export interface Verdict {
    * independent areas). The label stays Suspicious: nothing is confirmed by threat intelligence, but the message should
    * be handled as a likely attack.
    */
-  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern'; title: string; detail: string } | null;
+  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern' | 'rendered_credential_lure'; title: string; detail: string } | null;
   reasons: Reason[];
   mitigating: string[];
   conflicts: string[];
@@ -195,6 +195,11 @@ function assessCoverage(parse: ParseStageResult, checks: CheckRow[]): Coverage {
       else if (!rep) gaps.push({ critical: false, text: `Attachment "${a.filename ?? `#${i + 1}`}": no hash reputation lookup completed.` });
     }
     cov.attachment.coverage = sum / real.length;
+  }
+  // The inside of a file that was not read (the analysis could not run, failed or timed out) is a critical gap: an
+  // attachment nobody looked inside can never be cleared, so the message cannot be "likely legitimate".
+  for (const c of checks.filter((x) => /^attach\.\d+\.content$/.test(x.id) && (x.status === 'failed' || x.status === 'skipped') && x.result !== 'cancelled')) {
+    gaps.push({ critical: true, text: `${c.label}: the inside of the file was not read${c.detail ? ` (${c.detail.replace(/\.$/, '')})` : ''}.` });
   }
 
   /* content */
@@ -297,7 +302,11 @@ export function computeVerdict(input: VerdictInput): Verdict {
 
   const mal = byId((f) => f.id === 'attachment_hash_malicious' && f.severity === 'critical');
   const urlHit = byId(confirmUrl);
+  // A conclusive combination on a rendered page: every independent signal of a hard-coded technique matched on the same
+  // page (re-validated in renderedPage.ts). The URL tools call that Malicious from page evidence alone, and so does this.
+  const pageConclusive = byId((f) => norm(f.id) === 'url_rendered_conclusive' && f.severity === 'critical' && f.exactness === 'exact');
   if (mal.length) hit('exact_malware_hash', `An attachment's exact hash is confirmed as malware: ${mal[0].title}.`, mal);
+  else if (pageConclusive.length) hit('rendered_page_conclusive', `A linked page, rendered in a remote browser, shows a complete attack technique: ${pageConclusive[0].title.replace(/^The rendered page is conclusive /, '')}. Every required signal matched on the page.`, pageConclusive);
   else if (urlHit.length) hit('exact_url_confirmed', `A link's exact destination is confirmed as ${urlHit.some((f) => norm(f.id) === 'url_listed_phishing') ? 'phishing' : 'malicious'} by a trusted source: ${urlHit[0].title}.`, urlHit);
   else {
     // two independent sources against the same exact URL
@@ -393,6 +402,17 @@ export function computeVerdict(input: VerdictInput): Verdict {
     const dnsBlocked = byId((f) => norm(f.id) === 'url_dns_blocked' && f.exactness !== 'contextual' && !!f.indicator);
     const engineHits = byId((f) => norm(f.id) === 'url_engine_detections' && atLeast(f.severity, 'medium') && f.exactness === 'exact' && !!f.indicator);
     const dnsEngineMatch = dnsBlocked.find((d) => engineHits.some((e) => e.indicator!.value === d.indicator!.value));
+    // A rendered page that collects passwords or codes, together with a lure: the message impersonates someone, asks for
+    // credentials or disguises the link, or the same page shows another phishing trait (brand imitation, kit code).
+    const credPages = byId((f) => f.id === 'url_rendered_credential_form' && atLeast(f.severity, 'high'));
+    const lureWhy = has('content_credential_request') ? 'the message asks the reader to sign in or verify an account'
+      : has('link_text_mismatch') ? 'the link text hides where it really goes'
+      : findings.some((f) => IMPERSONATION.has(f.id) && atLeast(f.severity, 'medium')) ? 'the message impersonates a trusted organisation' : null;
+    const credPageLure = credPages.map((page) => {
+      const samePage = findings.find((f) => f.id === 'url_rendered_page_signal' && atLeast(f.severity, 'medium') && f.indicator?.value === page.indicator?.value);
+      const why = lureWhy ?? (samePage ? `the same page also shows ${samePage.title.replace(/^The rendered page shows /, '')}` : null);
+      return why ? { page, why } : null;
+    }).find((x) => x !== null) ?? null;
     if (has('bec_payment_reply_redirect') && corroborated.length) {
       highRisk = { id: 'bec_pattern', title: 'High risk: matches business email compromise (invoice / payment fraud)', detail: `The message asks for payment, sends replies to a different organisation, and ${corroborated.slice(0, 2).join(' and ')}.` };
     } else if (dnsEngineMatch) {
@@ -405,6 +425,8 @@ export function computeVerdict(input: VerdictInput): Verdict {
     } else if (has('notification_platform_impersonation', 'high') && (has('content_claims_recipient_org', 'medium') || has('sender_address_names_other_org', 'medium') || has('content_credential_request') || has('content_document_share_lure'))) {
       const also = [has('content_claims_recipient_org', 'medium') ? 'presents itself as coming from your own organisation' : '', has('sender_address_names_other_org', 'medium') ? 'its sender address wears another organisation\'s name' : '', has('content_credential_request') || has('content_document_share_lure') ? 'asks you to open a document or enter a code' : ''].filter(Boolean);
       highRisk = { id: 'notification_lure_pattern', title: 'High risk: a fake signing / sharing notification', detail: `The message imitates a platform notification but its main button leads elsewhere, and it ${also.slice(0, 2).join(' and ')}. Authentication passing only shows the mailbox is real (often a compromised partner account).` };
+    } else if (credPageLure) {
+      highRisk = { id: 'rendered_credential_lure', title: 'High risk: a linked page asks for credentials', detail: `A remote browser rendered ${credPageLure.page.indicator?.value ?? 'a linked page'} and it asks for a password or code, and ${credPageLure.why}. That is the core of credential phishing, even though no threat feed lists the page yet.` };
     } else if (strongAreas.length >= 3 && risk >= T.convergentRisk) {
       highRisk = { id: 'convergent_evidence', title: 'High risk: strong warning signs from several independent areas', detail: `${strongAreas.map((d) => d.dimension).join(', ')} each point to an attack, although no single item is confirmed by threat intelligence.` };
     }
@@ -472,7 +494,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
 
   /* 11. what to do next */
   const actions: string[] = [];
-  const hasCred = findings.some((f) => ['content_credential_request', 'attachment_html_credential_form', 'link_text_mismatch'].includes(f.id));
+  const hasCred = findings.some((f) => ['content_credential_request', 'attachment_html_credential_form', 'link_text_mismatch', 'url_rendered_credential_form', 'url_rendered_conclusive'].includes(f.id));
   if (label === 'malicious') {
     actions.push('Do not click links or open attachments in this message.');
     actions.push('Block the sender, the sending domain and the listed URLs / file hashes at the mail gateway and web proxy.');
@@ -488,6 +510,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
   } else if (label === 'suspicious') {
     actions.push('Treat the message as unverified: do not click links, open attachments or act on requests in it.');
     if (highRisk) actions.push('Handle it as a likely attack: block the sender and search for the same message in other mailboxes.');
+    if (highRisk?.id === 'rendered_credential_lure') actions.push('If anyone entered a password or code on the linked page: reset the password, revoke active sessions and review recent sign-ins and mailbox rules.');
     actions.push('Confirm the request with the sender through a different channel, using a phone number or address you already know.');
     if (critGaps.length) actions.push('Complete the checks listed under "What is missing": they could confirm or clear it.');
     actions.push('If it looks like a brand or colleague impersonation, report it to your security team.');

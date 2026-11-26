@@ -24,6 +24,14 @@ export const CONCLUSIVE_TECHNIQUES: Readonly<Record<string, ConclusiveTechnique>
       { key: 'C', label: 'Pretext or pressure next to the code (copy button, live countdown, auto-opened sign-in, access-gating wording)' },
     ],
   },
+  'credential-harvest': {
+    name: 'Credential harvesting page',
+    required: [
+      { key: 'A', label: 'Page presents itself as a brand on a domain that brand does not operate, or the domain imitates a brand' },
+      { key: 'B', label: 'Page asks for a password or one-time code' },
+      { key: 'C', label: 'The credential form sends what is typed somewhere suspicious (another non-provider site, a raw IP, plain HTTP, a script-only destination, a look-alike host), or the domain is under 30 days old' },
+    ],
+  },
 };
 
 export const conclusiveId = (technique: string): string => `sandbox-conclusive-${technique}`;

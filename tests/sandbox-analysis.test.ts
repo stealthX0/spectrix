@@ -298,21 +298,24 @@ describe('M4: common legitimate pages do not tip into Suspicious', () => {
     assert.deepEqual(s.map((x) => [x.id, x.severity]), [['sandbox-hidden-iframe', 'medium']]);
   });
 
-  it('a phishing-shaped capture (brand title + password form posting to an unknown host) is still Suspicious', () => {
+  it('a brand title + password form posting to an unknown host is the conclusive credential-harvesting page; posting to its own host is Suspicious', () => {
     const c = capture({ title: 'PayPal: Log in to your account', forms: [form({ crossSite: true, actionHost: 'collect.attacker.example.org', actionUrl: 'https://collect.attacker.example.org/p.php' })] });
-    assert.equal(verdict(c), 'suspicious');
+    assert.equal(verdict(c), 'malicious');
+    assert.equal(verdict(capture({ title: 'PayPal: Log in to your account', forms: [form()] })), 'suspicious', 'no harvesting trait: capped');
   });
 
   it('findings about the same credential form count once toward the score, at the strongest', () => {
     const c = capture({ title: 'PayPal: Log in', forms: [form({ crossSite: true, actionHost: 'login.paypa1.com', actionUrl: 'https://login.paypa1.com/p' })] });
     const signals = analyzePage(c, []).signals;
-    const grouped = signals.filter((x) => x.group === CREDENTIAL_GROUP);
+    // ordinary findings only: the conclusive credential-harvest finding shares the group but decides by itself
+    const grouped = signals.filter((x) => x.group === CREDENTIAL_GROUP && !x.combination);
     assert.ok(grouped.length >= 2, grouped.map((x) => x.id).join());
     const age: UrlSignal = { id: 'age-new', severity: 'high', source: 'rdap', title: 'Domain registered only 2 days ago' };
     const withAge = combinedAssessment({ ...lookup, signals: [age] }, signals, c);
     assert.ok(withAge.signals.some((x) => x.id === 'sandbox-young-domain-login' && x.group === CREDENTIAL_GROUP));
     const onlyStrongest = combinedAssessment(lookup, [grouped[0]], c).score;
     assert.equal(combinedAssessment(lookup, grouped, c).score, onlyStrongest, 'the extra findings of the group add nothing');
-    assert.equal(withAge.verdict, 'suspicious', 'grouping never removes the strongest finding; page findings alone are still never malicious');
+    assert.equal(combinedAssessment(lookup, grouped, c).verdict, 'suspicious', 'ordinary page findings alone are never malicious');
+    assert.equal(withAge.verdict, 'malicious', 'with the conclusive combination (look-alike destination) it is');
   });
 });

@@ -138,6 +138,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `url_risky_file_type` | 12 | url hygiene | The URL points straight at an executable, script or archive download. |
 | `url_download_on_open` | 10 | url hygiene | Opening the URL triggers a file download. |
 | `url_shortener` | 3 | url hygiene | A link-shortening service hides the real destination. |
+| `url_rendered_conclusive` | 45 | rendered page | A remote browser rendered the page and every independent signal of a conclusive technique (device-code phishing, or a credential-harvesting page: a brand on a domain it does not operate, a password or code field and a harvesting trait) matched on it: Malicious from page evidence alone, as in URL Intelligence. |
 | `url_rendered_credential_form` | critical 35, high 28, medium 14, low 4 | rendered page | With "Visit the links" ticked, a remote browser rendered the page (at most 3 per message: the top attachment link, the sender domain and the top body link) and found a form that collects passwords or codes. |
 | `url_rendered_page_signal` | critical 30, high 18, medium 8, low 3 | rendered page | A remote browser rendered the page and found other phishing traits (phishing-kit code, OAuth or device-code tricks, forced downloads, cloaking). |
 | `url_file_share_lure` | 12 | url hygiene | A link to a file-sharing or form host (personal SharePoint/OneDrive, Dropbox, Box, Google Drive or Forms, Notion…) in a message with sign-in or document-share wording, or added by a reply to a quoted thread. |

@@ -5,7 +5,7 @@
  */
 import { defang } from '../domain';
 import type { FileReputation, UrlLookup } from '../types';
-import { CREDENTIAL_GROUP } from '../pageAnalysis';
+import { CREDENTIAL_GROUP, combinedAssessment } from '../pageAnalysis';
 import type { SandboxCaptureResult } from '../pageCapture';
 import { safeName } from './names';
 import type { ContentFinding, EmbeddedFile, UrlRecord } from './types';
@@ -40,8 +40,15 @@ const find = (severity: ContentFinding['severity'], title: string, detail: strin
 /** File-level findings from the lookups. They can raise the file's level; clean results contribute nothing. */
 export function enrichmentFindings(urls: UrlRow[], hashes: HashRow[]): ContentFinding[] {
   const out: ContentFinding[] = [];
-  const mal = urls.filter((u) => u.lookup.status === 'done' && u.lookup.result.verdict === 'malicious');
-  const sus = urls.filter((u) => u.lookup.status === 'done' && u.lookup.result.verdict === 'suspicious');
+  // A link's verdict includes its rendered page when there is one (the same rules as URL Intelligence), so a page that is
+  // conclusive from page evidence (credential harvesting, device-code phishing) makes the link malicious here too.
+  const verdictOf = (u: UrlRow) => {
+    if (u.lookup.status !== 'done') return null;
+    const c = u.capture.status === 'done' && u.capture.result.status === 'captured' && u.capture.result.capture ? u.capture.result : null;
+    return c ? combinedAssessment(u.lookup.result, c.signals, c.capture).verdict : u.lookup.result.verdict;
+  };
+  const mal = urls.filter((u) => verdictOf(u) === 'malicious');
+  const sus = urls.filter((u) => verdictOf(u) === 'suspicious');
   const row = (u: UrlRow) => ({ entry: safeName(u.record.sources[0]?.entry ?? 'file', 140), excerpt: defang(u.record.url).slice(0, 200) });
   if (mal.length) out.push(find('high', `${mal.length} link${mal.length === 1 ? '' : 's'} in the file ${mal.length === 1 ? 'is' : 'are'} reported malicious`, 'Threat-intelligence sources or local checks classify these addresses as malicious.', mal.map(row)));
   if (sus.length) out.push(find('medium', `${sus.length} link${sus.length === 1 ? '' : 's'} in the file look${sus.length === 1 ? 's' : ''} suspicious`, 'Heuristics or intelligence sources flag these addresses.', sus.map(row)));

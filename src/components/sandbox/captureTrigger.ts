@@ -64,6 +64,14 @@ export function createCaptureTrigger<K, R>(
 }
 
 /**
+ * True when the automatic capture for the current lookup has ended (a result, a request error, or never started because
+ * the target is out of scope). URL Intelligence holds its whole report back until then.
+ */
+export function captureEnded(blocked: string | null, current: Pick<TriggerState<unknown, unknown>, 'status'> | null): boolean {
+  return !!blocked || current?.status === 'done' || current?.status === 'error';
+}
+
+/**
  * Why a lookup gets no automatic capture, or null when it may: the lookup kept the URL from external services because
  * its target is internal or otherwise out of scope (the capture endpoint would refuse it too, with an error).
  */

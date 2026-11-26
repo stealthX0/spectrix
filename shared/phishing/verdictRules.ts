@@ -83,6 +83,7 @@ export const POINTS: Record<string, Spec> = {
   url_risky_file_type: 12,
   url_download_on_open: 10,
   url_shortener: 3,
+  url_rendered_conclusive: 45, // a conclusive combination on the rendered page (e.g. device-code phishing): also a Malicious verdict rule
   url_rendered_credential_form: by({ critical: 35, high: 28, medium: 14, low: 4 }), // a remote browser (Browserless) rendered the page: credential or code form
   url_rendered_page_signal: by({ critical: 30, high: 18, medium: 8, low: 3 }), // other traits of the rendered page (kit code, OAuth / device-code tricks, downloads)
   url_file_share_lure: 12, // file-sharing or form host plus sign-in / document-share wording or a hijacked-thread reply (26 Nov review, F-03)

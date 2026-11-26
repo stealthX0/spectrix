@@ -321,8 +321,10 @@ A tiny, hard-coded list of techniques (`CONCLUSIVE_TECHNIQUES` in `shared/conclu
 page evidence alone**, and only when several independent signals line up on the same page. It is a separate, pure
 function (`evaluateConclusive` / `conclusiveTechniques` in `shared/pageConclusive.ts`), not a `PAGE_RULES` entry and not
 part of the score: `analyzePage` turns a complete combination into one finding, `sandbox-conclusive-<technique>`
-(critical, group `oauth-ms-phish`, carrying a structured `combination`: the technique, every signal, the evidence per
-signal), and a partial one (two of the three signals; without a code only on a page that points to Microsoft's device login) into an info note
+(critical, group `oauth-ms-phish` for device code and `sandbox-credential-form` for credential harvesting, carrying a
+structured `combination`: the technique, every signal, the evidence per signal), and a partial one (two of the three
+signals; for device code without a code only on a page that points to Microsoft's device login, for credential
+harvesting only with the credential field B) into an info note
 `sandbox-partial-<technique>` that names the missing signals. Ordinary rule output never carries a `combination`
 (`analyzePage` strips it). `assessUrl` returns malicious from local evidence only through `isConclusiveSignal`, which
 re-validates the combination: a listed technique, the matching finding id, source `sandbox`, every required signal
@@ -365,11 +367,31 @@ anything; quoted or code-formatted text only decides whether text may count towa
 finding is shown. A page that stays below the tier (for example by putting its code in a `<code>` element) still gets
 the ordinary, capped `sandbox-device-code` finding.
 
+**Qualifies: credential-harvesting page** (`credential-harvest`). All three must hold on the same page. Built from the
+ordinary findings of the same capture (`evaluateConclusive(ctx, ordinary)`), so it never sees anything they do not:
+
+| Signal | What it is, and how it is scoped |
+| --- | --- |
+| A | The page presents itself as a brand on a domain that brand does not operate: the credential variant of the brand rule (`sandbox-brand-<x>`, high), which already excludes the brand's official domains and "Sign in with …" / "Continue with …" buttons. Or the browser-reported host is a look-alike: a homograph, a character swap (`squat-`), a brand name in the host or a brand on an odd TLD (`brand-`, `brand-tld-`, from the URL heuristics). |
+| B | A password or one-time-code field (`hasPassword` / `hasOtp` from the sanitised form structure; values are never read). A card-only form is not B: payment pages are a different pattern, and without B no combination is reported at all. |
+| C | The same credential form sends what is typed somewhere suspicious: another site that is not a known identity or payment provider (the high `sandbox-form-cross-site`), a raw IP address, plain HTTP, an explicit `javascript:`/`data:` action, or a look-alike destination host. Or the domain is under 30 days old: domain age comes from the URL lookup (RDAP `age-new` / `age-young`), so `combinedFindings` completes a partial combination that misses only C, and the completed one replaces the "not conclusive" note. |
+
+**Not C, on purpose:** a password field outside any `<form>` (single-page apps submit by script), a form posting to
+Microsoft, Okta, Google, Stripe or the other providers in `FORM_PROVIDERS` (single sign-on, hosted checkout), and a form
+posting to its own host. **Never A:** the brand's own domain, a brand named only in body text without a credential
+field, a federated sign-in button. **Known false-positive risk:** a reseller or partner portal that wears a brand's name
+in its title, asks for a password and posts it to a different, unlisted host of its own (or sits on a domain registered
+in the last 30 days) is called malicious. Adding that host to `FORM_PROVIDERS` removes it.
+
+The phishing verdict uses the same combination for each page it renders (with that link's lookup, so a young domain
+counts) as `url_rendered_conclusive`, and File Analysis counts a link whose rendered page is conclusive as a malicious link.
+
 **Does not qualify: ConsentFix.** Its tightest page-only combination (a verified first-party client, a localhost
 `redirect_uri`, "copy the address-bar URL and paste it" and a paste target on a non-Microsoft host) is also exactly what
 legitimate Azure CLI / VS Code sign-in docs and localhost OAuth tutorials show, and the copy-the-URL wording has no
 access-gating pretext to separate a lure from a how-to. It stays capped. **Also capped:** consent phishing, redirect
-abuse, the cloned Microsoft sign-in / AiTM, CoPhish and general phishing wording.
+abuse, the cloned Microsoft sign-in / AiTM (unless it also meets the credential-harvesting combination), CoPhish and general
+phishing wording.
 
 **Where it shows.** The technique block ("Conclusive: Device code phishing" with A to C and their evidence, or "Not
 conclusive … (missing B)"), the verdict card (both pages), the Markdown summary ("Verdict from page evidence"), the saved

@@ -10,7 +10,8 @@
  * rendered page's signals become findings and a verdict line; nothing else of the capture is kept or shown.
  * Pure: no DOM, no network, no clock.
  */
-import { CREDENTIAL_GROUP } from '../pageAnalysis';
+import { combinationLines, conclusiveOf, isConclusiveSignal } from '../conclusive';
+import { CREDENTIAL_GROUP, pageSignalsWithLookup } from '../pageAnalysis';
 import type { SandboxCaptureResult } from '../pageCapture';
 import type { UrlSeverity, UrlSignal } from '../types';
 import { parseTargetUrl } from '../url';
@@ -63,19 +64,36 @@ export function renderVerdict(signals: UrlSignal[]): { label: 'malicious' | 'sus
   return { label: 'no findings', text: 'no phishing traits on the rendered page (not proof of safety)' };
 }
 
-/** Findings and the check row for one rendered page. */
-export function renderResult(t: RenderTarget, o: RenderOutcome): { findings: Finding[]; check: CheckResult } {
+/**
+ * Findings and the check row for one rendered page. `lookupSignals` are the URL lookup's findings for the same link
+ * (scored by the link stage, not here): they only add what the page and the lookup show together, such as a credential
+ * page on a domain registered days ago, which can complete a conclusive combination.
+ */
+export function renderResult(t: RenderTarget, o: RenderOutcome, lookupSignals: UrlSignal[] = []): { findings: Finding[]; check: CheckResult } {
   const id = `urls.render.${t.role}`;
   const label = `Rendered page (${ROLE_LABEL[t.role]})`;
   if (o.status !== 'done') return { findings: [], check: check(id, 'urls', label, o.status, null, clip(`${t.url}: ${o.reason}`, 400)) };
   const r = o.result;
   if (r.status !== 'captured') return { findings: [], check: check(id, 'urls', label, r.status === 'failed' ? 'failed' : 'skipped', r.status === 'busy' ? 'browser busy' : null, clip(`${t.url}: ${r.reason ?? 'not captured'}`, 400)) };
 
-  const real = r.signals.filter((s) => s.severity !== 'info');
-  const cred = real.filter((s) => s.group === CREDENTIAL_GROUP);
-  const other = real.filter((s) => s.group !== CREDENTIAL_GROUP);
+  const pageSignals = lookupSignals.length ? pageSignalsWithLookup(lookupSignals, r.signals, r.capture) : r.signals;
+  const real = pageSignals.filter((s) => s.severity !== 'info');
+  // A conclusive combination (every independent signal of a hard-coded technique on the same page, re-validated here)
+  // is the one page result that may call a link malicious by itself, as it does in URL Intelligence and the URL Sandbox.
+  const conclusive = conclusiveOf(pageSignals);
+  const conclusiveIds = new Set(pageSignals.filter(isConclusiveSignal).map((s) => s.id));
+  const cred = real.filter((s) => s.group === CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
+  const other = real.filter((s) => s.group !== CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
   const where = `${ROLE_LABEL[t.role]} ${t.url}`;
   const findings: Finding[] = [];
+  if (conclusive.length) findings.push(makeFinding({
+    id: 'url_rendered_conclusive', dimension: 'url', severity: 'critical',
+    title: `The rendered page is conclusive ${conclusive[0].name}`,
+    detail: `A remote browser loaded the ${where} and every signal ${conclusive[0].name.toLowerCase()} needs matched on that page. This is page evidence, not a threat feed, and the same result is Malicious in URL Intelligence and the URL Sandbox.`,
+    source: 'Browserless (rendered page)', exactness: 'exact', reliability: 'high', trust: 'independently_verified',
+    evidence: conclusive.flatMap((c) => combinationLines(c)).slice(0, 6).map((x) => clip(x, 200)),
+    indicator: { type: 'url', value: t.url },
+  }));
   const evidence = (list: UrlSignal[]) => list.slice(0, 5).map((s) => clip(`${s.severity}: ${s.title}${s.evidence?.[0] ? ` (${s.evidence[0]})` : ''}`, 200));
   if (cred.length) findings.push(makeFinding({
     id: 'url_rendered_credential_form', dimension: 'url', severity: worst(cred) as Severity,
@@ -92,6 +110,6 @@ export function renderResult(t: RenderTarget, o: RenderOutcome): { findings: Fin
     source: 'Browserless (rendered page)', exactness: 'exact', reliability: 'medium', trust: 'independently_verified',
     evidence: evidence(other), indicator: { type: 'url', value: t.url },
   }));
-  const v = renderVerdict(r.signals);
+  const v = renderVerdict(pageSignals);
   return { findings, check: check(id, 'urls', label, 'complete', v.text, clip(`${t.url}${r.closed === false ? ' (the browser close was not confirmed; it ends at its short keep-alive)' : ''}`, 400)) };
 }
