@@ -63,6 +63,14 @@ describe('CaptureResults: attack technique block and visible text', () => {
     assert.match(html, /not an all-clear|does not mean the site is safe/);
   });
 
+  it('no finding is rendered twice; findings outside the technique block are listed under "Other findings"', () => {
+    const r = full();
+    const html = renderToString(createElement(CaptureResults, { result: r })).replace(/<!-- -->/g, '');
+    const esc = (t: string) => renderToString(createElement('i', null, t)).slice(3, -4);
+    for (const s of r.signals) assert.equal(html.split(esc(s.title)).length - 1, 1, s.id);
+    assert.match(html, /Other findings \(\d+\)/);
+  });
+
   it('shows "No known technique matched" (and the not-an-all-clear wording) when nothing matched', () => {
     const r = full();
     const html = renderToString(createElement(CaptureResults, { result: { ...r, signals: [] } }));
