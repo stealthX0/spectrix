@@ -45,6 +45,8 @@ export function attachmentContentResult(s: ContentSubject, o: AttachmentContentO
   const id = `attach.${s.index}.content`;
   const title = `Content analysis: ${name}`;
   if (o.status === 'not_run') return { findings: [], checks: [check(id, 'attachments', title, 'skipped', null, o.reason)] };
+  // a worker that never loaded read nothing: a visible gap, not a sign about the file
+  if (o.status === 'stopped' && o.stop === 'unavailable') return { findings: [], checks: [check(id, 'attachments', title, 'skipped', null, stoppedFinding('unavailable').detail ?? 'The analysis did not run.')] };
   if (o.status === 'stopped') {
     const f = stoppedFinding(o.stop);
     if (o.stop === 'cancelled') return { findings: [], checks: [check(id, 'attachments', title, 'skipped', 'cancelled', f.detail ?? 'Cancelled.')] };

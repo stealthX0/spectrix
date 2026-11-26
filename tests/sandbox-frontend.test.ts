@@ -110,7 +110,7 @@ describe('sandbox UI: investigation hand-off', () => {
 
 describe('URL Intelligence: automatic capture, no live view, no consent click', () => {
   it('the URL page renders the automatic capture; the consent, keep-open and live controls are gone from it', () => {
-    assert.match(urlPage, /<AutoCapture lookup=\{d\} \/>/);
+    assert.match(urlPage, /<AutoCapture lookup=\{d\} onSettled=\{/);
     const auto = sources['AutoCapture.tsx'];
     for (const gone of [/type="checkbox"/, /I understand that this visits the link/, /Keep the browser open/, /Capture and analyse the page/, /LiveView/, /Open the live sandbox/, /Live session activity/]) assert.doesNotMatch(auto, gone);
     assert.match(auto, /Rendering the page in a remote browser…/);

@@ -121,3 +121,9 @@ _Since 18 Nov 2026 Azure Translator translates instead of Workers AI (see `docs/
 - **Confidence (F-10):** a Likely legitimate result is capped at medium when the message has an attachment, a file-sharing link, a phone number or a reply thread.
 - `npm run calibrate:phishing`: 85/85, no bad sample cleared. `tests/phishing-adversarial.test.ts` holds the review's out-of-sample table; four open gaps are `todo`.
 
+## 26 Nov 2026: rendered pages and attachment content in the verdict
+
+- **`url_rendered_conclusive`** (45, new): a conclusive combination on a page the remote browser rendered (every independent signal of a hard-coded technique, re-validated with `validCombination`) is its own finding, and the verdict rule `rendered_page_conclusive` makes the message Malicious, as URL Intelligence and the URL Sandbox already do. Before, it was folded into `url_rendered_page_signal` at medium reliability and counted less than an ordinary password form (24 vs 28 points): Suspicious at risk 50.
+- **High-risk Suspicious `rendered_credential_lure`:** a rendered credential or code form (high or above) plus a lure: `content_credential_request`, `link_text_mismatch`, an impersonation finding (medium or above), or another phishing trait (medium or above) on the same rendered page. A credential form alone stays plain Suspicious: a link to a real sign-in page also shows one.
+- **Coverage:** an attachment whose content analysis did not run, failed or timed out (`attach.N.content` skipped or failed) is a critical gap, so the message cannot be Likely legitimate. A worker that could not load is that gap only, never the medium "possible evasion" finding.
+- Unchanged: `attachment_content_traits` high alone is Suspicious, medium alone Inconclusive; `url_rendered_page_signal` high alone is Suspicious, medium alone Inconclusive. `tests/phishing-render-content-scoring.test.ts` holds these scenarios.

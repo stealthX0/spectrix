@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader, LookupForm, Card, KV, Badge, Copyable, ProviderStrip, DataTable, Empty, fmtDate, type Tone } from '../components/ui';
 import { Icon } from '../components/icons';
 import { Result } from '../components/Result';
@@ -7,6 +7,9 @@ import { navigate, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import type { ProviderStatus, UrlLookup, UrlSeverity, UrlSignal, UrlVerdict } from '../../shared/types';
 import { AutoCapture } from './url/AutoCapture';
+import { StageProgress } from '../components/StageProgress';
+import { combinedAssessment } from '../../shared/pageAnalysis';
+import type { SandboxCaptureResult } from '../../shared/pageCapture';
 
 const VERDICT: Record<UrlVerdict, { tone: Tone; label: string; icon: string; blurb: string }> = {
   malicious: { tone: 'bad', label: 'Malicious', icon: 'x', blurb: 'Confirmed by threat intelligence' },
@@ -62,6 +65,10 @@ export default function UrlPage() {
   const { params } = useLocation();
   const q = params.get('q') ?? '';
   const state = useApi<UrlLookup>('/api/url/lookup', q ? { q } : null);
+  // The report is shown only once the rendered-page capture for this lookup has ended too (or was never started because
+  // the target is out of scope): never the lookup first and the rendered page later.
+  const [settled, setSettled] = useState<{ lookup: UrlLookup; capture: SandboxCaptureResult | null } | null>(null);
+  const ready = !!state.data && settled?.lookup === state.data;
 
   useEffect(() => {
     if (state.data) pushRecent({ label: state.data.url.length > 60 ? `${state.data.url.slice(0, 57)}…` : state.data.url, to: `/url?q=${encodeURIComponent(q)}`, kind: 'URL' });
@@ -76,26 +83,41 @@ export default function UrlPage() {
         ]}
         values={{ q }}
         submitLabel="Check URL"
-        busy={state.status === 'loading'}
+        busy={state.status === 'loading' || (state.status === 'success' && !ready)}
         onSubmit={(v) => navigate(v.q ? `/url?q=${encodeURIComponent(v.q)}` : '/url')}
       />
 
       <Result state={state} idle={<Empty>Paste a suspicious link. Defanged forms such as <code className="font-mono">hxxps://evil[.]com</code> are accepted. A clean result means &ldquo;no detections&rdquo;, never &ldquo;safe&rdquo;.</Empty>}>
         {(d) => {
-          const v = VERDICT[d.verdict];
+          const isReady = settled?.lookup === d;
+          const page = isReady && settled.capture?.status === 'captured' && settled.capture.capture ? settled.capture : null;
+          // The headline verdict includes what the rendered page showed (the same rules as "Verdict with the capture").
+          const a = page ? combinedAssessment(d, page.signals, page.capture) : d;
+          const v = VERDICT[a.verdict];
+          const withPage = !!page && (a.verdict !== d.verdict || a.score !== d.score);
           const findings = d.signals;
           return (
-            <div className="space-y-4">
+            <>
+            {!isReady && (
+              <StageProgress
+                title="Running all checks. The verdict appears when the page has been rendered and analysed"
+                stages={[
+                  { id: 'intel', label: 'Threat intelligence and local checks', state: 'done', note: `${d.checked} of ${d.attempted} sources answered` },
+                  { id: 'render', label: 'Rendered page', state: 'running', note: 'loading the page in a remote browser and analysing it (up to about 40 seconds)' },
+                ]}
+              />
+            )}
+            <div className="space-y-4" hidden={!isReady}>
               <Card>
                 <div className="flex flex-wrap items-center gap-3">
                   <Badge tone={v.tone}><Icon name={v.icon} size={13} /> {v.label}</Badge>
-                  <span className="text-sm text-muted">{v.blurb}</span>
+                  <span className="text-sm text-muted">{withPage ? 'From the intelligence sources and the rendered page' : v.blurb}</span>
                   <span className="ml-auto flex items-center gap-2 text-xs text-muted">
-                    <Badge tone={d.confidence === 'high' ? 'info' : 'neutral'} title="How much evidence supports this result">{d.confidence} confidence</Badge>
-                    <span title="Informational. The verdict follows the rules in the findings, not this number.">risk score {d.score}/100</span>
+                    <Badge tone={a.confidence === 'high' ? 'info' : 'neutral'} title="How much evidence supports this result">{a.confidence} confidence</Badge>
+                    <span title="Informational. The verdict follows the rules in the findings, not this number.">risk score {a.score}/100{withPage ? ` (lookup alone: ${d.score})` : ''}</span>
                   </span>
                 </div>
-                <p className="mt-3 text-sm">{d.summary}</p>
+                <p className="mt-3 text-sm">{a.summary}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted"><span className="uppercase tracking-wider text-faint">URL</span><Copyable value={d.url} ioc /></div>
                 <p className="mt-2 text-xs text-faint">Checked by {d.checked} of {d.attempted} intelligence sources. Sources that had no record of this URL are not counted.</p>
               </Card>
@@ -104,7 +126,7 @@ export default function UrlPage() {
                 {findings.length ? <ul className="space-y-2">{findings.map((s) => <Finding key={s.id} s={s} />)}</ul> : <p className="flex items-center gap-2 text-sm text-muted"><Icon name="check" /> No findings from any source.</p>}
               </Card>
 
-              <AutoCapture lookup={d} />
+              <AutoCapture lookup={d} onSettled={(lookup, capture) => setSettled({ lookup, capture })} />
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Card title="URL breakdown">
@@ -224,6 +246,7 @@ export default function UrlPage() {
               )}
               <ProviderStrip providers={d.providers} />
             </div>
+            </>
           );
         }}
       </Result>

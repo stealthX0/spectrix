@@ -12,13 +12,17 @@ import type { UrlLookup } from '../../../shared/types';
 import { CaptureSettings, useCaptureFlags } from '../../components/sandbox/CaptureSettings';
 import { CaptureNotDone, CaptureView, Quota } from '../../components/sandbox/CaptureView';
 import { Link } from '../../lib/router';
-import { createCaptureTrigger, captureBlocked, requestFailure, type TriggerState } from '../../components/sandbox/captureTrigger';
+import { createCaptureTrigger, captureBlocked, captureEnded, requestFailure, type TriggerState } from '../../components/sandbox/captureTrigger';
 import { resultState, startCapture, type Received } from '../../components/sandbox/sandboxApi';
 import type { SandboxCaptureResult } from '../../../shared/pageCapture';
 
 type State = TriggerState<UrlLookup, Received<SandboxCaptureResult>>;
 
-export function AutoCapture({ lookup }: { lookup: UrlLookup }) {
+/**
+ * `onSettled` is called once the capture for `lookup` has ended (captured, skipped, busy, failed, or never started because
+ * the target is out of scope), with the result when there is one: URL Intelligence shows its report only after this.
+ */
+export function AutoCapture({ lookup, onSettled }: { lookup: UrlLookup; onSettled?: (lookup: UrlLookup, result: SandboxCaptureResult | null) => void }) {
   const { flags, refresh } = useCaptureFlags();
   const [storeKey, setStoreKey] = useState(0);
   const [state, setState] = useState<State>({ key: null, status: 'idle', result: null, error: null });
@@ -43,6 +47,8 @@ export function AutoCapture({ lookup }: { lookup: UrlLookup }) {
   const current = state.key === lookup ? state : null;
   const result = current?.status === 'done' ? current.result : null;
   useEffect(() => { if (result?.quota) setQuota(result.quota); }, [result]);
+  const ended = captureEnded(blocked, current);
+  useEffect(() => { if (ended) onSettled?.(lookup, result); }, [ended, lookup, result]); // eslint-disable-line react-hooks/exhaustive-deps
   const retry = () => trigger.current!.rerun();
 
   return (

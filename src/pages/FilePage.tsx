@@ -18,6 +18,8 @@ import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvest
 import { fileContentInvestigation } from '../lib/fileContentGraph';
 import { ContentAnalysis } from './file/ContentAnalysis';
 import { useContentAnalysis } from './file/useContentAnalysis';
+import { StageProgress } from '../components/StageProgress';
+import { fileStages, fileReportReady } from './file/fileProgress';
 import type { FileAnalysisReport, FileReputation, FileUploadResult } from '../../shared/types';
 
 const SEV_TONE: Record<Severity, Tone> = { high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
@@ -348,6 +350,15 @@ export default function FilePage() {
     try { await navigator.clipboard.writeText(contentMarkdown(report, notes, { redact: redactTokens })); setContentNote(`Markdown summary copied (derived findings, defanged${redactTokens ? ', tokens redacted' : ''}; no file contents).`); } catch { setContentNote('The clipboard is not available.'); }
   };
 
+  // A dropped file's report is shown only when every stage has ended: the static check, the content analysis (and the
+  // translation of foreign wording), the automatic link lookups, rendered-page captures and embedded-file hash lookups,
+  // and the file's own hash reputation. Once shown, later manual lookups update it in place.
+  const [readyFor, setReadyFor] = useState<FileAnalysis | null>(null);
+  const progress = { content: content.state, wording: content.wording, pipe: content.pipe, rep: rep.status };
+  const allDone = !!local && fileReportReady(progress);
+  useEffect(() => { if (allDone && readyFor !== local) setReadyFor(local); }, [allDone, local]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showFileReport = !!local && readyFor === local;
+
   const vtConfigured = rep.data?.providers.some((p) => p.name.startsWith('VirusTotal') && !p.skipped) ?? false;
   const canUpload = !!(local && fileRef.current && rep.data && rep.data.virustotal && !rep.data.virustotal.observed && vtConfigured);
   const tooBig = !!(local && local.size > MAX_UPLOAD_BYTES);
@@ -379,8 +390,17 @@ export default function FilePage() {
         onSubmit={(v) => navigate(v.hash.trim() ? `/file?hash=${encodeURIComponent(v.hash.trim())}` : '/file')}
       />
 
-      {view && <div className="mb-4"><LocalReport a={view} /></div>}
-      {local && (
+      {local && !showFileReport && (
+        <div className="mb-4">
+          <StageProgress
+            title="Analysing the file. The report appears when every check has finished"
+            stages={fileStages(progress)}
+            action={content.state.status === 'running' ? <button type="button" onClick={content.stop} className="rounded-md border border-line2 px-2 py-1 text-xs text-muted hover:text-fg">Stop the content analysis</button> : undefined}
+          />
+        </div>
+      )}
+      {view && showFileReport && <div className="mb-4"><LocalReport a={view} /></div>}
+      {local && showFileReport && (
         <div className="mb-4">
           <ContentAnalysis
             state={content.state} pipe={content.pipe} findings={merged?.contentFindings ?? []} note={contentNote}
@@ -393,14 +413,14 @@ export default function FilePage() {
         </div>
       )}
 
-      <Result state={rep} idle={local ? null : <Empty>Choose a file to inspect it locally, or paste a hash. Only hashes (and links found inside a file) are ever sent to reputation services.</Empty>}>
+      {(!local || showFileReport) && <Result state={rep} idle={local ? null : <Empty>Choose a file to inspect it locally, or paste a hash. Only hashes (and links found inside a file) are ever sent to reputation services.</Empty>}>
         {(d) => (
           <div className="space-y-4">
             <Reputation d={d} />
             {uploadSection}
           </div>
         )}
-      </Result>
+      </Result>}
     </div>
   );
 }

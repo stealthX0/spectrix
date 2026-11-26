@@ -10,6 +10,7 @@
  * rendered page's signals become findings and a verdict line; nothing else of the capture is kept or shown.
  * Pure: no DOM, no network, no clock.
  */
+import { combinationLines, conclusiveOf, isConclusiveSignal } from '../conclusive';
 import { CREDENTIAL_GROUP } from '../pageAnalysis';
 import type { SandboxCaptureResult } from '../pageCapture';
 import type { UrlSeverity, UrlSignal } from '../types';
@@ -72,10 +73,22 @@ export function renderResult(t: RenderTarget, o: RenderOutcome): { findings: Fin
   if (r.status !== 'captured') return { findings: [], check: check(id, 'urls', label, r.status === 'failed' ? 'failed' : 'skipped', r.status === 'busy' ? 'browser busy' : null, clip(`${t.url}: ${r.reason ?? 'not captured'}`, 400)) };
 
   const real = r.signals.filter((s) => s.severity !== 'info');
-  const cred = real.filter((s) => s.group === CREDENTIAL_GROUP);
-  const other = real.filter((s) => s.group !== CREDENTIAL_GROUP);
+  // A conclusive combination (every independent signal of a hard-coded technique on the same page, re-validated here)
+  // is the one page result that may call a link malicious by itself, as it does in URL Intelligence and the URL Sandbox.
+  const conclusive = conclusiveOf(r.signals);
+  const conclusiveIds = new Set(r.signals.filter(isConclusiveSignal).map((s) => s.id));
+  const cred = real.filter((s) => s.group === CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
+  const other = real.filter((s) => s.group !== CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
   const where = `${ROLE_LABEL[t.role]} ${t.url}`;
   const findings: Finding[] = [];
+  if (conclusive.length) findings.push(makeFinding({
+    id: 'url_rendered_conclusive', dimension: 'url', severity: 'critical',
+    title: `The rendered page is conclusive ${conclusive[0].name}`,
+    detail: `A remote browser loaded the ${where} and every signal ${conclusive[0].name.toLowerCase()} needs matched on that page. This is page evidence, not a threat feed, and the same result is Malicious in URL Intelligence and the URL Sandbox.`,
+    source: 'Browserless (rendered page)', exactness: 'exact', reliability: 'high', trust: 'independently_verified',
+    evidence: conclusive.flatMap((c) => combinationLines(c)).slice(0, 6).map((x) => clip(x, 200)),
+    indicator: { type: 'url', value: t.url },
+  }));
   const evidence = (list: UrlSignal[]) => list.slice(0, 5).map((s) => clip(`${s.severity}: ${s.title}${s.evidence?.[0] ? ` (${s.evidence[0]})` : ''}`, 200));
   if (cred.length) findings.push(makeFinding({
     id: 'url_rendered_credential_form', dimension: 'url', severity: worst(cred) as Severity,
