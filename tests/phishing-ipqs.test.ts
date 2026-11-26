@@ -88,10 +88,10 @@ describe('IPQS findings', () => {
     assert.equal(convertIpqs(req, rep({ fraudScore: 80 })).findings[0].severity, 'low');
     assert.equal(convertIpqs(req, rep({ fraudScore: 95 })).findings[0].severity, 'medium');
   });
-  it('the fraud score is shown but not counted for an authenticated sender, a no-reply address or a spam trap', () => {
+  it('the fraud score is shown but not counted for a no-reply address or a spam trap; authentication never demotes it (F-09)', () => {
     const counted = (f: { severity: string }[]) => f.filter((x) => x.severity !== 'info').length;
     const auth = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95 })).findings;
-    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'info'); assert.match(auth[0].detail, /authenticated/);
+    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'medium'); assert.match(auth[0].detail, /authenticated.*compromised/);
     for (const email of ['noreply@po.vendor.example', 'no-reply@vendor.example', 'DoNotReply@vendor.example', 'notifications+abc@vendor.example', 'bounces-123@vendor.example']) {
       assert.equal(counted(convertIpqs({ ...req, email }, rep({ email, fraudScore: 82 })).findings), 0, email);
     }
@@ -148,11 +148,11 @@ describe('POST /api/phishing/sender with check "ipqs"', () => {
     assert.ok(!JSON.stringify(json).includes('k123'), 'the key is not in the response');
   });
 
-  it('passes the authenticated flag through, so the fraud score is shown but not counted', async () => {
+  it('passes the authenticated flag through, and it never lowers the fraud score\'s severity', async () => {
     const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 92 }) : undefined)]);
     restore = m.restore;
     const sev = async (body: Record<string, unknown>) => (await post('/api/phishing/sender', body, { IPQS_API_KEY: 'k123' })).json.data.findings.find((f: { id: string }) => f.id === 'sender_address_fraud_score')?.severity;
-    assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'info');
+    assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'medium');
     assert.equal(await sev({ check: 'ipqs', email: 'b@evil.example', roles: ['from'], authenticated: 'yes' }), 'medium', 'only a literal true is accepted');
   });
 

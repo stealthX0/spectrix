@@ -41,8 +41,11 @@ describe('address-check typo hints', () => {
     const u = convertUserCheck({ check: 'usercheck', email: 'no-reply@sap.com', roles: ['reply_to'], authenticated: true }, { email: 'no-reply@sap.com', domain: 'sap.com', didYouMean: 'no-reply@mac.com' } as EmailCheck).findings.find((x) => x.id === 'sender_address_misspelt_domain');
     assert.equal(u?.severity, 'info');
   });
-  it('still counts when unauthenticated, or when the suggestion is another organisation', () => {
-    assert.equal(convertIpqs(base, rep('no-reply@sap.com', { suggestedDomain: 'mac.com' })).findings.find((x) => x.id === 'sender_address_misspelt_domain')?.severity, 'medium');
+  it('authentication plays no part (F-09): the same hint is noise unauthenticated too', () => {
+    assert.equal(convertIpqs(base, rep('no-reply@sap.com', { suggestedDomain: 'mac.com' })).findings.find((x) => x.id === 'sender_address_misspelt_domain')?.severity, 'info');
+  });
+  it('still counts for a real one-edit typo of a provider, or when the suggestion is another organisation', () => {
+    assert.equal(convertIpqs({ ...base, email: 'jo@gmial.com', authenticated: true }, rep('jo@gmial.com', { suggestedDomain: 'gmail.com' })).findings.find((x) => x.id === 'sender_address_misspelt_domain')?.severity, 'medium');
     assert.equal(convertIpqs({ ...base, email: 'service@paypa1.com', authenticated: true }, rep('service@paypa1.com', { suggestedDomain: 'paypal.com' })).findings.find((x) => x.id === 'sender_address_misspelt_domain')?.severity, 'medium');
   });
 });

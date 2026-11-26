@@ -13,6 +13,8 @@ import { parseSubmission } from '../shared/phishing/parse';
 import { dedupeFindings } from '../shared/phishing/findings';
 import { CORPUS, lookup, mail, SENDER_DONE, LINKS_DONE } from './fixtures/phishing-corpus';
 import type { Finding } from '../shared/phishing/types';
+import { convertIpqs } from '../shared/phishing/sender';
+import type { EmailReputation } from '../shared/types';
 
 const verdictOf = async (input: Parameters<typeof parseSubmission>[0], extra: Finding[] = [], checks = SENDER_DONE) => {
   const r = await parseSubmission(input);
@@ -143,4 +145,30 @@ test('exports carry the high-risk label', async () => {
   const v = computeVerdict({ parse, findings, checks: [...parse.checks, ...(s.checks ?? [])] });
   const rep = buildReport({ verdict: v, parse, findings, checks: [] } as never);
   assert.equal(rep.verdict.labelText, 'SUSPICIOUS (HIGH RISK)');
+});
+
+/* 26 Nov review (F-09): passing authentication never lowers risk and never removes a finding's severity. */
+test('marking the IPQS request authenticated never lowers a finding\'s severity or the risk (every corpus sample)', async () => {
+  const reps: Partial<EmailReputation>[] = [
+    { fraudScore: 82 }, { fraudScore: 95 }, { fraudScore: 95, recentAbuse: true }, { fraudScore: 91, honeypot: true },
+    { suggestedDomain: 'mac.com' }, { suggestedDomain: 'paypal.com' }, { valid: false }, { disposable: true, riskyTld: true },
+  ];
+  const rank = { info: 0, low: 1, medium: 2, high: 3, critical: 4 } as const;
+  for (const s of CORPUS) {
+    const r = await parseSubmission(s.input);
+    const email = r.forensics?.addresses.from[0] ? `${r.forensics.addresses.from[0].local}@${r.forensics.addresses.from[0].domain}` : 'a@b.example';
+    const base = dedupeFindings([...r.findings, ...(s.findings ?? [])]);
+    const checks = [...r.checks, ...(s.checks ?? [])];
+    for (const over of reps) {
+      const rep = { email, domain: email.split('@')[1], fraudScore: 0, valid: true, dnsValid: true, recentAbuse: false, disposable: false, honeypot: false, leaked: false, riskyTld: false, ...over } as EmailReputation;
+      const req = { check: 'ipqs' as const, email, roles: ['from' as const] };
+      const plain = convertIpqs(req, rep).findings;
+      const auth = convertIpqs({ ...req, authenticated: true as const }, rep).findings;
+      assert.deepEqual(auth.map((f) => f.id), plain.map((f) => f.id), `${s.id}: same findings`);
+      auth.forEach((f, i) => assert.ok(rank[f.severity] >= rank[plain[i].severity], `${s.id} ${f.id}: ${f.severity} < ${plain[i].severity}`));
+      const v0 = computeVerdict({ parse: r, findings: dedupeFindings([...base, ...plain]), checks });
+      const v1 = computeVerdict({ parse: r, findings: dedupeFindings([...base, ...auth]), checks });
+      assert.ok(v1.risk >= v0.risk, `${s.id}: ${v1.risk} < ${v0.risk}`);
+    }
+  }
 });
