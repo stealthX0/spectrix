@@ -6,8 +6,6 @@
  */
 import { defang } from '../domain';
 import { MS_KIT_NAMES, MS_SIGNIN_CDNS, oauthUrlSignals } from '../oauthMs';
-import { analyzeContent } from '../phishing/content';
-import { detectLanguage } from '../phishing/language';
 import type { Severity } from '../fileAnalysis';
 import { BRANDS, parseTargetUrl, SUSPICIOUS_TLDS } from '../url';
 import { MACRO_DOC_EXT } from './detect';
@@ -16,6 +14,7 @@ import { LIMITS, type Truncation } from './limits';
 import { extOf, safeName } from './names';
 import type { ContentEntry, ContentFinding, EmbeddedFile, Evidence, Fact, TextBlock, TextKind, UrlRecord } from './types';
 import { isHidden, joinStringLiterals } from './urls';
+import { wordingFindings, wordingTextOf } from './wording';
 
 export interface RuleContext {
   name: string;
@@ -543,34 +542,9 @@ const ruleHtmlMisc: ContentRule = {
 
 const ruleLureWording: ContentRule = {
   id: 'lure-wording', title: 'Phishing wording',
-  run(ctx) {
-    const text = ctx.texts.filter((t) => t.kind === 'text').map((t) => t.text).join('\n').slice(0, 120_000);
-    if (text.trim().length < 20) return [];
-    // the language detector guesses wildly on junk (binary strings, "AAAA…", one letter per file): only judge real prose
-    const sample = text.slice(0, 20_000);
-    const letters = sample.match(/\p{L}/gu) ?? [];
-    const solid = sample.replace(/\s+/g, '').length;
-    // ideographic scripts say in one character what alphabets say in about three
-    const weight = letters.length + 2 * (sample.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0);
-    const prose = weight >= 80 && new Set(letters.map((c) => c.toLowerCase())).size >= 10 && letters.length / Math.max(1, solid) >= 0.6;
-    // The wording rules read English. Text in another language is never sent to a translator (file content stays in the
-    // browser), so say so instead of letting "nothing found" look like a clean result.
-    const lang = detectLanguage(text.slice(0, 6000)); // capped: the language detector has regexes that are quadratic on long hostile strings
-    const translation = prose && lang.code && lang.code !== 'en'
-      ? { language: { code: lang.code, name: lang.name }, status: 'unavailable' as const, detail: `The text looks like ${lang.name}. File content is analysed in your browser and is not sent to a translator.`, original: { subject: null, text } }
-      : undefined;
-    const { analysis } = analyzeContent({ subject: null, text, html: null, linkCount: ctx.urls.length, attachments: [], displayName: null, fromDomain: null, fromIsFreeMail: false, translation });
-    const out: ContentFinding[] = [];
-    if (!analysis.languageSupported && prose) {
-      out.push({ partial: true, ...find('lure-wording', 'info', `Wording could not be analysed${lang.code && lang.code !== 'en' ? ` (${lang.name})` : ' in this language'}`, 'The wording rules are written for English and the text was not translated, so few or no wording findings here does NOT mean the content is clean. Judge it on its links, macros and structure.', [{ entry: safeName(ctx.name, 140), excerpt: lang.code && lang.code !== 'en' ? `detected language: ${lang.name}` : 'mostly non-Latin script' }]) });
-    }
-    const cats = analysis.categories.filter((c) => c.matches.length);
-    const strong = cats.filter((c) => c.strong);
-    if (!strong.length && cats.length < 2) return out;
-    const ev = cats.flatMap((c) => c.matches.slice(0, 2).map((m) => ({ entry: safeName(ctx.name, 140), excerpt: `${c.label}: ${m.excerpt}`.slice(0, 200) })));
-    out.push(find('lure-wording', strong.length ? 'medium' : 'low', `Wording typical of phishing: ${cats.map((c) => c.label).slice(0, 3).join(', ')}`, 'The text uses urgency, account, payment or sharing language that scam documents rely on. Ordinary mail can use it too.', ev));
-    return out;
-  },
+  // Text in another language is reported here as not analysed; the page then sends the extracted text (never the file)
+  // for machine translation and redoes these findings on the English (see ./wording.ts).
+  run: (ctx) => wordingFindings(ctx.name, wordingTextOf(ctx.texts), ctx.urls.length),
 };
 
 const ruleLures: ContentRule = {

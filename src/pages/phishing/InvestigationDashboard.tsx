@@ -22,6 +22,7 @@ import { identityFindings } from './SenderTab';
 import { KeyFindings, RiskByArea, ReasoningCard, areaStates, type AnalysisTab } from './OverviewParts';
 import type { SenderStage, LinkStage } from './hooks';
 import type { AttachmentStage } from './AttachmentPanel';
+import type { RenderStage } from './renderStage';
 import { navigate } from '../../lib/router';
 import { browserGraphStore, handOffInvestigation, saveInvestigation } from '../../lib/graphStore';
 import { labelOf } from '../../../shared/phishing/sender';
@@ -102,6 +103,8 @@ export interface DashboardProps {
   sender: SenderStage;
   links: LinkStage;
   att: AttachmentStage;
+  /** The rendered-page stage (Browserless), when it ran. */
+  render?: RenderStage;
   startedAt: number;
   onNewAnalysis?: () => void;
   /** The page's saving switch (history and analyst labels). Off unless set. */
@@ -241,7 +244,7 @@ const worst = (fs: Finding[]): Severity | null => fs.reduce<Severity | null>((w,
 /* ═══════════════════════════════════════════════════════════
    THE FULL-PAGE DASHBOARD
    ═══════════════════════════════════════════════════════════ */
-export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, startedAt, onNewAnalysis, historyEnabled = false, initialTab = 'overview' }: DashboardProps) {
+export function InvestigationDashboard({ r, input, verdict, findings, rows, pipeline, report, sender, links, att, render, startedAt, onNewAnalysis, historyEnabled = false, initialTab = 'overview' }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<AnalysisTab>(initialTab);
   const heading = useRef<HTMLHeadingElement>(null);
   const detail = useRef<HTMLElement>(null);
@@ -459,7 +462,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
                   {activeTab === 'urls' && (
                     <div className="space-y-6">
                       <TabFindings id="ph-url-findings" title="Link findings" findings={tabFindings.urls ?? []} />
-                      <UrlTab r={r} links={links} />
+                      <UrlTab r={r} links={links} render={render} />
                     </div>
                   )}
                   {activeTab === 'attachments' && (

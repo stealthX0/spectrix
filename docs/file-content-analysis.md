@@ -34,11 +34,17 @@ FilePage ─► useContentAnalysis ─► runContentAnalysis ─► Web Worker (
 | `markdown.ts` | Markdown summary: derived data only, every value escaped or in a code span, URLs defanged |
 
 The functions take bytes and a name, with no DOM, network or `Date.now()` (time comes from an injected `now`), so the
-same code can later read email attachments (`shared/phishing/attachments.ts`). That is not wired in yet.
+same code reads e-mail attachments on the phishing page (`shared/phishing/attachmentContent.ts` turns a report into
+phishing findings: one `attachment_content_traits` and one `attachment_lure_wording` finding per file at most).
 
-Wording rules read English. Text that looks like another language is never sent to a translator (contents stay in the browser), so the
-report gets an info finding "Wording could not be analysed (<language>)" and is marked partial: few wording findings in such a file
-is not a clean result. The language is only judged on real prose (about 80 letters of varied text, ideographs counting
+Wording rules read English. When the readable prose looks like another language, the analysis hands that text (never the
+file) back to the page with the report (`analyzeContentWithWording`, `shared/fileContent/wording.ts`), and the page sends
+it, up to 20,000 characters, to `POST /api/file/translate`: the same Azure Translator path as the phishing parse. When
+Azure cannot translate it (not configured, allowance spent, an error, `TRANSLATE_CONTENT=false`), the browser's built-in
+translator is tried when its language pack is already installed. `applyWordingTranslation` then reruns the wording rules
+on the English text (an info finding names the language and the engine; quoted evidence is from the translation). When
+nothing can translate it, the report keeps the info finding "Wording could not be analysed (<language>)" with the reason
+and stays partial: few wording findings in such a file is not a clean result. The language is only judged on real prose (about 80 letters of varied text, ideographs counting
 more), so binary strings or one letter per file are not called "Somali" or "Spanish". Text files that are not ASCII
 (Cyrillic, CJK, accented Latin) are opened as text, not skipped as binary.
 
@@ -185,9 +191,11 @@ when another file is loaded or the page is left, and a late result is dropped by
 | Extracted URLs (ranked top 10) | `/api/url/lookup`, passive, the same processors as URL Intelligence |
 | Up to 3 URLs (not recipient-specific ones) | The existing remote-browser capture |
 | SHA-256 of embedded executables, scripts, macro documents, archives (top 6) | `/api/file/hash` |
+| The extracted prose, only when it is not English (up to 20,000 characters) | `/api/file/translate`: Azure Translator (see data-processors.md) |
 | The whole file | Only if the analyst ticks the consent box for the existing VirusTotal upload |
 
-File bytes, extracted text, macro source and the report's excerpt are never sent, stored or exported. The Markdown
+File bytes, macro source and the report's excerpt are never sent, stored or exported; extracted text is sent only to the
+translator, as above, and is not kept in the report. The Markdown
 summary and the investigation graph contain derived data (findings, URLs, hashes, entry names, types, sizes). The
 summary's evidence lines are short excerpts (at most 120 characters) put in code spans, with URLs defanged and stripped
 of credentials; every other value is escaped, so pasting it into a wiki or ticket creates no link, image or HTML. With

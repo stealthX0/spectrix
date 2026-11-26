@@ -26,7 +26,8 @@ internal or confidential documents (see the usage note on the phishing form and 
 * The File Analysis page opens documents, archives and scripts locally. What it sends on from the contents are the URLs
   it finds inside (ranked, ten to the passive URL lookup, and up to three to the rendered-page capture, never a link
   that carries a token or e-mail address) and the SHA-256 of embedded files (top six, to the hash lookup). Extracted
-  text and macro source never leave the browser (see file-content-analysis.md).
+  text leaves the browser only when it is not English, to the translator above; macro source never does (see
+  file-content-analysis.md). The phishing page reads the content of every attachment it holds in the same way.
 * Private and reserved IP addresses are analysed locally and never sent.
 * The browser app loads no third-party scripts, fonts or analytics. All provider calls are made by the Worker.
 
@@ -36,7 +37,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | --- | --- | --- | --- |
 | Cloudflare (Workers, Cache API, KV) | Runs the API and serves the app | Every request: indicators, analyst IP addresses | Logs and traces are off in `wrangler.toml`; every lookup sends its indicator in a POST body, never in a request URL (query strings are redacted as well). Lookup results are not cached: every response is `no-store`, and the edge cache holds only the public OpenPhish feed. KV holds quota counters only. |
 | Vercel (`relay/ipqs-vercel`) | Relays the IPQualityScore check, because IPQS refuses calls from Cloudflare | Sender e-mail address (POST body) | The relay stores nothing; Vercel's platform logs record the request but not the body. Only needed when IPQS is used. |
-| Microsoft Azure Translator | Translates non-English e-mail wording | Subject and body text, up to 20,000 characters | Optional (`AZURE_TRANSLATOR_KEY`). The default endpoint in `wrangler.toml` is the EU one (`api-eur`). `TRANSLATE_CONTENT = "false"` stops sending text to any server; the browser's on-device translator is used instead. Cloudflare Workers AI is no longer used. |
+| Microsoft Azure Translator | Translates non-English e-mail wording, and the non-English prose found inside files (File page and phishing attachments) | Subject and body text, or the text extracted from a file (never the file), up to 20,000 characters | Optional (`AZURE_TRANSLATOR_KEY`). The default endpoint in `wrangler.toml` is the EU one (`api-eur`). `TRANSLATE_CONTENT = "false"` stops sending text to any server; the browser's on-device translator is used instead. Cloudflare Workers AI is no longer used. |
 
 ## Providers by indicator
 
@@ -63,7 +64,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | UserCheck.com | Sender e-mail address | Fallback for IPQS | `USERCHECK_API_KEY` | Unset the key |
 | CIRCL hashlookup | File hash | File analysis | none | Keyless |
 | Hybrid Analysis (CrowdStrike) | File hash (SHA-256) | File analysis | `HYBRID_ANALYSIS_API_KEY` | Unset the key |
-| Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
+| Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL); automatic capture after a URL lookup; File page (up to 3 extracted URLs); phishing page (up to 3 pages per message: top attachment link, sender domain, top body link; never a link carrying a token or e-mail address) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
 | The investigated site itself | A request to the link (headers only, up to 8 redirects) | URL page always; phishing and graph only when the analyst opts in | none | Active check, labelled in the UI |
 
 ## Review status

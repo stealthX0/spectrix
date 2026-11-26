@@ -3,26 +3,55 @@ import { Icon } from '../../components/icons';
 import { navigate, publicHref } from '../../lib/router';
 import type { ParseStageResult } from '../../../shared/phishing/parse';
 import type { LinkStage } from './hooks';
+import type { RenderRow, RenderStage } from './renderStage';
+import { ROLE_LABEL, renderVerdict } from '../../../shared/phishing/renderedPage';
 
 const verdictTone: Record<string, Tone> = { malicious: 'bad', suspicious: 'warn', no_detections: 'good', unknown: 'neutral' };
 const verdictLabel: Record<string, string> = { malicious: 'malicious', suspicious: 'suspicious', no_detections: 'no detections', unknown: 'not assessed' };
 
-export function UrlTab({ r, links }: { r: ParseStageResult; links: LinkStage }) {
+const renderTone: Record<string, Tone> = { malicious: 'bad', suspicious: 'warn', 'no findings': 'neutral' };
+
+/** One rendered page: its verdict and findings only (the capture's other data is not shown here). */
+function RenderLine({ row }: { row: RenderRow }) {
+  const head = <><Badge tone="info">{ROLE_LABEL[row.target.role]}</Badge> <Copyable value={row.target.url} ioc /></>;
+  if (row.status !== 'final') return <li className="space-y-1">{head}<Spinner label={row.status === 'running' ? 'Rendering the page' : 'Queued'} /></li>;
+  const o = row.outcome;
+  if (o.status !== 'done') return <li className="space-y-1">{head}<p className="text-xs"><Badge tone={o.status === 'failed' ? 'bad' : 'warn'}>{o.status}</Badge> <span className="text-muted">{o.reason}</span></p></li>;
+  if (o.result.status !== 'captured') return <li className="space-y-1">{head}<p className="text-xs"><Badge tone={o.result.status === 'failed' ? 'bad' : 'warn'}>{o.result.status === 'busy' ? 'browser busy' : o.result.status}</Badge> <span className="text-muted">{o.result.reason ?? 'not captured'}</span></p></li>;
+  const v = renderVerdict(o.result.signals);
+  const real = o.result.signals.filter((x) => x.severity !== 'info');
+  return (
+    <li className="space-y-1">
+      {head}
+      <p className="text-xs"><Badge tone={renderTone[v.label]}>{v.label}</Badge> <span className="text-muted">{v.text}</span></p>
+      {real.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted">{real.slice(0, 8).map((x, i) => <li key={`${x.id}${i}`}><Badge tone={x.severity === 'critical' || x.severity === 'high' ? 'bad' : x.severity === 'medium' ? 'warn' : 'info'}>{x.severity}</Badge> {x.title}</li>)}</ul>}
+    </li>
+  );
+}
+
+export function UrlTab({ r, links, render }: { r: ParseStageResult; links: LinkStage; render?: RenderStage }) {
   const stage = links.stage;
   return (
     <div className="space-y-3">
-      {r.links.length > 0 && (
+      {(r.links.length > 0 || !!stage) && (
         <div className="rounded-xl border border-line bg-bg2/60 p-3 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => void links.run()} disabled={links.busy} className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={14} strokeWidth={2.4} /> {stage ? 'Re-run link investigation' : 'Investigate links'}</button>
             {links.busy && <Spinner label="Investigating links" />}
           </div>
-          <p className="mt-2 text-xs text-muted">Every link is ranked and checked against the OpenPhish feed; the sender domain and the next-ranked links (up to 4 in all) also get a full lookup (URLhaus, Safe Browsing, VirusTotal, Pulsedive, urlscan, redirect trace, domain age). {links.active
+          <p className="mt-2 text-xs text-muted">Every link, including those found inside attachments, is ranked and checked against the OpenPhish feed; the top attachment link, the sender domain, the top message link and the next-ranked link (up to 4 in all) also get a full lookup (URLhaus, Safe Browsing, VirusTotal, Pulsedive, urlscan, redirect trace, domain age). {links.active
             ? <><strong>This is an active check:</strong> full URLs are sent to the enabled providers and the destination is requested from Cloudflare’s network, which a recipient-specific link may reveal to the sender. Do not run it on links containing private tokens.</>
             : <><strong>Passive check:</strong> full URLs are sent to the enabled intelligence providers, but the links themselves are never opened, so redirects and final destinations are not followed. Tick “Visit the links” on the form to follow them.</>}</p>
         </div>
       )}
       {links.error && <p role="alert" className="rounded-lg border border-red/30 bg-red/10 p-2 text-sm text-red">{links.error}</p>}
+
+      {render && render.rows.length > 0 && (
+        <Card title={`Rendered page analysis (${render.rows.length})`}>
+          <p className="mb-2 text-xs text-muted">At most 3 pages per message are loaded by a remote browser (Browserless), 2 at a time, and the browser is closed as soon as the page is read: the top link inside the attachments, the sender domain and the top link in the message. Only the page analysis is shown. A link that looks made for one recipient is not rendered automatically.</p>
+          <ul className="space-y-3">{render.rows.map((row) => <RenderLine key={`${row.target.role}|${row.target.url}`} row={row} />)}</ul>
+        </Card>
+      )}
 
       {stage && stage.claimedBrands.length > 0 && <p className="text-sm text-muted">The message appears to be about: {stage.claimedBrands.map((c) => <Badge key={c.brand} tone="info" title={c.basis}>{c.brand}</Badge>)}</p>}
       {stage && stage.limits.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted">{stage.limits.map((l) => <li key={l}>{l}</li>)}</ul>}
@@ -44,6 +73,7 @@ export function UrlTab({ r, links }: { r: ParseStageResult; links: LinkStage }) 
               {l.displayMismatch && <Badge tone="bad">text ≠ destination</Badge>}
               {l.brandMismatch && <Badge tone="warn">not a {l.brandMismatch} domain</Badge>}
               {l.count > 1 && <Badge>×{l.count}</Badge>}
+              {l.sources.includes('attachment') && <Badge tone="info" title="Found inside an attachment by the content analysis">from attachment</Badge>}
               <a className="text-xs text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(l.url)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.url)}`); }}>open in URL tool</a>
             </div>,
           ];

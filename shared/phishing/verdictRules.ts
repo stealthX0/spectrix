@@ -51,6 +51,8 @@ export const POINTS: Record<string, Spec> = {
   attachment_embedded_urls: 0,
   attachment_high_entropy: 2,
   attachment_not_inspected: 0,
+  attachment_content_traits: by({ high: 18, medium: 10, low: 3 }), // the content analysis (File page engine) of an attachment the browser opened
+  attachment_lure_wording: by({ medium: 8, low: 3 }), // lure wording inside an attachment (machine-translated first when needed)
 
   /* ---- URLs and destinations (url_final_* uses the same points: it is the same observation about the redirect destination) */
   url_listed_phishing: 45, // doc: +45
@@ -81,6 +83,8 @@ export const POINTS: Record<string, Spec> = {
   url_risky_file_type: 12,
   url_download_on_open: 10,
   url_shortener: 3,
+  url_rendered_credential_form: by({ critical: 35, high: 28, medium: 14, low: 4 }), // a remote browser (Browserless) rendered the page: credential or code form
+  url_rendered_page_signal: by({ critical: 30, high: 18, medium: 8, low: 3 }), // other traits of the rendered page (kit code, OAuth / device-code tricks, downloads)
   url_file_share_lure: 12, // file-sharing or form host plus sign-in / document-share wording or a hijacked-thread reply (26 Nov review, F-03)
   url_unusual_tld: 3,
   url_domain_young: by({ high: 10, medium: 7, low: 3 }), // doc: newly registered +5
@@ -238,6 +242,8 @@ export function groupOf(f: Finding): string | null {
   // domain. Newsletters that mention a brand have dozens of these, so together they are one weak fact, not one per link.
   if (id === 'url_brand_mismatch' && f.severity === 'low') return 'brand_mismatch_weak';
   if (LINK_IMPERSONATION.has(id)) return `link_impersonation:${at}`;
+  // what a remote browser saw on the page is independent of the link's spelling and reputation
+  if (id.startsWith('url_rendered_')) return `rendered_page:${at}`;
   if (id.startsWith('url_')) return `url_hygiene:${f.id.startsWith('url_final_') ? 'final:' : ''}${at}`;
   if (id.startsWith('attachment_')) return `attachment:${at}`;
   if (id === 'receiver_verdict_phish' || id === 'receiver_verdict_spam') return 'receiver_verdict';

@@ -186,6 +186,8 @@ export interface ContentAnalysisProps {
   onRedactChange: (v: boolean) => void;
   /** Findings including those from lookups (the File page merges them into the file's own level). */
   findings: ContentFinding[];
+  /** Machine translation of foreign-language wording, while it runs (the result is in the findings). */
+  translating?: string | null;
 }
 
 export function ContentAnalysis(p: ContentAnalysisProps): ReactNode {
@@ -224,6 +226,7 @@ function Done({ report, pipe, findings, ...p }: { report: ContentReport } & Cont
         </p>
         {(pipe.urls.length > 0 || pipe.hashes.length > 0) && <p className="text-sm text-muted">{overviewLine(report.urlTotal, pipe.urls, pipe.hashes)}{unchecked > 0 ? ` ${unchecked} URL${unchecked === 1 ? ' was' : 's were'} not checked automatically (use Look up).` : ''}</p>}
         <p className="text-xs text-faint">{NOT_AN_ALL_CLEAR}</p>
+        {p.translating && <div role="status" className="flex items-center gap-2 text-xs text-muted"><Spinner label={p.translating} /></div>}
         {pipe.pausedFor && <p role="status" className="text-xs text-amber">{pipe.pausedFor}</p>}
         {pipe.stopped && <p role="status" className="text-xs text-amber">{pipe.stopped}</p>}
         {report.truncated.length > 0 && (

@@ -102,7 +102,7 @@ export function InputForm({ f, setF, files, setFiles, emailFiles, setEmailFiles,
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-fg">
               <input type="checkbox" checked={scan.visitLinks} onChange={(e) => { const visitLinks = e.target.checked; setScan((p) => ({ ...p, visitLinks })); }} className="mt-0.5 accent-teal" />
               <span>Visit the links (active scan)
-                <span id="ph-u-scan-help" className="block text-muted">Applies to every link in this email: typed here, in the body, or from a loaded email file. Ticked: Cloudflare opens each investigated link (headers only) to follow redirects and check where it really leads. The sender can see that the link was opened, and one-time links (password resets, unsubscribe) may be used up. Not ticked: passive scan; the links are only checked against reputation sources and never opened.</span>
+                <span id="ph-u-scan-help" className="block text-muted">Applies to every link in this email: typed here, in the body, or from a loaded email file. Ticked: Cloudflare opens each investigated link (headers only) to follow redirects and check where it really leads. The sender can see that the link was opened, and one-time links (password resets, unsubscribe) may be used up. Not ticked: passive scan; the links are only checked against reputation sources and not opened by Cloudflare. Either way, up to 3 pages (the top link inside the attachments, the sender domain and the top link in the message) are rendered once by a remote browser (Browserless) for page analysis, except links that look made for one recipient.</span>
               </span>
             </label>
           </div>
@@ -130,7 +130,7 @@ export function InputForm({ f, setF, files, setFiles, emailFiles, setEmailFiles,
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-fg">
               <input type="checkbox" checked={scan.uploadFiles} onChange={(e) => { const uploadFiles = e.target.checked; setScan((p) => ({ ...p, uploadFiles })); }} className="mt-0.5 accent-teal" />
               <span>Upload the files to VirusTotal (full scan)
-                <span className="block text-muted">Applies to files attached here and files extracted from a loaded email file. Ticked: each file is uploaded to VirusTotal for a fresh multi-engine scan. <strong className="text-amber">Uploaded files are shared with VirusTotal&rsquo;s security partners and can be downloaded by its subscribers. Never upload internal or confidential documents.</strong> Not ticked: files are inspected in this browser and only their hashes are sent (VirusTotal, MalwareBazaar, CIRCL, Hybrid Analysis); the files never leave this device.</span>
+                <span className="block text-muted">Applies to files attached here and files extracted from a loaded email file. Ticked: each file is uploaded to VirusTotal for a fresh multi-engine scan. <strong className="text-amber">Uploaded files are shared with VirusTotal&rsquo;s security partners and can be downloaded by its subscribers. Never upload internal or confidential documents.</strong> Not ticked: files are inspected in this browser and only their hashes are sent (VirusTotal, MalwareBazaar, CIRCL, Hybrid Analysis); the files never leave this device. Wording inside a file that is not English is sent as text (never the file) to Azure Translator.</span>
               </span>
             </label>
           </div>
