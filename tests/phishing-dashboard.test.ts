@@ -142,7 +142,7 @@ describe('link-stage aborts and the graph hand-off', () => {
     const p = callUrlStage(send, stale.signal, { data: (d) => data.push(d), error: (m) => errors.push(m) });
     stale.abort();
     assert.equal(await p, null);
-    assert.deepEqual(errors, []);
+    assert.equal(errors.length, 0);
     assert.equal(current.signal.aborted, false);
     // a real failure on a live controller is still reported
     await callUrlStage(async () => { throw new Error('HTTP 500'); }, current.signal, { data: () => {}, error: (m) => errors.push(m) });
@@ -151,7 +151,7 @@ describe('link-stage aborts and the graph hand-off', () => {
     const late = new AbortController();
     const q = callUrlStage(async () => { late.abort(); return { ranked: [] } as never; }, late.signal, { data: (d) => data.push(d), error: (m) => errors.push(m) });
     assert.equal(await q, null);
-    assert.deepEqual(data, []);
+    assert.equal(data.length, 0);
   });
 
   it('a throwing hand-off ends with a visible error and the button usable again', async () => {

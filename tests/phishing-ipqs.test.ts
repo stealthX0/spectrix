@@ -417,7 +417,8 @@ describe('IPQS request planning', () => {
   });
   it('does not mark it when nothing aligned passed', async () => {
     const plan = planSenderChecks(await parseSubmission({ headers: headers('spf=softfail smtp.mailfrom=vendor.example; dkim=none; dmarc=fail header.from=po.vendor.example') }));
-    assert.equal(plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example')?.authenticated, undefined);
+    const req = plan.requests.find((q) => q.check === 'ipqs' && q.email === 'noreply@po.vendor.example');
+    assert.equal(req?.check === 'ipqs' ? req.authenticated : undefined, undefined);
   });
 });
 

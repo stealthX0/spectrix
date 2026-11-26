@@ -103,7 +103,7 @@ describe('sender domain as a link: ranking and selection', () => {
   });
   it('accepts "sender" as a link source over the wire', () => {
     const v = validateUrlRequest({ links: [{ url: SENDER, sources: ['sender', 'bogus'] }] });
-    assert.ok(v.ok && v.value.links[0].sources.join() === 'sender');
+    assert.ok(v.ok && v.value.links[0].sources?.join() === 'sender');
   });
   it('its offline findings reach the verdict like any other link (look-alike sender domain)', () => {
     const lookalike = triageLinks([senderIn({ url: 'https://paypa1.example/' })], ctx({ displayName: 'PayPal', senderDomains: ['paypa1.example'] }));

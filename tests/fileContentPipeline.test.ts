@@ -201,7 +201,7 @@ describe('pipeline', () => {
   });
   it('F-08: lookups are spread across sites, with slots for hyperlinks', async () => {
     const same = (i: number): UrlRecord => ({ ...rec(i), url: `https://cdn.decoy.example/s${i}`, host: 'cdn.decoy.example', sources: [{ entry: 'f', kind: 'script' }] });
-    const urls = [...Array.from({ length: 12 }, (_, i) => same(i)), { ...rec(20, 10), url: 'https://real.example/login' }, { ...rec(21, 5), url: 'https://other.example/x', sources: [{ entry: 'f', kind: 'text' }] }];
+    const urls: UrlRecord[] = [...Array.from({ length: 12 }, (_, i) => same(i)), { ...rec(20, 10), url: 'https://real.example/login' }, { ...rec(21, 5), url: 'https://other.example/x', sources: [{ entry: 'f', kind: 'text' }] }];
     const picks = pickLookups(urls);
     assert.ok(picks.some((u) => u.url === 'https://real.example/login'), 'the hyperlink has a reserved slot');
     assert.ok(picks.some((u) => u.url === 'https://other.example/x'), 'another site gets a turn before the decoy site fills up');

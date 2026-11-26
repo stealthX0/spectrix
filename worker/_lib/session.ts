@@ -78,7 +78,7 @@ export async function verifySession(secret: string, token: string | null, now: n
   const sig = fromB64url(parts[2]);
   if (!sig) return 'invalid';
   // crypto.subtle.verify compares in constant time.
-  const valid = await crypto.subtle.verify('HMAC', await key(secret, 'verify'), sig, enc.encode(`${parts[0]}.${parts[1]}`));
+  const valid = await crypto.subtle.verify('HMAC', await key(secret, 'verify'), sig as BufferSource, enc.encode(`${parts[0]}.${parts[1]}`));
   if (!valid) return 'invalid';
   return Number(parts[0]) > now ? 'ok' : 'expired';
 }

@@ -4,7 +4,7 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 ## Commands
 
-- Typecheck: `npm run typecheck` (browser and worker tsconfigs)
+- Typecheck: `npm run typecheck` (browser, worker and test tsconfigs)
 - Tests: `npm test` (all), or `npx tsx --test tests/<file>.test.ts` (one file)
 - Finish every task with typecheck passing and no test failures 
 
