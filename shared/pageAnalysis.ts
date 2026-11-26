@@ -19,7 +19,7 @@ import {
   type MsOAuthUrl,
 } from './oauthMs';
 import { evaluateConclusive } from './pageConclusive';
-import { combinationLines, conclusiveId, partialId } from './conclusive';
+import { combinationLines, conclusiveId, partialId, validCombination } from './conclusive';
 import type { Combination, UrlSeverity, UrlSignal } from './types';
 
 export const SANDBOX_SOURCE = 'sandbox';
@@ -659,7 +659,7 @@ export function combinationSignal(c: Combination): UrlSignal {
   if (c.conclusive) {
     return { ...sig(conclusiveId(c.technique).replace(/^sandbox-/, ''), 'critical', 'high', `Conclusive: ${c.name}`,
       `Every independent signal this technique needs matched on the same page (${c.signals.map((s) => s.key).join(', ')}). This is the only case in which page evidence alone makes a URL malicious: the verdict comes from the rendered page, not from a threat feed.`,
-      lines, OAUTH_GROUP), combination: c };
+      lines, c.technique === 'credential-harvest' ? CREDENTIAL_GROUP : OAUTH_GROUP), combination: c };
   }
   return { ...sig(partialId(c.technique).replace(/^sandbox-/, ''), 'info', 'medium', `Not conclusive: ${c.name} (missing ${c.missing.join(', ')})`,
     `Some of the signals of the conclusive combination matched, but not all of them, so the page stays capped at the ordinary findings. Missing: ${c.signals.filter((s) => !s.matched).map((s) => `${s.key} (${s.label})`).join('; ')}.`,
@@ -710,7 +710,7 @@ export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts:
     }
   }
   try {
-    signals.push(...evaluateConclusive(ctx).map(combinationSignal));
+    signals.push(...evaluateConclusive(ctx, signals).map(combinationSignal));
   } catch {
     signals.push(sig('rule-error-conclusive', 'info', 'low', 'Conclusive combinations not evaluated', 'The capture had data the conclusive-tier check could not read, so only the ordinary, capped findings apply.'));
   }
@@ -729,11 +729,31 @@ export const CREDENTIAL_FINDING = /^sandbox-(?:form-(?:cross-site|scripted|insec
 export function combinedFindings(lookupSignals: UrlSignal[], pageSignals: UrlSignal[], capture?: PageCapture | null): UrlSignal[] {
   const young = lookupSignals.find((s) => s.id === 'age-new' || s.id === 'age-young');
   if (!young) return [];
+  // A credential harvesting page with A and B but not C on the page itself: a domain under 30 days old completes C
+  // (the page analysis has no domain age; the URL lookup does). The combination is rebuilt and re-validated.
+  const harvest = pageSignals.find((s) => s.id === partialId('credential-harvest'));
+  const partial = harvest ? validCombination(harvest.combination) : null;
+  const completed: UrlSignal[] = [];
+  if (partial && partial.missing.length === 1 && partial.missing[0] === 'C') {
+    const c = validCombination({ technique: 'credential-harvest', signals: partial.signals.map((s) => (s.key === 'C' ? { ...s, matched: true, evidence: `the domain is young: ${young.title}` } : s)) });
+    if (c?.conclusive) completed.push(combinationSignal(c));
+  }
   const finding = pageSignals.find((s) => CREDENTIAL_FINDING.test(s.id));
   const form = capture?.forms.find(sensitive);
-  if (capture ? !form : !finding) return [];
+  if (capture ? !form : !finding) return completed;
   const what = finding?.title ?? `${formKind(form!)} form`;
-  return [sig('young-domain-login', young.id === 'age-new' ? 'high' : 'medium', 'high', 'Credential form on a newly registered domain', `${young.title}, and the rendered page asks for credentials (${what}). Legitimate sign-in pages are almost never on domains this young.`, [young.title, what], CREDENTIAL_GROUP)];
+  return [...completed, sig('young-domain-login', young.id === 'age-new' ? 'high' : 'medium', 'high', 'Credential form on a newly registered domain', `${young.title}, and the rendered page asks for credentials (${what}). Legitimate sign-in pages are almost never on domains this young.`, [young.title, what], CREDENTIAL_GROUP)];
+}
+
+/**
+ * The page findings plus what only the page and the lookup together show (combinedFindings); a technique the lookup's
+ * evidence completed replaces its "not conclusive" note. Without the lookup's own findings, so a caller that scores those
+ * elsewhere (the phishing link stage) does not count them twice.
+ */
+export function pageSignalsWithLookup(lookupSignals: UrlSignal[], pageSignals: UrlSignal[], capture?: PageCapture | null): UrlSignal[] {
+  const extra = combinedFindings(lookupSignals, pageSignals, capture);
+  const completed = new Set(extra.filter((s) => s.id.startsWith('sandbox-conclusive-')).map((s) => s.id.replace('sandbox-conclusive-', 'sandbox-partial-')));
+  return [...pageSignals.filter((s) => !completed.has(s.id)), ...extra];
 }
 
 /**
@@ -742,7 +762,7 @@ export function combinedFindings(lookupSignals: UrlSignal[], pageSignals: UrlSig
  * credential form share CREDENTIAL_GROUP and count once).
  */
 export function combinedAssessment(lookup: { signals: UrlSignal[]; checked: number; attempted: number }, pageSignals: UrlSignal[], capture?: PageCapture | null): Assessment & { signals: UrlSignal[] } {
-  const all = [...lookup.signals, ...pageSignals, ...combinedFindings(lookup.signals, pageSignals, capture)];
+  const all = [...lookup.signals, ...pageSignalsWithLookup(lookup.signals, pageSignals, capture)];
   const seen = new Set<string>();
   const signals = sortSignals(all.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true))));
   return { ...assessUrl(signals, lookup.checked, lookup.attempted), signals };

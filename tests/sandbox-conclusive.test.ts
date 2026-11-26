@@ -243,10 +243,13 @@ describe('conclusive tier: regression', () => {
   });
 
   it('every ordinary rule firing at once stays suspicious with at most 60 points, and no rule output carries a combination', () => {
-    const s = run(kitchenSink);
+    const all = run(kitchenSink);
+    // the kitchen sink is also a credential-harvesting page (PayPal title, password form posting elsewhere): that is the
+    // conclusive tier, so it is set aside here; every ORDINARY finding together stays capped
+    assert.deepEqual(all.filter(isConclusiveSignal).map((x) => x.id), ['sandbox-conclusive-credential-harvest']);
+    const s = all.filter((x) => !x.combination);
     assert.ok(s.filter((x) => x.severity === 'high').length >= 5, 'many high findings');
-    assert.equal(s.some(isConclusiveSignal), false);
-    const a = verdictOf(kitchenSink);
+    const a = assessUrl(s, 0, 0);
     assert.equal(a.verdict, 'suspicious');
     assert.ok(a.score <= 60, `score ${a.score}`);
     for (const rule of PAGE_RULES) {
@@ -278,8 +281,8 @@ describe('conclusive tier: regression', () => {
     assert.equal(validCombination({ technique: 'device-code', conclusive: true, signals: [] })?.conclusive, false);
   });
 
-  it('the conclusive list is tiny and hard-coded: only the device-code lure', () => {
-    assert.deepEqual(Object.keys(CONCLUSIVE_TECHNIQUES), ['device-code']);
+  it('the conclusive list is tiny and hard-coded: the device-code lure and the credential-harvesting page', () => {
+    assert.deepEqual(Object.keys(CONCLUSIVE_TECHNIQUES), ['device-code', 'credential-harvest']);
     assert.equal(conclusiveId('device-code'), 'sandbox-conclusive-device-code');
   });
 

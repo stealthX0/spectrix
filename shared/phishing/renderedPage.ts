@@ -11,7 +11,7 @@
  * Pure: no DOM, no network, no clock.
  */
 import { combinationLines, conclusiveOf, isConclusiveSignal } from '../conclusive';
-import { CREDENTIAL_GROUP } from '../pageAnalysis';
+import { CREDENTIAL_GROUP, pageSignalsWithLookup } from '../pageAnalysis';
 import type { SandboxCaptureResult } from '../pageCapture';
 import type { UrlSeverity, UrlSignal } from '../types';
 import { parseTargetUrl } from '../url';
@@ -64,19 +64,24 @@ export function renderVerdict(signals: UrlSignal[]): { label: 'malicious' | 'sus
   return { label: 'no findings', text: 'no phishing traits on the rendered page (not proof of safety)' };
 }
 
-/** Findings and the check row for one rendered page. */
-export function renderResult(t: RenderTarget, o: RenderOutcome): { findings: Finding[]; check: CheckResult } {
+/**
+ * Findings and the check row for one rendered page. `lookupSignals` are the URL lookup's findings for the same link
+ * (scored by the link stage, not here): they only add what the page and the lookup show together, such as a credential
+ * page on a domain registered days ago, which can complete a conclusive combination.
+ */
+export function renderResult(t: RenderTarget, o: RenderOutcome, lookupSignals: UrlSignal[] = []): { findings: Finding[]; check: CheckResult } {
   const id = `urls.render.${t.role}`;
   const label = `Rendered page (${ROLE_LABEL[t.role]})`;
   if (o.status !== 'done') return { findings: [], check: check(id, 'urls', label, o.status, null, clip(`${t.url}: ${o.reason}`, 400)) };
   const r = o.result;
   if (r.status !== 'captured') return { findings: [], check: check(id, 'urls', label, r.status === 'failed' ? 'failed' : 'skipped', r.status === 'busy' ? 'browser busy' : null, clip(`${t.url}: ${r.reason ?? 'not captured'}`, 400)) };
 
-  const real = r.signals.filter((s) => s.severity !== 'info');
+  const pageSignals = lookupSignals.length ? pageSignalsWithLookup(lookupSignals, r.signals, r.capture) : r.signals;
+  const real = pageSignals.filter((s) => s.severity !== 'info');
   // A conclusive combination (every independent signal of a hard-coded technique on the same page, re-validated here)
   // is the one page result that may call a link malicious by itself, as it does in URL Intelligence and the URL Sandbox.
-  const conclusive = conclusiveOf(r.signals);
-  const conclusiveIds = new Set(r.signals.filter(isConclusiveSignal).map((s) => s.id));
+  const conclusive = conclusiveOf(pageSignals);
+  const conclusiveIds = new Set(pageSignals.filter(isConclusiveSignal).map((s) => s.id));
   const cred = real.filter((s) => s.group === CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
   const other = real.filter((s) => s.group !== CREDENTIAL_GROUP && !conclusiveIds.has(s.id));
   const where = `${ROLE_LABEL[t.role]} ${t.url}`;
@@ -105,6 +110,6 @@ export function renderResult(t: RenderTarget, o: RenderOutcome): { findings: Fin
     source: 'Browserless (rendered page)', exactness: 'exact', reliability: 'medium', trust: 'independently_verified',
     evidence: evidence(other), indicator: { type: 'url', value: t.url },
   }));
-  const v = renderVerdict(r.signals);
+  const v = renderVerdict(pageSignals);
   return { findings, check: check(id, 'urls', label, 'complete', v.text, clip(`${t.url}${r.closed === false ? ' (the browser close was not confirmed; it ends at its short keep-alive)' : ''}`, 400)) };
 }

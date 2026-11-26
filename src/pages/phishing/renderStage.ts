@@ -115,7 +115,9 @@ export function useRenderStage(links: LinkStage, deps: RenderDeps = browserDeps)
     return () => { clearTimeout(timer); ac.abort(); };
   }, [links.settled]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const results = useMemo(() => rows.flatMap((r) => (r.status === 'final' ? [renderResult(r.target, r.outcome)] : [])), [rows]);
+  // each page with its own link's lookup findings (a young domain can complete a conclusive credential-harvest page)
+  const lookups = links.stage?.lookupData;
+  const results = useMemo(() => rows.flatMap((r) => (r.status === 'final' ? [renderResult(r.target, r.outcome, lookups?.[r.target.url]?.signals ?? [])] : [])), [rows, lookups]);
   const findings = useMemo(() => results.flatMap((x) => x.findings), [results]);
   const checks = useMemo(() => results.map((x) => x.check), [results]);
   return { rows, findings, checks, settled };

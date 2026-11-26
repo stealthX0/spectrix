@@ -15,10 +15,12 @@
  * A page that evades the tier still gets the ordinary, capped finding. No DOM, no network, no clock.
  */
 import { isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl } from './oauthMs';
+import { parseIP } from './ip';
+import { analyzeUrlHeuristics, parseTargetUrl } from './url';
 import { CONCLUSIVE_TECHNIQUES, validCombination } from './conclusive';
 import { emptyPage } from './pageCapture';
 import type { PageContext } from './pageAnalysis';
-import type { Combination, CombinationSignal } from './types';
+import type { Combination, CombinationSignal, UrlSignal } from './types';
 
 /** A conclusive result: the technique, its matching signals and the evidence per signal. */
 export interface ConclusiveFinding { technique: string; name: string; signals: { key: string; label: string; evidence: string }[] }
@@ -168,16 +170,69 @@ function deviceCode(ctx: PageContext): Combination | null {
  * capped (shared/pageAnalysis.ts consentFix).
  */
 
-const EVALUATORS: readonly ((ctx: PageContext) => Combination | null)[] = [deviceCode];
+/** URL-heuristic ids that mean "this host imitates a brand": homographs, character swaps, a brand name in the host or on an odd TLD. */
+const LOOKALIKE_ID = /^(?:homograph-mixed|homograph-skeleton|squat-[a-z0-9]+|brand-[a-z0-9]+|brand-tld-[a-z0-9]+)$/;
+const lookalikeOf = (url: string | null): UrlSignal | null => {
+  if (!url) return null;
+  const p = parseTargetUrl(url);
+  return p.ok ? analyzeUrlHeuristics(p.value).find((s) => LOOKALIKE_ID.test(s.id)) ?? null : null;
+};
 
-/** Every conclusive technique's evaluation on this page: complete ones and partial ones (two or more signals). */
-export function evaluateConclusive(ctx: PageContext): Combination[] {
-  return EVALUATORS.map((e) => e(ctx)).filter((c): c is Combination => !!c);
+/**
+ * Credential harvesting page: A the page wears a brand on a domain that brand does not operate (the credential variant
+ * of the brand rule, `sandbox-brand-<x>`, which already excludes official domains and "Sign in with …" buttons) or the
+ * browser-reported host is a look-alike; B a password or one-time-code field; C what is typed goes somewhere suspicious
+ * from THAT form: another site that is not a known identity or payment provider (the high `sandbox-form-cross-site`),
+ * a raw IP, plain HTTP, an explicit javascript:/data: action, or a look-alike destination host. A young domain also
+ * completes C, but domain age comes from the URL lookup, so combinedFindings adds it (shared/pageAnalysis.ts).
+ *
+ * Deliberately NOT C: a password field outside any form (single-page apps do that), a form posting to Microsoft, Okta,
+ * Google, Stripe and the other providers in FORM_PROVIDERS (single sign-on), and a page that only names a brand in its
+ * text. A card-only form is not B (payment pages are a different pattern). Everything else stays capped.
+ */
+function credentialHarvest(ctx: PageContext, ordinary: readonly UrlSignal[]): Combination | null {
+  const def = CONCLUSIVE_TECHNIQUES['credential-harvest'];
+  const brand = ordinary.find((s) => /^sandbox-brand-(?!title-)[a-z0-9]+$/.test(s.id) && s.severity === 'high');
+  const look = lookalikeOf(ctx.capture.finalUrl);
+  const a = brand ? `${brand.title}` : look ? `browser-reported host ${ctx.capture.finalHost}: ${look.title}` : null;
+
+  const forms = ctx.capture.forms.filter((f) => f.hasPassword || f.hasOtp);
+  const kind = (f: (typeof forms)[number]) => [f.hasPassword && 'password', f.hasOtp && 'one-time-code'].filter(Boolean).join(' + ');
+  const b = forms.length ? `${kind(forms[0])} field${forms[0].real ? ' in a form' : ' on the page'} (inputs: ${forms[0].inputs.map((i) => i.type).join(', ') || 'none'})` : null;
+
+  const collector = ordinary.filter((s) => s.id === 'sandbox-form-cross-site' && s.severity === 'high');
+  let c: string | null = null;
+  for (const f of forms) {
+    const parts: string[] = [];
+    if (f.real && f.scriptedAction) parts.push('the form action is a script (javascript:/data:), so the destination is hidden');
+    else if (f.crossSite && f.actionHost && collector.some((s) => s.title.includes(`(${f.actionHost})`))) parts.push(`the form posts to another site, ${f.actionHost}, which is not a known sign-in or payment provider`);
+    if (f.actionUrl?.startsWith('http:')) parts.push('the form submits over plain HTTP');
+    if (f.actionHost && parseIP(f.actionHost)) parts.push(`the form posts to a raw IP address (${f.actionHost})`);
+    const dest = f.crossSite ? lookalikeOf(f.actionUrl) : null;
+    if (dest) parts.push(`the form destination ${f.actionHost} imitates a brand (${dest.title})`);
+    if (parts.length) { c = `${kind(f)} form: ${parts.join('; ')}`; break; }
+  }
+
+  const matched = [a, b, c];
+  if (matched.filter(Boolean).length < 2 || !b) return null; // without a credential field this is not about credentials at all
+  const signals: CombinationSignal[] = def.required.map((r, i) => ({ key: r.key, label: r.label, matched: !!matched[i], evidence: matched[i] ? clip(matched[i]!, 300) : null }));
+  return validCombination({ technique: 'credential-harvest', signals });
+}
+
+type Evaluator = (ctx: PageContext, ordinary: readonly UrlSignal[]) => Combination | null;
+const EVALUATORS: readonly Evaluator[] = [deviceCode, credentialHarvest];
+
+/**
+ * Every conclusive technique's evaluation on this page: complete ones and partial ones (two or more signals).
+ * `ordinary` is what the page rules found on the same capture (some techniques are built from those findings).
+ */
+export function evaluateConclusive(ctx: PageContext, ordinary: readonly UrlSignal[] = []): Combination[] {
+  return EVALUATORS.map((e) => e(ctx, ordinary)).filter((c): c is Combination => !!c);
 }
 
 /** Only the complete combinations: the technique, its matching signals and the evidence per signal. */
-export function conclusiveTechniques(ctx: PageContext): ConclusiveFinding[] {
-  return evaluateConclusive(ctx).filter((c) => c.conclusive).map((c) => ({
+export function conclusiveTechniques(ctx: PageContext, ordinary: readonly UrlSignal[] = []): ConclusiveFinding[] {
+  return evaluateConclusive(ctx, ordinary).filter((c) => c.conclusive).map((c) => ({
     technique: c.technique, name: c.name, signals: c.signals.map((s) => ({ key: s.key, label: s.label, evidence: s.evidence ?? '' })),
   }));
 }
