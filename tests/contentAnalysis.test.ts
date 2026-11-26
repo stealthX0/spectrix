@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { runContentAnalysis, type WorkerLike } from '../src/lib/contentAnalysis';
+import { runContentAnalysis, WORKER_UNAVAILABLE, type WorkerLike } from '../src/lib/contentAnalysis';
 import { MAX_LOCAL_BYTES } from '../src/lib/fileApi';
 import { MAX_LOCAL_BYTES as SHARED } from '../shared/fileContent/limits';
 import { analyzeContent } from '../shared/fileContent/analyze';
 import { enc } from './contentFixtures';
 
-/** A fake worker: `behave` decides what it does when it receives the job. */
+/** A fake worker: it loads (posts `ready`, as the real one does), then `behave` decides what it does with the job. */
 const fake = (behave: (self: FakeWorker, msg: { bytes?: Uint8Array; name: string }) => void) => {
   const w: FakeWorker = { terminated: false, onmessage: null, onerror: null, postMessage(m) { behave(w, m as never); }, terminate() { this.terminated = true; } };
+  queueMicrotask(() => { if (!w.terminated) w.onmessage?.({ data: { type: 'ready' } }); });
+  return w;
+};
+/** A worker whose script never loads: the browser fires a plain error event, with no message, and nothing else. */
+const unloadable = () => {
+  const w: FakeWorker & { posted: number } = { terminated: false, posted: 0, onmessage: null, onerror: null, postMessage() { this.posted++; }, terminate() { this.terminated = true; } };
+  queueMicrotask(() => w.onerror?.({}));
   return w;
 };
 type FakeWorker = WorkerLike & { terminated: boolean };
@@ -57,7 +65,39 @@ describe('content analysis runner', () => {
     const b = await runContentAnalysis(enc('x'), 'a.txt', { createWorker: () => fake((s) => s.onerror?.({ message: 'crash' })) });
     assert.equal(b.status, 'failed');
     const c = await runContentAnalysis(enc('x'), 'a.txt', { createWorker: () => { throw new Error('no workers'); } });
-    assert.equal(c.status, 'failed');
+    assert.equal(c.status, 'unavailable', 'a worker that cannot be created says nothing about the file');
+    const d = await runContentAnalysis(enc('x'), 'a.txt', { createWorker: () => fake((s) => s.onerror?.({})) });
+    assert.deepEqual(d, { status: 'failed', message: 'The analysis worker crashed.' }, 'an error after the worker loaded is a crash');
+  });
+  it('a worker that does not load is started once more, with the file still intact', async () => {
+    const made: FakeWorker[] = [];
+    const bytes = enc('hello http://x.example/a');
+    const r = await runContentAnalysis(bytes, 'a.txt', {
+      createWorker: () => {
+        const w = made.length === 0 ? unloadable() : fake((self, m) => { analyzeContent(m.bytes!, m.name).then((report) => self.onmessage?.({ data: { type: 'done', report } })); });
+        made.push(w);
+        return w;
+      },
+    });
+    assert.equal(r.status, 'done');
+    assert.ok(r.status === 'done' && r.report.urls.length === 1, 'the retry read the whole file');
+    assert.equal(made.length, 2);
+    assert.equal((made[0] as FakeWorker & { posted: number }).posted, 0, 'the file is never sent to a worker that did not load');
+    assert.ok(made.every((w) => w.terminated));
+  });
+  it('a worker that never loads ends as "unavailable" (a coverage gap), not "failed"', async () => {
+    const made: (FakeWorker & { posted: number })[] = [];
+    const bytes = enc('x');
+    const r = await runContentAnalysis(bytes, 'a.txt', { createWorker: () => { const w = unloadable(); made.push(w); return w; } });
+    assert.deepEqual(r, { status: 'unavailable', message: WORKER_UNAVAILABLE });
+    assert.equal(made.length, 2, 'one retry, then it stops');
+    assert.ok(made.every((w) => w.posted === 0 && w.terminated));
+    assert.equal(bytes.byteLength, 1, 'the caller\'s bytes were not transferred away');
+  });
+  it('the worker keeps one URL across deploys and is always revalidated (an open page must still find it)', () => {
+    assert.match(readFileSync('vite.config.ts', 'utf8'), /entryFileNames: 'workers\/\[name\]\.js'/);
+    assert.match(readFileSync('public/_headers', 'utf8'), /\/workers\/\*\n\s+Cache-Control: no-cache/);
+    assert.match(readFileSync('src/lib/contentWorker.ts', 'utf8'), /post\(\{ type: 'ready' \}\)/, 'the worker announces that it loaded');
   });
   it('the local size limit is one definition shared with the File page', () => {
     assert.equal(MAX_LOCAL_BYTES, SHARED);

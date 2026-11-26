@@ -14,3 +14,7 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Web Workers have a fixed URL across deploys (vite.config.ts) so open pages keep working; always revalidate them.
+/workers/*
+  Cache-Control: no-cache

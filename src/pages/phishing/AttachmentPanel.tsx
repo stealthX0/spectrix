@@ -398,7 +398,8 @@ async function analyseContents(items: ContentItem[], alive: () => boolean, signa
     const out = await runContentAnalysis(it.source, it.name, { signal, createWorker: createContentWorker });
     if (!alive()) return;
     if (out.status === 'done') { done.push({ it, report: out.report, wording: out.wording ?? null }); if (!out.wording) put(it, { ...base(it), status: 'final', outcome: { status: 'done', report: out.report } }); }
-    else put(it, { ...base(it), status: 'final', outcome: { status: 'stopped', stop: out.status === 'failed' ? 'failed' : out.status } });
+    else if (out.status === 'unavailable') put(it, { ...base(it), status: 'final', outcome: { status: 'not_run', reason: out.message } });
+    else put(it, { ...base(it), status: 'final', outcome: { status: 'stopped', stop: out.status } });
   }
   set.setContentUrls(rankedAttachmentUrls(done.map((d) => d.report)));
   set.setContentUrlsReady(true);

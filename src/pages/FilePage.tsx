@@ -328,7 +328,7 @@ export default function FilePage() {
 
   const report = content.state.status === 'done' ? content.state.report : null;
   const extra = useMemo(() => enrichmentFindings(content.pipe.urls, content.pipe.hashes), [content.pipe.urls, content.pipe.hashes]);
-  const stopped: ContentStop | null = content.state.status === 'failed' ? 'failed' : content.state.status === 'stopped' ? (content.state.reason === 'timeout' ? 'timeout' : 'cancelled') : null;
+  const stopped: ContentStop | null = content.state.status === 'failed' ? 'failed' : content.state.status === 'unavailable' ? 'unavailable' : content.state.status === 'stopped' ? (content.state.reason === 'timeout' ? 'timeout' : 'cancelled') : null;
   const merged = useMemo(() => (local ? mergeContent(local, report, extra, stopped) : null), [local, report, extra, stopped]);
   const view: FileAnalysis | null = local && merged ? { ...local, findings: merged.findings, score: merged.score, level: merged.level } : null;
 

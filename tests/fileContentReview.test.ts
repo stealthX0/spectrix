@@ -86,6 +86,11 @@ describe('F-01: hostile inputs cannot force the timeout, and a timeout is scored
     assert.equal(c.findings.find((f) => /cancelled/.test(f.title))?.severity, 'info');
     assert.equal(mergeContent(base, null).score, base.score, 'no state, no change');
     assert.equal(stoppedFinding('timeout').rule, 'completeness');
+    const u = mergeContent(base, null, [], 'unavailable');
+    const gap = u.findings.find((f) => /Content analysis did not run/.test(f.title));
+    assert.equal(gap?.severity, 'info', 'a worker that did not load is a visible gap');
+    assert.ok(!u.findings.some((f) => /possible evasion/.test(f.title)), 'and never blamed on the file');
+    assert.equal(u.score, base.score);
   });
   it('compound-file streams sharing one sector chain are read once (no copy blow-up)', async () => {
     const n = 400;

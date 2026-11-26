@@ -10,6 +10,7 @@ import type { WordingSource } from '../../shared/fileContent/wording';
 
 export type ToWorker = { type: 'analyze'; name: string; file?: Blob; bytes?: Uint8Array };
 export type FromWorker =
+  | { type: 'ready' }
   | { type: 'progress'; files: number; entry: string }
   | { type: 'done'; report: ContentReport; wording: WordingSource | null }
   | { type: 'error'; message: string };
@@ -31,3 +32,6 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     post({ type: 'error', message: err instanceof Error ? err.message.slice(0, 200) : 'The analysis failed.' });
   }
 };
+
+// The script has loaded: the page sends the file only after this (see src/lib/contentAnalysis.ts).
+post({ type: 'ready' });

@@ -19,12 +19,14 @@ export function supersedesTitle(pattern: string, title: string): boolean {
 }
 
 /** How a content analysis ended when it produced no report. */
-export type ContentStop = 'timeout' | 'failed' | 'cancelled';
+export type ContentStop = 'timeout' | 'failed' | 'cancelled' | 'unavailable';
 
 export interface MergedAnalysis { findings: Finding[]; score: number; level: FileAnalysis['level']; contentFindings: ContentFinding[] }
 
 /** The finding for an analysis that did not finish. A file that stalls or crashes the analysis is itself suspicious. */
 export function stoppedFinding(stop: ContentStop): ContentFinding {
+  // the worker never loaded: nothing about the file is involved, so this is a visible gap, not a sign of evasion
+  if (stop === 'unavailable') return { rule: 'completeness', severity: 'info', title: 'Content analysis did not run', detail: 'The analysis could not start in this browser (its worker did not load), so the inside of this file was not read. Reload the page and analyse the file again. The result is partial and not an all-clear.' };
   if (stop === 'cancelled') return { rule: 'completeness', severity: 'info', title: 'Content analysis was cancelled', detail: 'Nothing about the inside of this file is known from this step. The result is partial and not an all-clear.' };
   return {
     rule: 'completeness', severity: 'medium', title: 'Content analysis could not finish (possible evasion)',
