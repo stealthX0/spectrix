@@ -15,6 +15,20 @@ export interface FileTranslateDeps {
   hasBrowser(): boolean;
   browser(req: TranslationRequest, signal?: AbortSignal): Promise<BrowserTranslateOutcome>;
   browserName(): string;
+  /** Longest wait for the browser's translator (default BROWSER_TRANSLATE_TIMEOUT_MS). */
+  browserTimeoutMs?: number;
+}
+
+/**
+ * The browser's built-in translator can stay silent for ever (some builds never answer `availability()`), and the
+ * phishing report waits for this step: past this limit the fallback is reported as not answering.
+ */
+export const BROWSER_TRANSLATE_TIMEOUT_MS = 30_000;
+
+async function withTimeout(p: Promise<BrowserTranslateOutcome>, ms: number, name: string): Promise<BrowserTranslateOutcome> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<BrowserTranslateOutcome>((resolve) => { t = setTimeout(() => resolve({ ok: false, reason: 'failed', detail: `${name}'s built-in translator did not answer within ${Math.round(ms / 1000)} s.` }), ms); });
+  try { return await Promise.race([p, late]); } finally { clearTimeout(t); }
 }
 
 const isAbort = (e: unknown) => e instanceof Error && e.name === 'AbortError';
@@ -32,7 +46,14 @@ export async function translateWording(source: WordingSource, deps: FileTranslat
   if (res.status === 'translated' || res.status === 'not_needed') return { ...res, partial };
   if (!res.request) return { ...res, partial };
   if (!deps.hasBrowser()) return { ...res, partial, detail: `${res.detail} This browser has no built-in translator to fall back on.` };
-  const b = await deps.browser(res.request, signal);
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  signal?.addEventListener('abort', stop, { once: true });
+  let b: BrowserTranslateOutcome;
+  try {
+    b = await withTimeout(deps.browser(res.request, ctrl.signal), deps.browserTimeoutMs ?? BROWSER_TRANSLATE_TIMEOUT_MS, deps.browserName());
+  } finally { signal?.removeEventListener('abort', stop); ctrl.abort(); }
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!b.ok) return { ...res, partial, detail: `${res.detail} ${b.detail}` };
   const lang = res.language.code ? res.language : { code: b.value.source, name: b.value.source };
   return {

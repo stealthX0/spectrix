@@ -100,6 +100,11 @@ describe('translateWording (browser): Azure first, the on-device translator as f
     assert.match(t.detail, /Chrome's built-in translator/);
     assert.match(t.detail, /rate limit/);
   });
+  it('a browser translator that never answers is given up on, so the report is not held for ever', async () => {
+    const t = await translateWording(src, deps(async () => res({ request: req }), { hasBrowser: () => true, browserTimeoutMs: 20, browser: () => new Promise(() => {}) }));
+    assert.equal(t.status, 'unavailable');
+    assert.match(t.detail, /did not answer/);
+  });
   it('reports why nothing translated, never throws for a failed request', async () => {
     const noBrowser = await translateWording(src, deps(async () => res({ request: req })));
     assert.equal(noBrowser.status, 'unavailable');
