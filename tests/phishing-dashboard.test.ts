@@ -9,7 +9,8 @@ import { dedupeFindings, sortFindings } from '../shared/phishing/findings';
 import { buildReport } from '../shared/phishing/report';
 import { summarizeReasoning } from '../shared/phishing/summary';
 import { EXAMPLE_FORM, buildInput } from '../src/pages/phishing/formHelpers';
-import { InvestigationDashboard, threatTypeOf } from '../src/pages/phishing/InvestigationDashboard';
+import { InvestigationDashboard, runOpenInGraph, threatTypeOf } from '../src/pages/phishing/InvestigationDashboard';
+import { callUrlStage } from '../src/pages/phishing/hooks';
 import { mail, SENDER_DONE, LINKS_DONE } from './fixtures/phishing-corpus';
 import { areaStates, type AnalysisTab } from '../src/pages/phishing/OverviewParts';
 
@@ -127,5 +128,47 @@ describe('a clean result is not presented as a safety verdict', () => {
       assert.notEqual(v.confidence.level, 'high');
       assert.ok(v.confidence.notes.some((n) => /Capped at medium/.test(n)));
     }
+  });
+});
+
+/* 26 Nov review (F-16, F-17): cancelled requests are not errors, and a failing hand-off never leaves the button stuck. */
+describe('link-stage aborts and the graph hand-off', () => {
+  it('a request cancelled with its own controller sets no error, even when a newer controller is current', async () => {
+    const errors: string[] = [];
+    const data: unknown[] = [];
+    const stale = new AbortController();
+    const current = new AbortController(); // what abort.current would point at after StrictMode's second mount
+    const send = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('signal is aborted without reason'), { name: 'AbortError' }))));
+    const p = callUrlStage(send, stale.signal, { data: (d) => data.push(d), error: (m) => errors.push(m) });
+    stale.abort();
+    assert.equal(await p, null);
+    assert.deepEqual(errors, []);
+    assert.equal(current.signal.aborted, false);
+    // a real failure on a live controller is still reported
+    await callUrlStage(async () => { throw new Error('HTTP 500'); }, current.signal, { data: () => {}, error: (m) => errors.push(m) });
+    assert.deepEqual(errors, ['HTTP 500']);
+    // a response that arrives after its run was cancelled is dropped
+    const late = new AbortController();
+    const q = callUrlStage(async () => { late.abort(); return { ranked: [] } as never; }, late.signal, { data: (d) => data.push(d), error: (m) => errors.push(m) });
+    assert.equal(await q, null);
+    assert.deepEqual(data, []);
+  });
+
+  it('a throwing hand-off ends with a visible error and the button usable again', async () => {
+    const states: { busy: boolean; error: string | null }[] = [];
+    const deps = { handOff: () => {}, save: async () => {}, go: () => { throw new Error('must not navigate'); } };
+    await runOpenInGraph(() => { throw new Error('mergeDelta failed'); }, (s) => states.push(s), deps);
+    assert.deepEqual(states[0], { busy: true, error: null });
+    assert.equal(states.at(-1)?.busy, false);
+    assert.match(states.at(-1)?.error ?? '', /could not be opened: mergeDelta failed/);
+    // a failing save is handled the same way
+    states.length = 0;
+    await runOpenInGraph(() => ({ id: 'g1' }) as never, (s) => states.push(s), { ...deps, save: async () => { throw new Error('quota exceeded'); } });
+    assert.equal(states.at(-1)?.busy, false);
+    assert.match(states.at(-1)?.error ?? '', /quota exceeded/);
+    // and the happy path navigates
+    let went = '';
+    await runOpenInGraph(() => ({ id: 'g 2' }) as never, () => {}, { ...deps, go: (p) => { went = p; } });
+    assert.equal(went, '/investigate/g%202');
   });
 });

@@ -162,6 +162,31 @@ export function handoffInvestigation(parts: Pick<DashboardProps, 'r' | 'sender' 
   };
 }
 
+/**
+ * "Open in graph" with its failure paths (26 Nov review, F-17): a hand-off that throws (unusual data in a normalizer or the
+ * merge) or a save that fails ends with a visible error and the button usable again, never "Opening…" for ever.
+ */
+export async function runOpenInGraph(
+  build: () => Investigation | null,
+  setState: (s: { busy: boolean; error: string | null }) => void,
+  deps: { handOff: (inv: Investigation) => void; save: (inv: Investigation) => Promise<unknown>; go: (path: string) => void } = {
+    handOff: handOffInvestigation, save: (inv) => saveInvestigation(inv, { store: browserGraphStore }), go: navigate,
+  },
+): Promise<void> {
+  setState({ busy: true, error: null });
+  try {
+    const inv = build();
+    if (!inv) { setState({ busy: false, error: 'This message has nothing to graph.' }); return; }
+    // The graph opens either way: when saving is off or storage is unavailable it is handed over in memory only.
+    deps.handOff(inv);
+    await deps.save(inv);
+    setState({ busy: false, error: null });
+    deps.go(`/investigate/${encodeURIComponent(inv.id)}`);
+  } catch (e) {
+    setState({ busy: false, error: `The graph could not be opened: ${e instanceof Error ? e.message : 'unknown error'}.` });
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════
    Semicircle Risk Gauge
    ═══════════════════════════════════════════════════════════ */
@@ -223,20 +248,10 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
 
   /** "Open in graph": saves the analysis as an investigation on this device and shows it. */
   const [graphState, setGraphState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const openInGraph = async () => {
-    setGraphState({ busy: true, error: null });
+  const openInGraph = () => runOpenInGraph(() => {
     const now = Date.now();
-    const inv = handoffInvestigation({ r, sender, att, links }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-    if (!inv) {
-      setGraphState({ busy: false, error: 'This message has nothing to graph.' });
-      return;
-    }
-    // The graph opens either way: when saving is off or storage is unavailable it is handed over in memory only.
-    handOffInvestigation(inv);
-    await saveInvestigation(inv, { store: browserGraphStore });
-    setGraphState({ busy: false, error: null });
-    navigate(`/investigate/${encodeURIComponent(inv.id)}`);
-  };
+    return handoffInvestigation({ r, sender, att, links }, now, `g-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+  }, setGraphState);
 
   /* ── derived data ── */
   const fx = r.forensics;
