@@ -4,7 +4,6 @@
  */
 import { registrableOf } from '../phishing/domains';
 import { CRYPTO_BRANDS } from './catalogue/crypto';
-import { langNote } from './catalogue/lexicon';
 import { CREDENTIAL_GROUP, hostInList, sig, type PageContext } from './core';
 import { featuresOf } from './features';
 import type { ApiTag } from './scriptApis';
@@ -42,7 +41,7 @@ export function walletDrainer(ctx: PageContext): UrlSignal[] {
   const sev: UrlSeverity = strong >= 3 ? 'high' : strong === 2 && (claim || named || brand) ? 'medium' : 'low';
   return [sig('wallet-drainer', sev, strong >= 3 ? 'high' : 'medium', `Wallet connection ${take.length ? 'that requests token approvals or signatures' : 'prompt'}${claim ? ' behind an airdrop or claim lure' : ''}${brand ? `, presented as ${brand}` : ''}`,
     'Drainer kits ask the visitor to connect a wallet and then sign an unlimited approval, a Permit2 or a marketplace order that hands every token to the attacker. The page never needs the seed phrase to empty the wallet. Real dApps use the same wallet APIs, so on their own they are only context.',
-    [`APIs: ${[connect && 'wallet connect', ...take].filter(Boolean).join(', ')}`, claim ? `wording${langNote(claim)}: ${claim.text}` : '', named ? `${f.apis.find((a) => a.tag === 'drainer-name')!.label} names a drainer` : '', brand ? `presents itself as ${brand} on ${ctx.capture.finalHost}` : ''])];
+    [`APIs: ${[connect && 'wallet connect', ...take].filter(Boolean).join(', ')}`, claim ? `wording${f.note(claim)}: ${claim.text}` : '', named ? `${f.apis.find((a) => a.tag === 'drainer-name')!.label} names a drainer` : '', brand ? `presents itself as ${brand} on ${ctx.capture.finalHost}` : ''])];
 }
 
 export function seedHarvest(ctx: PageContext): UrlSignal[] {
@@ -51,7 +50,7 @@ export function seedHarvest(ctx: PageContext): UrlSignal[] {
   if (!f.seedInputs && !(seed && f.credential)) return [];
   return [sig('seed-harvest', 'high', f.seedInputs >= 12 ? 'high' : 'medium', 'Page asks for a wallet recovery (seed) phrase',
     'No wallet, exchange or support desk ever asks for the recovery phrase on a web page: whoever has it owns the wallet.',
-    [f.seedInputs ? `${f.seedInputs} recovery-word fields` : '', seed ? `wording${langNote(seed)}: ${seed.text}` : '', f.has('seed-wordlist') ? 'script embeds the BIP-39 word list' : ''], CREDENTIAL_GROUP)];
+    [f.seedInputs ? `${f.seedInputs} recovery-word fields` : '', seed ? `wording${f.note(seed)}: ${seed.text}` : '', f.has('seed-wordlist') ? 'script embeds the BIP-39 word list' : ''], CREDENTIAL_GROUP)];
 }
 
 export function cryptominer(ctx: PageContext): UrlSignal[] {

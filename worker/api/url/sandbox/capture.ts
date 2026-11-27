@@ -7,6 +7,7 @@ import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
 import { analyseCapture, captureFields, type CaptureData } from '../../../_lib/captureRun';
 import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, preTrace, validateTarget } from '../../../_lib/sandbox';
 import { takeProviderBudget } from '../../../_lib/ratelimit';
+import { serverTranslators } from '../../../_lib/translate';
 import { ApiError } from '../../../_lib/errors';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
@@ -109,8 +110,8 @@ export const onRequestPost = route(async (ctx) => {
     providers.push({ name: STEP.capture, ok: !!data?.goto || !!data?.extract, ms: Date.now() - t0, ...(stepErrors.find((e) => e.path === 'goto') ? { error: stepErrors.find((e) => e.path === 'goto')!.message } : {}) });
     await close();
     if (!data) return ok(result(p.lookupUrl, { status: 'failed', reason: stepErrors[0]?.message ?? 'Browserless returned no data.', quota, trace: traceOut, closed }));
-    const a = await analyseCapture(p.lookupUrl, data, stepErrors, providers, { wantRaw, serverFinalUrl: trace.finalUrl });
-    return ok(result(p.lookupUrl, { status: 'captured', capture: a.capture, signals: a.signals, screenshot: a.screenshot, rawHtml: a.rawHtml, quota, trace: traceOut, closed }));
+    const a = await analyseCapture(p.lookupUrl, data, stepErrors, providers, { wantRaw, serverFinalUrl: trace.finalUrl, translators: serverTranslators(env) });
+    return ok(result(p.lookupUrl, { status: 'captured', capture: a.capture, signals: a.signals, screenshot: a.screenshot, rawHtml: a.rawHtml, translation: a.translation, quota, trace: traceOut, closed }));
   } finally {
     await close();
   }

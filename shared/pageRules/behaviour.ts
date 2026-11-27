@@ -5,7 +5,7 @@
  * e-mail address, no script body ever reaches the evidence.
  */
 import { SIGNIN_HOSTS } from './catalogue/kits';
-import { langNote, scamHits } from './catalogue/lexicon';
+import { scamHits } from './catalogue/lexicon';
 import { CREDENTIAL_GROUP, pageOf, sig, type PageContext } from './core';
 import { featuresOf } from './features';
 import type { ApiTag } from './scriptApis';
@@ -47,7 +47,7 @@ export function scarewareTrap(ctx: PageContext): UrlSignal[] {
   if (b?.fullscreen) traps.add('fullscreen');
   if ((b?.historyLength ?? 0) > 10) traps.add('history-flood');
   const list = [...traps];
-  const scare = scamHits(ctx.capture.text);
+  const scare = scamHits(ctx.capture.text, ctx.translation);
   if (!list.length || (list.length < 2 && !scare.length)) return [];
   const sev: UrlSeverity = scare.length ? 'high' : list.length >= 3 ? 'medium' : 'low';
   return [sig('scareware-trap', sev, 'medium', `The page tries to trap the visitor (${list.join(', ')})${scare.length ? ' behind a fake alert' : ''}`,
@@ -61,7 +61,7 @@ export function pushLure(ctx: PageContext): UrlSignal[] {
   if (!f.has('notification') || !allow) return [];
   return [sig('push-lure', 'medium', 'high', 'Fake check that asks to “Allow” notifications',
     '“Click Allow to confirm you are not a robot” tricks visitors into subscribing to push notifications, which then deliver scam and malware ads straight to the desktop.',
-    [`wording${langNote(allow)}: ${allow.text}`, `${f.apis.find((a) => a.tag === 'notification')!.label} requests notification permission`])];
+    [`wording${f.note(allow)}: ${allow.text}`, `${f.apis.find((a) => a.tag === 'notification')!.label} requests notification permission`])];
 }
 
 /** Browser-in-the-browser: a fake pop-up window with a drawn address bar showing a real sign-in host. */

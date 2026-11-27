@@ -4,7 +4,6 @@
  */
 import { registrableOf } from '../phishing/domains';
 import { WEBMAIL_KITS } from './catalogue/kits';
-import { langNote } from './catalogue/lexicon';
 import { CREDENTIAL_GROUP, FORM_PROVIDERS, hostInList, pageOf, sig, type PageContext } from './core';
 import { isChat } from './exfil';
 import { featuresOf } from './features';
@@ -84,12 +83,12 @@ export function fakeShop(ctx: PageContext): UrlSignal[] {
   if (!deal) return [];
   const p = pageOf(ctx);
   const noContact = p.actions.length >= 5 && !p.actions.some((a) => CONTACT.test(a.text));
-  const crypto = CRYPTO_PAY.exec(f.corpus);
+  const crypto = CRYPTO_PAY.exec(f.wording);
   const parts = [f.card && 'card form on the page', crypto && 'payment in crypto only', noContact && 'no contact, legal or returns links'].filter((x): x is string => !!x);
   if (!parts.length) return [];
   return [sig('fake-shop', parts.length >= 2 ? 'medium' : 'low', 'medium', `Steep-discount shop with ${parts.join(', ')}`,
     'Fake shops lure with 70–90 % discounts, take a card or crypto payment and never ship. Real stores run sales too; it matters with the other traits.',
-    [`wording${langNote(deal)}: ${deal.text}`, ...parts], f.card ? CREDENTIAL_GROUP : undefined)];
+    [`wording${f.note(deal)}: ${deal.text}`, ...parts], f.card ? CREDENTIAL_GROUP : undefined)];
 }
 
 /** Guaranteed-returns wording next to a sign-up, wallet connection or crypto payment request. */
@@ -97,9 +96,9 @@ export function investmentScam(ctx: PageContext): UrlSignal[] {
   const f = featuresOf(ctx);
   const ret = f.lex['invest-returns'];
   if (!ret) return [];
-  const crypto = CRYPTO_PAY.exec(f.corpus) || f.has('wallet-connect') || f.exfil.some(isChat);
+  const crypto = CRYPTO_PAY.exec(f.wording) || f.has('wallet-connect') || f.exfil.some(isChat);
   const signup = f.credential || f.card;
   return [sig('investment-scam', crypto || signup ? 'medium' : 'low', 'medium', `Guaranteed-returns investment wording${signup ? ' with a sign-up form' : ''}${crypto ? ' and crypto payment' : ''}`,
     'No legitimate investment guarantees returns, let alone daily percentages. Investment and “pig-butchering” scams use this wording to collect deposits that are never paid out.',
-    [`wording${langNote(ret)}: ${ret.text}`, signup ? 'asks for an account or card' : '', crypto ? 'asks for crypto or a wallet connection' : ''])];
+    [`wording${f.note(ret)}: ${ret.text}`, signup ? 'asks for an account or card' : '', crypto ? 'asks for crypto or a wallet connection' : ''])];
 }

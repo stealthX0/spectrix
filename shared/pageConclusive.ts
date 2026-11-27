@@ -270,15 +270,12 @@ function walletDrainerCombo(ctx: PageContext): Combination | null {
   const b = connect ? `${connect.label} asks to connect a wallet` : null;
   let c: string | null = null;
   const text = f.corpus;
-  for (const re of Object.values(LEXICON.claim)) {
-    const m = re ? new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`) : null;
-    for (const hit of m ? text.matchAll(m) : []) {
-      const i = hit.index ?? 0;
-      if (inQuotes(text, i) || inQuotedElement(hit[0], quoted)) continue;
-      c = `lure: “${around(text, i, hit[0].length)}”`;
-      break;
-    }
-    if (c) break;
+  // The page's own text only (never the machine translation): the quoting checks need the original wording.
+  for (const hit of text.matchAll(new RegExp(LEXICON.claim.source, `${LEXICON.claim.flags.replace('g', '')}g`))) {
+    const i = hit.index ?? 0;
+    if (inQuotes(text, i) || inQuotedElement(hit[0], quoted)) continue;
+    c = `lure: “${around(text, i, hit[0].length)}”`;
+    break;
   }
   const brand = cryptoBrandOf(ctx);
   const d = brand ? `presents itself as ${brand} on ${ctx.capture.finalHost}` : null;

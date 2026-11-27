@@ -78,11 +78,12 @@ describe('crypto rules', () => {
     assert.ok(s[0].evidence!.some((e) => /presents itself as opensea/.test(e)));
   });
 
-  it('a German claim lure counts and is labelled with its language', () => {
+  it('a claim lure read from the page’s machine translation counts and says so', () => {
     const c = capture({ finalUrl: 'https://x.example.net/', title: 'Airdrop', text: 'Verbinden Sie Ihr Wallet: Airdrop abholen!' });
-    const s = walletDrainer(ctx(c, [inline(DRAINER)]));
+    assert.equal(walletDrainer(ctx(c, [inline(DRAINER)]))[0].severity, 'low', 'no foreign-language patterns of its own');
+    const s = walletDrainer({ ...ctx(c, [inline(DRAINER)]), translation: { text: 'Connect your wallet: claim your airdrop!', languageName: 'German' } });
     assert.equal(s[0].severity, 'medium');
-    assert.ok(s[0].evidence!.some((e) => /wording \(German\)/.test(e)));
+    assert.ok(s[0].evidence!.some((e) => /wording \(machine-translated from German\)/.test(e)));
   });
 
   it('twelve recovery-word fields are a high seed-harvest finding; a page that only mentions a recovery phrase is nothing', () => {

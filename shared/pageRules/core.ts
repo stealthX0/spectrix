@@ -7,6 +7,7 @@
  */
 import { emptyPage, type PageCapture, type ScriptSource } from '../pageCapture';
 import type { ParsedUrl } from '../url';
+import type { TranslatedWording } from './catalogue/lexicon';
 import type { UrlSeverity, UrlSignal } from '../types';
 
 export const SANDBOX_SOURCE = 'sandbox';
@@ -21,6 +22,12 @@ export interface PageContext {
   final: ParsedUrl | null;
   /** Final URL of the server-side redirect pre-check, to tell server redirects from in-page ones. */
   serverFinalUrl: string | null;
+  /**
+   * The page's visible text machine-translated to English (Azure Translator, in the Worker), when the page is in another
+   * language and the translation succeeded. The ordinary wording rules read it besides the original; the conclusive
+   * tier never does (its quoting checks work on the page's own text).
+   */
+  translation?: TranslatedWording | null;
 }
 
 export type Confidence = NonNullable<UrlSignal['confidence']>;

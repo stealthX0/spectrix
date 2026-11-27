@@ -6,6 +6,7 @@ import { claimSlot, holdSlot, releaseSlot, takeProviderBudget } from '../../../_
 import { hasBrowserlessKey, runBqlNewBrowser, sealHandle } from '../../../_lib/browserless';
 import { EXTRACT_SCRIPT } from '../../../_lib/pageExtract';
 import { analyseCapture, captureFields, type CaptureData } from '../../../_lib/captureRun';
+import { serverTranslators } from '../../../_lib/translate';
 import { NOT_CONFIGURED, STEP, clientAllowance, clientOf, closeQuietly, failureOf, keyRefusedStep, keySkippedStep, liveSlotName, liveSlotRefusal, liveSlotState, newBrowserId, pageBinding, preTrace, validateTarget } from '../../../_lib/sandbox';
 import type { Env } from '../../../_lib/env';
 import { MAX_URL_LENGTH, parseTargetUrl } from '../../../../shared/url';
@@ -139,8 +140,8 @@ export const onRequestPost = route(async (ctx) => {
     providers.push({ name: STEP.capture, ok: !!data?.goto || !!data?.extract, ms: Date.now() - t0, ...(errorOf('goto') ? { error: errorOf('goto') } : {}) });
     let analysis: SandboxCaptureResult | null = null;
     if (data) {
-      const a = await analyseCapture(p.lookupUrl, data, stepErrors, providers, { wantRaw, serverFinalUrl: trace.finalUrl });
-      analysis = { status: 'captured', reason: null, url: p.lookupUrl, capturedAt: new Date(t0).toISOString(), capture: a.capture, signals: a.signals, screenshot: a.screenshot, providers, trace: traceOut, closed: null, quota, rawHtml: a.rawHtml };
+      const a = await analyseCapture(p.lookupUrl, data, stepErrors, providers, { wantRaw, serverFinalUrl: trace.finalUrl, translators: serverTranslators(env) });
+      analysis = { status: 'captured', reason: null, url: p.lookupUrl, capturedAt: new Date(t0).toISOString(), capture: a.capture, signals: a.signals, screenshot: a.screenshot, providers, trace: traceOut, closed: null, quota, rawHtml: a.rawHtml, translation: a.translation };
     }
 
     const liveUrl = data?.liveURL?.liveURL;

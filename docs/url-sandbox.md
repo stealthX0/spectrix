@@ -306,7 +306,7 @@ something else.
 
 **Detection expansion** (`shared/pageRules/`, one module per family; data lists in `shared/pageRules/catalogue/` as
 TypeScript constants, so updating them is a normal commit). Facts several rules share (credential / card / recovery-word
-fields, script API tags, exfiltration endpoints, multilingual wording hits) come from `featuresOf(ctx)`
+fields, script API tags, exfiltration endpoints, wording hits in the page text or its English translation) come from `featuresOf(ctx)`
 (`features.ts`), computed once per analysis. Script API tags (`scriptApis.ts`) record which risky browser APIs each
 readable script uses (wallet connect / approvals / Permit2 / Seaport signatures, key listeners, field reads, beacons,
 WebSockets, debugger traps, devtools detection, F12 and right-click blocking, automated-browser checks, IP lookups,
@@ -323,7 +323,7 @@ and stays local evidence capped by `assessUrl`:
 | `open-redirect` | `sandbox-open-redirect` (medium): the submitted URL or a redirect hop is a known redirector (google.com/url, googleadservices, Bing `/ck/a`, LinkedIn, YouTube, l.facebook.com …) carrying a target URL, and the page ends on another site. Mail-security wrappers and t.co are not listed |
 | `tds` | `sandbox-tds-chain`: four or more sites in the server redirect chain (medium from five, or three with a Keitaro-style `click.php` / `?sub_id=` path) |
 | `kit-traces` | `sandbox-kit-traces`: a credential form posting to a PHP kit endpoint (`next.php`, `post.php` …, low) or a directory listing / kit archive / anti-bot file in the visible text (medium) |
-| `wallet` | `sandbox-wallet-drainer`: wallet APIs in page code. Low alone (every dApp); medium with two of: approval / permit / signature request, a claim or airdrop lure (multilingual), a drainer name in code, a crypto brand in the title or first headings on a host it does not operate; high with three |
+| `wallet` | `sandbox-wallet-drainer`: wallet APIs in page code. Low alone (every dApp); medium with two of: approval / permit / signature request, a claim or airdrop lure, a drainer name in code, a crypto brand in the title or first headings on a host it does not operate; high with three |
 | `seed` | `sandbox-seed-harvest` (high): three or more recovery-word fields (word 1 … word 24), a 12-field grid with recovery-phrase wording, or that wording next to a password field |
 | `miner` | `sandbox-cryptominer` (medium): CoinHive / CryptoLoot / stratum / cryptonight code |
 | `skimmer` | `sandbox-skimmer`: a card form and a script that reads card fields and sends data (beacon or WebSocket) in the same script, high when the script is third-party or an exfiltration endpoint was contacted |
@@ -332,19 +332,28 @@ and stays local evidence capped by `assessUrl`:
 | `anti-analysis` | `sandbox-anti-analysis`: debugger traps, devtools detection, F12 / view-source blocking, right-click blocking, automated-browser checks. Low; medium with three, or two on a credential or card page |
 | `smuggling` | `sandbox-html-smuggling` (high): an embedded executable or archive (base64 `TVqQ…`, `UEsDB…`, `UmFyIRoH…`) assembled into a blob download |
 | `scareware` | `sandbox-scareware-trap`: two or more of full screen, keyboard lock, leave blocking, history flooding (low; medium with three); any of them with tech-support scam wording is high. One alone is not reported (video players, editors) |
-| `push` | `sandbox-push-lure` (medium): a notification-permission request with “click Allow to …” wording (multilingual) |
+| `push` | `sandbox-push-lure` (medium): a notification-permission request with “click Allow to …” wording |
 | `bitb` | `sandbox-bitb` (high): a drawn address bar with a real sign-in host (Google, Microsoft, Apple, Facebook, GitHub, Steam …) inside a floating window, on a host that is not that sign-in host |
 | `gated` | `sandbox-gated`: only a challenge widget, an automated-browser check, an IP / location lookup, or a large page with almost no text. Low (a CDN challenge with a bot check is ordinary); medium with three traits or with an IP lookup. The results add a hint under the screenshot to open the live view |
 | `prefilled` | `sandbox-prefilled-victim`: an e-mail address in the URL's fragment or query is pre-filled into an input or shown on the page; high next to a password field, else medium. The address is never stored |
 | `fake-shop` | `sandbox-fake-shop`: 70–90 % discount wording with a card form, crypto-only payment or no contact / legal / returns links (low with one, medium with two) |
 | `investment` | `sandbox-investment-scam`: guaranteed-returns wording; medium with a sign-up form, crypto payment or a wallet connection, else low |
 
-**Multilingual wording.** The account-threat, verify, urgency, recovery-phrase, document-lure, prize, claim,
-allow-notifications, investment and discount patterns live in one table keyed by meaning and language
-(`shared/pageRules/catalogue/lexicon.ts`: en, de, fr, es, pt, it, nl, pl, tr, ja; not every key has every language).
-Every language is always scanned (pages mislabel `lang`); a non-English hit names its language in the evidence. The
-non-English entries are first drafts and need a native speaker's review before they are relied on; record the reviewer
-in the pull request that changes them. Tech-support scam wording stays English.
+**Non-English pages: machine translation.** The wording patterns (`shared/pageRules/catalogue/lexicon.ts`, the lure,
+scam and ClickFix rules) are English. A page in another language goes through the same translation path as the phishing
+and File pages before the rules run: `analyseCapture` (`worker/_lib/captureRun.ts`) calls `translatePage`
+(`shared/pageTranslation.ts`), which uses `translateForAnalysis` with the Worker's `serverTranslators` (Azure
+Translator, free F0 tier, `azuretranslator` budget; Microsoft does not store the text). Detection is local (franc), so an
+English page costs nothing and makes no call. Only what the page shows is sent (title, visible text, labels,
+placeholders, image alt text), never field names or values, scripts or cookies, and never the live-view re-analysis (its
+text can echo what the analyst typed). The ordinary rules read the page's own text first and the English translation for
+whatever it lacks; evidence read from the translation says "(machine-translated from German)". The conclusive tier
+reads only the original text (its quoting checks need the page's own wording). The result carries `translation` (status,
+language, engine, the English text) and the results page shows it under "What the page says"; it is not part of the saved
+record. **Visible when it fails:** a `Page translation` step (skipped when no translator is configured or
+`TRANSLATE_CONTENT=false`, failed when Azure refused or timed out) and an info note `sandbox-language-not-analysed`
+saying the page's wording was not checked; a translated page gets an info note `sandbox-translated`. Tech-support scam
+wording is read from the translation too.
 
 **Technique names.** The "Attack technique detected" block also names exfiltration to a chat bot or webhook, wallet
 drainers, recovery-phrase harvesting, skimmers, keystroke streaming, webmail / VPN kits, browser-in-the-browser, HTML
@@ -474,7 +483,7 @@ is present (a real dApp has A and B on its own domain):
 | --- | --- |
 | A | Page code requests an unlimited approval (`setApprovalForAll`, `approve(…, MaxUint256)`, `increaseAllowance`), a Permit2 (`0x000000000022D473…`, `PermitSingle` / `PermitBatch`) or a Seaport / typed-data signature (`eth_signTypedData*`, Seaport 1.5 / 1.6 addresses), or Solana `signAllTransactions`. |
 | B | Page code asks to connect a wallet (`eth_requestAccounts`, WalletConnect, Web3Modal, `connectWallet`, Solana connect). |
-| C | A claim, airdrop or wallet-validation lure in the visible text (the multilingual `claim` entry: "connect your wallet to claim", "eligible for the airdrop", "wallet validation" …), not inside quotation marks on its line and not part of visible `pre` / `code` / `blockquote` / `q` text (security blogs quote drainer lures that way). |
+| C | A claim, airdrop or wallet-validation lure in the page's own visible text, never its machine translation (the `claim` entry: "connect your wallet to claim", "eligible for the airdrop", "wallet validation" …), not inside quotation marks on its line and not part of visible `pre` / `code` / `blockquote` / `q` text (security blogs quote drainer lures that way). |
 | D | A crypto brand (`CRYPTO_BRANDS`: MetaMask, Coinbase, Binance, OpenSea, Uniswap, PancakeSwap, Trust Wallet, Phantom, Ledger, Trezor, Blur, Magic Eden, Arbitrum, Optimism, WalletConnect, Kraken, Exodus) in the title, site name or first three headings, on a browser-reported host that brand does not operate. Body text ("view on OpenSea") never counts. |
 
 **Why it is conclusive.** The brand on a foreign host plus a claim lure is what separates a drainer from the dApp it

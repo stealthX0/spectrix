@@ -567,6 +567,24 @@ function decodeURIComponentSafe(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
 
+/* ------------------------------------------------------------------ machine translation */
+
+/**
+ * The page's visible text machine-translated to English for the wording rules (Worker: Azure Translator through
+ * translateForAnalysis, the same path as the phishing and File pages). Returned with the capture so the analyst can
+ * read what the rules read; never stored (the saved record is an allow-list) and never logged.
+ */
+export interface PageTranslation {
+  status: 'not_needed' | 'translated' | 'unavailable' | 'unsupported';
+  language: { code: string | null; name: string };
+  engine?: 'azure' | 'browser';
+  partial: boolean;
+  /** Plain-language account: what was translated, by whom, or why not. */
+  detail: string;
+  /** The English text, when status is 'translated'. Hostile page content: shown as plain text only. */
+  text: string | null;
+}
+
 /* ------------------------------------------------------------------ API result */
 
 export interface SandboxQuota { remaining: number | null; limit: number | null; unit: 'units' }
@@ -599,6 +617,8 @@ export interface SandboxCaptureResult {
   quota: SandboxQuota | null;
   /** Only when the analyst asked to keep raw HTML on this device; hostile text, shown escaped only. */
   rawHtml: string | null;
+  /** The page's text machine-translated for the wording rules (absent when not attempted, e.g. the live re-analysis). */
+  translation?: PageTranslation | null;
 }
 
 export interface SandboxLiveResult {

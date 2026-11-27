@@ -10,6 +10,8 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { CaptureResults } from '../src/components/sandbox/CaptureResults';
 import { CaptureView } from '../src/components/sandbox/CaptureView';
+import type { SandboxCaptureResult as Result } from '../shared/pageCapture';
+import { pageCapture } from './fixtures/sandbox';
 import { analyzePage } from '../shared/pageAnalysis';
 import { emptyPage, reduceLiveCapture, type PageCapture, type SandboxCaptureResult } from '../shared/pageCapture';
 
@@ -100,5 +102,17 @@ describe('CaptureResults: attack technique block and visible text', () => {
     for (const [file, re] of [['../src/pages/url/AutoCapture.tsx', /<CaptureView result=\{result\}/], ['../src/pages/SandboxPage.tsx', /<CaptureView result=\{first\}/], ['../src/pages/SandboxPage.tsx', /<CaptureView result=\{finalAnalysis\.result\}/]] as const) {
       assert.match(readFileSync(new URL(file, import.meta.url), 'utf8'), re, file);
     }
+  });
+});
+
+describe('CaptureResults: page translation', () => {
+  const base = (translation: Result['translation']): Result => ({ status: 'captured', reason: null, url: 'https://x.example/', capturedAt: '2026-11-27T00:00:00Z', capture: pageCapture({ text: 'Hallo' }), signals: [], screenshot: null, providers: [], trace: null, closed: true, quota: null, rawHtml: null, translation });
+  it('shows the English text the rules read, or that the wording was not analysed', () => {
+    const ok = renderToString(createElement(CaptureResults, { result: base({ status: 'translated', language: { code: 'de', name: 'German' }, engine: 'azure', partial: false, detail: 'Machine-translated from German.', text: 'Your account has been locked.' }) }));
+    assert.match(ok, /Machine translation from German/);
+    assert.match(ok, /Your account has been locked\./);
+    const gap = renderToString(createElement(CaptureResults, { result: base({ status: 'unavailable', language: { code: 'de', name: 'German' }, partial: false, detail: 'not configured', text: null }) }));
+    assert.match(gap, /not machine-translated: its wording was not analysed/);
+    assert.doesNotMatch(renderToString(createElement(CaptureResults, { result: base(null) })), /machine-translat/i);
   });
 });

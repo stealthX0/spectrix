@@ -10,21 +10,21 @@
  * To add a rule: write a function (ctx) => UrlSignal[] here or in a family module under shared/pageRules/ (network,
  * brandAssets, hosting, crypto, credential, behaviour; data lists in shared/pageRules/catalogue/), give each finding a
  * stable `sandbox-…` id, add it to PAGE_RULES, and add a test with a small inline capture (docs/url-sandbox.md). Facts
- * several rules need (credential fields, script API tags, exfiltration endpoints, multilingual wording hits) come from
+ * several rules need (credential fields, script API tags, exfiltration endpoints, wording hits in the page text or its English translation) come from
  * featuresOf(ctx) (shared/pageRules/features.ts), computed once per analysis.
  */
 import { BRANDS, SUSPICIOUS_TLDS, analyzeUrlHeuristics, assessUrl, isOfficial, parseTargetUrl, sortSignals, type Assessment, type ParsedUrl } from './url';
 import { registrableOf } from './phishing/domains';
 import { parseIP, classifyIP } from './ip';
-import { emptyPage, type CaptureForm, type IdentityIndicators, type PageCapture, type ScriptSource } from './pageCapture';
+import { emptyPage, type CaptureForm, type IdentityIndicators, type PageCapture, type PageTranslation, type ScriptSource } from './pageCapture';
 import {
   MS_AUTH_COOKIES, MS_KIT_NAMES, MS_SIGNIN_CDNS, OAUTH_GROUP, assessOAuth, chainLeavesMicrosoft, describeOAuth, isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl,
   type MsOAuthUrl,
 } from './oauthMs';
 import { evaluateConclusive } from './pageConclusive';
 import { combinationLines, conclusiveId, partialId, validCombination } from './conclusive';
-import { CREDENTIAL_GROUP, FORM_PROVIDERS, hostInList, pageOf, quote, safeHost, safeUrl, sig, visibleCorpus, type PageContext } from './pageRules/core';
-import { langNote, scamHits } from './pageRules/catalogue/lexicon';
+import { CREDENTIAL_GROUP, FORM_PROVIDERS, excerpt, hostInList, pageOf, quote, safeHost, safeUrl, sig, visibleCorpus, type PageContext } from './pageRules/core';
+import { scamHits, type TranslatedWording } from './pageRules/catalogue/lexicon';
 import { featuresOf } from './pageRules/features';
 import { scriptApis } from './pageRules/scriptApis';
 import { exfilEndpoints, kitTraces, openRedirectChain, tdsChain } from './pageRules/network';
@@ -229,7 +229,7 @@ export function forcedDownloads(ctx: PageContext): UrlSignal[] {
 
 /* ------------------------------------------------------------------ wording */
 
-/** Account-threat lure keys of the multilingual lexicon (shared/pageRules/catalogue/lexicon.ts) and how they read. */
+/** Account-threat lure keys of the wording lexicon (shared/pageRules/catalogue/lexicon.ts) and how they read. */
 const LURE_KEYS = [
   { key: 'suspended', label: 'account suspension threat' },
   { key: 'verify', label: 'asks to verify identity or account' },
@@ -242,12 +242,12 @@ export function scamLanguage(ctx: PageContext): UrlSignal[] {
   const text = ctx.capture.text;
   if (!text) return [];
   const out: UrlSignal[] = [];
-  const scam = scamHits(text);
+  const scam = scamHits(text, ctx.translation);
   if (scam.length >= 2) out.push(sig('tech-support-scam', 'high', 'high', `Fake security / tech-support scam wording (${scam.length} patterns)`, `The page ${scam.map((h) => h.label).join('; ')}. Together these are the script of tech-support scams, which push the visitor to call a number or install remote-access software.`, scam.map((h) => h.ev)));
   else if (scam.length === 1) out.push(sig('scare-wording', 'medium', 'medium', `Scare wording: the page ${scam[0].label}`, 'A single pattern can appear on legitimate security pages; it matters most alongside other findings.', scam.map((h) => h.ev)));
-  // Every language of the lexicon is scanned (pages mislabel `lang`); a non-English hit names its language.
-  const lex = featuresOf(ctx).lex;
-  const lure = LURE_KEYS.flatMap(({ key, label }) => { const h = lex[key]; return h ? [{ label, ev: `${label}${langNote(h)}: ${h.text}` }] : []; });
+  // The page's own text first, else its English machine translation (a hit from the translation says so).
+  const { lex, note } = featuresOf(ctx);
+  const lure = LURE_KEYS.flatMap(({ key, label }) => { const h = lex[key]; return h ? [{ label, ev: `${label}${note(h)}: ${h.text}` }] : []; });
   if (lure.length) {
     const credential = ctx.capture.forms.some(sensitive);
     out.push(sig('account-lure', credential ? 'medium' : 'low', 'medium', `Account-threat wording${credential ? ' next to a credential form' : ''}`, `The page ${lure.map((h) => h.label).join('; ')}. Urgency about an account is how phishing pages push visitors to type credentials without thinking.`, lure.map((h) => h.ev)));
@@ -524,8 +524,14 @@ const SCAN_CTA = /\bscan (?:the |this )?(?:qr|code|with your (?:phone|camera))\b
 
 /** 6. General phishing intent from what the page shows: fake CAPTCHA / ClickFix, document lures, fake updates, prize and QR lures. */
 export function phishingLures(ctx: PageContext): UrlSignal[] {
-  const text = visibleCorpus(ctx);
+  // The page's own text plus its English machine translation, when there is one; a quote read from the translation says so.
+  const f = featuresOf(ctx);
+  const text = f.wording;
   if (!text) return [];
+  const quote = (t: string, re: RegExp, n = 160): string | null => {
+    const m = re.exec(t);
+    return m ? `“${excerpt(t, m.index, m[0].length, n)}”${f.note({ translated: m.index > f.corpus.length })}` : null;
+  };
   const p = pageOf(ctx);
   const out: UrlSignal[] = [];
   const credential = ctx.capture.forms.some(sensitive);
@@ -544,9 +550,9 @@ export function phishingLures(ctx: PageContext): UrlSignal[] {
       [`wording: ${captcha}`, steps.length ? `steps: ${steps.map((s) => s.label).join(', ')}` : '', clip ? 'script writes to the clipboard' : ''], 'sandbox-paste-lure'));
   }
 
-  const lex = featuresOf(ctx).lex;
+  const { lex, note } = featuresOf(ctx);
   const docHit = lex['doc-shared'];
-  const doc = docHit ? `${docHit.text}${langNote(docHit)}` : null;
+  const doc = docHit ? `${docHit.text}${note(docHit)}` : null;
   if (doc) {
     const signInButton = p.actions.find((a) => /\b(?:sign in|log ?in|accept|review|open|view|access) ?(?:with microsoft|document|file)?\b/i.test(a.text) && !!a.targetHost && (isMsIdentityHost(a.targetHost) || a.targetHost !== ctx.capture.finalHost));
     const strong = credential || !!signInButton;
@@ -558,7 +564,7 @@ export function phishingLures(ctx: PageContext): UrlSignal[] {
   if (upd) out.push(sig('fake-update', ctx.capture.downloads.length ? 'high' : 'medium', 'medium', 'Fake browser, font or plugin update prompt',
     'Pages that say the browser is out of date or a font is missing and offer a download are a common malware delivery lure. Browsers update themselves; they never ask a web page to do it.', [`wording: ${upd}`]));
   const prizeHit = lex.prize;
-  const prize = prizeHit ? `${prizeHit.text}${langNote(prizeHit)}` : null;
+  const prize = prizeHit ? `${prizeHit.text}${note(prizeHit)}` : null;
   if (prize) out.push(sig('prize-lure', credential ? 'medium' : 'low', 'medium', 'Prize, gift or giveaway lure',
     'Prize and giveaway pages are used to collect personal, card or wallet details. Treat any request for payment or a wallet connection here as hostile.', [`wording: ${prize}`]));
 
@@ -688,13 +694,17 @@ export const PAGE_RULES: PageRule[] = [
  * Runs every rule. Returns the findings and a copy of the capture carrying the identity indicators derived from scripts.
  * A rule that throws on odd input is skipped and reported as an info finding, never allowed to fail the analysis.
  */
-export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts: { serverFinalUrl?: string | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
+export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts: { serverFinalUrl?: string | null; translation?: PageTranslation | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
   // Indicators derived from script source are attached here; the sources themselves never leave the Worker.
   const page = capture.page ?? emptyPage();
   const copy: PageCapture = { ...capture, page: { ...page, identity: mergeIdentity(page.identity, identityFromScripts(scripts)) } };
   const parse = (u: string | null) => { if (!u) return null; const r = parseTargetUrl(u); return r.ok ? r.value : null; };
-  const ctx: PageContext = { capture: copy, scripts, requested: parse(capture.requestedUrl), final: parse(capture.finalUrl), serverFinalUrl: opts.serverFinalUrl ?? null };
+  const tr = opts.translation ?? null;
+  const translation: TranslatedWording | null = tr?.status === 'translated' && tr.text ? { text: tr.text, languageName: tr.language.name } : null;
+  const ctx: PageContext = { capture: copy, scripts, requested: parse(capture.requestedUrl), final: parse(capture.finalUrl), serverFinalUrl: opts.serverFinalUrl ?? null, translation };
   const signals: UrlSignal[] = [];
+  const note = translationNote(tr);
+  if (note) signals.push(note);
   for (const rule of PAGE_RULES) {
     try {
       // Ordinary rules can never carry a combination (the conclusive tier is added below, separately).
@@ -710,6 +720,17 @@ export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts:
   }
   const seen = new Set<string>();
   return { signals: sortSignals(signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)))), capture: copy };
+}
+
+/**
+ * The info note about the page's language: which language was machine-translated for the wording rules, or that a
+ * non-English page could not be translated (so its wording was not analysed: a visible gap, never a clean result).
+ */
+export function translationNote(tr: PageTranslation | null): UrlSignal | null {
+  if (!tr || tr.status === 'not_needed') return null;
+  if (tr.status === 'translated') return sig('translated', 'info', 'high', `Page text machine-translated from ${tr.language.name} for the wording rules`, tr.detail, [`engine: ${tr.engine === 'browser' ? 'browser' : 'Azure Translator'}`, tr.partial ? 'only the first part of the text was translated' : '']);
+  return sig('language-not-analysed', 'info', 'high', `Page wording in ${tr.language.name} not analysed: it could not be machine-translated`,
+    `${tr.detail} The wording rules read English, so account-threat, lure and scam wording on this page was not checked. Forms, scripts, network and brand checks still ran. This is a gap, not a clean result.`);
 }
 
 /** Page findings that are about a credential (password, card or one-time-code) form, by id. */

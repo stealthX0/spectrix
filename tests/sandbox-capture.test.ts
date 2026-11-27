@@ -239,3 +239,48 @@ describe('/api/url/sandbox/capture: Browserless outcomes', () => {
     assert.equal(d.rawHtml, '<html><script>alert(1)</script></html>');
   });
 });
+
+describe('/api/url/sandbox/capture: machine translation of a non-English page', () => {
+  const GERMAN = 'Ihr Konto wurde vorübergehend gesperrt. Bitte bestätigen Sie Ihre Identität innerhalb von 24 Stunden, sonst wird Ihr Zugang gelöscht.';
+  const german = extract({ title: 'Anmelden', text: GERMAN, forms: [{ action: '/login', method: 'POST', inputs: [{ type: 'password', name: 'pw' }] }] });
+  const quiet = async <T,>(fn: () => Promise<T>): Promise<T> => { const orig = console.log; console.log = () => {}; try { return await fn(); } finally { console.log = orig; } };
+
+  it('sends the page text through Azure Translator; the wording rules read the translation and the step is shown', async () => {
+    const sent: string[] = [];
+    const azure = (url: URL, init?: RequestInit) => {
+      if (!url.hostname.endsWith('cognitive.microsofttranslator.com')) return undefined;
+      const b = JSON.parse(String(init?.body)) as { Text: string }[];
+      sent.push(...b.map((x) => x.Text));
+      return jsonRes(b.map((x) => ({ translations: [{ text: x.Text.startsWith('Ihr Konto') ? 'Your account has been temporarily locked. Please verify your identity within 24 hours.' : 'Sign in', to: 'en' }] })));
+    };
+    mf = mockFetch([DNS, azure, browserless(ok({ extract: german }))]);
+    const r = await quiet(() => call(TARGET, { env: { AZURE_TRANSLATOR_KEY: 'test-azure-key-not-real' } }));
+    assert.equal(r.body.data.status, 'captured');
+    assert.ok(sent.some((t) => t.includes('gesperrt')));
+    assert.ok(!sent.some((t) => t.includes('pw')), 'form field names are never sent');
+    assert.equal(r.body.data.translation?.status, 'translated');
+    assert.equal(r.body.data.translation?.language.name, 'German');
+    assert.deepEqual(r.body.data.providers.find((p) => p.name === 'Page translation')?.ok, true);
+    const lure = r.body.data.signals.find((s) => s.id === 'sandbox-account-lure');
+    assert.ok(lure, r.body.data.signals.map((s) => s.id).join());
+    assert.ok(!r.text.includes('test-azure-key-not-real'));
+  });
+
+  it('without a translator key the step is visible (skipped) and the page carries a “not analysed” note', async () => {
+    mf = mockFetch([DNS, browserless(ok({ extract: german }))]);
+    const r = await call(TARGET);
+    const step = r.body.data.providers.find((p) => p.name === 'Page translation');
+    assert.equal(step?.ok, false);
+    assert.equal(step?.skipped, true);
+    assert.match(step?.error ?? '', /not configured/);
+    assert.ok(r.body.data.signals.some((s) => s.id === 'sandbox-language-not-analysed'));
+    assert.ok(!mf.calls.some((u) => String(u).includes('microsofttranslator')));
+  });
+
+  it('an English page makes no translation call and shows no translation step', async () => {
+    mf = mockFetch([DNS, browserless(ok({ extract: extract({ text: 'Please sign in to your account to see your recent orders and invoices.' }) }))]);
+    const r = await call(TARGET, { env: { AZURE_TRANSLATOR_KEY: 'test-azure-key-not-real' } });
+    assert.equal(r.body.data.translation?.status, 'not_needed');
+    assert.ok(!r.body.data.providers.some((p) => p.name === 'Page translation'));
+  });
+});
