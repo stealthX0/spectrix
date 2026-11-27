@@ -7,58 +7,38 @@
  * like the URL heuristics, so they can make a URL suspicious but never malicious on their own. The single exception is
  * the conclusive tier (shared/pageConclusive.ts, shared/conclusive.ts), evaluated separately by analyzePage.
  *
- * To add a rule: write a function (ctx) => UrlSignal[] below, give each finding a stable `sandbox-…` id, add it to
- * PAGE_RULES, and add a test in tests/sandbox-analysis.test.ts with a small inline capture (docs/url-sandbox.md).
+ * To add a rule: write a function (ctx) => UrlSignal[] here or in a family module under shared/pageRules/ (network,
+ * brandAssets, hosting, crypto, credential, behaviour; data lists in shared/pageRules/catalogue/), give each finding a
+ * stable `sandbox-…` id, add it to PAGE_RULES, and add a test with a small inline capture (docs/url-sandbox.md). Facts
+ * several rules need (credential fields, script API tags, exfiltration endpoints, wording hits in the page text or its English translation) come from
+ * featuresOf(ctx) (shared/pageRules/features.ts), computed once per analysis.
  */
 import { BRANDS, SUSPICIOUS_TLDS, analyzeUrlHeuristics, assessUrl, isOfficial, parseTargetUrl, sortSignals, type Assessment, type ParsedUrl } from './url';
 import { registrableOf } from './phishing/domains';
 import { parseIP, classifyIP } from './ip';
-import { emptyPage, type CaptureForm, type IdentityIndicators, type PageCapture, type ScriptSource } from './pageCapture';
+import { emptyPage, type CaptureForm, type IdentityIndicators, type PageCapture, type PageTranslation, type ScriptSource } from './pageCapture';
 import {
   MS_AUTH_COOKIES, MS_KIT_NAMES, MS_SIGNIN_CDNS, OAUTH_GROUP, assessOAuth, chainLeavesMicrosoft, describeOAuth, isMicrosoftHost, isMsIdentityHost, parseMsOAuthUrl,
   type MsOAuthUrl,
 } from './oauthMs';
 import { evaluateConclusive } from './pageConclusive';
 import { combinationLines, conclusiveId, partialId, validCombination } from './conclusive';
+import { CREDENTIAL_GROUP, FORM_PROVIDERS, excerpt, hostInList, pageOf, quote, safeHost, safeUrl, sig, visibleCorpus, type PageContext } from './pageRules/core';
+import { scamHits, type TranslatedWording } from './pageRules/catalogue/lexicon';
+import { featuresOf } from './pageRules/features';
+import { scriptApis } from './pageRules/scriptApis';
+import { exfilEndpoints, kitTraces, openRedirectChain, tdsChain } from './pageRules/network';
+import { faviconBrand, faviconBrandOf, hotlinkedBrandAssets } from './pageRules/brandAssets';
+import { freeHostLogin } from './pageRules/hosting';
+import { cryptominer, seedHarvest, walletDrainer } from './pageRules/crypto';
+import { cardSkimmer, fakeShop, investmentScam, keylogger, webmailKit } from './pageRules/credential';
+import { antiAnalysis, bitb, gated, htmlSmuggling, prefilledVictim, pushLure, scarewareTrap } from './pageRules/behaviour';
 import type { Combination, UrlSeverity, UrlSignal } from './types';
 
-export const SANDBOX_SOURCE = 'sandbox';
-export const EXCERPT_MAX = 300;
-
-export interface PageContext {
-  capture: PageCapture;
-  /** Readable script sources (Worker memory only; never returned, stored or hashed). */
-  scripts: ScriptSource[];
-  /** The submitted URL and the page's final URL, parsed. */
-  requested: ParsedUrl | null;
-  final: ParsedUrl | null;
-  /** Final URL of the server-side redirect pre-check, to tell server redirects from in-page ones. */
-  serverFinalUrl: string | null;
-}
-
-type Confidence = NonNullable<UrlSignal['confidence']>;
-const sig = (id: string, severity: UrlSeverity, confidence: Confidence, title: string, detail: string, evidence: string[] = [], group?: string): UrlSignal => ({
-  id: `sandbox-${id}`, severity, source: SANDBOX_SOURCE, title, detail, confidence,
-  evidence: evidence.filter(Boolean).slice(0, 8).map((e) => clip(e, EXCERPT_MAX)),
-  ...(group ? { group } : {}),
-});
-
-/**
- * Group of every finding about the page's credential forms (where they post, the brand they wear, a look-alike
- * destination, a young domain): shown separately, counted once toward the verdict, at the strongest severity.
- */
-export const CREDENTIAL_GROUP = 'sandbox-credential-form';
-
-/**
- * Identity providers and payment processors whose sign-in or payment endpoints legitimately receive forms from other
- * sites (SSO, hosted checkout). Matched on the form ACTION host reported by the browser, never on page text: an entry
- * matches that host and its subdomains (accounts.google.com is listed as a host so the rest of google.com is not).
- * A form posting here hands what is typed to the provider, not to a collection server, so `form-cross-site` is low.
- */
-export const FORM_PROVIDERS: readonly string[] = [
-  'microsoftonline.com', 'login.live.com', 'okta.com', 'oktapreview.com', 'auth0.com', 'accounts.google.com', 'onelogin.com',
-  'pingidentity.com', 'duosecurity.com', 'stripe.com', 'adyen.com', 'paypal.com', 'braintreegateway.com', 'checkout.com', 'squareup.com',
-];
+// The shared building blocks live in shared/pageRules/core.ts (so the rule modules can use them without an import
+// cycle) and are re-exported here, so existing imports keep working.
+export { CREDENTIAL_GROUP, EXCERPT_MAX, FORM_PROVIDERS, SANDBOX_SOURCE, excerpt, hostInList, visibleCorpus, type PageContext } from './pageRules/core';
+export { featuresOf, type PageFeatures } from './pageRules/features';
 
 /** Well-known analytics and ad frame hosts: a hidden frame from these is routine (low); any other foreign one is medium. */
 export const TRACKER_FRAMES: readonly string[] = [
@@ -66,22 +46,6 @@ export const TRACKER_FRAMES: readonly string[] = [
   'adnxs.com', 'criteo.com', 'criteo.net', 'rubiconproject.com', 'pubmatic.com', 'casalemedia.com', 'facebook.com', 'hotjar.com', 'demdex.net',
 ];
 
-/** True when `host` is an entry of `list` or a subdomain of one. */
-export function hostInList(host: string | null | undefined, list: readonly string[]): boolean {
-  if (!host) return false;
-  const h = host.toLowerCase().replace(/\.$/, '');
-  return list.some((e) => h === e || h.endsWith(`.${e}`));
-}
-const clip = (s: string, n: number): string => {
-  const t = s.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-};
-/** A short plain-text window of `text` around [index, index+len). */
-export function excerpt(text: string, index: number, len: number, max = EXCERPT_MAX): string {
-  const pad = Math.max(0, Math.floor((max - len) / 2));
-  const start = Math.max(0, index - pad);
-  return clip(`${start > 0 ? '…' : ''}${text.slice(start, index + len + pad)}`, max);
-}
 const reg = (host: string | null | undefined): string | null => registrableOf(host ?? null);
 
 /* ------------------------------------------------------------------ forms */
@@ -156,19 +120,22 @@ export function brandImpersonation(ctx: PageContext): UrlSignal[] {
   const ssoNamed = words((ctx.capture.page?.actions ?? []).map((a) => a.text).join(' ').match(SSO_PHRASE)?.join(' ') ?? '');
   const imgText = words(images.map((i) => `${i.alt} ${i.title} ${i.file ?? ''}`).join(' ').replace(SSO_PHRASE, ' '));
   const credential = ctx.capture.forms.some(sensitive);
+  // The brand's own favicon (exact hash, or served from its servers) is the same evidence as its name in the title.
+  const fav = faviconBrandOf(ctx);
   const out: UrlSignal[] = [];
   for (const brand of Object.keys(BRANDS)) {
-    const inHead = head.includes(` ${brand} `) || (brand.length >= 8 && head.replace(/ /g, '').includes(brand));
+    const byFavicon = fav?.brand === brand;
+    const inHead = head.includes(` ${brand} `) || (brand.length >= 8 && head.replace(/ /g, '').includes(brand)) || byFavicon;
     const inLead = lead.includes(` ${brand} `);
     const inImg = imgText.includes(` ${brand} `) && !ssoNamed.includes(` ${brand} `);
     if (!inHead && !((inLead || inImg) && credential)) continue;
     if (isOfficial(brand, host, registrable)) continue;
     const img = inImg ? images.find((i) => words(`${i.alt} ${i.title} ${i.file ?? ''}`).includes(` ${brand} `)) : undefined;
-    const evidence = [inHead ? `title: ${ctx.capture.title}` : '', siteName ? `site name: ${siteName}` : '', img ? `image: ${img.alt || img.title || img.file}` : '', `host: ${host}`];
+    const evidence = [inHead && !byFavicon ? `title: ${ctx.capture.title}` : '', byFavicon ? `favicon: ${brand}’s${fav!.byHash ? ' exact icon' : ' icon from its own servers'}` : '', siteName ? `site name: ${siteName}` : '', img ? `image: ${img.alt || img.title || img.file}` : '', `host: ${host}`];
     // Distinct ids: `brand-<x>` is the credential variant, `brand-title-<x>` a name in the title with no credential form.
     if (credential) out.push(sig(`brand-${brand}`, 'high', inHead ? 'high' : 'medium', `Page presents itself as ${brand} and asks for credentials, on ${host}`, `${brand} does not operate ${registrable ?? host}. A sign-in or payment form wearing another organisation’s name on an unrelated domain is the core pattern of credential phishing.`, evidence, CREDENTIAL_GROUP));
     else out.push(sig(`brand-title-${brand}`, 'medium', 'medium', `Page title names ${brand} but the host is ${host}`, `${brand} does not operate ${registrable ?? host}. Resellers and news sites also name brands, so on its own this is a lead, not proof.`, evidence));
-    if (out.length >= 3) break;
+    if (out.length >= 5) break;
   }
   return out;
 }
@@ -195,6 +162,10 @@ export function scriptFeatures(src: string): ScriptFeatures {
   if (/[A-Za-z0-9+/]{2000,}={0,2}/.test(src)) add('long-base64', 1);
   if (/\bdocument\.write\s*\(/.test(src) && (evals || decoders)) add('document.write', 1);
   if (/_0x[0-9a-f]{4,}/.test(src) && count(/_0x[0-9a-f]{4,}/g) >= 30) add('obfuscator-identifiers', 2);
+  // Anti-debugging protection: kits guard their code this way; it pushes heavily protected code to medium.
+  const anti = scriptApis([{ inline: true, src: null, host: null, text: src }]);
+  if (anti.some((a) => a.tag === 'debugger-loop')) add('debugger-trap', 2);
+  if (anti.some((a) => a.tag === 'devtools-trap')) add('devtools-trap', 1);
   if (/\b(?:window\.|document\.|top\.)?location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(/.test(src)) flags.push('redirect');
   return { flags, score };
 }
@@ -233,8 +204,9 @@ export function clientRedirects(ctx: PageContext): UrlSignal[] {
   const out: UrlSignal[] = [];
   const { capture } = ctx;
   const pageReg = reg(capture.finalHost);
-  if (capture.metaRefresh?.url && reg(new URL(capture.metaRefresh.url).hostname) !== pageReg) {
-    out.push(sig('meta-refresh', 'medium', 'high', `Meta refresh sends the visitor to ${new URL(capture.metaRefresh.url).hostname} after ${capture.metaRefresh.seconds}s`, 'An automatic redirect in the page head hops to another site without a server redirect, which link scanners often miss.', [capture.metaRefresh.url]));
+  const refreshHost = safeHost(capture.metaRefresh?.url);
+  if (capture.metaRefresh?.url && refreshHost && reg(refreshHost) !== pageReg) {
+    out.push(sig('meta-refresh', 'medium', 'high', `Meta refresh sends the visitor to ${refreshHost} after ${capture.metaRefresh.seconds}s`, 'An automatic redirect in the page head hops to another site without a server redirect, which link scanners often miss.', [capture.metaRefresh.url]));
   }
   const serverReg = ctx.serverFinalUrl ? reg(safeHost(ctx.serverFinalUrl)) : null;
   if (serverReg && pageReg && serverReg !== pageReg && !out.length) {
@@ -242,14 +214,14 @@ export function clientRedirects(ctx: PageContext): UrlSignal[] {
   }
   return out;
 }
-const safeHost = (u: string): string | null => { try { return new URL(u).hostname; } catch { return null; } };
 
 const RISKY_DOWNLOAD = /\.(exe|scr|msi|bat|cmd|ps1|vbs|vbe|js|jse|hta|lnk|iso|img|dll|jar|apk|wsf|cpl|msp|pif|docm|xlsm|pptm|one)$/i;
 export function forcedDownloads(ctx: PageContext): UrlSignal[] {
   const d = ctx.capture.downloads;
   if (!d.length) return [];
-  const risky = d.filter((x) => RISKY_DOWNLOAD.test(x.fileName ?? '') || RISKY_DOWNLOAD.test(new URL(x.url).pathname) || /msdownload|dosexec|portable-executable|x-msi|android\.package|java-archive/.test(x.contentType ?? ''));
-  const ev = d.map((x) => `${x.fileName ?? new URL(x.url).pathname.split('/').pop() ?? 'file'} · ${x.contentType ?? 'unknown type'}${x.bytes !== null ? ` · ${x.bytes} bytes` : ''} · from ${x.host}`);
+  const path = (u: string) => safeUrl(u)?.pathname ?? '';
+  const risky = d.filter((x) => RISKY_DOWNLOAD.test(x.fileName ?? '') || RISKY_DOWNLOAD.test(path(x.url)) || /msdownload|dosexec|portable-executable|x-msi|android\.package|java-archive/.test(x.contentType ?? ''));
+  const ev = d.map((x) => `${x.fileName ?? (path(x.url).split('/').pop() || 'file')} · ${x.contentType ?? 'unknown type'}${x.bytes !== null ? ` · ${x.bytes} bytes` : ''} · from ${x.host}`);
   return [risky.length
     ? sig('download-risky', 'high', 'high', `Visiting the page triggers a download of an executable or script file`, 'The page delivered a file the visitor did not ask for, of a type that runs code when opened. The file was not fetched, opened or hashed by Spectrix.', ev)
     : sig('download', 'medium', 'medium', `Visiting the page triggers a file download`, 'The browser received a file as an attachment on load. The file was not fetched, opened or hashed by Spectrix.', ev)];
@@ -257,34 +229,25 @@ export function forcedDownloads(ctx: PageContext): UrlSignal[] {
 
 /* ------------------------------------------------------------------ wording */
 
-const SCAM_RULES: { id: string; label: string; re: RegExp }[] = [
-  { id: 'infected', label: 'claims the device is infected or locked', re: /\b(?:your|this) (?:computer|pc|device|mac|iphone|system|windows)\b[^.!\n]{0,40}\b(?:is|has been|may be) (?:infected|compromised|blocked|locked|hacked|at risk)/i },
-  { id: 'virus', label: 'virus or malware alert', re: /\b(?:virus(?:es)?|trojan|spyware|malware|pornographic spyware)\b[^.!\n]{0,30}\b(?:detected|found|alert)/i },
-  { id: 'call', label: 'urges a phone call to support', re: /\b(?:call|contact|phone)\b[^.!\n]{0,40}\b(?:support|technician|helpline|help desk|microsoft|apple|windows|security team)\b[^\n]{0,40}(?:\+?\d[\d\s().-]{8,}\d)/i },
-  { id: 'dont-close', label: 'tells the visitor not to close or restart', re: /\b(?:do not|don't|never)\s+(?:close|restart|shut down|turn off|ignore)\b[^.!\n]{0,30}\b(?:this|your) (?:window|page|browser|computer|pc|device)/i },
-  { id: 'error-code', label: 'fake system error code', re: /\b(?:error|ref(?:erence)?)\s*(?:code|#|no\.?)\s*[:#]?\s*(?:0x[0-9a-f]{4,}|#?dw\d{3,}|[a-z]{2,4}\d{3,})/i },
-  { id: 'defender', label: 'impersonates a security product alert', re: /\b(?:windows defender|microsoft defender|windows security|mcafee|norton|apple security)\s+(?:alert|warning|notification|has detected)/i },
-];
-const LURE_RULES: { id: string; label: string; re: RegExp }[] = [
-  { id: 'suspended', label: 'account suspension threat', re: /\byour (?:account|mailbox|access|card|wallet)\b[^.!\n]{0,30}\b(?:has been|will be|is) (?:suspended|locked|limited|disabled|closed|deactivated|restricted)/i },
-  { id: 'verify', label: 'asks to verify identity or account', re: /\b(?:verify|confirm|validate|re-?activate|unlock|restore)\s+(?:your\s+)?(?:identity|account|mailbox|wallet|payment (?:details|information)|billing|access)/i },
-  { id: 'urgency', label: 'urgent deadline', re: /\b(?:within|in the next) (?:12|24|48|72) hours\b|\b(?:immediately|right away)\b[^.!\n]{0,40}\b(?:account|access|suspend|lose|deleted)|\b(?:expires?|will be deleted) (?:today|in \d{1,2} (?:minutes|hours))/i },
-  { id: 'seed', label: 'asks for a wallet recovery phrase', re: /\b(?:recovery|seed|secret|mnemonic)\s+(?:phrase|words)\b/i },
-];
+/** Account-threat lure keys of the wording lexicon (shared/pageRules/catalogue/lexicon.ts) and how they read. */
+const LURE_KEYS = [
+  { key: 'suspended', label: 'account suspension threat' },
+  { key: 'verify', label: 'asks to verify identity or account' },
+  { key: 'urgency', label: 'urgent deadline' },
+  { key: 'seed', label: 'asks for a wallet recovery phrase' },
+] as const;
 
 /** Fake security, tech-support and account-threat wording in the visible text. Assurance wording is never credited. */
 export function scamLanguage(ctx: PageContext): UrlSignal[] {
   const text = ctx.capture.text;
   if (!text) return [];
-  const hits = (rules: typeof SCAM_RULES) => rules.flatMap((r) => {
-    const m = r.re.exec(text);
-    return m ? [{ label: r.label, ev: `${r.label}: “${excerpt(text, m.index, m[0].length, 200)}”` }] : [];
-  });
   const out: UrlSignal[] = [];
-  const scam = hits(SCAM_RULES);
+  const scam = scamHits(text, ctx.translation);
   if (scam.length >= 2) out.push(sig('tech-support-scam', 'high', 'high', `Fake security / tech-support scam wording (${scam.length} patterns)`, `The page ${scam.map((h) => h.label).join('; ')}. Together these are the script of tech-support scams, which push the visitor to call a number or install remote-access software.`, scam.map((h) => h.ev)));
   else if (scam.length === 1) out.push(sig('scare-wording', 'medium', 'medium', `Scare wording: the page ${scam[0].label}`, 'A single pattern can appear on legitimate security pages; it matters most alongside other findings.', scam.map((h) => h.ev)));
-  const lure = hits(LURE_RULES);
+  // The page's own text first, else its English machine translation (a hit from the translation says so).
+  const { lex, note } = featuresOf(ctx);
+  const lure = LURE_KEYS.flatMap(({ key, label }) => { const h = lex[key]; return h ? [{ label, ev: `${label}${note(h)}: ${h.text}` }] : []; });
   if (lure.length) {
     const credential = ctx.capture.forms.some(sensitive);
     out.push(sig('account-lure', credential ? 'medium' : 'low', 'medium', `Account-threat wording${credential ? ' next to a credential form' : ''}`, `The page ${lure.map((h) => h.label).join('; ')}. Urgency about an account is how phishing pages push visitors to type credentials without thinking.`, lure.map((h) => h.ev)));
@@ -348,20 +311,6 @@ function mergeIdentity(a: IdentityIndicators | undefined, b: IdentityIndicators)
   };
 }
 
-const pageOf = (ctx: PageContext) => ctx.capture.page ?? emptyPage();
-
-/** Everything the page shows as text (what a screenshot shows): title, visible text, image alt/title, placeholders, labels. */
-export function visibleCorpus(ctx: PageContext): string {
-  const p = pageOf(ctx);
-  const placeholders = ctx.capture.forms.flatMap((f) => f.inputs.flatMap((i) => [i.placeholder ?? '', i.label ?? '']));
-  return [ctx.capture.title, ctx.capture.text, ...p.images.map((i) => `${i.alt} ${i.title}`), ...placeholders, ...p.labels].filter(Boolean).join('\n').slice(0, 40_000);
-}
-
-/** First match of `re` in `text`, as a short quoted excerpt, or null. */
-const quote = (text: string, re: RegExp, n = 160): string | null => {
-  const m = re.exec(text);
-  return m ? `“${excerpt(text, m.index, m[0].length, n)}”` : null;
-};
 
 interface Located { url: string; where: string }
 /** Every URL the page or its load names: submitted, redirect hops, final, meta refresh, forms, links and buttons, frames, scripts. */
@@ -571,13 +520,18 @@ const RUN_STEPS: { label: string; re: RegExp }[] = [
   { label: 'terminal', re: /\b(?:powershell|windows terminal|command prompt|cmd\.exe|open (?:the )?terminal)\b/i },
 ];
 const FAKE_UPDATE = /\b(?:(?:update|upgrade) (?:your )?(?:browser|chrome|edge|firefox|flash player)|browser (?:is )?(?:out of date|outdated)|missing (?:font|plugin|codec)|font (?:was )?not found|font wasn'?t found|(?:install|download) (?:the )?(?:required )?(?:update|plugin|font pack))\b/i;
-const PRIZE = /\bcongratulations\b[^.!\n]{0,60}\b(?:won|winner|selected)\b|\bclaim (?:your )?(?:prize|reward|gift|airdrop|tokens)\b|\byou(?:'ve| have) (?:been selected|won)\b|\bfree (?:gift|iphone|crypto|giveaway)\b/i;
 const SCAN_CTA = /\bscan (?:the |this )?(?:qr|code|with your (?:phone|camera))\b|\buse your (?:phone|camera)\b/i;
 
 /** 6. General phishing intent from what the page shows: fake CAPTCHA / ClickFix, document lures, fake updates, prize and QR lures. */
 export function phishingLures(ctx: PageContext): UrlSignal[] {
-  const text = visibleCorpus(ctx);
+  // The page's own text plus its English machine translation, when there is one; a quote read from the translation says so.
+  const f = featuresOf(ctx);
+  const text = f.wording;
   if (!text) return [];
+  const quote = (t: string, re: RegExp, n = 160): string | null => {
+    const m = re.exec(t);
+    return m ? `“${excerpt(t, m.index, m[0].length, n)}”${f.note({ translated: m.index > f.corpus.length })}` : null;
+  };
   const p = pageOf(ctx);
   const out: UrlSignal[] = [];
   const credential = ctx.capture.forms.some(sensitive);
@@ -596,7 +550,9 @@ export function phishingLures(ctx: PageContext): UrlSignal[] {
       [`wording: ${captcha}`, steps.length ? `steps: ${steps.map((s) => s.label).join(', ')}` : '', clip ? 'script writes to the clipboard' : ''], 'sandbox-paste-lure'));
   }
 
-  const doc = quote(text, DOC_LURE);
+  const { lex, note } = featuresOf(ctx);
+  const docHit = lex['doc-shared'];
+  const doc = docHit ? `${docHit.text}${note(docHit)}` : null;
   if (doc) {
     const signInButton = p.actions.find((a) => /\b(?:sign in|log ?in|accept|review|open|view|access) ?(?:with microsoft|document|file)?\b/i.test(a.text) && !!a.targetHost && (isMsIdentityHost(a.targetHost) || a.targetHost !== ctx.capture.finalHost));
     const strong = credential || !!signInButton;
@@ -607,7 +563,8 @@ export function phishingLures(ctx: PageContext): UrlSignal[] {
   const upd = quote(text, FAKE_UPDATE);
   if (upd) out.push(sig('fake-update', ctx.capture.downloads.length ? 'high' : 'medium', 'medium', 'Fake browser, font or plugin update prompt',
     'Pages that say the browser is out of date or a font is missing and offer a download are a common malware delivery lure. Browsers update themselves; they never ask a web page to do it.', [`wording: ${upd}`]));
-  const prize = quote(text, PRIZE);
+  const prizeHit = lex.prize;
+  const prize = prizeHit ? `${prizeHit.text}${note(prizeHit)}` : null;
   if (prize) out.push(sig('prize-lure', credential ? 'medium' : 'low', 'medium', 'Prize, gift or giveaway lure',
     'Prize and giveaway pages are used to collect personal, card or wallet details. Treat any request for payment or a wallet connection here as hostile.', [`wording: ${prize}`]));
 
@@ -625,7 +582,7 @@ export function phishingLures(ctx: PageContext): UrlSignal[] {
 /* ------------------------------------------------------------------ techniques (presentation) */
 
 /** Named attack techniques by finding id, for the "Attack technique detected" block. */
-export const TECHNIQUES: readonly { re: RegExp; name: string }[] = [
+export const TECHNIQUES: readonly { re: RegExp; name: string; min?: UrlSeverity }[] = [
   { re: /^(?:sandbox-oauth-consent|oauth-consent-url)$/, name: 'OAuth consent phishing' },
   { re: /^sandbox-device-code$/, name: 'Device code phishing' },
   { re: /^(?:sandbox-oauth-redirect-abuse|oauth-redirect-abuse)$/, name: 'OAuth redirection abuse' },
@@ -639,12 +596,32 @@ export const TECHNIQUES: readonly { re: RegExp; name: string }[] = [
   { re: /^sandbox-fake-update$/, name: 'Fake update / missing font' },
   { re: /^sandbox-prize-lure$/, name: 'Prize or giveaway lure' },
   { re: /^sandbox-qr-only$/, name: 'QR-code lure' },
+  // `min`: below that severity the finding is context (a contact form on Formspree, a real dApp's wallet APIs), not a technique.
+  { re: /^sandbox-(?:exfil-endpoint|conclusive-telegram-exfil)$/, name: 'Credential exfiltration to a chat bot or webhook', min: 'medium' },
+  { re: /^sandbox-(?:wallet-drainer|conclusive-wallet-drainer)$/, name: 'Crypto wallet drainer', min: 'medium' },
+  { re: /^sandbox-seed-harvest$/, name: 'Recovery-phrase harvesting' },
+  { re: /^sandbox-skimmer$/, name: 'Card skimmer (Magecart)' },
+  { re: /^sandbox-keylogger$/, name: 'Keystroke streaming (live harvest)' },
+  { re: /^sandbox-webmail-kit$/, name: 'Webmail / VPN credential phishing' },
+  { re: /^sandbox-bitb$/, name: 'Browser-in-the-browser' },
+  { re: /^sandbox-html-smuggling$/, name: 'HTML smuggling' },
+  { re: /^sandbox-scareware-trap$/, name: 'Scareware / browser locker', min: 'medium' },
+  { re: /^sandbox-push-lure$/, name: 'Push-notification abuse' },
+  { re: /^sandbox-cryptominer$/, name: 'Cryptojacking' },
+  { re: /^sandbox-(?:favicon|hotlink)-(?!only-)[a-z0-9]+$/, name: 'Brand-impersonating credential phishing' },
+  { re: /^sandbox-prefilled-victim$/, name: 'Personalised (pre-filled) phishing link' },
+  { re: /^sandbox-open-redirect$/, name: 'Open-redirect abuse' },
+  { re: /^sandbox-tds-chain$/, name: 'Malvertising / traffic-distribution chain', min: 'medium' },
+  { re: /^sandbox-fake-shop$/, name: 'Fake shop', min: 'medium' },
+  { re: /^sandbox-investment-scam$/, name: 'Investment scam', min: 'medium' },
 ];
+const RANK: Record<UrlSeverity, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
 
 /** The technique a finding names, or null. Info notes (such as Microsoft's own device-login page) are not techniques. */
 export function techniqueOf(s: UrlSignal): string | null {
   if (s.severity === 'info' || s.combination) return null;
-  return TECHNIQUES.find((t) => t.re.test(s.id))?.name ?? null;
+  const t = TECHNIQUES.find((x) => x.re.test(s.id));
+  return t && (!t.min || RANK[s.severity] >= RANK[t.min]) ? t.name : null;
 }
 
 /* ------------------------------------------------------------------ conclusive tier (not part of the ordinary score) */
@@ -654,12 +631,13 @@ export function techniqueOf(s: UrlSignal): string | null {
  * (critical) when every required signal matched, else an info `sandbox-partial-<t>` note that names the missing
  * signals. Only analyzePage creates these; PAGE_RULES output never carries a combination.
  */
+const COMBINATION_GROUP: Record<string, string | undefined> = { 'device-code': OAUTH_GROUP, 'credential-harvest': CREDENTIAL_GROUP, 'telegram-exfil': CREDENTIAL_GROUP };
 export function combinationSignal(c: Combination): UrlSignal {
   const lines = combinationLines(c);
   if (c.conclusive) {
     return { ...sig(conclusiveId(c.technique).replace(/^sandbox-/, ''), 'critical', 'high', `Conclusive: ${c.name}`,
       `Every independent signal this technique needs matched on the same page (${c.signals.map((s) => s.key).join(', ')}). This is the only case in which page evidence alone makes a URL malicious: the verdict comes from the rendered page, not from a threat feed.`,
-      lines, c.technique === 'credential-harvest' ? CREDENTIAL_GROUP : OAUTH_GROUP), combination: c };
+      lines, COMBINATION_GROUP[c.technique]), combination: c };
   }
   return { ...sig(partialId(c.technique).replace(/^sandbox-/, ''), 'info', 'medium', `Not conclusive: ${c.name} (missing ${c.missing.join(', ')})`,
     `Some of the signals of the conclusive combination matched, but not all of them, so the page stays capped at the ordinary findings. Missing: ${c.signals.filter((s) => !s.matched).map((s) => `${s.key} (${s.label})`).join('; ')}.`,
@@ -687,6 +665,28 @@ export const PAGE_RULES: PageRule[] = [
   { id: 'wording', title: 'Fake security, tech-support and account-threat wording', run: scamLanguage },
   { id: 'lures', title: 'Fake CAPTCHA / ClickFix, document, update, prize and QR lures', run: phishingLures },
   { id: 'network', title: 'Third-party volume, private addresses and abused TLDs', run: thirdPartyVolume },
+  { id: 'exfil', title: 'Telegram, Discord, webhook and form back-end endpoints', run: exfilEndpoints },
+  { id: 'favicon', title: 'Brand favicon on a host the brand does not own', run: faviconBrand },
+  { id: 'hotlink', title: 'Brand images or scripts hot-linked by a credential page', run: hotlinkedBrandAssets },
+  { id: 'free-host', title: 'Credential form on free hosting', run: freeHostLogin },
+  { id: 'open-redirect', title: 'Trusted open redirector in the chain', run: openRedirectChain },
+  { id: 'tds', title: 'Long multi-site redirect chain (TDS / malvertising)', run: tdsChain },
+  { id: 'kit-traces', title: 'Phishing kit file and folder traces', run: kitTraces },
+  { id: 'wallet', title: 'Wallet drainer', run: walletDrainer },
+  { id: 'seed', title: 'Recovery-phrase harvesting', run: seedHarvest },
+  { id: 'miner', title: 'In-browser cryptominer', run: cryptominer },
+  { id: 'skimmer', title: 'Card skimmer', run: cardSkimmer },
+  { id: 'keylogger', title: 'Keystroke streaming on a credential page', run: keylogger },
+  { id: 'webmail', title: 'Webmail, cPanel and VPN look-alikes', run: webmailKit },
+  { id: 'anti-analysis', title: 'Anti-analysis and anti-bot code', run: antiAnalysis },
+  { id: 'smuggling', title: 'HTML smuggling', run: htmlSmuggling },
+  { id: 'scareware', title: 'Full-screen, keyboard and history traps', run: scarewareTrap },
+  { id: 'push', title: 'Push-notification lure', run: pushLure },
+  { id: 'bitb', title: 'Browser-in-the-browser fake window', run: bitb },
+  { id: 'gated', title: 'Cloaking and gated content', run: gated },
+  { id: 'prefilled', title: 'Personalised link with the victim’s e-mail', run: prefilledVictim },
+  { id: 'fake-shop', title: 'Fake shop', run: fakeShop },
+  { id: 'investment', title: 'Investment scam wording', run: investmentScam },
   { id: 'limits', title: 'Capture limits reached', run: captureLimits },
 ];
 
@@ -694,13 +694,17 @@ export const PAGE_RULES: PageRule[] = [
  * Runs every rule. Returns the findings and a copy of the capture carrying the identity indicators derived from scripts.
  * A rule that throws on odd input is skipped and reported as an info finding, never allowed to fail the analysis.
  */
-export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts: { serverFinalUrl?: string | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
+export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts: { serverFinalUrl?: string | null; translation?: PageTranslation | null } = {}): { signals: UrlSignal[]; capture: PageCapture } {
   // Indicators derived from script source are attached here; the sources themselves never leave the Worker.
   const page = capture.page ?? emptyPage();
   const copy: PageCapture = { ...capture, page: { ...page, identity: mergeIdentity(page.identity, identityFromScripts(scripts)) } };
   const parse = (u: string | null) => { if (!u) return null; const r = parseTargetUrl(u); return r.ok ? r.value : null; };
-  const ctx: PageContext = { capture: copy, scripts, requested: parse(capture.requestedUrl), final: parse(capture.finalUrl), serverFinalUrl: opts.serverFinalUrl ?? null };
+  const tr = opts.translation ?? null;
+  const translation: TranslatedWording | null = tr?.status === 'translated' && tr.text ? { text: tr.text, languageName: tr.language.name } : null;
+  const ctx: PageContext = { capture: copy, scripts, requested: parse(capture.requestedUrl), final: parse(capture.finalUrl), serverFinalUrl: opts.serverFinalUrl ?? null, translation };
   const signals: UrlSignal[] = [];
+  const note = translationNote(tr);
+  if (note) signals.push(note);
   for (const rule of PAGE_RULES) {
     try {
       // Ordinary rules can never carry a combination (the conclusive tier is added below, separately).
@@ -718,8 +722,19 @@ export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts:
   return { signals: sortSignals(signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)))), capture: copy };
 }
 
+/**
+ * The info note about the page's language: which language was machine-translated for the wording rules, or that a
+ * non-English page could not be translated (so its wording was not analysed: a visible gap, never a clean result).
+ */
+export function translationNote(tr: PageTranslation | null): UrlSignal | null {
+  if (!tr || tr.status === 'not_needed') return null;
+  if (tr.status === 'translated') return sig('translated', 'info', 'high', `Page text machine-translated from ${tr.language.name} for the wording rules`, tr.detail, [`engine: ${tr.engine === 'browser' ? 'browser' : 'Azure Translator'}`, tr.partial ? 'only the first part of the text was translated' : '']);
+  return sig('language-not-analysed', 'info', 'high', `Page wording in ${tr.language.name} not analysed: it could not be machine-translated`,
+    `${tr.detail} The wording rules read English, so account-threat, lure and scam wording on this page was not checked. Forms, scripts, network and brand checks still ran. This is a gap, not a clean result.`);
+}
+
 /** Page findings that are about a credential (password, card or one-time-code) form, by id. */
-export const CREDENTIAL_FINDING = /^sandbox-(?:form-(?:cross-site|scripted|insecure|to-ip)|orphan-inputs|brand-(?!title-)[a-z0-9]+)$/;
+export const CREDENTIAL_FINDING = /^sandbox-(?:form-(?:cross-site|scripted|insecure|to-ip)|orphan-inputs|brand-(?!title-)[a-z0-9]+|(?:favicon|hotlink)-(?!only-)[a-z0-9]+|bitb|webmail-kit|free-host-login|seed-harvest|prefilled-victim|skimmer|keylogger)$/;
 
 /**
  * Findings that need both the lookup and the capture: a credential form on a domain registered days ago. With the
@@ -738,7 +753,9 @@ export function combinedFindings(lookupSignals: UrlSignal[], pageSignals: UrlSig
     const c = validCombination({ technique: 'credential-harvest', signals: partial.signals.map((s) => (s.key === 'C' ? { ...s, matched: true, evidence: `the domain is young: ${young.title}` } : s)) });
     if (c?.conclusive) completed.push(combinationSignal(c));
   }
-  const finding = pageSignals.find((s) => CREDENTIAL_FINDING.test(s.id));
+  // The id says what the finding is about; the credential group says it was raised next to a credential field (the
+  // personalised-link finding, for one, exists with and without a form).
+  const finding = pageSignals.find((s) => CREDENTIAL_FINDING.test(s.id) && (s.group === CREDENTIAL_GROUP || /^sandbox-(?:form-|orphan-|brand-)/.test(s.id)));
   const form = capture?.forms.find(sensitive);
   if (capture ? !form : !finding) return completed;
   const what = finding?.title ?? `${formKind(form!)} form`;

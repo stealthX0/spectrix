@@ -69,10 +69,13 @@ export function TechniqueBlock({ signals }: { signals: UrlSignal[] }) {
             </li>
           ))}
         </ul>
-      ) : conclusive.length ? null : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures) matched. That is not an all-clear.</p>}
+      ) : conclusive.length ? null : <p className="mt-1 text-xs text-muted">None of the named techniques (OAuth consent, device code, redirect abuse, ConsentFix, CoPhish, cloned Microsoft sign-in, fake CAPTCHA, lures, exfiltration to chat bots, wallet drainers, skimmers, webmail kits, browser-in-the-browser, HTML smuggling, scareware) matched. That is not an all-clear.</p>}
     </div>
   );
 }
+
+/** Under the screenshot when the page looks gated or cloaked: what the browser saw may not be what a victim sees. */
+export const GATED_HINT = 'The page may hide its real content from automated browsers; open it in the URL Sandbox live view to interact.';
 
 export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
   const c = result.capture;
@@ -98,6 +101,7 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
           {result.screenshot
             ? <figure className="space-y-1"><img src={result.screenshot.dataUri} alt="Screenshot of the page in the sandbox browser" className="w-full rounded-lg border border-line" /><figcaption className="text-xs text-faint">{result.screenshot.width}×{result.screenshot.height} · {Math.round(result.screenshot.bytes / 1024)} KB · taken by the remote browser</figcaption></figure>
             : <p className="text-sm text-amber">No screenshot: {result.providers.find((p) => p.name === 'Screenshot')?.error ?? 'not returned'}.</p>}
+          {result.signals.some((s) => s.id === 'sandbox-gated') && <p role="note" className="mt-2 rounded-md border border-amber/40 bg-amber/10 p-2 text-xs text-amber">{GATED_HINT}</p>}
         </Section>
       </div>
 
@@ -142,6 +146,15 @@ export function CaptureResults({ result }: { result: SandboxCaptureResult }) {
           : <p className="mt-2 text-faint">Not kept for this capture (the end-of-session re-analysis drops the text, because the page may echo what was typed in the live view).</p>}
         <p className="mt-1 text-faint">Hostile content from the page, shown as plain text. Nothing here is rendered, run or linked.</p>
       </details>
+      {result.translation && result.translation.status !== 'not_needed' && (
+        result.translation.status === 'translated' && result.translation.text
+          ? <details className="text-xs">
+              <summary className="cursor-pointer text-muted">{`Machine translation from ${result.translation.language.name} (the English text the wording rules read)`}</summary>
+              <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-bg2 p-3 font-mono text-[11px] text-muted">{result.translation.text.slice(0, PAGE_TEXT_SHOWN)}</pre>
+              <p className="mt-1 text-faint">{result.translation.detail}</p>
+            </details>
+          : <p role="status" className="rounded-lg border border-amber/40 bg-amber/10 p-2 text-xs text-amber">{`Page in ${result.translation.language.name}, not machine-translated: its wording was not analysed. ${result.translation.detail}`}</p>
+      )}
 
       {(c.iframes.length > 0 || c.downloads.length > 0) && (
         <div className="grid gap-4 md:grid-cols-2">

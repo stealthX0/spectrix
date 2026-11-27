@@ -259,10 +259,15 @@ describe('hostile captures', () => {
   });
 
   it('every rule is registered and a rule that throws is reported, not fatal', () => {
-    assert.equal(PAGE_RULES.length, 17);
-    const broken = capture({ downloads: [{ url: 'not a url', host: 'x', fileName: null, contentType: null, bytes: null }] });
+    assert.equal(PAGE_RULES.length, 39);
+    assert.equal(new Set(PAGE_RULES.map((r) => r.id)).size, PAGE_RULES.length, 'rule ids are unique');
+    // A download URL that does not parse no longer breaks the downloads rule (guarded parse) …
+    const odd = analyzePage(capture({ downloads: [{ url: 'not a url', host: 'x', fileName: null, contentType: null, bytes: null }] }), []).signals;
+    assert.ok(odd.some((s) => s.id === 'sandbox-download') && !odd.some((s) => s.id.startsWith('sandbox-rule-error-')));
+    // … and a capture no rule can read is reported rule by rule, never fatal.
+    const broken = capture({ forms: [null as unknown as CaptureForm] });
     const { signals } = analyzePage(broken, []);
-    assert.ok(signals.some((s) => s.id === 'sandbox-rule-error-downloads'));
+    assert.ok(signals.some((s) => s.id === 'sandbox-rule-error-credential-forms'));
   });
 });
 

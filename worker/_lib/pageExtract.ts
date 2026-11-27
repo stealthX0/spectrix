@@ -3,7 +3,9 @@
  * page under investigation (never in the Worker or the analyst's browser), and returns one JSON string of structure:
  * title, meta, forms (types, names, placeholders and labels only, never values), scripts, iframes, link hosts, resource
  * URLs, favicon hash, visible text, and the page-content block (headings, link and button text with their targets,
- * labels, noscript text, image alt/title/src as text, Microsoft sign-in element names). Every list and string is capped
+ * labels, noscript text, image alt/title/src as text, Microsoft sign-in element names) and a behaviour block (overlays,
+ * drawn address bars, full screen, history length, challenge widgets, blob downloads, whether an e-mail address in the
+ * URL is pre-filled or shown: booleans and counts, never the address or a field value). Every list and string is capped
  * in the page too. Nothing new is fetched for the page-content block: image sources are read as strings, never loaded.
  *
  * The page can tamper with anything this script calls (it shares the page's JavaScript world), so its output is
@@ -169,6 +171,57 @@ try {
     if (bytes && bytes.byteLength) Object.assign(out.favicon, { sha256: await hex(bytes), bytes: bytes.byteLength, type: (res.headers.get('content-type') || '').slice(0, 80) });
   }
 } catch (e) {}
+
+// Behaviour block (shared/pageCapture.ts behaviourOf): booleans, counts and short page-drawn strings only. Field
+// values and the e-mail address are compared here, inside the page, and never leave it. Its own try: a slow or odd
+// page loses only this block. At most 3,000 elements get a computed style.
+out.behaviour = {};
+try {
+  const b = out.behaviour;
+  const vw = (typeof innerWidth === 'number' && innerWidth) || 1280, vh = (typeof innerHeight === 'number' && innerHeight) || 800;
+  const urlLike = /^\s*(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[\/?#]\S*)?\s*$/i;
+  const boxed = (el) => { // an ancestor drawn as a floating window that holds a sign-in form or a frame
+    for (let a = el.parentElement, i = 0; a && i < 8; a = a.parentElement, i++) {
+      const p = getComputedStyle(a).position;
+      if ((p === 'fixed' || p === 'absolute') && a.querySelector('input[type="password"], input[type="email"], iframe, form')) return true;
+    }
+    return false;
+  };
+  let overlays = 0; const bars = [];
+  for (const el of Array.from(document.querySelectorAll('body *')).slice(0, 3000)) {
+    const cs = getComputedStyle(el);
+    if (cs.position === 'fixed') {
+      const r = el.getBoundingClientRect();
+      if (r.width >= vw * 0.9 && r.height >= vh * 0.9 && Number(cs.zIndex) >= 1000 && visible(el)) overlays++;
+    }
+    // Browser-in-the-browser: a leaf element whose own text is a bare URL, drawn inside a floating window.
+    if (bars.length < 5 && el.children && el.children.length === 0 && !/^(a|input|textarea|code|pre|kbd|samp|script|style)$/i.test(el.tagName || '')) {
+      const t = (el.textContent || '').trim();
+      if (t.length >= 8 && t.length <= 200 && urlLike.test(t) && visible(el)) bars.push({ text: cut(t, 200), windowLike: boxed(el) });
+    }
+  }
+  b.overlays = overlays; b.urlBars = bars;
+  b.fullscreen = !!document.fullscreenElement;
+  b.historyLength = typeof history !== 'undefined' ? history.length : null;
+  b.contextMenuBlocked = typeof document.oncontextmenu === 'function' || !!(document.body && document.body.getAttribute && document.body.getAttribute('oncontextmenu'));
+  const CAPTCHA = ['iframe[src*="challenges.cloudflare.com"]', '.cf-turnstile', 'iframe[src*="hcaptcha.com"]', '.h-captcha', 'iframe[src*="/recaptcha/"]', '.g-recaptcha'];
+  b.captcha = CAPTCHA.filter((s) => { try { return !!document.querySelector(s); } catch (e) { return false; } });
+  b.blobDownloads = document.querySelectorAll('a[download][href^="blob:"], a[href^="data:application/"]').length;
+  b.htmlChars = ((document.documentElement && document.documentElement.outerHTML) || '').length;
+  // The visitor's e-mail address carried in the URL (fragment or query, plain or base64), and whether the page uses it.
+  const dec = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const loc = dec(String(location.hash || '') + ' ' + String(location.search || ''));
+  const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g;
+  const emails = new Set(loc.match(EMAIL) || []);
+  for (const tok of (loc.match(/[A-Za-z0-9+\/=_-]{16,200}/g) || []).slice(0, 10)) {
+    try { for (const m of atob(tok.replace(/-/g, '+').replace(/_/g, '/')).match(EMAIL) || []) emails.add(m); } catch (e) {}
+  }
+  const lower = new Set(Array.from(emails, (e) => e.toLowerCase()));
+  const shown = (document.body ? (document.body.innerText || '') : '').toLowerCase();
+  b.emailInUrl = lower.size > 0;
+  b.emailPrefilled = lower.size > 0 && Array.from(document.querySelectorAll('input')).some((i) => lower.has(String(i.value || '').trim().toLowerCase()));
+  b.emailShown = Array.from(lower).some((e) => shown.includes(e));
+} catch (e) { out.behaviour = out.behaviour || {}; }
 
 return JSON.stringify(out);
 `;

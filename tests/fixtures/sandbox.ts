@@ -1,5 +1,8 @@
 /** Fixtures for the URL sandbox tests: small Browserless answers and images built byte by byte. */
 import { jsonRes, type Handler } from '../helpers';
+import { emptyBehaviour, emptyPage, type CaptureForm, type PageBehaviour, type PageCapture, type PageContent, type ScriptSource } from '../../shared/pageCapture';
+import type { PageContext } from '../../shared/pageRules/core';
+import { parseTargetUrl } from '../../shared/url';
 
 const b64 = (bytes: number[]): string => Buffer.from(bytes).toString('base64');
 
@@ -76,3 +79,44 @@ export function site(routes: Record<string, { status: number; location?: string 
     return new Response('', { status: r.status, headers: r.location ? { location: r.location, 'content-type': 'text/html' } : { 'content-type': 'text/html' } });
   };
 }
+
+/* ---------------------------------------------------------------- page-rule fixtures (analysis tests) */
+
+
+export const PAGE_URL = 'https://secure-login.example.net/signin';
+
+/** A sanitised capture of a plain page on secure-login.example.net, with `x` laid over it. */
+export function pageCapture(x: Partial<PageCapture> = {}, page: Partial<PageContent> = {}): PageCapture {
+  const finalUrl = x.finalUrl === undefined ? PAGE_URL : x.finalUrl;
+  let finalHost: string | null = null;
+  try { finalHost = finalUrl ? new URL(finalUrl).hostname : null; } catch { finalHost = null; }
+  return {
+    requestedUrl: finalUrl ?? PAGE_URL, finalUrl, finalHost, status: 200, documents: [{ url: finalUrl ?? PAGE_URL, status: 200 }], title: 'Welcome', lang: 'en',
+    meta: [], metaRefresh: null, canonical: null, headers: [], cookies: [], text: '', favicon: null,
+    forms: [], page: { ...emptyPage(), ...page }, iframes: [], links: { total: 0, externalHosts: [] }, requests: [], hosts: finalHost ? [finalHost] : [], downloads: [], tls: null, truncated: [], ...x,
+  };
+}
+
+/** A same-site HTTPS e-mail + password form. */
+export const pageForm = (x: Partial<CaptureForm> = {}): CaptureForm => ({
+  actionUrl: PAGE_URL, actionHost: 'secure-login.example.net', actionPath: '/signin', method: 'post', crossSite: false, scriptedAction: false,
+  inputs: [{ tag: 'input', type: 'email', name: 'user', autocomplete: null }, { tag: 'input', type: 'password', name: 'pass', autocomplete: null }],
+  hiddenNames: [], hasPassword: true, hasCard: false, hasOtp: false, hasEmail: true, real: true, ...x,
+});
+
+/** A card form (number, expiry, CVV). */
+export const cardForm = (x: Partial<CaptureForm> = {}): CaptureForm => pageForm({
+  inputs: [{ tag: 'input', type: 'text', name: 'cardnumber', autocomplete: 'cc-number' }, { tag: 'input', type: 'text', name: 'cvv', autocomplete: 'cc-csc' }],
+  hasPassword: false, hasEmail: false, hasCard: true, actionPath: '/pay', ...x,
+});
+
+export const behaviour = (x: Partial<PageBehaviour> = {}): PageBehaviour => ({ ...emptyBehaviour(), ...x });
+
+export const inline = (text: string): ScriptSource => ({ inline: true, src: null, host: null, text });
+export const external = (src: string, text: string): ScriptSource => ({ inline: false, src, host: new URL(src).hostname, text });
+
+/** The analysis context for a capture, as analyzePage builds it. */
+export const pageCtx = (c: PageCapture, scripts: ScriptSource[] = [], serverFinalUrl: string | null = null): PageContext => {
+  const p = (u: string | null) => { const r = u ? parseTargetUrl(u) : null; return r?.ok ? r.value : null; };
+  return { capture: c, scripts, requested: p(c.requestedUrl), final: p(c.finalUrl), serverFinalUrl };
+};

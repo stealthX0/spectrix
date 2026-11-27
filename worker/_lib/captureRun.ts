@@ -5,8 +5,10 @@
 import { skipped } from './providers';
 import { STEP } from './sandbox';
 import { checkScreenshot } from '../../shared/imageCheck';
-import { reduceLiveCapture, sanitizeCapture, type CaptureBqlData, type PageCapture, type SandboxScreenshot } from '../../shared/pageCapture';
+import { reduceLiveCapture, sanitizeCapture, type CaptureBqlData, type PageCapture, type PageTranslation, type SandboxScreenshot } from '../../shared/pageCapture';
 import { analyzePage } from '../../shared/pageAnalysis';
+import { translatePage } from '../../shared/pageTranslation';
+import type { ServerTranslator } from '../../shared/phishing/language';
 import type { ProviderStatus, UrlSignal } from '../../shared/types';
 
 /**
@@ -30,21 +32,41 @@ export interface CaptureData extends CaptureBqlData {
   reconnect?: { browserQLEndpoint?: unknown; browserWSEndpoint?: unknown } | null;
 }
 
-export interface AnalysedCapture { capture: PageCapture; signals: UrlSignal[]; screenshot: SandboxScreenshot | null; rawHtml: string | null }
+export interface AnalysedCapture { capture: PageCapture; signals: UrlSignal[]; screenshot: SandboxScreenshot | null; rawHtml: string | null; translation: PageTranslation | null }
 
 /**
  * Sanitises and analyses one capture, pushing each step (extraction, network log, screenshot, TLS, downloads, raw HTML)
  * onto `providers`. `live: true` is the page as it is after the analyst used the live view: every URL is reduced to
  * scheme + host + path and the visible text is dropped after the rules ran, because they can carry what was typed.
+ * `translators` (first load only, never `live`): a page that is not in English is machine-translated for the wording rules
+ * (shared/pageTranslation.ts); the outcome is a visible step, and a page that could not be translated gets an info note.
  */
-export async function analyseCapture(requestedUrl: string, data: CaptureData, stepErrors: { message: string; path: string | null }[], providers: ProviderStatus[], opts: { wantRaw?: boolean; serverFinalUrl?: string | null; live?: boolean } = {}): Promise<AnalysedCapture> {
+export async function analyseCapture(requestedUrl: string, data: CaptureData, stepErrors: { message: string; path: string | null }[], providers: ProviderStatus[], opts: { wantRaw?: boolean; serverFinalUrl?: string | null; live?: boolean; translators?: ServerTranslator[] } = {}): Promise<AnalysedCapture> {
   const errorOf = (path: string) => stepErrors.find((e) => e.path === path)?.message;
   const { capture: sanitized, scripts, rawHtml } = await sanitizeCapture(requestedUrl, data, { keepRawHtml: !!opts.wantRaw && !opts.live });
   providers.push({ name: STEP.extract, ok: !!data.extract?.value, ms: 0, ...(errorOf('extract') ? { error: errorOf('extract') } : !data.extract?.value ? { error: 'The page did not return its structure.' } : {}) });
   providers.push({ name: STEP.network, ok: Array.isArray(data.responses), ms: 0, ...(Array.isArray(data.responses) ? {} : { error: errorOf('responses') ?? 'The network log was not available; hosts come from the page’s resource timing only.' }) });
 
+  // Machine translation of a non-English page for the wording rules. Never in the live re-analysis: after the analyst
+  // used the live view, the page text can echo what they typed, and that is never sent anywhere.
+  let translation: PageTranslation | null = null;
+  if (!opts.live && opts.translators && sanitized.text.trim()) {
+    const t0 = Date.now();
+    try {
+      translation = await translatePage(sanitized, opts.translators);
+    } catch {
+      translation = { status: 'unavailable', language: { code: null, name: 'an unknown language' }, partial: false, detail: 'The translation step failed.', text: null };
+    }
+    const ms = Date.now() - t0;
+    if (translation.status === 'translated') providers.push({ name: STEP.translation, ok: true, ms });
+    else if (translation.status !== 'not_needed') {
+      const off = !opts.translators.length || opts.translators.every((t) => !t.translate);
+      providers.push({ name: STEP.translation, ok: false, ms, error: `${translation.detail} Wording in ${translation.language.name} was not analysed.`, ...(off ? { skipped: true } : {}) });
+    }
+  }
+
   // Script sources are analysed here and dropped: only the findings and the derived identity indicators leave the Worker.
-  const analysed = analyzePage(sanitized, scripts, { serverFinalUrl: opts.serverFinalUrl ?? null });
+  const analysed = analyzePage(sanitized, scripts, { serverFinalUrl: opts.serverFinalUrl ?? null, translation });
   scripts.length = 0;
   const capture = opts.live ? reduceLiveCapture(analysed.capture) : analysed.capture;
   const signals = opts.live ? analysed.signals.map((s) => ({
@@ -61,6 +83,7 @@ export async function analyseCapture(requestedUrl: string, data: CaptureData, st
   return {
     capture,
     signals,
+    translation,
     rawHtml: opts.live ? null : rawHtml,
     screenshot: shot.ok ? { dataUri: shot.dataUri, mime: shot.mime, width: shot.width, height: shot.height, bytes: shot.bytes, takenAt: new Date().toISOString(), pageUrl: capture.finalUrl } : null,
   };
