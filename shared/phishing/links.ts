@@ -8,6 +8,7 @@ import { parseTargetUrl } from '../url';
 import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
 import { isPlatformDomain, registrableOf, sameOrg } from './domains';
 import { LIMITS } from './types';
+import { fragmentCarriesEmail } from '../aitmUrl';
 
 /**
  * Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage).
@@ -36,6 +37,11 @@ export interface ExtractedLink {
   ipObfuscated: boolean;
   hasUserinfo: boolean;
   scheme: 'http' | 'https';
+  /**
+   * The link's `#fragment` carried an e-mail address (the AiTM / targeted-kit pre-fill). `normalized` never keeps the
+   * fragment, so this flag (never the address) is what tells the link stage about it.
+   */
+  fragmentEmail?: boolean;
   /** First non-empty visible text of the anchor(s) pointing here. */
   text: string | null;
   /** The anchor text, when it itself looks like a URL / domain ("www.paypal.com"). */
@@ -147,8 +153,10 @@ export function extractLinks(input: { text?: string; html?: string | null; manua
     const key = p.lookupUrl;
     const existing = map.get(key);
     const text = visibleText && visibleText.trim() ? visibleText.trim().slice(0, 200) : null;
+    const fragmentEmail = fragmentCarriesEmail(p.fragment);
     if (existing) {
       existing.count++;
+      if (fragmentEmail) existing.fragmentEmail = true;
       if (!existing.sources.includes(source)) existing.sources.push(source);
       if (!existing.text && text) setText(existing, text);
       return key;
@@ -170,6 +178,7 @@ export function extractLinks(input: { text?: string; html?: string | null; manua
       sources: [source],
       wrapper,
       count: 1,
+      ...(fragmentEmail ? { fragmentEmail: true } : {}),
     };
     if (text) setText(link, text);
     map.set(key, link);

@@ -49,7 +49,8 @@ export function ResultsShell({ r, input, files = [], fromEmail, inlineImages, sc
   // QR codes in images and PDFs are decoded in the browser; their links join the link investigation (source 'qr').
   const qr = useQrStage(files, inlineImages);
   const qrUrls = useMemo(() => qr.links.map((l) => l.url), [qr.links]);
-  const links = useLinkStage(r, input, scan.visitLinks, { urls: attachmentUrls, ready: att.contentUrlsReady ?? true }, { urls: qrUrls, ready: qr.ready });
+  const qrTargeted = useMemo(() => new Set(qr.links.filter((l) => l.fragmentEmail).map((l) => l.url)), [qr.links]);
+  const links = useLinkStage(r, input, scan.visitLinks, { urls: attachmentUrls, ready: att.contentUrlsReady ?? true }, { urls: qrUrls, ready: qr.ready, fragmentEmail: qrTargeted });
   const render = useRenderStage(links);
   const ready = sender.settled && links.settled && att.settled && render.settled;
   const firedReady = useRef(false);

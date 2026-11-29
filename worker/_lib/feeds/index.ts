@@ -11,10 +11,13 @@
  *   Malicious on their own; `strong` and `weak` only add risk; `context` adds an information note (e.g. "Microsoft 365
  *   infrastructure") and never risk.
  * - An operator can switch any feed off with FEEDS_DISABLED="torexit,phishdb" (shown as a skipped step).
+ * - A failed refresh is not retried by every lookup: the isolate waits FAILURE_BACKOFF_MS before trying the feed host
+ *   again (so an outage cannot burn the day's download budget in minutes), and a fresh isolate with no copy of its own
+ *   falls back to the previous refresh slot's shared copy, reported as stale.
  */
 import { ApiError } from '../errors';
 import { USER_AGENT } from '../safeFetch';
-import { cached } from '../cache';
+import { cached, peekCached } from '../cache';
 import { takeProviderBudget } from '../ratelimit';
 import type { Env } from '../env';
 import { parseCIDR, parseIP, normalizeIP } from '../../../shared/ip';
@@ -158,6 +161,10 @@ export function matchFeed(def: FeedDef, idx: FeedIndex, q: { ip?: string | null;
 
 const memo = new Map<string, FeedIndex>();
 const inflight = new Map<string, Promise<FeedIndex>>();
+/** The last failed refresh per feed: retried only after FAILURE_BACKOFF_MS. */
+const failures = new Map<string, { at: number; error: unknown }>();
+export const FAILURE_BACKOFF_MS = 2 * 60_000;
+const slotKey = (def: FeedDef, slot: number): string => `feed:${def.id}:${slot}`;
 
 async function download(env: Env, def: FeedDef): Promise<string[]> {
   let res: Response;
@@ -185,7 +192,9 @@ async function download(env: Env, def: FeedDef): Promise<string[]> {
   for (const c of chunks) { all.set(c, off); off += c.byteLength; }
   const items = def.parse(new TextDecoder().decode(all));
   if (!items.length) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} was empty.`);
-  return items.slice(0, MAX_ITEMS);
+  // A list longer than the index can hold would silently miss entries: an error, like an oversized download.
+  if (items.length > MAX_ITEMS) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} has more entries than expected (${items.length}).`);
+  return items;
 }
 
 export const feedDisabled = (env: Env, id: string): boolean => (env.FEEDS_DISABLED ?? '').split(',').map((s) => s.trim().toLowerCase()).includes(id);
@@ -193,16 +202,23 @@ export const feedDisabled = (env: Env, id: string): boolean => (env.FEEDS_DISABL
 export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, def: FeedDef, now = Date.now()): Promise<LoadedFeed> {
   const prev = memo.get(def.id);
   if (prev && now - prev.fetchedAt < def.freshMs) return { index: prev, stale: false };
+  // A refresh failed moments ago: do not hit the feed host (or draw the budget) again on every lookup.
+  const failed = failures.get(def.id);
+  if (failed && now >= failed.at && now - failed.at < FAILURE_BACKOFF_MS) {
+    if (prev) return { index: prev, stale: true };
+    throw failed.error;
+  }
+  const slot = Math.floor(now / def.freshMs);
   try {
     let p = inflight.get(def.id);
     if (!p) {
       p = (async () => {
-        // One time slot per refresh interval, so isolates share a copy; the budget is only spent on a real download.
-        const slot = Math.floor(now / def.freshMs);
-        const { value } = await cached<{ fetchedAt: number; items: string[] }>(ctx, `feed:${def.id}:${slot}`, async () => {
+        // One time slot per refresh interval, so isolates share a copy; the budget is only spent on a real download. The
+        // copy outlives its slot by one interval so a later isolate can fall back to it when its own refresh fails.
+        const { value } = await cached<{ fetchedAt: number; items: string[] }>(ctx, slotKey(def, slot), async () => {
           const budget = await takeProviderBudget(ctx.env, def.id, now);
           if (!budget.ok) throw new ApiError(502, 'PROVIDER_BUDGET', budget.why ?? `${def.label} download budget reached.`);
-          return { value: { fetchedAt: now, items: await download(ctx.env, def) }, ttl: Math.floor(def.freshMs / 1000) };
+          return { value: { fetchedAt: now, items: await download(ctx.env, def) }, ttl: Math.floor((2 * def.freshMs) / 1000) };
         });
         return buildFeedIndex(def, value.items, value.fetchedAt);
       })().finally(() => inflight.delete(def.id));
@@ -210,9 +226,18 @@ export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): 
     }
     const idx = await p;
     memo.set(def.id, idx);
+    failures.delete(def.id);
     return { index: idx, stale: false };
   } catch (e) {
+    failures.set(def.id, { at: now, error: e });
     if (prev) return { index: prev, stale: true };
+    // A fresh isolate has no copy of its own: use the previous slot's shared copy, if the cache still holds it.
+    const older = await peekCached<{ fetchedAt: number; items: string[] }>(slotKey(def, slot - 1));
+    if (older && Array.isArray(older.items) && older.items.length) {
+      const idx = buildFeedIndex(def, older.items, Number(older.fetchedAt) || now - def.freshMs);
+      memo.set(def.id, idx);
+      return { index: idx, stale: true };
+    }
     throw e;
   }
 }
@@ -221,6 +246,7 @@ export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): 
 export function resetFeedMemory(): void {
   memo.clear();
   inflight.clear();
+  failures.clear();
 }
 
 /* ------------------------------------------------------------------ checking */

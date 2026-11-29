@@ -78,7 +78,7 @@ function MicrosoftFields() {
               <span key={`h${i}`} className="break-all font-mono text-xs text-muted">{f.header}</span>,
               <span key={`k${i}`} className="font-mono text-xs">{f.key || '—'}</span>,
               <span key={`v${i}`} className="break-all font-mono text-xs">{f.value}</span>,
-              <span key={`m${i}`} className="text-sm">{f.risk !== 'none' && <Badge tone={RISK_TONE[f.risk]}>{f.risk}</Badge>} {f.meaning}</span>,
+              <span key={`m${i}`} className="text-sm">{f.risk !== 'none' && <Badge tone={RISK_TONE[f.risk]}>{f.risk}</Badge>} {f.meaning}{f.untrusted && <span className="mt-1 block text-[11px] text-amber"><Badge tone="warn">untrusted</Badge> {f.untrusted}</span>}</span>,
             ])} />
         </Card>
       )}

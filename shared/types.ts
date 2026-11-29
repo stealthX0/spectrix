@@ -43,7 +43,7 @@ export interface IpLookup {
   /** Public block / context lists that list this address (worker/_lib/feeds). Empty when none does; a feed that failed is a provider step. */
   feeds?: { id: string; label: string; weight: 'confirmed' | 'strong' | 'weak' | 'context'; means: string; stale: boolean }[];
   /** ThreatFox IOCs for this address (null when not checked). */
-  threatfox?: { listed: boolean; families: string[]; types: string[]; confidence: number | null; reference: string | null } | null;
+  threatfox?: { listed: boolean; families: string[]; types: string[]; confidence: number | null; reference: string | null; lastSeen?: string | null; ageDays?: number | null } | null;
   flags: string[];
   providers: ProviderStatus[];
 }
@@ -68,7 +68,7 @@ export interface FileReputation {
   circl: { known: boolean; fileName: string | null; fileSize: number | null; trust: number | null; sources: string[]; knownMalicious: string | null } | null;
   hybrid: { observed: boolean; verdict: string | null; threatScore: number | null; avDetect: number | null; family: string | null; fileType: string | null; link: string } | null;
   /** ThreatFox IOCs linked to this hash (null when not checked). */
-  threatfox?: { listed: boolean; families: string[]; types: string[]; confidence: number | null; reference: string | null } | null;
+  threatfox?: { listed: boolean; families: string[]; types: string[]; confidence: number | null; reference: string | null; lastSeen?: string | null; ageDays?: number | null } | null;
   flags: string[];
   providers: ProviderStatus[];
 }

@@ -6,7 +6,7 @@ import type { CheckResult } from '../../../shared/phishing/types';
 export interface QrStage {
   state: QrStageState;
   /** Decoded http(s) links, best first, for the link stage (source 'qr'). */
-  links: { url: string; source: string }[];
+  links: { url: string; source: string; fragmentEmail: boolean }[];
   check: CheckResult;
   /** False while images and PDFs are being decoded: the link stage waits so QR links are investigated too. */
   ready: boolean;

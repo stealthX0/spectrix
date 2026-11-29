@@ -144,7 +144,7 @@ export default function IpPage() {
                     return (
                       <div className="space-y-2">
                         {d.threatfox?.listed && (
-                          <p className="text-sm"><Badge tone={(d.threatfox.confidence ?? 0) >= 75 ? 'bad' : 'warn'}>ThreatFox</Badge> Listed as malware infrastructure{d.threatfox.families.length ? `: ${d.threatfox.families.join(', ')}` : ''}{d.threatfox.confidence !== null ? ` (confidence ${d.threatfox.confidence}%)` : ''}{d.threatfox.reference && <> · <a href={d.threatfox.reference} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">open</a></>}</p>
+                          <p className="text-sm"><Badge tone={(d.threatfox.confidence ?? 0) >= 75 && (d.threatfox.ageDays ?? 0) <= 180 ? 'bad' : 'warn'}>ThreatFox</Badge> Listed as malware infrastructure{d.threatfox.families.length ? `: ${d.threatfox.families.join(', ')}` : ''}{d.threatfox.confidence !== null ? ` (confidence ${d.threatfox.confidence}%)` : ''}{d.threatfox.lastSeen ? `, last active ${d.threatfox.lastSeen.slice(0, 10)}${(d.threatfox.ageDays ?? 0) > 180 ? ' (old listing: the address may have been reassigned)' : ''}` : ''}{d.threatfox.reference && <> · <a href={d.threatfox.reference} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">open</a></>}</p>
                         )}
                         {(d.feeds ?? []).map((f) => (
                           <p key={f.id} className="text-sm"><Badge tone={f.weight === 'confirmed' ? 'bad' : f.weight === 'strong' ? 'bad' : f.weight === 'weak' ? 'warn' : 'info'}>{f.label}</Badge> {f.means}{f.stale ? ' (matched a cached copy: the refresh failed)' : ''}</p>

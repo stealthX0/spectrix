@@ -8,7 +8,7 @@ import { base64Url, postForm, postJson, skipped, track } from '../../_lib/provid
 import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import { traceUrl } from '../../_lib/trace';
 import { checkFeeds, feedSignals } from '../../_lib/feeds';
-import { THREATFOX_CONFIRMED, threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
+import { THREATFOX_CONFIRMED, THREATFOX_MAX_AGE_DAYS, threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
 import { oauthUrlSignals } from '../../../shared/oauthMs';
 import { aitmUrlSignals } from '../../../shared/aitmUrl';
 import type { Env } from '../../_lib/env';
@@ -324,18 +324,23 @@ async function trancoRank(domain: string): Promise<{ rank: number | null; date: 
   return latest ? { rank: latest.rank!, date: latest.date! } : { rank: null, date: null };
 }
 
-/** ThreatFox IOCs for the URL's host (domain or IP). A listing at or above THREATFOX_CONFIRMED confidence is confirmation. */
+/**
+ * ThreatFox IOCs for the URL's host (domain or IP). A listing at or above THREATFOX_CONFIRMED confidence that was active
+ * within THREATFOX_MAX_AGE_DAYS is confirmation; an older or less certain one is a high signal only.
+ */
 async function threatfox(env: Env, p: ParsedUrl): Promise<{ listed: boolean; signals: UrlSignal[] }> {
   const iocs = await threatfoxIocs(env, { type: p.isIp ? 'ip' : 'domain', value: p.host });
   if (!iocs.length) return { listed: false, signals: [] };
   const t = threatfoxSummary(iocs);
-  const strong = (t.confidence ?? 0) >= THREATFOX_CONFIRMED;
-  const detail = [t.families.length && `Malware: ${t.families.join(', ')}`, t.types.length && `Type: ${t.types.join(', ')}`, t.confidence !== null && `Confidence ${t.confidence}%`].filter(Boolean).join(' · ');
+  const old = t.ageDays !== null && t.ageDays > THREATFOX_MAX_AGE_DAYS;
+  const strong = (t.confidence ?? 0) >= THREATFOX_CONFIRMED && !old;
+  const detail = [t.families.length && `Malware: ${t.families.join(', ')}`, t.types.length && `Type: ${t.types.join(', ')}`, t.confidence !== null && `Confidence ${t.confidence}%`, t.lastSeen && `Last active ${t.lastSeen.slice(0, 10)}`].filter(Boolean).join(' · ');
+  const why = strong ? '' : old ? ` · Last active more than ${THREATFOX_MAX_AGE_DAYS} days ago: the host may have changed hands since, so this is history, not confirmation.` : ' · Below the confidence ThreatFox needs to count as confirmation.';
   return {
     listed: true,
     signals: [sig('threatfox', strong ? 'threatfox-listed' : 'threatfox-listed-low', strong ? 'critical' : 'high',
       `ThreatFox lists ${p.isIp ? 'this address' : `the host ${p.host}`} as malware infrastructure`,
-      `${detail}${strong ? '' : ' · Below the confidence ThreatFox needs to count as confirmation.'}`, { ...(strong ? { confirmed: true } : {}), ...(t.reference ? { link: t.reference } : {}) })],
+      `${detail}${why}`, { ...(strong ? { confirmed: true } : {}), ...(t.reference ? { link: t.reference } : {}) })],
   };
 }
 
@@ -484,7 +489,9 @@ export const onRequestPost = route(async (ctx) => {
       threatfox: okOf(N.threatfox),
     };
     const checked = Object.values(checkedBy).filter(Boolean).length;
-    const a = assessUrl(signals, checked, attempted, Number(checkedBy.urlhaus) + Number(checkedBy.safebrowsing) + Number(checkedBy.threatfox));
+    // Authoritative = lists that judge this exact URL. ThreatFox only knows hosts (malware C2 and payload hosts), so a clean
+    // answer from it counts as a check, not as an authoritative all-clear for the URL.
+    const a = assessUrl(signals, checked, attempted, Number(checkedBy.urlhaus) + Number(checkedBy.safebrowsing));
 
     const out: UrlLookup = {
       input: p.input, url: p.url, lookupUrl: p.lookupUrl,

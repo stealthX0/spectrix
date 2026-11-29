@@ -13,7 +13,19 @@
 import { MAX_HEADER_BYTES, parseAuthResults, parseHeaderBlock } from '../headers';
 
 export type FieldRisk = 'none' | 'low' | 'medium' | 'high';
-export interface DecodedField { header: string; key: string; value: string; meaning: string; risk: FieldRisk }
+export interface DecodedField {
+  header: string; key: string; value: string; meaning: string; risk: FieldRisk;
+  /**
+   * Set when the field is not your tenant's own verdict and must not be trusted: an `-Untrusted` copy (stamped by another
+   * Microsoft 365 tenant), or a lower copy of a header your tenant adds once at the top (a sender can plant fake ones).
+   */
+  untrusted?: string;
+}
+
+const UNTRUSTED_TENANT = 'Stamped by another organisation’s Microsoft 365 tenant before the message reached yours (Exchange renames those headers “-Untrusted”): not your tenant’s verdict.';
+const LOWER_COPY = 'A lower copy of a header your tenant adds once, at the top: only the topmost copy is your tenant’s; lower ones were added earlier on the path and can be forged by the sender.';
+/** Headers the receiving tenant stamps once at the top of the message: any further copy below it came from earlier hops. */
+const ONCE_AT_TOP = new Set(['x-forefront-antispam-report', 'x-microsoft-antispam', 'x-microsoft-antispam-mailbox-delivery', 'authentication-results']);
 
 const UNKNOWN = 'Unknown code: not in Microsoft’s documented list';
 
@@ -241,15 +253,21 @@ const EXCHANGE: Record<string, (v: string) => { meaning: string; risk: FieldRisk
 export function decodeMicrosoftHeaders(raw: string): DecodedField[] {
   const pairs = parseHeaderBlock(String(raw ?? '').slice(0, MAX_HEADER_BYTES));
   const out: DecodedField[] = [];
+  const seen = new Map<string, number>();
   for (const [name, value] of pairs.slice(0, 400)) {
     const n = name.toLowerCase();
     const header = ctrl(name, 80);
+    const copy = (seen.get(n) ?? 0) + 1;
+    seen.set(n, copy);
+    const untrusted = n.endsWith('-untrusted') ? UNTRUSTED_TENANT : (copy > 1 && (ONCE_AT_TOP.has(n) || n.startsWith('x-ms-exchange-organization-'))) ? LOWER_COPY : undefined;
+    const start = out.length;
     if (n === 'x-forefront-antispam-report' || n === 'x-forefront-antispam-report-untrusted') out.push(...forefront(header, value));
     else if (n === 'x-microsoft-antispam' || n === 'x-microsoft-antispam-untrusted') out.push(...antispam(header, value));
     else if (n === 'x-microsoft-antispam-mailbox-delivery') out.push(...mailboxDelivery(header, value));
     else if (n === 'authentication-results' || n === 'arc-authentication-results' || n === 'authentication-results-original') out.push(...authResults(header, value.replace(/^\s*i=\d+;\s*/, '')));
     else if (n === 'arc-seal') out.push(...arcSeal(header, value));
     else if (EXCHANGE[n]) { const m = EXCHANGE[n](value.trim()); out.push({ header, key: '', value: ctrl(value, 200), ...m }); }
+    if (untrusted) for (let i = start; i < out.length; i++) out[i].untrusted = untrusted;
     if (out.length >= 300) break;
   }
   return out.slice(0, 300);

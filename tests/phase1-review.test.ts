@@ -1,0 +1,173 @@
+/**
+ * Regression tests for the Phase 1 review fixes (docs/soc-m365-detection-plan.md, "Review of Phase 1").
+ */
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { jsonRes, mockFetch } from './helpers';
+import { feedWorld } from './fixtures/feeds';
+import { FAILURE_BACKOFF_MS, FEEDS, loadFeed, resetFeedMemory } from '../worker/_lib/feeds';
+import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
+import { THREATFOX_MAX_AGE_DAYS, threatfoxSummary, threatfoxTime } from '../worker/_lib/intel/threatfox';
+import { aitmUrlSignals, fragmentCarriesEmail } from '../shared/aitmUrl';
+import { aitmCredentialPost, aitmGate, aitmProxy } from '../shared/pageRules/aitm';
+import { extractLinks } from '../shared/phishing/links';
+import { triageLinks, validateUrlRequest } from '../shared/phishing/urlTriage';
+import { qrLinks } from '../shared/phishing/qr';
+import { decodeMicrosoftHeaders } from '../shared/m365/headerCodes';
+import { withTimeout, qrFromImages, QR_LIMITS } from '../src/lib/qr';
+import { parseTargetUrl, type ParsedUrl } from '../shared/url';
+import { behaviour, pageCapture as capture, pageCtx as ctx, pageForm as form } from './fixtures/sandbox';
+
+const b64 = (s: string) => Buffer.from(s).toString('base64');
+const parse = (u: string): ParsedUrl => { const r = parseTargetUrl(u); assert.ok(r.ok, u); return r.value; };
+const def = (id: string) => FEEDS.find((f) => f.id === id)!;
+const fctx = () => ({ env: {} as never, waitUntil: () => undefined });
+
+let mf: ReturnType<typeof mockFetch> | undefined;
+beforeEach(() => { resetRateLimitMemory(); resetFeedMemory(); });
+afterEach(() => mf?.restore());
+
+describe('W6 review: a failing feed is not retried by every lookup', () => {
+  it('waits FAILURE_BACKOFF_MS after a failed refresh before contacting the feed host again', async () => {
+    mf = mockFetch([feedWorld({ down: ['check.torproject.org'] })]);
+    await assert.rejects(loadFeed(fctx(), def('torexit'), 1_000));
+    await assert.rejects(loadFeed(fctx(), def('torexit'), 2_000));
+    assert.equal(mf.calls.filter((c) => c.includes('torproject')).length, 1, 'the second lookup inside the back-off made no request');
+    mf.restore();
+    mf = mockFetch([feedWorld()]);
+    const r = await loadFeed(fctx(), def('torexit'), 1_000 + FAILURE_BACKOFF_MS + 1);
+    assert.equal(r.stale, false);
+    assert.ok(r.index.set.has('45.33.32.201'));
+  });
+
+  it('with a previous copy, a lookup inside the back-off gets the stale copy without a request', async () => {
+    mf = mockFetch([feedWorld()]);
+    await loadFeed(fctx(), def('feodo'), 0);
+    mf.restore();
+    mf = mockFetch([feedWorld({ down: ['feodotracker.abuse.ch'] })]);
+    const t = 31 * 60_000;
+    assert.equal((await loadFeed(fctx(), def('feodo'), t)).stale, true);
+    assert.equal((await loadFeed(fctx(), def('feodo'), t + 1_000)).stale, true);
+    assert.equal(mf.calls.filter((c) => c.includes('feodotracker')).length, 1);
+  });
+
+  it('a list longer than the index can hold is an error, never a silently truncated list', async () => {
+    const many = Array.from({ length: 500_001 }, (_, i) => `h${i}.example`);
+    mf = mockFetch([(u) => (u.hostname === 'phish.co.za' ? new Response(many.join('\n')) : undefined)]);
+    await assert.rejects(loadFeed(fctx(), { ...def('phishdb'), maxBytes: 50_000_000 }, 0), /more entries than expected/);
+  });
+});
+
+describe('ThreatFox review: old listings are history, not confirmation', () => {
+  it('parses ThreatFox timestamps and reports the newest activity', () => {
+    assert.equal(threatfoxTime('2026-01-02 03:04:05 UTC'), Date.parse('2026-01-02T03:04:05Z'));
+    assert.equal(threatfoxTime('nonsense'), null);
+    const now = Date.parse('2026-11-29T00:00:00Z');
+    const s = threatfoxSummary([{ first_seen: '2026-01-01 00:00:00 UTC', last_seen: null }, { first_seen: '2025-01-01 00:00:00 UTC', last_seen: '2026-11-19 00:00:00 UTC' }], now);
+    assert.equal(s.lastSeen, '2026-11-19T00:00:00.000Z');
+    assert.equal(s.ageDays, 10);
+  });
+
+  it('URL lookup: a high-confidence IOC last active over THREATFOX_MAX_AGE_DAYS ago is high, not confirmed', async () => {
+    const { onRequestPost: urlLookup } = await import('../worker/api/url/lookup');
+    const { doh, postCtx } = await import('./helpers');
+    const old = new Date(Date.now() - (THREATFOX_MAX_AGE_DAYS + 30) * 86_400_000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    mf = mockFetch([
+      feedWorld({ threatfox: () => jsonRes({ query_status: 'ok', data: [{ id: 9, ioc: 'old-c2.example.net', malware_printable: 'Emotet', confidence_level: 100, first_seen: old }] }) }),
+      doh({ 'old-c2.example.net': { A: ['203.0.113.50'] } }),
+      (u) => (['urlscan.io', 'rdap.org', 'urlhaus-api.abuse.ch'].includes(u.hostname) ? jsonRes({ results: [], query_status: 'no_results' }) : undefined),
+    ]);
+    const res = await (urlLookup as (c: never) => Promise<Response>)(postCtx(`/api/url/lookup?q=${encodeURIComponent('https://old-c2.example.net/')}&active=0`, { env: { ABUSECH_AUTH_KEY: 'k' } }) as never);
+    const d = ((await res.json()) as { data: { signals: { id: string; severity: string; confirmed?: boolean; detail?: string }[]; verdict: string } }).data;
+    const s = d.signals.find((x) => x.id === 'threatfox-listed-low');
+    assert.equal(s?.severity, 'high');
+    assert.ok(!s?.confirmed);
+    assert.match(s!.detail!, /history, not confirmation/);
+    assert.notEqual(d.verdict, 'malicious');
+  });
+});
+
+describe('W5 review: the fragment signal reaches the phishing link stage', () => {
+  const link = `https://docs-view.example.net/auth/#${b64('jane.doe@contoso.com')}`;
+
+  it('link extraction flags a fragment carrying an address, while the lookup URL keeps no fragment', () => {
+    const ext = extractLinks({ html: `<a href="${link}">Open</a>` });
+    assert.equal(ext.links[0].fragmentEmail, true);
+    assert.ok(!ext.links[0].normalized.includes('#'));
+    assert.ok(!JSON.stringify(ext.links[0]).includes('jane.doe'), 'the address is never kept');
+    assert.ok(!extractLinks({ html: '<a href="https://x.example.net/#section-2">x</a>' }).links[0].fragmentEmail);
+  });
+
+  it('the request validator keeps the flag and triage turns it into the medium signal', () => {
+    const v = validateUrlRequest({ links: [{ url: 'https://docs-view.example.net/auth/', sources: ['anchor'], fragmentEmail: true }] });
+    assert.ok(v.ok);
+    const { items } = triageLinks(v.value.links, v.value.context);
+    assert.equal(items[0].signals.find((s) => s.id === 'victim-email-in-url')?.severity, 'medium');
+    assert.ok(aitmUrlSignals(parse('https://docs-view.example.net/auth/'), { fragmentEmail: true }).some((s) => s.id === 'victim-email-in-url'));
+    assert.ok(!aitmUrlSignals(parse('https://login.microsoftonline.com/common/'), { fragmentEmail: true }).some((s) => s.id === 'victim-email-in-url'), 'Microsoft’s own links stay exempt');
+  });
+
+  it('QR links carry the flag for a code whose link pre-fills the victim address', () => {
+    assert.ok(fragmentCarriesEmail(b64('jane@contoso.com')));
+    const l = qrLinks([{ text: link, source: 'scan.png' }, { text: 'https://plain.example.net/x', source: 'scan.png' }]);
+    assert.deepEqual(l.map((x) => x.fragmentEmail), [true, false]);
+    assert.ok(!l[0].url.includes('#'));
+  });
+});
+
+describe('W5 review: AiTM page rules stay quiet on legitimate sign-ins', () => {
+  it('Azure AD B2C / External ID hosts and B2C user-flow paths are not a relay', () => {
+    const b2c = capture({ finalUrl: 'https://contoso.b2clogin.com/contoso.onmicrosoft.com/oauth2/v2.0/authorize?p=B2C_1_signin', hosts: ['contoso.b2clogin.com', 'aadcdn.msftauth.net'] });
+    assert.deepEqual(aitmProxy(ctx(b2c)), []);
+    const custom = capture({ finalUrl: 'https://login.contoso.example/contoso.onmicrosoft.com/oauth2/v2.0/authorize?p=B2C_1_signupsignin&client_id=x' });
+    assert.deepEqual(aitmProxy(ctx(custom)), [], 'a B2C custom domain with a user-flow policy');
+    assert.deepEqual(aitmProxy(ctx(capture({ finalUrl: 'https://contoso.ciamlogin.com/contoso.onmicrosoft.com/oauth2/v2.0/authorize' }))), []);
+  });
+
+  it('a Turnstile page with only generic names (displayName, lightbox) is not a Microsoft clone', () => {
+    const c = capture({ finalUrl: 'https://forum.example/register', hosts: ['forum.example', 'challenges.cloudflare.com'] },
+      { kit: ['displayName', 'lightbox'], behaviour: behaviour({ captcha: ['.cf-turnstile'] }) });
+    assert.deepEqual(aitmGate(ctx(c)), []);
+  });
+
+  it('a site whose own password field is named "passwd" is not "Microsoft fields posted to the clone"', () => {
+    const f = form({ actionUrl: 'https://shop.example/login', actionHost: 'shop.example', actionPath: '/login', inputs: [{ tag: 'input', type: 'text', name: 'user', autocomplete: null }, { tag: 'input', type: 'password', name: 'passwd', autocomplete: null }] });
+    assert.deepEqual(aitmCredentialPost(ctx(capture({ finalUrl: 'https://shop.example/login', forms: [f] }))), []);
+  });
+});
+
+describe('W7 review: copies a sender can forge are marked untrusted', () => {
+  it('marks -Untrusted headers and lower copies of once-at-top headers; the topmost copy stays trusted', () => {
+    const f = decodeMicrosoftHeaders([
+      'Authentication-Results: spf=fail smtp.mailfrom=x.example; dmarc=fail action=none header.from=contoso.com;compauth=fail reason=001',
+      'X-Forefront-Antispam-Report: SFV:SPM;CAT:PHSH;SCL:5',
+      'X-Forefront-Antispam-Report: SFV:NSPM;CAT:NONE;SCL:1',
+      'Authentication-Results: compauth=pass reason=100',
+      'X-Forefront-Antispam-Report-Untrusted: SFV:SKN;SCL:-1',
+    ].join('\r\n'));
+    const sfv = f.filter((x) => x.key === 'SFV');
+    assert.equal(sfv[0].untrusted, undefined);
+    assert.match(sfv[1].untrusted!, /lower copy/);
+    assert.match(sfv[2].untrusted!, /another organisation/);
+    const comp = f.filter((x) => x.key === 'compauth');
+    assert.equal(comp[0].untrusted, undefined);
+    assert.match(comp[1].untrusted!, /forged/);
+  });
+});
+
+describe('W4 review: QR decoding cannot stall the investigation', () => {
+  it('withTimeout rejects a promise that never settles', async () => {
+    await assert.rejects(withTimeout(new Promise(() => undefined), 20, 'decoding'), /longer than/);
+    assert.equal(await withTimeout(Promise.resolve(7), 1_000, 'x'), 7);
+  });
+
+  it('an image whose decoding hangs becomes an error line and the scan still finishes', async () => {
+    assert.ok(QR_LIMITS.imageMs > 0 && QR_LIMITS.pdfMs > 0);
+    const hang = () => new Promise<never>(() => undefined);
+    const t0 = Date.now();
+    const r = await qrFromImages([{ name: 'a.png', blob: new Blob(['x']) }], hang, async () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }) as ImageData, 30);
+    assert.ok(Date.now() - t0 < 2_000);
+    assert.equal(r.scanned, 0);
+    assert.match(r.errors[0], /a\.png: decoding took longer/);
+  });
+});

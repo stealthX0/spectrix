@@ -99,7 +99,7 @@ export interface Env {
   FEEDS_DISABLED?: string;
   /** A GUID identifying this deployment to Microsoft's 365 endpoint web service (ClientRequestId). Optional; a fixed one is used otherwise. */
   M365_CLIENT_REQUEST_ID?: string;
-  /** Daily caps on feed downloads (defaults 48, 24, 48, 48, 24). */
+  /** Daily caps on feed downloads (defaults 96, 24, 96, 48, 24). */
   FEODO_DAILY?: string;
   SPAMHAUSDROP_DAILY?: string;
   TOREXIT_DAILY?: string;

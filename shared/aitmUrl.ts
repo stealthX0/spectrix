@@ -25,10 +25,12 @@ const sig = (id: string, severity: UrlSignal['severity'], title: string, detail:
 
 const safeDecode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
 
+/** True when a `#fragment` (without the '#') carries an e-mail address, plain or encoded. */
+export const fragmentCarriesEmail = (fragment: string | null | undefined): boolean => !!fragment && !!emailIn(fragment.slice(0, 2048));
+
 /** Where in the link an e-mail address sits: 'fragment' (plain or encoded), 'query-encoded', or null. */
 export function victimEmailPlace(p: Pick<ParsedUrl, 'fragment' | 'query'>): 'fragment' | 'query-encoded' | null {
-  const frag = p.fragment.slice(0, 2048);
-  if (frag && emailIn(frag)) return 'fragment';
+  if (fragmentCarriesEmail(p.fragment)) return 'fragment';
   // A plain address in the query is everyday (unsubscribe and tracking links), so only an encoded one counts there.
   for (const part of p.query.slice(0, 2048).split('&').slice(0, 40)) {
     const value = safeDecode(part.slice(part.indexOf('=') + 1));
@@ -62,14 +64,18 @@ export function trustedPlatformOf(host: string): string | null {
   return TRUSTED_ABUSED.find((t) => h === t.host || h.endsWith(`.${t.host}`))?.name ?? null;
 }
 
-export function aitmUrlSignals(p: ParsedUrl): UrlSignal[] {
+/**
+ * `fragmentEmail`: the link had an e-mail address in its fragment before the fragment was dropped (the phishing pipeline
+ * passes lookup URLs, which never carry the fragment, plus this flag; never the address itself).
+ */
+export function aitmUrlSignals(p: ParsedUrl, opts: { fragmentEmail?: boolean } = {}): UrlSignal[] {
   const out: UrlSignal[] = [];
   const platform = p.isIp ? null : trustedPlatformOf(p.host);
   if (platform) out.push(sig('trusted-platform', 'info', `Hosted on a trusted platform (${platform}): judge the content, not the domain`,
     `${platform} is a legitimate service that attackers also use to host lures and redirect pages, because its reputation passes mail filters. The domain’s good name says nothing about this particular file or page.`));
   if (p.isIp || isMicrosoftHost(p.host) || isMsIdentityHost(p.host)) return out; // Microsoft's own login_hint links are normal
 
-  const place = victimEmailPlace(p);
+  const place = opts.fragmentEmail ? 'fragment' : victimEmailPlace(p);
   if (place === 'fragment') {
     out.push(sig('victim-email-in-url', 'medium', 'The link carries a recipient e-mail address in its # fragment',
       'Phishing kits put the victim’s address in the fragment (often base64) so the fake sign-in page can show and pre-fill it. Browsers never send the fragment to the server, which also hides it from link scanners. Legitimate mail rarely does this.',

@@ -14,7 +14,17 @@
  */
 import { isPdfBytes, type QrCode } from '../../shared/phishing/qr';
 
-export const QR_LIMITS = { images: 12, pdfPages: 5, pixels: 4_000_000, text: 4096, perImage: 4, bytes: 15 * 1024 * 1024 } as const;
+export const QR_LIMITS = { images: 12, pdfPages: 5, pdfs: 4, pixels: 4_000_000, text: 4096, perImage: 4, bytes: 15 * 1024 * 1024, imageMs: 15_000, pdfMs: 30_000 } as const;
+
+/**
+ * Rejects after `ms`. The phishing report waits for QR decoding before it investigates links, so a file that never
+ * finishes decoding (a hostile PDF, a stuck WebAssembly load) must become an error line, not a report that never ends.
+ */
+export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => { t = setTimeout(() => reject(new Error(`${what} took longer than ${Math.round(ms / 1000)} s and was stopped`)), ms); });
+  return Promise.race([p, limit]).finally(() => clearTimeout(t));
+}
 
 export interface QrDecoded { text: string; format: string }
 /** Decodes one bitmap; the default tries zxing-wasm and falls back to jsQR. Injected in tests. */
@@ -64,15 +74,19 @@ export async function toImageData(blob: Blob): Promise<ImageData | null> {
 }
 
 /** Codes in up to QR_LIMITS.images images. A file that cannot be opened is an error line, never a silent miss. */
-export async function qrFromImages(images: { name: string; blob: Blob }[], decode: QrDecoder = defaultDecoder, bitmap: (b: Blob) => Promise<ImageData | null> = toImageData): Promise<QrScan> {
+export async function qrFromImages(images: { name: string; blob: Blob }[], decode: QrDecoder = defaultDecoder, bitmap: (b: Blob) => Promise<ImageData | null> = toImageData, ms: number = QR_LIMITS.imageMs): Promise<QrScan> {
   const out: QrScan = { codes: [], scanned: 0, errors: [], engine: null };
   for (const img of images.slice(0, QR_LIMITS.images)) {
     if (img.blob.size > QR_LIMITS.bytes) { out.errors.push(`${img.name}: larger than ${QR_LIMITS.bytes / 1024 / 1024} MB, not scanned`); continue; }
     try {
-      const d = await bitmap(img.blob);
-      if (!d) { out.errors.push(`${img.name}: the image could not be opened`); continue; }
+      const found = await withTimeout((async () => {
+        const d = await bitmap(img.blob);
+        if (!d) return null;
+        return decode(d);
+      })(), ms, 'decoding');
+      if (!found) { out.errors.push(`${img.name}: the image could not be opened`); continue; }
       out.scanned++;
-      for (const x of await decode(d)) out.codes.push({ text: x.text, source: img.name, format: x.format });
+      for (const x of found) out.codes.push({ text: x.text, source: img.name, format: x.format });
     } catch (e) {
       out.errors.push(`${img.name}: ${e instanceof Error ? e.message.slice(0, 160) : 'decoding failed'}`);
     }
@@ -90,21 +104,32 @@ export async function qrFromPdf(bytes: Uint8Array, name: string, decode: QrDecod
   const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   // A copy: pdf.js transfers the buffer to its worker, and the caller still needs the bytes (hashing, content analysis).
-  // pdf.js 6 never evaluates PDF-supplied code; XFA forms and font loading stay off.
+  // pdf.js 6 has no eval path for PDF-supplied code (its isEvalSupported option was removed); XFA forms and font loading
+  // stay off. The whole document is bounded by QR_LIMITS.pdfMs; on time-out the worker is destroyed.
   const task = pdfjs.getDocument({ data: bytes.slice(), enableXfa: false, disableFontFace: true, stopAtErrors: false });
-  const doc = await task.promise;
+  const deadline = Date.now() + QR_LIMITS.pdfMs;
+  const left = () => Math.max(1, deadline - Date.now());
+  let doc: Awaited<typeof task.promise>;
+  try {
+    doc = await withTimeout(task.promise, left(), `${name}: opening the PDF`);
+  } catch (e) {
+    await task.destroy().catch(() => undefined);
+    throw e;
+  }
   try {
     const pages = Math.min(doc.numPages, QR_LIMITS.pdfPages);
     for (let p = 1; p <= pages; p++) {
       try {
-        const page = await doc.getPage(p);
+        if (Date.now() >= deadline) { out.errors.push(`${name}: stopped after ${QR_LIMITS.pdfMs / 1000} s, pages ${p} to ${pages} not scanned`); break; }
+        const page = await withTimeout(doc.getPage(p), left(), `page ${p}`);
         const base = page.getViewport({ scale: 1 });
         const scale = Math.min(2, Math.sqrt(QR_LIMITS.pixels / Math.max(1, base.width * base.height)));
         const vp = page.getViewport({ scale });
         const c = new OffscreenCanvas(Math.max(1, Math.floor(vp.width)), Math.max(1, Math.floor(vp.height)));
         const g = c.getContext('2d');
         if (!g) throw new Error('no 2D canvas');
-        await page.render({ canvas: c as unknown as HTMLCanvasElement, canvasContext: g as unknown as CanvasRenderingContext2D, viewport: vp }).promise;
+        const render = page.render({ canvas: c as unknown as HTMLCanvasElement, canvasContext: g as unknown as CanvasRenderingContext2D, viewport: vp });
+        await withTimeout(render.promise, left(), `rendering page ${p}`).catch((e: unknown) => { render.cancel?.(); throw e; });
         out.scanned++;
         for (const x of await decode(g.getImageData(0, 0, c.width, c.height))) out.codes.push({ text: x.text, source: name, page: p, format: x.format });
       } catch (e) {
@@ -124,7 +149,8 @@ export async function qrFromFiles(files: File[], decode: QrDecoder = defaultDeco
   const images = files.filter(isQrImage).map((f) => ({ name: f.name || 'image', blob: f as Blob }));
   const pdfs = files.filter((f) => !isQrImage(f) && isQrPdf(f));
   const all: QrScan = images.length ? await qrFromImages(images, decode) : { codes: [], scanned: 0, errors: [], engine: null };
-  for (const f of pdfs.slice(0, 4)) {
+  if (pdfs.length > QR_LIMITS.pdfs) all.errors.push(`${pdfs.length - QR_LIMITS.pdfs} more PDF(s) not scanned (limit ${QR_LIMITS.pdfs})`);
+  for (const f of pdfs.slice(0, QR_LIMITS.pdfs)) {
     if (f.size > QR_LIMITS.bytes) { all.errors.push(`${f.name}: larger than ${QR_LIMITS.bytes / 1024 / 1024} MB, not scanned`); continue; }
     try {
       const r = await qrFromPdf(new Uint8Array(await f.arrayBuffer()), f.name || 'document.pdf', decode);

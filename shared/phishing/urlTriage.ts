@@ -37,6 +37,8 @@ export interface LinkInput {
   count?: number;
   /** The link was unwrapped from a security-gateway rewrite. */
   wrapped?: boolean;
+  /** The original link's `#fragment` carried an e-mail address (dropped from `url`; the address itself is never sent). */
+  fragmentEmail?: boolean;
 }
 
 export interface TriageContext {
@@ -156,7 +158,7 @@ export function validateUrlRequest(raw: unknown): { ok: true; value: UrlStageReq
     if (!url) return { ok: false, error: 'Every link needs a non-empty "url".' };
     const sources = Array.isArray(l.sources) ? l.sources.filter((s): s is LinkSource => LINK_SOURCES.includes(s as LinkSource)) : [];
     const count = typeof l.count === 'number' && Number.isFinite(l.count) ? Math.min(1000, Math.max(1, Math.floor(l.count))) : 1;
-    links.push({ url, text: str(l.text, 200) ?? null, sources, count, wrapped: l.wrapped === true });
+    links.push({ url, text: str(l.text, 200) ?? null, sources, count, wrapped: l.wrapped === true, fragmentEmail: l.fragmentEmail === true });
   }
 
   const c = (r.context && typeof r.context === 'object' && !Array.isArray(r.context) ? r.context : {}) as Record<string, unknown>;
@@ -280,7 +282,7 @@ const isSenderLink = (it: { sources: readonly string[] }): boolean => it.sources
 const isAddressLink = (it: { sources: readonly string[] }): boolean => it.sources.includes('reply_to') || it.sources.includes('mailto');
 const addressFirst = (it: { sources: readonly string[] }): number => (isSenderLink(it) ? 2 : isAddressLink(it) ? 1 : 0);
 
-interface Merged { parsed: ParsedUrl; text: string | null; sources: Set<LinkSource>; wrapped: boolean; count: number; variants: number; order: number }
+interface Merged { parsed: ParsedUrl; text: string | null; sources: Set<LinkSource>; wrapped: boolean; fragmentEmail: boolean; count: number; variants: number; order: number }
 
 export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: TriagedLink[]; skipped: { value: string; reason: string }[]; claimed: ClaimedBrand[]; merged: number } {
   const skipped: { value: string; reason: string }[] = [];
@@ -298,10 +300,11 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
       cur.variants += parsed.value.lookupUrl === cur.parsed.lookupUrl ? 0 : 1;
       for (const s of l.sources ?? []) cur.sources.add(s);
       cur.wrapped ||= !!l.wrapped;
+      cur.fragmentEmail ||= !!l.fragmentEmail;
       if (!cur.text && text) cur.text = text;
       return;
     }
-    map.set(key, { parsed: parsed.value, text, sources: new Set(l.sources ?? []), wrapped: !!l.wrapped, count: l.count ?? 1, variants: 1, order });
+    map.set(key, { parsed: parsed.value, text, sources: new Set(l.sources ?? []), wrapped: !!l.wrapped, fragmentEmail: !!l.fragmentEmail, count: l.count ?? 1, variants: 1, order });
   });
 
   const senderRegs = new Set(ctx.senderDomains.map((d) => registrableOf(d)).filter((x): x is string => !!x));
@@ -310,7 +313,7 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
   const items: TriagedLink[] = [...map.values()].map((m) => {
     const p = m.parsed;
     const fromSender = m.sources.has('sender');
-    const signals = [...analyzeUrlHeuristics(p), ...aitmUrlSignals(p)];
+    const signals = [...analyzeUrlHeuristics(p), ...aitmUrlSignals(p, { fragmentEmail: m.fragmentEmail })];
     const reasons: string[] = [];
     if (fromSender) reasons.push('Sender domain (From address): looked up first, like a link in the message');
     if (m.sources.has('reply_to')) reasons.push('Reply-To domain: replies go to this organisation, not the sender\'s; looked up like a link');

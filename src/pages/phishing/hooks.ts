@@ -106,6 +106,8 @@ export interface AttachmentLinks {
   urls: string[];
   /** False while the attachments are still being read: the link investigation waits for their URLs. */
   ready: boolean;
+  /** URLs whose original link carried an e-mail address in its `#fragment` (dropped from the URL itself). */
+  fragmentEmail?: ReadonlySet<string>;
 }
 /** Attachment URLs sent with the message's own links (the request takes at most 200 links in all). */
 export const MAX_ATTACHMENT_LINKS = 20;
@@ -163,8 +165,8 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
   const payload = (deep?: string[]) => ({
     links: [
       // QR links go first so the 200-link cap never drops them: a link hidden in a code is one the reader is told to open.
-      ...qrUrls.map((url) => ({ url, text: null, sources: ['qr' as const], count: 1, wrapped: false })),
-      ...r.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper })),
+      ...qrUrls.map((url) => ({ url, text: null, sources: ['qr' as const], count: 1, wrapped: false, fragmentEmail: !!fromQr.fragmentEmail?.has(url) })),
+      ...r.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper, fragmentEmail: !!l.fragmentEmail })),
       ...attachmentUrls.map((url) => ({ url, text: null, sources: ['attachment' as const], count: 1, wrapped: false })),
     ].slice(0, 200),
     context: {
