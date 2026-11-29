@@ -6,7 +6,7 @@
 import { refang } from '../domain';
 import { parseTargetUrl } from '../url';
 import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
-import { isFreeMail, registrableOf, sameOrg } from './domains';
+import { isPlatformDomain, registrableOf, sameOrg } from './domains';
 import { LIMITS } from './types';
 
 /** Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage). */
@@ -242,8 +242,9 @@ export function extractLinks(input: { text?: string; html?: string | null; manua
 /**
  * The sender's own domain as a link, so it is investigated exactly like a URL found in the message body (same triage, same
  * OpenPhish check, same full lookup against every provider) and its findings flow into the verdict the same way.
- * Consumer mailbox providers (gmail.com, outlook.com ...) are included on purpose: the analyst asked for every sender
- * domain to be looked up. Returns null when the domain cannot be turned into a web URL.
+ * The parse stage does not call it for consumer mailbox providers and large mail platforms (gmail.com, outlook.com,
+ * yahoo.com ...): their website is the provider's, not the sender's, so a lookup or a rendered page says nothing about the
+ * message and only produces noise. Returns null when the domain cannot be turned into a web URL.
  */
 export function senderDomainLink(domain: string | null | undefined): ExtractedLink | null {
   const d = domain?.trim().toLowerCase().replace(/\.$/, '');
@@ -278,12 +279,13 @@ export function addressDomainsInText(text: string, cap = 50): string[] {
  * investigated like the sender domain (full lookup, rendered page): "reply to sales@other-company.com" sends the
  * conversation to a domain the visible sender does not control, and that domain is often days old or has no website.
  * Left out: the From organisation itself, the recipients' own organisations (quoted threads, signatures), consumer
- * mailbox providers (gmail.com says nothing; the Reply-To finding already covers a free-mail Reply-To) and domains that
+ * mailbox providers and large mail platforms (gmail.com says nothing; the Reply-To finding already covers a free-mail
+ * Reply-To) and domains that
  * do not parse. Reply-To comes first, then the addresses in the body; at most ADDRESS_LINK_MAX.
  */
 export function addressDomainLinks(input: { fromDomain: string | null; replyTo: (string | null | undefined)[]; inBody: string[]; recipients: (string | null | undefined)[] }): ExtractedLink[] {
   const out: ExtractedLink[] = [];
-  const skip = (d: string) => !d || sameOrg(d, input.fromDomain) || input.recipients.some((r) => sameOrg(d, r)) || isFreeMail(d) || out.some((l) => sameOrg(l.host, d));
+  const skip = (d: string) => !d || sameOrg(d, input.fromDomain) || input.recipients.some((r) => sameOrg(d, r)) || isPlatformDomain(d) || out.some((l) => sameOrg(l.host, d));
   const add = (domain: string | null | undefined, source: 'reply_to' | 'mailto') => {
     const d = domain?.trim().toLowerCase().replace(/\.$/, '') ?? '';
     if (out.length >= ADDRESS_LINK_MAX || skip(d)) return;

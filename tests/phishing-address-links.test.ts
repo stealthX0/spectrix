@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { ADDRESS_LINK_MAX, addressDomainLinks, addressDomainsInText, isMessageSource, senderDomainLink, withAddressLinks, withSenderLink } from '../shared/phishing/links';
 import { parseSubmission } from '../shared/phishing/parse';
 import { deepCandidatesOf, signalFinding, triageLinks, type TriageContext } from '../shared/phishing/urlTriage';
-import { pickRenderTargets, RENDER_MAX } from '../shared/phishing/renderedPage';
+import { pickRenderTargets, RENDER_MAX, renderVerdict } from '../shared/phishing/renderedPage';
+import { firstPartyPage } from '../shared/pageAnalysis';
+import type { UrlSignal } from '../shared/types';
 import { pointsFor } from '../shared/phishing/verdictRules';
 import { computeVerdict } from '../shared/phishing/verdict';
 import { analyzeEmailHeaders } from '../shared/phishing/forensics';
@@ -124,5 +126,32 @@ describe('authentication that failed at an earlier hop and passed only after rel
     assert.equal(fx.authentication.earlierFailure, null);
     const failing = analyzeEmailHeaders(relayed().replace(/^Authentication-Results:.*$/m, 'Authentication-Results: mx.microsoft.com 1; spf=softfail smtp.mailfrom=wide-groupe.example; dmarc=fail action=oreject header.from=wide-groupe.example'), {});
     assert.equal(failing.authentication.earlierFailure, null, 'a final failure is reported by the ordinary DMARC findings');
+  });
+});
+
+describe('mailbox providers and their own pages', () => {
+  it('a Reply-To or contact address at a mailbox provider is not investigated as a link', () => {
+    assert.deepEqual(addressDomainLinks({ fromDomain: 'wide-groupe.example', replyTo: ['yahoo.com', 'outlook.com'], inBody: ['hotmail.com', 'google.com'], recipients: [] }), []);
+  });
+
+  it("on a provider's own sign-in page the ordinary traits are information only; elsewhere they count", () => {
+    const traits: UrlSignal[] = [
+      { id: 'sandbox-obfuscated-js', severity: 'medium', source: 'sandbox', title: '1 script heavily obfuscated or eval-driven', detail: 'x', confidence: 'medium' },
+      { id: 'sandbox-orphan-inputs', severity: 'low', source: 'sandbox', title: 'password field outside any form', detail: 'y', confidence: 'medium' },
+    ];
+    const google = firstPartyPage({ final: { host: 'accounts.google.com' } as never, requested: { host: 'gmail.com' } as never }, traits);
+    assert.equal(google[0].id, 'sandbox-first-party-page');
+    assert.ok(google.every((s) => s.severity === 'info'));
+    assert.equal(renderVerdict(google).label, 'no findings');
+    for (const host of ['sites.google.com', 'docs.google.com', 'evil.example']) {
+      assert.deepEqual(firstPartyPage({ final: { host } as never, requested: null }, traits), traits, `${host} serves user content or is not a provider`);
+    }
+  });
+});
+
+describe("what a provider's own page is used for still counts", () => {
+  it('an OAuth consent finding on login.microsoftonline.com keeps its severity, with no first-party note', () => {
+    const consent: UrlSignal = { id: 'sandbox-oauth-consent', severity: 'high', source: 'sandbox', title: 'OAuth consent for an unverified app with mail permissions', detail: 'z', confidence: 'high' };
+    assert.deepEqual(firstPartyPage({ final: { host: 'login.microsoftonline.com' } as never, requested: null }, [consent]), [consent]);
   });
 });

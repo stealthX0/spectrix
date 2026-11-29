@@ -10,7 +10,7 @@ import { analyzeNotificationImpersonation } from './platform';
 import { fileShareLureFindings, offlineLinkFindings } from './urlTriage';
 import { translateForAnalysis, TRANSLATE_MAX_CHARS, type PretranslatedText, type ServerTranslator, type TranslationRequest } from './language';
 import { analyzeContent, stripReceiverBanners, RECEIVER_BANNER_LINK, type ContentAnalysis } from './content';
-import { isFreeMail } from './domains';
+import { isFreeMail, isPlatformDomain } from './domains';
 import { analyzeEmailHeaders, type HeaderForensics } from './forensics';
 import { addressDomainLinks, addressDomainsInText, extractLinks, isMessageSource, senderDomainLink, withAddressLinks, withSenderLink, type ExtractedLink, type SkippedLink } from './links';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
@@ -205,7 +205,10 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   const bannerLinks = ext.links.filter((l) => RECEIVER_BANNER_LINK.test(l.normalized) && !l.sources.includes('manual' as never));
   if (bannerLinks.length) ext.links = ext.links.filter((l) => !bannerLinks.includes(l));
   /* the sender's own domain is investigated like any link in the message: listed first, looked up first */
-  const senderLink = senderDomainLink(identityFrom);
+  // ... except a consumer mailbox or large mail platform (gmail.com, outlook.com ...): its website is the provider's, not the
+  // sender's, so it is never sent to URL intelligence or rendered. The Link extraction step says so.
+  const platformSender = !!identityFrom && isPlatformDomain(identityFrom);
+  const senderLink = platformSender ? null : senderDomainLink(identityFrom);
   ext.links = withSenderLink(ext.links, senderLink);
   /* ... and so is the domain of a Reply-To or contact address at a different organisation ("reply to sales@other.com") */
   const addressLinks = addressDomainLinks({
@@ -217,7 +220,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   ext.links = withAddressLinks(ext.links, addressLinks);
   const addressNote = addressLinks.length ? `The domain of ${addressLinks.map((l) => `${l.sources.includes('reply_to') ? 'the Reply-To address' : 'a contact address in the message'} (${l.host})`).join(' and ')}, a different organisation from the sender, is also investigated as a link.` : '';
   const bannerNote = banner.removed || htmlBanner.removed || bannerLinks.length ? `Ignored a notice added by the receiving mail system (such as "You don't often get email from…" or an external-sender caution)${bannerLinks.length ? ` and its ${bannerLinks.length} link(s)` : ''}.` : '';
-  checks.push(check('parse.links', 'parse', 'Link extraction', 'complete', `${ext.links.filter((l) => l.sources.some(isMessageSource)).length} unique link(s)${ext.skipped.length ? `, ${ext.skipped.length} skipped` : ''}`, [senderLink ? `The sender domain (${senderLink.host}) is also investigated as a link.` : '', addressNote, ext.truncated ? `Only the first ${LIMITS.links} links were kept.` : '', bannerNote].filter(Boolean).join(' ') || undefined));
+  checks.push(check('parse.links', 'parse', 'Link extraction', 'complete', `${ext.links.filter((l) => l.sources.some(isMessageSource)).length} unique link(s)${ext.skipped.length ? `, ${ext.skipped.length} skipped` : ''}`, [senderLink ? `The sender domain (${senderLink.host}) is also investigated as a link.` : platformSender ? `The sender domain (${identityFrom}) is a consumer mailbox provider or large mail platform, so it is not looked up or rendered: its website belongs to the provider, not to the sender.` : '', addressNote, ext.truncated ? `Only the first ${LIMITS.links} links were kept.` : '', bannerNote].filter(Boolean).join(' ') || undefined));
   if (ext.truncated) limits.push(`The message has more links than could be analysed (at most ${LIMITS.links} unique links are kept). Review the rest manually: a bad link can hide among many harmless ones.`);
   if (ext.links.length) {
     const roles = ['from', 'return_path', 'dkim', 'sender_header'];

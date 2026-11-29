@@ -13,7 +13,7 @@
 import type { EmailCheck, EmailReputation, IpLookup, WhoisResult, EmailAuth } from '../types';
 import type { ParseStageResult } from './parse';
 import { check, makeFinding } from './findings';
-import { FREE_MAIL, isFreeMail, registrableOf, sameOrg } from './domains';
+import { FREE_MAIL, isFreeMail, isPlatformDomain, registrableOf, sameOrg } from './domains';
 import type { CheckResult, DomainRole, EmailRole, Finding, IpRole, TrustLevel } from './types';
 
 /* ------------------------------------------------------------- wire types */
@@ -50,12 +50,7 @@ export interface SenderCheckResponse {
 
 /* ---------------------------------------------------------------- helpers */
 
-/** Domains whose WHOIS / DNS posture says nothing about a sender: consumer mailboxes and the large mail platforms. */
-const PLATFORM_DOMAINS = new Set([
-  ...FREE_MAIL, 'google.com', 'microsoft.com', 'outlook.com', 'office365.com', 'amazonses.com', 'amazon.com', 'sendgrid.net', 'sendgrid.com', 'mailchimp.com', 'mcsv.net', 'mandrillapp.com',
-  'mailgun.org', 'mailgun.com', 'sparkpostmail.com', 'salesforce.com', 'exacttarget.com', 'constantcontact.com', 'hubspot.com', 'hubspotemail.net', 'zendesk.com', 'servicenow.com', 'sendinblue.com', 'brevo.com',
-]);
-export const isPlatformDomain = (d: string | null | undefined) => { const r = registrableOf(d); return !!r && PLATFORM_DOMAINS.has(r); };
+export { isPlatformDomain } from './domains';
 
 const SHARED_PROVIDERS: [RegExp, string][] = [
   [/\bgoogle\b|gmail/i, 'Google'], [/microsoft|outlook|office ?365|protection\.outlook/i, 'Microsoft'], [/amazon|aws|\bses\b/i, 'Amazon'],
