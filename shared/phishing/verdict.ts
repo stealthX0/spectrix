@@ -113,7 +113,7 @@ export interface Verdict {
    * independent areas). The label stays Suspicious: nothing is confirmed by threat intelligence, but the message should
    * be handled as a likely attack.
    */
-  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern' | 'rendered_credential_lure'; title: string; detail: string } | null;
+  highRisk: { id: 'bec_pattern' | 'impersonated_money_change' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern' | 'rendered_credential_lure'; title: string; detail: string } | null;
   reasons: Reason[];
   mitigating: string[];
   conflicts: string[];
@@ -418,6 +418,9 @@ export function computeVerdict(input: VerdictInput): Verdict {
     }).find((x) => x !== null) ?? null;
     if (has('bec_payment_reply_redirect') && corroborated.length) {
       highRisk = { id: 'bec_pattern', title: 'High risk: matches business email compromise (invoice / payment fraud)', detail: `The message asks for payment, sends replies to a different organisation, and ${corroborated.slice(0, 2).join(' and ')}.` };
+    } else if ((has('content_payroll_diversion', 'medium') || has('content_payment_redirection', 'medium')) && (has('display_name_address_mismatch', 'medium') || has('reply_to_mismatch', 'medium'))) {
+      const payroll = has('content_payroll_diversion', 'medium');
+      highRisk = { id: 'impersonated_money_change', title: `High risk: matches ${payroll ? 'payroll diversion' : 'payment redirection'} fraud`, detail: `The message asks to change where ${payroll ? 'a salary is paid' : 'money is paid'}, and ${has('display_name_address_mismatch', 'medium') ? 'it comes from a free mailbox whose name does not match the person it claims to be' : 'replies go to a different organisation'}. Any change of bank details must be confirmed with the person through a contact you already hold.` };
     } else if (dnsEngineMatch) {
       const matchingEngines = engineHits.filter((e) => e.indicator!.value === dnsEngineMatch.indicator!.value);
       highRisk = {
@@ -513,6 +516,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
   } else if (label === 'suspicious') {
     actions.push('Treat the message as unverified: do not click links, open attachments or act on requests in it.');
     if (highRisk) actions.push('Handle it as a likely attack: block the sender and search for the same message in other mailboxes.');
+    if (highRisk?.id === 'impersonated_money_change') actions.push('Do not change any bank or payroll details on the strength of this message. Contact the person through a phone number or address already on file, and tell payroll / accounts payable to hold the change.');
     if (highRisk?.id === 'rendered_credential_lure') actions.push('If anyone entered a password or code on the linked page: reset the password, revoke active sessions and review recent sign-ins and mailbox rules.');
     actions.push('Confirm the request with the sender through a different channel, using a phone number or address you already know.');
     if (critGaps.length) actions.push('Complete the checks listed under "What is missing": they could confirm or clear it.');

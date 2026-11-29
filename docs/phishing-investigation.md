@@ -209,6 +209,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `display_name_brand_spoof` | high 18, medium 12 | sender impersonation | The display name uses a brand the sending domain does not own. |
 | `sender_address_names_other_org` | high 22, medium 12 | sender impersonation | The address before the @ carries another organisation's name (repeated, echoed in the subject, or the recipient's own organisation) at an unrelated domain. |
 | `display_name_embeds_address` | 10 | none | The display name shows a different address or domain than the real sender. |
+| `display_name_address_mismatch` | medium 8, low 3 | sender impersonation | The display name is a person's name that does not appear in the mailbox name ("Sean Rice" <michelanna435@gmail.com>). |
 | `role_impersonation_freemail` | 14 | none | An executive or internal-team title in the display name, sent from a consumer mailbox. |
 | `sender_domain_new` | high 12, medium 8, low 3 | domain registration | The sender domain was registered very recently. |
 | `sender_domain_unregistered` | medium 8, low 3 | domain registration | No registration record for the sender domain. |

@@ -11,7 +11,7 @@
 import { analyzeHeaders, parseAuthResults, parseHeaderBlock } from '../headers';
 import { normalizeHostname, parseEmail } from '../domain';
 import { classifyIP, normalizeIP } from '../ip';
-import { parseAddressList, parseMailbox, decodeMimeWords, type Mailbox } from './addresses';
+import { parseAddressList, parseMailbox, decodeMimeWords, personNameMismatch, type Mailbox } from './addresses';
 import { assessAuthentication, type AuthAssessment } from './auth';
 import { isFreeMail, orgKey, sameOrg } from './domains';
 import { check, makeFinding } from './findings';
@@ -205,6 +205,19 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     if (shown && fromDomain && !sameOrg(shown, fromDomain)) {
       F({ id: 'display_name_embeds_address', dimension: 'content', severity: 'medium', title: 'Display name shows a different address or domain than the real sender', detail: `The display name mentions "${shown}" but the message was sent from ${fromDomain}. Mail clients often show only the display name.`, exactness: 'exact', reliability: 'high', evidence: [`From: ${cap(fromHeaders[0])}`], indicator: { type: 'domain', value: fromDomain } });
     }
+  }
+
+  // A person's name over a mailbox that has nothing to do with it: "Sean Rice" <michelanna435@gmail.com>. Anyone can open
+  // a free mailbox and type any display name; impersonating an employee or a supplier this way needs no spoofing at all.
+  const shownName = personNameMismatch(from?.display, from?.local);
+  if (shownName && from?.address) {
+    const free = isFreeMail(fromDomain);
+    F({
+      id: 'display_name_address_mismatch', dimension: 'content', severity: free ? 'medium' : 'low',
+      title: `Display name "${cap(shownName, 60)}" does not match the address ${from.address}`,
+      detail: `The message shows as "${shownName}", but no part of that name appears in the mailbox name ${from.local}@.${free ? ` It is a free ${fromDomain} mailbox, which anyone can open under any display name: the usual way to impersonate an employee, a manager or a supplier.` : ' Shared and role mailboxes do this legitimately, so weigh it with what the message asks for.'} Check the sender against an address you already hold for "${shownName}".`,
+      exactness: 'exact', reliability: free ? 'medium' : 'low', evidence: [`From: ${cap(fromHeaders[0])}`], indicator: { type: 'email', value: from.address },
+    });
   }
 
   /* ---- From / Return-Path / Reply-To / DKIM / SPF consistency ---- */

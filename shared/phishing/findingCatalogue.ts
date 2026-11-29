@@ -119,6 +119,7 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   content_claims_recipient_org: 'An external message presents the request as coming from the recipient\'s own organisation: an address at its domain shown as the sender (high), or the organisation as the sign-off (medium).',
   sender_address_names_other_org: 'The address before the @ carries another organisation\'s name (repeated, echoed in the subject, or the recipient\'s own organisation) at an unrelated domain.',
   display_name_embeds_address: 'The display name shows a different address or domain than the real sender.',
+  display_name_address_mismatch: 'The display name is a person\'s name that does not appear in the mailbox name ("Sean Rice" <michelanna435@gmail.com>).',
   role_impersonation_freemail: 'An executive or internal-team title in the display name, sent from a consumer mailbox.',
   sender_domain_new: 'The sender domain was registered very recently.',
   sender_domain_unregistered: 'No registration record for the sender domain.',

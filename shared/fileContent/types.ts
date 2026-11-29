@@ -20,6 +20,8 @@ export interface ContentFinding extends Finding {
   supersedes?: string[];
   /** Set when the finding says part of the analysis is missing (a rule that could not run, wording that could not be read). */
   partial?: boolean;
+  /** Lure wording only: the wording categories that matched (the phishing content analysis's ids: payroll, gift_card ...). */
+  categories?: string[];
 }
 
 export type EntryStatus = 'opened' | 'listed' | 'not-opened';
