@@ -133,7 +133,7 @@ describe('buildReport', () => {
   it('covers all five verdict labels in the report and all three renderers', async () => {
     const base = await fixture();
     for (const label of LABELS) {
-      const v: Verdict = { ...base.verdict, label };
+      const v: Verdict = { ...base.verdict, label, highRisk: null };
       const r = buildReport({ verdict: v, findings: base.findings, checks: base.checks, parse: base.r, generatedAt: '2026-11-07T10:30:00Z' });
       assert.equal(r.verdict.label, label);
       assert.equal(r.verdict.labelText, VERDICT_TEXT[label].label);
@@ -172,7 +172,7 @@ describe('the three renderers', () => {
     const t = renderTicketText(report);
     assert.match(t, /^SPECTRIX PHISHING INVESTIGATION/);
     assert.match(t, /Date: 07\/11\/2026 10:30 UTC/);
-    assert.match(t, new RegExp(`Verdict: ${report.verdict.labelText}`));
+    assert.ok(t.includes(`Verdict: ${report.verdict.labelText}`));
     assert.match(t, /Risk: \d+\/100 · Confidence: (low|medium|high)/);
     assert.match(t, /\nWHY\n1\. \[/);
     assert.match(t, /INDICATORS \(defanged\)/);

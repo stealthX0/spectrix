@@ -12,7 +12,7 @@ import { translateForAnalysis, TRANSLATE_MAX_CHARS, type PretranslatedText, type
 import { analyzeContent, stripReceiverBanners, RECEIVER_BANNER_LINK, type ContentAnalysis } from './content';
 import { isFreeMail } from './domains';
 import { analyzeEmailHeaders, type HeaderForensics } from './forensics';
-import { extractLinks, senderDomainLink, withSenderLink, type ExtractedLink, type SkippedLink } from './links';
+import { addressDomainLinks, addressDomainsInText, extractLinks, isMessageSource, senderDomainLink, withAddressLinks, withSenderLink, type ExtractedLink, type SkippedLink } from './links';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
 import { parseHeaderBlock } from '../headers';
 import { normalizeHostname, parseEmail } from '../domain';
@@ -207,8 +207,17 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   /* the sender's own domain is investigated like any link in the message: listed first, looked up first */
   const senderLink = senderDomainLink(identityFrom);
   ext.links = withSenderLink(ext.links, senderLink);
+  /* ... and so is the domain of a Reply-To or contact address at a different organisation ("reply to sales@other.com") */
+  const addressLinks = addressDomainLinks({
+    fromDomain: identityFrom,
+    replyTo: forensics?.addresses.replyTo.map((r) => r.domain) ?? [],
+    inBody: addressDomainsInText(`${senderText}\n${senderHtml ?? ''}`),
+    recipients: forensics?.addresses.to.map((r) => r.domain) ?? [],
+  });
+  ext.links = withAddressLinks(ext.links, addressLinks);
+  const addressNote = addressLinks.length ? `The domain of ${addressLinks.map((l) => `${l.sources.includes('reply_to') ? 'the Reply-To address' : 'a contact address in the message'} (${l.host})`).join(' and ')}, a different organisation from the sender, is also investigated as a link.` : '';
   const bannerNote = banner.removed || htmlBanner.removed || bannerLinks.length ? `Ignored a notice added by the receiving mail system (such as "You don't often get email from…" or an external-sender caution)${bannerLinks.length ? ` and its ${bannerLinks.length} link(s)` : ''}.` : '';
-  checks.push(check('parse.links', 'parse', 'Link extraction', 'complete', `${ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).length} unique link(s)${ext.skipped.length ? `, ${ext.skipped.length} skipped` : ''}`, [senderLink ? `The sender domain (${senderLink.host}) is also investigated as a link.` : '', ext.truncated ? `Only the first ${LIMITS.links} links were kept.` : '', bannerNote].filter(Boolean).join(' ') || undefined));
+  checks.push(check('parse.links', 'parse', 'Link extraction', 'complete', `${ext.links.filter((l) => l.sources.some(isMessageSource)).length} unique link(s)${ext.skipped.length ? `, ${ext.skipped.length} skipped` : ''}`, [senderLink ? `The sender domain (${senderLink.host}) is also investigated as a link.` : '', addressNote, ext.truncated ? `Only the first ${LIMITS.links} links were kept.` : '', bannerNote].filter(Boolean).join(' ') || undefined));
   if (ext.truncated) limits.push(`The message has more links than could be analysed (at most ${LIMITS.links} unique links are kept). Review the rest manually: a bad link can hide among many harmless ones.`);
   if (ext.links.length) {
     const roles = ['from', 'return_path', 'dkim', 'sender_header'];
@@ -231,7 +240,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     findings.push(...analyzeNotificationImpersonation({
       subject, text: senderText, fromDomain: identityFrom, display: forensics?.addresses.from[0]?.display ?? sender.displayName ?? null,
       recipientDomains: (forensics?.addresses.to ?? []).map((m) => m.domain).filter((d): d is string => !!d),
-      links: ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).map((l) => ({ url: l.normalized, text: l.text, registrableDomain: l.registrableDomain })),
+      links: ext.links.filter((l) => l.sources.some(isMessageSource)).map((l) => ({ url: l.normalized, text: l.text, registrableDomain: l.registrableDomain })),
     }));
   }
   for (const s of ext.skipped.filter((x) => x.reason.startsWith('javascript') || x.reason.startsWith('data'))) {
@@ -247,7 +256,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
 
   /* wording: urgency, credential / payment requests, extortion, QR and other lures (local, deterministic) */
   const wording = analyzeContent({
-    subject: tr.subject, text: tr.text, html: senderHtml, linkCount: ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).length,
+    subject: tr.subject, text: tr.text, html: senderHtml, linkCount: ext.links.filter((l) => l.sources.some(isMessageSource)).length,
     translation: { language: { code: tr.language.code, name: tr.language.name }, status: tr.status, engine: tr.engine, detail: tr.detail, attempts: tr.attempts, original: { subject, text: senderText } },
     attachments: [
       ...msg.attachments.map((a) => ({ filename: a.filename, inline: a.inline, declaredType: a.declaredType })),
@@ -312,7 +321,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
     domains: forensics?.domains ?? [],
     ips: forensics?.ips ?? [],
     // The sender domain is investigated as a link but is not a URL that appeared in the message: it is already an indicator under `domains`.
-    urls: ext.links.filter((l) => l.sources.some((s) => s !== 'sender')).map((l) => l.normalized),
+    urls: ext.links.filter((l) => l.sources.some(isMessageSource)).map((l) => l.normalized),
     attachments: attachments.map<AttachmentRef>((a) => ({ filename: a.filename, hash: a.hash, hashType: a.hashType, size: a.size, origin: a.origin, declaredType: a.declaredType })),
   };
   if (!forensics) {

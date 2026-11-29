@@ -16,11 +16,11 @@ import { registrableOf } from './domains';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
 import type { UrlLookup, UrlSeverity, UrlSignal } from '../types';
 import type { CheckResult, Exactness, Finding, Reliability, Severity } from './types';
-import type { LinkSource } from './links';
+import { isMessageSource, type LinkSource } from './links';
 
 /* ------------------------------------------------------------------ types */
 
-export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment'];
+export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment', 'reply_to', 'mailto'];
 /** Full lookups per request. Each one fans out into ~10-40 outbound subrequests, so the cap is deliberately small. */
 export const DEEP_HARD_CAP = 4;
 export const DEEP_DEFAULT = 2;
@@ -264,6 +264,9 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /** The sender's own domain (added by the parse stage as a link with source 'sender'): always ranked first and always looked up. */
 const isSenderLink = (it: { sources: readonly string[] }): boolean => it.sources.includes('sender');
+/** The domain of a Reply-To or contact address at another organisation: ranked right after the sender domain and always looked up. */
+const isAddressLink = (it: { sources: readonly string[] }): boolean => it.sources.includes('reply_to') || it.sources.includes('mailto');
+const addressFirst = (it: { sources: readonly string[] }): number => (isSenderLink(it) ? 2 : isAddressLink(it) ? 1 : 0);
 
 interface Merged { parsed: ParsedUrl; text: string | null; sources: Set<LinkSource>; wrapped: boolean; count: number; variants: number; order: number }
 
@@ -298,6 +301,8 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
     const signals = analyzeUrlHeuristics(p);
     const reasons: string[] = [];
     if (fromSender) reasons.push('Sender domain (From address): looked up first, like a link in the message');
+    if (m.sources.has('reply_to')) reasons.push('Reply-To domain: replies go to this organisation, not the sender\'s; looked up like a link');
+    else if (m.sources.has('mailto')) reasons.push('Contact address in the message at a different organisation from the sender; looked up like a link');
     if (m.sources.has('attachment')) reasons.push('Found inside an attachment');
     let score = signals.reduce((n, s) => n + POINTS[s.severity], 0);
     for (const s of signals) if (s.severity !== 'info' && reasons.length < 4) reasons.push(s.title);
@@ -324,7 +329,7 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
 
   addSiblingLookalikes(items);
 
-  items.sort((a, b) => Number(isSenderLink(b)) - Number(isSenderLink(a)) || b.score - a.score || b.count - a.count || (map.get(canonicalKey(a.parsed))!.order - map.get(canonicalKey(b.parsed))!.order));
+  items.sort((a, b) => addressFirst(b) - addressFirst(a) || b.score - a.score || b.count - a.count || (map.get(canonicalKey(a.parsed))!.order - map.get(canonicalKey(b.parsed))!.order));
   items.forEach((it, i) => { it.rank = i + 1; });
   return { items, skipped, claimed, merged };
 }
@@ -375,9 +380,9 @@ function addSiblingLookalikes(items: TriagedLink[]): void {
   }
 }
 
-/** Links worth a full lookup, best first: the sender domain and the top-ranked link always, then anything scoring at least DEEP_MIN_SCORE. */
+/** Links worth a full lookup, best first: the sender domain, other-organisation address domains and the top-ranked link always, then anything scoring at least DEEP_MIN_SCORE. */
 export function deepCandidatesOf(items: { url: string; score: number; sources?: readonly string[] }[]): string[] {
-  return items.filter((it, i) => i === 0 || it.score >= DEEP_MIN_SCORE || (it.sources ? isSenderLink({ sources: it.sources }) : false)).map((it) => it.url);
+  return items.filter((it, i) => i === 0 || it.score >= DEEP_MIN_SCORE || (it.sources ? addressFirst({ sources: it.sources }) > 0 : false)).map((it) => it.url);
 }
 
 /** Chooses what to look up in this request: the caller's explicit picks, else the best candidates up to `max`. */
@@ -426,7 +431,7 @@ export function isFileShareLink(url: string): boolean {
  */
 export function fileShareLureFindings(links: { url: string; sources: LinkSource[] }[], ctx: { credentialWording: boolean; documentShareWording: boolean; replyAddsLink: boolean }): Finding[] {
   if (!ctx.credentialWording && !ctx.documentShareWording && !ctx.replyAddsLink) return [];
-  const hits = links.filter((l) => l.sources.some((x) => x !== 'sender') && isFileShareLink(l.url)).slice(0, 5);
+  const hits = links.filter((l) => l.sources.some(isMessageSource) && isFileShareLink(l.url)).slice(0, 5);
   const why = [ctx.credentialWording ? 'asks the reader to sign in' : '', ctx.documentShareWording ? 'says a document was shared' : '', ctx.replyAddsLink ? 'is a reply that adds this link to a quoted thread' : ''].filter(Boolean).join(' and ');
   return hits.map((l) => makeFinding({
     id: 'url_file_share_lure', dimension: 'url', severity: 'medium', reliability: 'medium', exactness: 'exact', trust: 'derived', source: 'url-heuristics',
@@ -462,7 +467,7 @@ function mapSignal(rawId: string, severity: UrlSeverity): Mapped | null {
   if (id === 'urlscan-malicious') return m('url_scan_malicious', 'exact', 'medium');
   if (id === 'urlscan-host-malicious') return m('url_host_scan_malicious', 'related', 'low');
   if (id === 'cfdns-blocked') return m('url_dns_blocked', 'related', 'medium'); // the security resolver blocks DOMAINS, not URLs (F-12)
-  if (id === 'nxdomain') return m('url_domain_dead', 'contextual', 'low');
+  if (id === 'nxdomain') return m('url_domain_dead', 'contextual', 'medium'); // a suspicious trait: a domain an e-mail points to normally resolves
   if (id.startsWith('age-')) return m('url_domain_young', 'contextual', 'medium');
   if (id === 'cross-domain') return m('url_redirect_cross_domain', 'contextual', 'low');
   if (id === 'redirect-ip') return m('url_redirect_to_ip', 'related', 'medium');
@@ -584,7 +589,7 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
   const byUrl = new Map(ranked.map((r) => [r.url, r]));
 
   // Offline evidence for the links that matter; the long tail is summarised in the check rows instead.
-  for (const l of ranked.filter((r) => r.score >= DEEP_MIN_SCORE || r.rank === 1 || isSenderLink(r)).slice(0, FINDING_LINK_CAP)) {
+  for (const l of ranked.filter((r) => r.score >= DEEP_MIN_SCORE || r.rank === 1 || addressFirst(r) > 0).slice(0, FINDING_LINK_CAP)) {
     for (const s of l.signals) { const f = signalFinding(s, l.url); if (f) findings.push(f); }
     if (l.displayMismatch) findings.push(textMismatchFinding(l));
     if (l.brandMismatch) findings.push(brandMismatchFinding(l, claimed, 'link'));

@@ -21,6 +21,7 @@
  *
  * "Likely legitimate" is deliberately not "safe": no automated system can promise that.
  */
+import { isMessageSource } from './links';
 import type { ParseStageResult } from './parse';
 import type { CheckResult, Dimension, Finding, IndicatorType, Severity } from './types';
 import {
@@ -53,7 +54,7 @@ export function blindSpotsOf(parse: ParseStageResult): string[] {
   const n = parse.attachments.filter((a) => !a.inline).length;
   if (n) out.push(n === 1 ? 'an attachment' : `${n} attachments`);
   // (defensive reads: a replayed calibration record carries only the structure of the message)
-  if (parse.links.some((l) => l.sources?.some((x) => x !== 'sender') && FILE_SHARE.test(l.host ?? ''))) out.push('a file-sharing link');
+  if (parse.links.some((l) => l.sources?.some(isMessageSource) && FILE_SHARE.test(l.host ?? ''))) out.push('a file-sharing link');
   const text = (parse.content.text ?? '').slice(0, 50_000);
   if (PHONE_NUMBER.test(text)) out.push('a phone number');
   if (/^\s*(?:re|aw|sv|fw|fwd|wg)\s*:/i.test(parse.content.subject ?? '') || /(^|\n)[ \t>]*(?:from|de|von)\s*:[^\n]*@[^\n]*\n(?:[^\n]*\n){0,2}?[ \t>]*(?:sent|date)\s*:/i.test(text)) out.push('a reply thread');

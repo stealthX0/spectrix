@@ -89,7 +89,7 @@ export const POINTS: Record<string, Spec> = {
   url_file_share_lure: 12, // file-sharing or form host plus sign-in / document-share wording or a hijacked-thread reply (26 Nov review, F-03)
   url_unusual_tld: 3,
   url_domain_young: by({ high: 10, medium: 7, low: 3 }), // doc: newly registered +5
-  url_domain_dead: 3,
+  url_domain_dead: by({ medium: 8, low: 3 }), // NXDOMAIN is a suspicious trait (medium) since 29 Nov: throwaway reply domains and taken-down kits
   link_text_mismatch: 14,
   notification_platform_impersonation: by({ high: 24, medium: 10 }), // high: the main button leaves the claimed platform
   dangerous_link_scheme: 8,

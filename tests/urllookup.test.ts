@@ -213,7 +213,7 @@ describe('/api/url/lookup: detections', () => {
     assert.equal(d.intel.cloudflareDns?.blocked, null);
     assert.ok(!d.signals.some((s) => s.id === 'cfdns-blocked'));
     assert.equal(d.domain?.resolves, false);
-    assert.ok(d.signals.some((s) => s.id === 'nxdomain' && s.severity === 'low'));
+    assert.ok(d.signals.some((s) => s.id === 'nxdomain' && s.severity === 'medium'));
   });
 
   it('urlscan.io: a malicious verdict on this exact URL is high, on another page of the host only medium', async () => {

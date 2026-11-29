@@ -64,7 +64,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | UserCheck.com | Sender e-mail address | Fallback for IPQS | `USERCHECK_API_KEY` | Unset the key |
 | CIRCL hashlookup | File hash | File analysis | none | Keyless |
 | Hybrid Analysis (CrowdStrike) | File hash (SHA-256) | File analysis | `HYBRID_ANALYSIS_API_KEY` | Unset the key |
-| Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL); automatic capture after a URL lookup; File page (up to 3 extracted URLs); phishing page (only when "Visit the links" is ticked; up to 3 pages per message: top attachment link, sender domain, top body link; never a link carrying a token or e-mail address) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
+| Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL); automatic capture after a URL lookup; File page (up to 3 extracted URLs); phishing page (only when "Visit the links" is ticked; up to 4 pages per message: top attachment link, sender domain, Reply-To / contact-address domain at another organisation, top body link; recipient-specific links included, without Outlook's xsdata/sdata parameters) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
 | The investigated site itself | A request to the link (headers only, up to 8 redirects) | URL page always; phishing and graph only when the analyst opts in | none | Active check, labelled in the UI |
 
 ## Review status

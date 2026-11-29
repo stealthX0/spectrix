@@ -1,6 +1,6 @@
 /**
  * The rendered-page stage of the phishing investigation: once the link stage has settled, at most RENDER_MAX pages (the
- * top attachment link, the sender domain, the top body link; see shared/phishing/renderedPage.ts) are loaded by a remote
+ * top attachment link, the sender domain, a Reply-To / contact-address domain at another organisation, the top body link; see shared/phishing/renderedPage.ts) are loaded by a remote
  * browser through the existing capture endpoint, RENDER_CONCURRENCY at a time (Browserless's free plan runs 2 sessions;
  * the third starts as soon as one has ended). The Worker closes each browser as soon as the page data is back.
  *

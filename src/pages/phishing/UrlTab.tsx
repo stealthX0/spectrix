@@ -48,7 +48,7 @@ export function UrlTab({ r, links, render }: { r: ParseStageResult; links: LinkS
 
       {render && render.rows.length > 0 && (
         <Card title={`Rendered page analysis (${render.rows.length})`}>
-          <p className="mb-2 text-xs text-muted">Only when “Visit the links” is ticked: at most 3 pages per message are loaded by a remote browser (Browserless), 2 at a time, and the browser is closed as soon as the page is read: the top link inside the attachments, the sender domain and the top link in the message. Only the page analysis is shown. A link that looks made for one recipient (such as a SharePoint share link) is rendered too, and its step notes that the sender may see the visit.</p>
+          <p className="mb-2 text-xs text-muted">Only when “Visit the links” is ticked: at most 4 pages per message are loaded by a remote browser (Browserless), 2 at a time, and the browser is closed as soon as the page is read: the top link inside the attachments, the sender domain, the Reply-To or contact-address domain when it belongs to a different organisation, and the top link in the message. Only the page analysis is shown. A link that looks made for one recipient (such as a SharePoint share link) is rendered too, and its step notes that the sender may see the visit.</p>
           <ul className="space-y-3">{render.rows.map((row) => <RenderLine key={`${row.target.role}|${row.target.url}`} row={row} />)}</ul>
         </Card>
       )}

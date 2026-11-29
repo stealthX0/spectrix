@@ -272,7 +272,7 @@ async function cloudflareDns(p: ParsedUrl): Promise<{ data: NonNullable<Intel['c
 
   const signals: UrlSignal[] = [];
   if (blocked) signals.push(sig('cloudflare-dns', 'cfdns-blocked', 'high', 'Blocked by Cloudflare Security DNS (malware / phishing category)', note));
-  if (resolves === false) signals.push(sig('dns', 'nxdomain', 'low', 'The domain does not resolve (NXDOMAIN)', 'It may have been taken down, has expired, or the URL is mistyped. A dead host can still have been malicious.'));
+  if (resolves === false) signals.push(sig('dns', 'nxdomain', 'medium', 'The domain does not resolve (NXDOMAIN)', 'Suspicious: a domain an e-mail points to (a link, the sender or a Reply-To address) normally has a website. It may be a throwaway domain set up only to receive replies, a site already taken down, or an expired or mistyped domain. A dead host can still have been malicious.'));
   return { data: { blocked, note }, domain: { resolves, addresses: addresses.slice(0, 8) }, signals };
 }
 

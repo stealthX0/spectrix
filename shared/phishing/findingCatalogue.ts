@@ -57,11 +57,11 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   url_file_share_lure: 'A link to a file-sharing or form host (personal SharePoint/OneDrive, Dropbox, Box, Google Drive or Forms, Notion…) in a message with sign-in or document-share wording, or added by a reply to a quoted thread.',
   url_shortener: 'A link-shortening service hides the real destination.',
   url_rendered_conclusive: 'A remote browser rendered the page and every independent signal of a conclusive technique (device-code phishing, or a credential-harvesting page: a brand on a domain it does not operate, a password or code field and a harvesting trait) matched on it: Malicious from page evidence alone, as in URL Intelligence.',
-  url_rendered_credential_form: 'With "Visit the links" ticked, a remote browser rendered the page (at most 3 per message: the top attachment link, the sender domain and the top body link) and found a form that collects passwords or codes.',
+  url_rendered_credential_form: 'With "Visit the links" ticked, a remote browser rendered the page (at most 4 per message: the top attachment link, the sender domain, a Reply-To or contact-address domain at another organisation and the top body link) and found a form that collects passwords or codes.',
   url_rendered_page_signal: 'A remote browser rendered the page and found other phishing traits (phishing-kit code, OAuth or device-code tricks, forced downloads, cloaking).',
   url_unusual_tld: 'The link uses a top-level domain heavily associated with abuse.',
   url_domain_young: 'The link domain was registered very recently.',
-  url_domain_dead: 'The link domain does not resolve.',
+  url_domain_dead: 'A domain the message points to (a link, the sender or a Reply-To address) does not resolve: a suspicious trait.',
   link_text_mismatch: 'The visible link text shows one site but the link goes to another.',
   dangerous_link_scheme: 'A link uses a javascript: or data: scheme.',
 
