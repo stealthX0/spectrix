@@ -53,8 +53,9 @@ describe('W6 review: a failing feed is not retried by every lookup', () => {
 
   it('a list longer than the index can hold is an error, never a silently truncated list', async () => {
     const many = Array.from({ length: 500_001 }, (_, i) => `h${i}.example`);
-    mf = mockFetch([(u) => (u.hostname === 'phish.co.za' ? new Response(many.join('\n')) : undefined)]);
-    await assert.rejects(loadFeed(fctx(), { ...def('phishdb'), maxBytes: 50_000_000 }, 0), /more entries than expected/);
+    mf = mockFetch([(u) => (u.hostname === 'feeds.invalid' ? new Response(many.join('\n')) : undefined)]);
+    const big = { id: 'testdomains', label: 'Test domains', kind: 'domain' as const, weight: 'weak' as const, freshMs: 60_000, maxBytes: 50_000_000, means: 'm', url: () => 'https://feeds.invalid/list.txt', parse: (t: string) => t.split('\n') };
+    await assert.rejects(loadFeed(fctx(), big, 0), /more entries than expected/);
   });
 });
 
@@ -173,19 +174,6 @@ describe('W4 review: QR decoding cannot stall the investigation', () => {
 });
 
 describe('Second review', () => {
-  it('Phishing.Database is opt-in: a skipped step that names FEEDS_ENABLED, and no download until enabled', async () => {
-    const { checkFeeds } = await import('../worker/_lib/feeds');
-    mf = mockFetch([feedWorld()]);
-    const off: { name: string; skipped?: boolean; error?: string; ok: boolean; ms: number }[] = [];
-    await checkFeeds({ env: {} as never, waitUntil: () => undefined }, off, { domain: 'listed-phish.example', registrable: 'listed-phish.example' }, { kinds: ['domain'] });
-    assert.equal(off[0].skipped, true);
-    assert.match(off[0].error!, /FEEDS_ENABLED="phishdb"/);
-    assert.ok(!mf.calls.some((c) => c.includes('phish.co.za')));
-    const on: typeof off = [];
-    const hits = await checkFeeds({ env: { FEEDS_ENABLED: 'phishdb' } as never, waitUntil: () => undefined }, on, { domain: 'login.listed-phish.example', registrable: 'listed-phish.example' }, { kinds: ['domain'] });
-    assert.deepEqual(hits.map((h) => h.id), ['phishdb']);
-  });
-
   it('an OAuth id_token / access_token JWT in the fragment is not a "victim address", but a look-alike parameter is', () => {
     const jwt = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ upn: 'jane@contoso.com' })).toString('base64url')}.`;
     assert.equal(fragmentCarriesEmail(`id_token=${jwt}&token_type=Bearer`), false);

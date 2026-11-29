@@ -464,7 +464,7 @@ export function fileShareLureFindings(links: { url: string; sources: LinkSource[
 const SOURCE_LABEL: Record<string, string> = {
   heuristic: 'url-heuristics', urlhaus: 'URLhaus', safebrowsing: 'Google Safe Browsing', virustotal: 'VirusTotal', pulsedive: 'Pulsedive',
   urlscan: 'urlscan.io', 'cloudflare-dns': 'Cloudflare Security DNS', rdap: 'RDAP', dns: 'DNS', trace: 'Redirect trace', scope: 'url-heuristics',
-  threatfox: 'ThreatFox', 'feed-feodo': 'Feodo Tracker', 'feed-spamhausdrop': 'Spamhaus DROP', 'feed-torexit': 'Tor exit list', 'feed-phishdb': 'Phishing.Database',
+  threatfox: 'ThreatFox', 'feed-feodo': 'Feodo Tracker', 'feed-spamhausdrop': 'Spamhaus DROP', 'feed-torexit': 'Tor exit list',
 };
 
 interface Mapped { id: string; exactness: Exactness; reliability: Reliability }
@@ -512,7 +512,7 @@ function mapSignal(rawId: string, severity: UrlSeverity): Mapped | null {
   // ThreatFox lists the host (domain or IP) as malware infrastructure; feeds list the host or an address it resolves to.
   if (id === 'threatfox-listed') return m('url_host_listed', 'related', 'high');
   if (id === 'threatfox-listed-low') return m('url_host_listed', 'related', 'medium');
-  if (id === 'feed-feodo' || id === 'feed-phishdb') return m('url_host_listed', 'related', id === 'feed-feodo' ? 'high' : 'low');
+  if (id === 'feed-feodo') return m('url_host_listed', 'related', 'high');
   if (id === 'feed-spamhausdrop' || id === 'feed-torexit') return m('url_blocklisted_host', 'related', id === 'feed-spamhausdrop' ? 'medium' : 'low');
   if (/^feed-[a-z0-9]+-resolved$/.test(id)) return m('url_host_listed', 'related', 'low');
   // redirects (info), shared-hosting, idn, archive-file, vt-stale, scope: context for the analyst, not evidence.

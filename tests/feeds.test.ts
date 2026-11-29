@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { doh, jsonRes, mockFetch, postCtx } from './helpers';
 import { feedWorld } from './fixtures/feeds';
-import { FEEDS, buildFeedIndex, checkFeeds, feedSignals, loadFeed, matchFeed, parseFeodo, parseM365Endpoints, parseSpamhausDrop, resetFeedMemory } from '../worker/_lib/feeds';
+import { FEEDS, buildFeedIndex, domainOnly, type FeedDef, checkFeeds, feedSignals, loadFeed, matchFeed, parseFeodo, parseM365Endpoints, parseSpamhausDrop, resetFeedMemory } from '../worker/_lib/feeds';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { onRequestPost as ipLookup } from '../worker/api/ip/lookup';
 import { onRequestPost as urlLookup } from '../worker/api/url/lookup';
@@ -12,6 +12,8 @@ import type { IpLookup, ProviderStatus, UrlLookup, FileReputation } from '../sha
 type Fn = (c: never) => Promise<Response>;
 const call = async <T>(h: unknown, path: string, env: Record<string, unknown> = {}) => ((await (await (h as Fn)(postCtx(path, { env }))).json()) as { data: T }).data;
 const def = (id: string) => FEEDS.find((f) => f.id === id)!;
+/** No domain list is configured today; the hub's `domain` kind is tested with a synthetic one. */
+const DOMAIN_FEED: FeedDef = { id: 'testdomains', label: 'Test domains', kind: 'domain', weight: 'weak', freshMs: 60_000, maxBytes: 1_000_000, means: 'm', url: () => 'https://feeds.invalid/list.txt', parse: (t) => t.split('\n').map(domainOnly).filter((x): x is string => !!x) };
 const ctx = (env: Record<string, unknown> = {}) => ({ env: env as never, waitUntil: () => undefined });
 
 let mf: ReturnType<typeof mockFetch> | undefined;
@@ -28,7 +30,7 @@ describe('W6 feed parsers', () => {
 
   it('plain lists drop comments, blanks and malformed entries', () => {
     assert.deepEqual(def('torexit').parse('# comment\n\n198.51.100.1\nfoo\n2001:db8::1\n'), ['198.51.100.1', '2001:db8::1']);
-    assert.deepEqual(def('phishdb').parse('; c\nEvil.Example.\nnot a domain\nx.y\n'), ['evil.example']);
+    assert.deepEqual(['Evil.Example.', 'not a domain', 'x.y', '; c'].map(domainOnly), ['evil.example', null, null, null]);
   });
 
   it('matching: exact IPs, CIDR ranges, and a host or its parents down to the registrable domain only', () => {
@@ -39,9 +41,9 @@ describe('W6 feed parsers', () => {
     assert.ok(matchFeed(def('spamhausdrop'), cidr, { ip: '192.0.2.200' }));
     assert.ok(!matchFeed(def('spamhausdrop'), cidr, { ip: '192.0.2.1' }));
     assert.ok(matchFeed(def('spamhausdrop'), cidr, { ip: '2001:db8:1::5' }));
-    const dom = buildFeedIndex(def('phishdb'), ['evil.example', 'github.io'], 0);
-    assert.ok(matchFeed(def('phishdb'), dom, { domain: 'login.evil.example', registrable: 'evil.example' }));
-    assert.ok(!matchFeed(def('phishdb'), dom, { domain: 'someone.github.io', registrable: 'someone.github.io' }), 'a shared suffix never matches every site on it');
+    const dom = buildFeedIndex(DOMAIN_FEED, ['evil.example', 'github.io'], 0);
+    assert.ok(matchFeed(DOMAIN_FEED, dom, { domain: 'login.evil.example', registrable: 'evil.example' }));
+    assert.ok(!matchFeed(DOMAIN_FEED, dom, { domain: 'someone.github.io', registrable: 'someone.github.io' }), 'a shared suffix never matches every site on it');
   });
 });
 
@@ -81,7 +83,7 @@ describe('W6 loading, budgets and visible steps', () => {
   it('an unreachable feed with no copy is a failed step, never a clean answer; FEEDS_DISABLED is a skipped step', async () => {
     mf = mockFetch([feedWorld({ down: ['check.torproject.org'] })]);
     const providers: ProviderStatus[] = [];
-    await checkFeeds(ctx({ FEEDS_DISABLED: 'feodo, phishdb' }), providers, { ip: '203.0.113.5' });
+    await checkFeeds(ctx({ FEEDS_DISABLED: 'feodo, spamhausdrop' }), providers, { ip: '203.0.113.5' });
     assert.equal(providers.find((p) => p.name === 'Tor exit nodes')?.ok, false);
     assert.equal(providers.find((p) => p.name.startsWith('Feodo'))?.skipped, true);
     assert.ok(!mf.calls.some((c) => c.includes('feodotracker')));

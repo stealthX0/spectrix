@@ -12,7 +12,7 @@ the original design; where the code differs, the code map below is authoritative
 | --- | --- | --- | --- |
 | 1 | W5 AiTM and targeted-link rules | Done, reviewed 29 Nov 2026 | Lives in `shared/aitmUrl.ts`, not `shared/url.ts` (import cycle with `shared/oauthMs.ts`) |
 | 1 | W7 Microsoft header decoder | Done, reviewed 29 Nov 2026 | "Microsoft fields" tab on the Email page (`/email?tab=m365`); `/m365` page not built yet |
-| 1 | W6 Threat-feed hub + ThreatFox in lookups | Done, reviewed 29 Nov 2026 | No `/api/intel/feeds` or `/api/m365/endpoints` routes: the Microsoft 365 ranges are a `context` feed inside the lookups |
+| 1 | W6 Threat-feed hub + ThreatFox in lookups | Done, reviewed 29 Nov 2026 | Phishing.Database removed (29 Nov 2026): do not re-add it. No `/api/intel/feeds` or `/api/m365/endpoints` routes: the Microsoft 365 ranges are a `context` feed inside the lookups |
 | 1 | W4 QR-code decoding (quishing) | Done, reviewed 29 Nov 2026 | PDF path has no automated test (needs a real browser); see open items |
 | 2 | W2 Unified Audit Log analyzer | Not started | |
 | 2 | W8 Disk-image, shortcut and installer parsing | Not started | |
@@ -33,7 +33,7 @@ the original design; where the code differs, the code map below is authoritative
 | W5 page rules | `shared/pageRules/aitm.ts`: `aitmGate`, `aitmProxy`, `aitmCredentialPost` (credential group); registered in `PAGE_RULES` / `TECHNIQUES` in `shared/pageAnalysis.ts`. | `tests/aitm.test.ts`, `tests/phase1-review.test.ts` |
 | W5 findings | `url_victim_email` in `shared/phishing/findingCatalogue.ts` and `shared/phishing/verdictRules.ts`; signal mapping in `mapSignal` (`shared/phishing/urlTriage.ts`). | `tests/aitm.test.ts` |
 | W7 decoder | `shared/m365/headerCodes.ts`: `decodeMicrosoftHeaders`, `DecodedField.untrusted`, tables `SFV`, `CAT`, `IPV`, `SFTY`, `COMPAUTH_RESULT`, `DMARC_ACTION`, `ARC_CV`, `EXCHANGE`. UI: `MicrosoftFields` in `src/pages/EmailPage.tsx`. | `tests/m365-header-codes.test.ts`, `tests/phase1-review.test.ts` |
-| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo, spamhausdrop, torexit, phishdb (opt-in, `FEEDS_ENABLED`), m365endpoints), `feedOff`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
+| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo, spamhausdrop, torexit, m365endpoints; kind `domain` is supported but no domain list is configured), `feedDisabled`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
 | W6 in lookups | `gather()` in `worker/api/url/lookup.ts` (host + resolved addresses); `worker/api/ip/lookup.ts` (flags, `feeds` field); IP page "Threat feeds" card in `src/pages/IpPage.tsx`. | `tests/feeds.test.ts`, `tests/urllookup.test.ts`, `tests/api.test.ts` |
 | ThreatFox in lookups | `threatfoxIocs`, `threatfoxHash`, `threatfoxSummary`, `THREATFOX_CONFIRMED` (75), `THREATFOX_MAX_AGE_DAYS` (180) in `worker/_lib/intel/threatfox.ts`; used in `worker/api/url/lookup.ts`, `worker/api/ip/lookup.ts`, `worker/api/file/hash.ts`; budget key `threatfoxlookup` (separate from the graph's `threatfox`). | `tests/feeds.test.ts`, `tests/phase1-review.test.ts` |
 | W4 decoding | `src/lib/qr.ts`: `zxingReader` (configured once), `qrFromFiles`, `qrFromImages`, `qrFromPdf`, `withTimeout`, `QR_LIMITS` (zxing-wasm, jsQR fallback, pdf.js 6). CSP `'wasm-unsafe-eval'` in `public/_headers`. | `tests/qr.test.ts` (real zxing decode), `tests/phase1-review.test.ts` |
@@ -51,7 +51,7 @@ the original design; where the code differs, the code map below is authoritative
 | 3 | W5 page rules | `aitmGate` counted the generic names `displayName` and `lightbox` as Microsoft kit names, so any Turnstile-protected sign-up form with a `displayName` field read as a Microsoft clone. | Generic names are left out of the AiTM rules' kit evidence. |
 | 4 | W5 page rules | `aitmProxy` flagged legitimate Azure AD B2C / Entra External ID sign-ins (`*.b2clogin.com`, `*.ciamlogin.com`, B2C custom domains with a `p=B2C_1_…` user flow), which answer `/{tenant}.onmicrosoft.com/oauth2/...` paths by design. | Those hosts count as Microsoft-run for these rules, and B2C user-flow requests are skipped. |
 | 5 | W6 feeds | A failed refresh was retried by every lookup, so an outage drew a download (and a feed-host request) per lookup until the daily budget was gone, after which new isolates had no copy for the rest of the day. | Two-minute failure back-off per isolate; a new isolate falls back to the previous slot's shared Cache API copy (stale); cache entries live two intervals. |
-| 6 | W6 feeds | Daily budgets equalled the number of refresh slots (Feodo 48 at 30 minutes), leaving no headroom for a second isolate or for workers.dev, where the Cache API does not share entries. | Feodo and Tor exits 96, Phishing.Database 48 (hourly); Spamhaus kept at its hourly courtesy rate. |
+| 6 | W6 feeds | Daily budgets equalled the number of refresh slots (Feodo 48 at 30 minutes), leaving no headroom for a second isolate or for workers.dev, where the Cache API does not share entries. | Feodo and Tor exits 96; Spamhaus kept at its hourly courtesy rate. |
 | 7 | W6 feeds | A list longer than `MAX_ITEMS` was cut silently, which misses entries without saying so. | It is an error (visible failed step), like an oversized download. |
 | 8 | ThreatFox | Any IOC at 75%+ confidence confirmed a URL as Malicious, however old: dropped and re-registered C2 domains and reassigned IPs became confirmed-malicious. | Confirmation also needs activity within 180 days (`THREATFOX_MAX_AGE_DAYS`); older listings are a high finding that says why, and lead no flag list on the IP page. |
 | 9 | ThreatFox | A clean ThreatFox answer counted as an authoritative check of the exact URL, raising "no detections" to high confidence, although ThreatFox only knows malware hosts. | Counted as a check, no longer as authoritative. |
@@ -65,7 +65,7 @@ Checked and left as is: Microsoft header code tables match Microsoft's documenta
 
 | # | Area | Issue | Fix |
 | --- | --- | --- | --- |
-| 13 | W6 feeds | Parsing and indexing a Phishing.Database-sized list (about 350,000 domains) takes roughly 0.5 s of CPU (measured locally). The deployment targets the Workers Free plan (about 10 ms of CPU per request), so the request that refreshes the list, or the first lookup of a new isolate, would likely be killed, failing the analyst's whole lookup rather than one step. | `FeedDef.optIn`: Phishing.Database is off unless `FEEDS_ENABLED="phishdb"` (paid plan). Until then it is a visible skipped step that says how to enable it (`feedOff` in `worker/_lib/feeds/index.ts`). |
+| 13 | W6 feeds | Parsing and indexing a Phishing.Database-sized list (about 350,000 domains) takes roughly 0.5 s of CPU (measured locally). The deployment targets the Workers Free plan (about 10 ms of CPU per request), so the request that refreshes the list, or the first lookup of a new isolate, would likely be killed, failing the analyst's whole lookup rather than one step. | First made opt-in; then **removed** at the owner's request (29 Nov 2026): no `phishdb` feed, budget, env var or finding mapping remains. The opt-in mechanism (`FEEDS_ENABLED`) went with it. |
 | 14 | W5 | An OAuth implicit/hybrid redirect link (`#id_token=<JWT>` or `#access_token=<JWT>`) read as "victim address in the fragment", because the JWT carries the user's `upn` / `email`. | JWT-shaped values of those two parameters are left out of the check. Any other value is still scanned, so naming a parameter `id_token` does not dodge the rule. |
 | 15 | W4 | `prepareZXingModule` got a new `locateFile` function on every call. zxing-wasm compares overrides shallowly, so the WebAssembly module was re-instantiated for every image and PDF page. | The reader is configured once per page load (`zxingReader` in `src/lib/qr.ts`). |
 | 16 | W4 | `ResultsShell` (`files = []`) and `useQrStage` (`inlineImages = []`) used inline array defaults. Any caller that left those props out would get a new array every render, restarting QR decoding (and the attachment stage) in a loop. Latent: the Phishing page passes both. | Stable module-level empty arrays. |
@@ -77,7 +77,7 @@ Checked and left as is: Microsoft header code tables match Microsoft's documenta
 
 - **Subrequest budget on the Workers Free plan (50 per invocation):** each URL lookup now adds ThreatFox (once per pass), and a feed refresh adds up to four downloads plus Cache API reads to the request that triggers it. Count a worst-case `/api/phishing/urls` deep lookup against the limit; consider refreshing feeds from a Cron Trigger instead of on the request path.
 - QR text with a `URLTO:` or `MEBKM:URL:` prefix is shown as text, not followed; consider unwrapping those formats.
-- **Verify live feed formats and sizes** (this review had no network access to the feed hosts): Phishing.Database's ACTIVE domain list (opt-in) against `maxBytes` (8 MB) and `MAX_ITEMS` (500,000); and whether Feodo's `ipblocklist.json` includes C2s that recently went offline (every entry is treated as confirmed; if so, consider using its `status` field).
+- **Verify live feed formats and sizes** (this review had no network access to the feed hosts): whether Feodo's `ipblocklist.json` includes C2s that recently went offline (every entry is treated as confirmed; if so, consider using its `status` field).
 - **Spamhaus DROP IPv6** (`drop_v6.json`) is in the plan but not in `FEEDS`.
 - **W4 acceptance**: no automated test decodes a QR code from a PDF page or an inline CID image end to end; add a Playwright smoke test as the plan's test table says.
 - **`DEFAULT_M365_CLIENT_ID`** is one GUID shared by every deployment that sets no `M365_CLIENT_REQUEST_ID`; set a per-deployment GUID in production.
@@ -98,7 +98,7 @@ Spectrix already does deep, evidence-first phishing, URL and file triage; the bi
 Headline changes:
 
 1. **M365 analyst workbench** (new `/m365` page): Unified Audit Log parser for inbox-rule and forwarding abuse, KQL query library, and a Message Trace / Microsoft header decoder (SCL, BCL, SFV, CAT, CompAuth, ARC).
-2. **More free intelligence**: ThreatFox, Feodo Tracker, PhishTank/OpenPhish-style feeds, Spamhaus DROP, GreyNoise Community, CIRCL passive SSL, crt.sh-based look-alike discovery, Tor exit list, Phishing.Database, Disposable-email lists.
+2. **More free intelligence**: ThreatFox, Feodo Tracker, PhishTank/OpenPhish-style feeds, Spamhaus DROP, GreyNoise Community, CIRCL passive SSL, crt.sh-based look-alike discovery, Tor exit list, ~~Phishing.Database~~ (removed), Disposable-email lists.
 3. **New detections**: QR-code decoding in images and PDFs (quishing), LNK/ISO/IMG/VHD/OneNote/MSI/CHM container analysis, YARA rules in the browser, AiTM (adversary-in-the-middle) proxy fingerprints, device-code and ConsentFix lures in email bodies, typosquat generation for the org's own domains.
 4. **SOC utilities**: CyberChef-style decoder, JWT/SAML token inspector, Safe Links / Proofpoint / Mimecast URL unwrapper, timestamp converter, IOC extractor with STIX 2.1 and Defender custom-indicator CSV export.
 
@@ -150,7 +150,7 @@ Small, high-yield changes to the existing URL, email and phishing pipeline. Gate
 | --- | --- | --- | --- | --- |
 | W5 | AiTM and targeted-link URL rules | Victim email encoded in URL fragment or query, Turnstile-gated Microsoft clones, Tycoon/EvilProxy path traits, lookalike `login.` hosts | `shared/url.ts`, `shared/pageRules/aitm.ts` | S |
 | W7 | Microsoft header decoder | Plain-English table for every `X-Forefront-Antispam-Report`, `X-Microsoft-Antispam`, `Authentication-Results` CompAuth, ARC and `X-MS-Exchange-*` field | `shared/m365/headerCodes.ts`, Email page tab | S |
-| W6 | Threat-feed hub | ThreatFox, Feodo Tracker, Spamhaus DROP, Tor exits, Phishing.Database, LOTS, M365 endpoint list, checked in every lookup | `worker/_lib/feeds/*` | M |
+| W6 | Threat-feed hub | ThreatFox, Feodo Tracker, Spamhaus DROP, Tor exits, ~~Phishing.Database~~ (removed), LOTS, M365 endpoint list, checked in every lookup | `worker/_lib/feeds/*` | M |
 | W4 | QR-code decoding (quishing) | QR codes in inline images, image attachments and PDF pages, decoded and sent through the URL pipeline | `src/lib/qr.ts`, phishing and file pages | M |
 
 ### Phase 2: Audit logs and files (weeks 5 to 10)
@@ -201,7 +201,7 @@ All ten remote sources and five browser libraries are free; seven sources need n
 | --- | --- | --- | --- | --- | --- | --- |
 | [ThreatFox](https://threatfox.abuse.ch/api/) | W6 | Existing abuse.ch Auth-Key | `POST https://threatfox-api.abuse.ch/api/v1/` with `search_ioc` / `search_hash` | Fair use; IOCs expire after 6 months; commercial users may need the paid tier | `threatfox` (exists, 500/day) | Verified |
 | [Microsoft 365 IP and URL web service](https://learn.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-ip-web-service) | W6 | None; `ClientRequestId` GUID per deployment | `https://endpoints.office.com/endpoints/Worldwide?ClientRequestId=<GUID>` and `/version/Worldwide` | 429 when polled too often; check `/version` at most hourly | `m365endpoints` (24/day) | Verified |
-| [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) | W6 | None | `https://phish.co.za/latest/phishing-domains-ACTIVE.txt`, `-links-ACTIVE.txt`, `-IPs-ACTIVE.txt` | MIT; volunteer-run, so treat as one weak source | `phishdb` (48/day downloads) | Verified |
+| ~~[Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)~~ | W6 | None | `https://phish.co.za/latest/phishing-domains-ACTIVE.txt`, `-links-ACTIVE.txt`, `-IPs-ACTIVE.txt` | MIT; volunteer-run, so treat as one weak source | `phishdb` (48/day downloads) | Verified Removed 29 Nov 2026 at the owner's request. |
 | Feodo Tracker | W6 | None | `https://feodotracker.abuse.ch/downloads/ipblocklist.json` | abuse.ch fair use | `feodo` (48/day) | Re-check |
 | Spamhaus DROP | W6 | None | `https://www.spamhaus.org/drop/drop_v4.json`, `drop_v6.json` | Free for non-commercial and small-scale use; fetch at most hourly | `spamhausdrop` (24/day) | Re-check |
 | Tor bulk exit list | W6 | None | `https://check.torproject.org/torbulkexitlist` | Public; refresh every 30 minutes | `torexit` (48/day) | Re-check |
@@ -248,7 +248,7 @@ shared/
   graph/normalize/ feeds.ts  audit.ts                                   (graph pivots)
 worker/
   _lib/feeds/      index.ts  (FeedDef registry, loadFeed, matchFeed)    (W6)
-  _lib/ratelimit.ts  + budgets: feodo, spamhausdrop, torexit, phishdb, m365endpoints, greynoise, yaraify, hudsonrock
+  _lib/ratelimit.ts  + budgets: feodo, spamhausdrop, torexit, m365endpoints, greynoise, yaraify, hudsonrock
   api/intel/feeds.ts  api/domain/lookalikes.ts  api/identity/stealer.ts  api/m365/endpoints.ts
 src/
   pages/M365Page.tsx  pages/m365/{Audit,HeaderCodes,Kql}.tsx
@@ -306,7 +306,8 @@ export const FEEDS: FeedDef[] = [
   { id: 'spamhausdrop', label: 'Spamhaus DROP', url: 'https://www.spamhaus.org/drop/drop_v4.json', kind: 'cidr', freshMs: 60 * 60_000, maxBytes: 1_000_000, weight: 'strong',
     parse: (t) => lines(t).map((l) => { try { return (JSON.parse(l) as { cidr?: string }).cidr ?? ''; } catch { return ''; } }).filter(Boolean) },
   { id: 'torexit', label: 'Tor exit nodes', url: 'https://check.torproject.org/torbulkexitlist', kind: 'ip', freshMs: 30 * 60_000, maxBytes: 500_000, weight: 'weak', parse: lines },
-  { id: 'phishdb', label: 'Phishing.Database (active domains)', url: 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', kind: 'domain', freshMs: 60 * 60_000, maxBytes: 8_000_000, weight: 'weak', parse: lines },
+  // Phishing.Database was in the original plan and has been removed from the tool.
+  // { id: 'phishdb', label: 'Phishing.Database (active domains)', url: 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', kind: 'domain', freshMs: 60 * 60_000, maxBytes: 8_000_000, weight: 'weak', parse: lines },
 ];
 
 export interface FeedIndex { id: string; fetchedAt: number; size: number; items: string[]; stale: boolean }
@@ -359,7 +360,7 @@ for (const def of FEEDS) {
 New budget entries in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`), no new limiter:
 
 ```typescript
-feodo: { daily: 48 }, spamhausdrop: { daily: 24 }, torexit: { daily: 48 }, phishdb: { daily: 48 },
+feodo: { daily: 48 }, spamhausdrop: { daily: 24 }, torexit: { daily: 48 },
 m365endpoints: { daily: 24 }, greynoise: { daily: 50 }, yaraify: { daily: 300 },
 hudsonrock: { daily: 50, clientDaily: 10 },
 ```
@@ -751,8 +752,8 @@ Each phase ends on its gate: `npm run typecheck` and `npm test` pass, the phishi
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| Free feed terms change or a host disappears (Phishing.Database is volunteer-run; Spamhaus limits commercial use) | Lost coverage, or a terms breach | Each feed is one `FeedDef` that can be switched off by env var; the README states each feed's terms; a failing feed shows as a failed step |
-| False positives from weak feeds (Tor, Phishing.Database) | Analysts lose trust in verdicts | Weight `weak` feeds as risk only, never confirmation; calibrate before release |
+| Free feed terms change or a host disappears (Spamhaus limits commercial use) | Lost coverage, or a terms breach | Each feed is one `FeedDef` that can be switched off by env var; the README states each feed's terms; a failing feed shows as a failed step |
+| False positives from weak feeds (Tor) | Analysts lose trust in verdicts | Weight `weak` feeds as risk only, never confirmation; calibrate before release |
 | Audit log exports hold personal data | Privacy and GDPR exposure | Parse in the browser only; nothing is uploaded; IP enrichment sends only the IP; export files never stored |
 | `libyara-wasm` is unmaintained since 2022 | Build breaks or a parser bug | Wrap behind `YaraEngine`; scan in a Web Worker with a timeout; keep a `yara-x` WASM build as the fallback plan |
 | Large PDFs or images freeze the page during QR decoding | Bad analyst experience | Caps on pages and pixels, decoding off the main thread where possible, and an abort button |

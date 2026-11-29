@@ -95,17 +95,14 @@ export interface Env {
   /** Daily cap on ThreatFox checks inside URL, IP and hash lookups (default 1500; one client may use 300). */
   THREATFOXLOOKUP_DAILY?: string;
   THREATFOXLOOKUP_CLIENT_DAILY?: string;
-  /** Comma-separated threat-feed ids to switch off (feodo, spamhausdrop, torexit, phishdb, m365endpoints); each shows as a skipped step. */
+  /** Comma-separated threat-feed ids to switch off (feodo, spamhausdrop, torexit, m365endpoints); each shows as a skipped step. */
   FEEDS_DISABLED?: string;
-  /** Comma-separated opt-in feeds to switch on (today only phishdb: too heavy for the Workers Free plan's CPU limit). */
-  FEEDS_ENABLED?: string;
   /** A GUID identifying this deployment to Microsoft's 365 endpoint web service (ClientRequestId). Optional; a fixed one is used otherwise. */
   M365_CLIENT_REQUEST_ID?: string;
-  /** Daily caps on feed downloads (defaults 96, 24, 96, 48, 24). */
+  /** Daily caps on feed downloads (defaults: Feodo 96, Spamhaus DROP 24, Tor exits 96, Microsoft 365 ranges 24). */
   FEODO_DAILY?: string;
   SPAMHAUSDROP_DAILY?: string;
   TOREXIT_DAILY?: string;
-  PHISHDB_DAILY?: string;
   M365ENDPOINTS_DAILY?: string;
 }
 

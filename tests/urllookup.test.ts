@@ -80,17 +80,16 @@ describe('/api/url/lookup: clean and unknown results', () => {
     assert.ok(d.signals.every((s) => ['info', 'low'].includes(s.severity)), JSON.stringify(d.signals));
     assert.match(d.summary, /not a guarantee/i);
     assert.equal(d.domain?.resolves, true);
-    // Phishing.Database is opt-in (FEEDS_ENABLED): a visible skipped step, never a failure
-    assert.equal(d.providers.filter((p) => !p.skipped).every((p) => p.ok), true, JSON.stringify(d.providers));
-    assert.match(d.providers.find((p) => p.name.startsWith('Phishing.Database'))?.error ?? '', /FEEDS_ENABLED/);
+    assert.equal(d.providers.every((p) => p.ok), true, JSON.stringify(d.providers));
+    assert.ok(!d.providers.some((p) => p.name.startsWith('Phishing.Database')), 'Phishing.Database was removed');
   });
 
   it('without any API keys only the keyless sources run, and a clean result is low confidence', async () => {
     mf = mockFetch(world({ rdapDays: 4000 }));
     const d = (await call(q('https://example.org/'))).body.data;
     const skipped = d.providers.filter((p) => p.skipped).map((p) => p.name);
-    assert.equal(skipped.length, 6);
-    assert.ok(skipped.every((n) => /URLhaus|Safe Browsing|VirusTotal|Pulsedive|ThreatFox|Phishing\.Database/.test(n)));
+    assert.equal(skipped.length, 5);
+    assert.ok(skipped.every((n) => /URLhaus|Safe Browsing|VirusTotal|Pulsedive|ThreatFox/.test(n)));
     assert.deepEqual([d.checked, d.attempted], [1, 2]); // Cloudflare DNS checked; urlscan answered but had no scans
     assert.equal(d.verdict, 'no_detections');
     assert.equal(d.confidence, 'low');

@@ -10,8 +10,10 @@
  * - `weight` decides what a listing may do: only `confirmed` (curated, low false-positive) lists can make something
  *   Malicious on their own; `strong` and `weak` only add risk; `context` adds an information note (e.g. "Microsoft 365
  *   infrastructure") and never risk.
- * - An operator can switch any feed off with FEEDS_DISABLED="torexit,spamhausdrop" (shown as a skipped step). Heavy lists
- *   (`optIn`, today Phishing.Database) stay off until named in FEEDS_ENABLED.
+ * - An operator can switch any feed off with FEEDS_DISABLED="torexit,spamhausdrop" (shown as a skipped step).
+ * - Kind `domain` is supported (a host or its parents down to the registrable domain) but no domain list is configured
+ *   today: Phishing.Database was removed (volunteer-run, and too large to parse within the Workers Free plan's CPU limit).
+ *   Measure a candidate list's parse cost before adding it.
  * - A failed refresh is not retried by every lookup: the isolate waits FAILURE_BACKOFF_MS before trying the feed host
  *   again (so an outage cannot burn the day's download budget in minutes), and a fresh isolate with no copy of its own
  *   falls back to the previous refresh slot's shared copy, reported as stale.
@@ -41,19 +43,14 @@ export interface FeedDef {
   weight: FeedWeight;
   /** Plain-language meaning of a listing, for the finding's detail. */
   means: string;
-  /**
-   * Off unless named in FEEDS_ENABLED (shown as a skipped step meanwhile). For lists too large to parse and index inside
-   * the Workers Free plan's CPU allowance per request (about 10 ms): a refresh, or the first lookup of a new isolate, would
-   * otherwise get the analyst's whole lookup killed, not just this step.
-   */
-  optIn?: true;
   parse(text: string): string[];
 }
 
 const MAX_ITEMS = 500_000;
 const lines = (t: string): string[] => t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith(';'));
 const ipOnly = (s: string): string | null => normalizeIP(s.trim());
-const domainOnly = (s: string): string | null => {
+/** A clean lower-case host name, or null: the parser helper for `domain` lists. */
+export const domainOnly = (s: string): string | null => {
   const d = s.trim().toLowerCase().replace(/\.$/, '');
   return /^(?=.{3,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(d) ? d : null;
 };
@@ -101,12 +98,6 @@ export const FEEDS: readonly FeedDef[] = [
     id: 'torexit', label: 'Tor exit nodes', kind: 'ip', weight: 'weak', freshMs: 30 * 60_000, maxBytes: 500_000,
     url: () => 'https://check.torproject.org/torbulkexitlist', parse: (t) => lines(t).map(ipOnly).filter((x): x is string => !!x),
     means: 'The address is a Tor exit node: whoever used it is anonymised. Common in account-takeover sign-ins, but also used by privacy-minded people.',
-  },
-  {
-    // Hundreds of thousands of domains: parsing and indexing them takes hundreds of milliseconds of CPU, so opt-in.
-    id: 'phishdb', label: 'Phishing.Database (active domains)', kind: 'domain', weight: 'weak', freshMs: 60 * 60_000, maxBytes: 8_000_000, optIn: true,
-    url: () => 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', parse: (t) => lines(t).map(domainOnly).filter((x): x is string => !!x),
-    means: 'The volunteer-run Phishing.Database lists the domain as an active phishing domain. Treat it as one weak source and look for corroboration.',
   },
   {
     id: 'm365endpoints', label: 'Microsoft 365 IP ranges', kind: 'cidr', weight: 'context', freshMs: 6 * 60 * 60_000, maxBytes: 2_000_000,
@@ -205,14 +196,7 @@ async function download(env: Env, def: FeedDef): Promise<string[]> {
   return items;
 }
 
-const idList = (v: string | undefined): string[] => (v ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-export const feedDisabled = (env: Env, id: string): boolean => idList(env.FEEDS_DISABLED).includes(id);
-/** Why a feed is not checked on this deployment (a skipped step), or null when it is. */
-export function feedOff(env: Env, def: FeedDef): string | null {
-  if (feedDisabled(env, def.id)) return 'Switched off with FEEDS_DISABLED';
-  if (def.optIn && !idList(env.FEEDS_ENABLED).includes(def.id)) return `Off by default (a large list, too heavy for the Workers Free plan's CPU limit); enable with FEEDS_ENABLED="${def.id}"`;
-  return null;
-}
+export const feedDisabled = (env: Env, id: string): boolean => (env.FEEDS_DISABLED ?? '').split(',').map((s) => s.trim().toLowerCase()).includes(id);
 
 export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, def: FeedDef, now = Date.now()): Promise<LoadedFeed> {
   const prev = memo.get(def.id);
@@ -288,8 +272,7 @@ export async function checkFeeds(
   });
   await Promise.all(wanted.map(async (def) => {
     const name = `${def.label}${opts.suffix ?? ''}`;
-    const off = feedOff(ctx.env, def);
-    if (off) { skipped(providers, name, off); return; }
+    if (feedDisabled(ctx.env, def.id)) { skipped(providers, name, 'Switched off with FEEDS_DISABLED'); return; }
     await track(providers, name, async () => {
       const { index, stale } = await loadFeed(ctx, def, opts.now);
       if (matchFeed(def, index, q)) hits.push({ id: def.id, label: def.label, weight: def.weight, means: def.means, stale, via: 'direct' });

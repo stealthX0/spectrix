@@ -199,7 +199,6 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   feodo: { daily: 96 },
   spamhausdrop: { daily: 24 }, // Spamhaus asks for at most one download an hour
   torexit: { daily: 96 },
-  phishdb: { daily: 48 }, // hourly refresh
   m365endpoints: { daily: 24 }, // Microsoft answers 429 when the web service is polled too often
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
   // Graph pivots to VirusTotal relationships, drawn before `virustotal`: pivots alone cannot spend the VirusTotal quota
