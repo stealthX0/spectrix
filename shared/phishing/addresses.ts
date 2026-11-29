@@ -102,3 +102,27 @@ export function parseMailbox(raw: string): Mailbox {
 }
 
 export const parseAddressList = (v: string | null | undefined): Mailbox[] => (v ? splitList(v).map(parseMailbox).filter((m) => m.address || m.display || m.raw) : []);
+
+/** Words that make a display name a role or a company rather than a person ("Billing Team", "HR Department"). */
+const ROLE_WORD = /^(?:support|team|service|services|billing|admin|administrator|info|department|dept|hr|payroll|accounts?|accounting|finance|sales|noreply|no-reply|notifications?|office|desk|helpdesk|customer|security|it|mail|mailer|system|operations|ops|group|inc|ltd|llc|gmbh|corp|company|bank|online|alerts?|news|newsletter|updates?|official)$/i;
+
+/**
+ * When a display name reads as a person's name (two to four words of letters, no role or company word) and no part of it
+ * appears in the mailbox name, returns the name; otherwise null. "Sean Rice" <michelanna435@gmail.com> returns the name;
+ * "Sean Rice" <srice@...>, <sean.rice88@...>, <rice.s@...>, <sr@...> and "Billing Team" <x@...> return null.
+ */
+export function personNameMismatch(display: string | null | undefined, local: string | null | undefined): string | null {
+  const name = (display ?? '').replace(/"/g, '').replace(/\s+/g, ' ').trim().replace(/^'+|'+$/g, '');
+  const box = (local ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z]/g, '');
+  if (!name || !box || /[@\d]/.test(name)) return null;
+  const words = name.split(/[\s,]+/).filter(Boolean);
+  if (words.length < 2 || words.length > 4) return null;
+  if (words.some((w) => !/^\p{L}[\p{L}.'-]*$/u.test(w) || ROLE_WORD.test(w))) return null;
+  const parts = words.map((w) => w.toLowerCase().normalize('NFKD').replace(/[^a-z]/g, '')).filter(Boolean);
+  if (parts.length < 2) return null; // a non-Latin name cannot be compared with an ASCII mailbox name
+  const first = parts[0], last = parts[parts.length - 1];
+  const hit = parts.some((p) => p.length >= 3 && box.includes(p))
+    || box.includes(first[0] + last) || box.includes(last + first[0]) || box.includes(first + last[0])
+    || box === parts.map((p) => p[0]).join('') || box === parts.map((p) => p[0]).reverse().join('');
+  return hit ? null : name;
+}

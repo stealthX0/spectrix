@@ -17,23 +17,25 @@ import type { UrlSeverity, UrlSignal } from '../types';
 import { parseTargetUrl } from '../url';
 import { check, makeFinding } from './findings';
 import type { CheckResult, Finding, Severity } from './types';
+import { isMessageSource } from './links';
 import { canonicalKey, type RankedLink } from './urlTriage';
 
 /** Pages rendered per message. */
-export const RENDER_MAX = 3;
+export const RENDER_MAX = 4;
 /** Browsers at once: Browserless's free plan runs 2 concurrent sessions; the third starts when one has ended. */
 export const RENDER_CONCURRENCY = 2;
 
-export type RenderRole = 'attachment' | 'sender' | 'body';
+export type RenderRole = 'attachment' | 'sender' | 'address' | 'body';
 export interface RenderTarget { role: RenderRole; url: string }
-export const ROLE_LABEL: Record<RenderRole, string> = { attachment: 'top attachment link', sender: 'sender domain', body: 'top message link' };
+export const ROLE_LABEL: Record<RenderRole, string> = { attachment: 'top attachment link', sender: 'sender domain', address: 'Reply-To / contact domain', body: 'top message link' };
 
 const keyOf = (url: string): string | null => { const p = parseTargetUrl(url); return p.ok ? canonicalKey(p.value) : null; };
 
 /**
  * The pages to render, in priority order, from the link stage's ranking: the attachment link `attachmentTop` (matched
- * through the same normalisation the triage uses), the link with source "sender", and the best-ranked link from the
- * body (any source other than the sender domain and attachments). A URL is rendered once even if it fills two roles.
+ * through the same normalisation the triage uses), the link with source "sender", the best-ranked Reply-To or contact
+ * address domain at another organisation ("reply_to" / "mailto"), and the best-ranked link from the body (a real link in
+ * the message, not an attachment). A URL is rendered once even if it fills two roles.
  */
 export function pickRenderTargets(ranked: Pick<RankedLink, 'url' | 'sources'>[], attachmentTop: string | null): RenderTarget[] {
   const out: RenderTarget[] = [];
@@ -41,7 +43,8 @@ export function pickRenderTargets(ranked: Pick<RankedLink, 'url' | 'sources'>[],
   const want = attachmentTop ? keyOf(attachmentTop) : null;
   take('attachment', want ? ranked.find((l) => keyOf(l.url) === want)?.url : undefined);
   take('sender', ranked.find((l) => l.sources.includes('sender'))?.url);
-  take('body', ranked.find((l) => l.sources.some((s) => s !== 'sender' && s !== 'attachment'))?.url);
+  take('address', ranked.find((l) => l.sources.includes('reply_to') || l.sources.includes('mailto'))?.url);
+  take('body', ranked.find((l) => l.sources.some((s) => isMessageSource(s) && s !== 'attachment'))?.url);
   return out;
 }
 

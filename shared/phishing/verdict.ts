@@ -21,6 +21,8 @@
  *
  * "Likely legitimate" is deliberately not "safe": no automated system can promise that.
  */
+import { isPlatformDomain } from './domains';
+import { isMessageSource } from './links';
 import type { ParseStageResult } from './parse';
 import type { CheckResult, Dimension, Finding, IndicatorType, Severity } from './types';
 import {
@@ -53,7 +55,7 @@ export function blindSpotsOf(parse: ParseStageResult): string[] {
   const n = parse.attachments.filter((a) => !a.inline).length;
   if (n) out.push(n === 1 ? 'an attachment' : `${n} attachments`);
   // (defensive reads: a replayed calibration record carries only the structure of the message)
-  if (parse.links.some((l) => l.sources?.some((x) => x !== 'sender') && FILE_SHARE.test(l.host ?? ''))) out.push('a file-sharing link');
+  if (parse.links.some((l) => l.sources?.some(isMessageSource) && FILE_SHARE.test(l.host ?? ''))) out.push('a file-sharing link');
   const text = (parse.content.text ?? '').slice(0, 50_000);
   if (PHONE_NUMBER.test(text)) out.push('a phone number');
   if (/^\s*(?:re|aw|sv|fw|fwd|wg)\s*:/i.test(parse.content.subject ?? '') || /(^|\n)[ \t>]*(?:from|de|von)\s*:[^\n]*@[^\n]*\n(?:[^\n]*\n){0,2}?[ \t>]*(?:sent|date)\s*:/i.test(text)) out.push('a reply thread');
@@ -112,7 +114,7 @@ export interface Verdict {
    * independent areas). The label stays Suspicious: nothing is confirmed by threat intelligence, but the message should
    * be handled as a likely attack.
    */
-  highRisk: { id: 'bec_pattern' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern' | 'rendered_credential_lure'; title: string; detail: string } | null;
+  highRisk: { id: 'bec_pattern' | 'impersonated_money_change' | 'convergent_evidence' | 'dns_block_with_engine_hit' | 'notification_lure_pattern' | 'rendered_credential_lure'; title: string; detail: string } | null;
   reasons: Reason[];
   mitigating: string[];
   conflicts: string[];
@@ -220,6 +222,55 @@ const unavailable = (why: string): Verdict => ({
   actions: ['Check that the headers or message body were pasted, then try again.'], notes: [],
 });
 
+/**
+ * Government and public-administration domains (a .gov / .gob / .gouv / .gc / .govt / .go / .gv / .mil zone, or the EU's
+ * europa.eu). Only registries that restrict these names to public bodies are listed; .edu is not (student and staff
+ * mailboxes are a common source of compromised-account phishing).
+ */
+const INSTITUTIONAL = /(?:^|\.)(?:gov|mil)(?:\.[a-z]{2})?$|(?:^|\.)(?:gob|gouv|govt|gv)\.[a-z]{2}$|(?:^|\.)go\.(?:jp|kr|id|th|ke|tz|ug|cr)$|(?:^|\.)gc\.ca$|(?:^|\.)gouv\.fr$|(?:^|\.)europa\.eu$/i;
+
+/**
+ * Weak signals that genuine notices from real organisations trip all the time: payment / deadline wording (a toll or tax
+ * notice), redirects through a tracking service, a large page, routine header differences. They may be discounted for a
+ * verified sender, and only up to medium severity (a high one is never "weak").
+ */
+const SOFT = new Set([
+  'content_urgency', 'content_financial_request', 'content_payment_demand', 'content_credential_request', 'content_multiple_lure_signals',
+  'url_brand_mismatch', 'url_redirect_chain', 'url_redirect_cross_domain', 'url_open_redirect_param', 'url_obfuscation_pattern', 'url_credential_wording',
+  'url_shortener', 'url_unusual_tld', 'url_download_on_open', 'url_rendered_page_signal',
+  'return_path_mismatch', 'message_id_domain_mismatch', 'spf_domain_mismatch', 'dkim_domain_mismatch', 'dkim_not_covering_from', 'sender_header_differs',
+  'sender_ip_no_ptr', 'sender_domain_spoofable', 'sender_domain_unprotected', 'untrusted_received_hops', 'date_header_skewed', 'received_timestamps_inconsistent',
+]);
+const SEV_N: Record<Severity, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const isSoft = (f: Finding) => SOFT.has(f.id.replace(/^url_final_/, 'url_')) && SEV_N[f.severity] <= SEV_N.medium;
+
+/**
+ * The verified-sender rule. The message provably comes from its From domain (the receiving server reported DMARC pass,
+ * SPF or DKIM aligned, no earlier hop failed), that domain is a government domain or an established one (Tranco top
+ * 100k, a year or more old, no detections), and nothing beyond weak signals was found: then those weak signals are not
+ * counted. Any medium or worse finding outside the weak set (a detection, a young link domain, a look-alike, a Reply-To
+ * elsewhere, a money-change request, an attachment problem, an authentication failure) vetoes the rule, so a
+ * compromised genuine mailbox sending something harmful is still caught. Null when the rule does not apply.
+ */
+export function verifiedSender(parse: ParseStageResult, findings: Finding[]): { basis: string; discounted: Finding[] } | null {
+  const fx = parse.forensics;
+  // (defensive reads: a replayed calibration record carries only the structure of the message)
+  const auth = fx?.authentication;
+  const from = fx?.addresses?.from;
+  if (!auth?.alignment || !from || from.length !== 1 || !from[0].domain || auth.earlierFailure) return null;
+  if (auth.dmarc?.result !== 'pass' || auth.dmarc.trust !== 'receiver_reported' || !(auth.alignment.dkimAligned === true || auth.alignment.spfAligned === true)) return null;
+  const domain = from[0].domain.toLowerCase();
+  if (isPlatformDomain(domain)) return null; // anyone can open a gmail.com mailbox: a pass proves nothing about who it is
+  const senderLink = (parse.links ?? []).find((l) => l.sources?.includes('sender'));
+  const established = !!senderLink && findings.some((f) => f.id === 'url_domain_established' && f.indicator?.value === senderLink.normalized);
+  const institutional = INSTITUTIONAL.test(domain);
+  if (!institutional && !established) return null;
+  if (findings.some((f) => SEV_N[f.severity] >= SEV_N.medium && !isSoft(f))) return null;
+  const discounted = findings.filter((f) => f.severity !== 'info' && isSoft(f));
+  const how = auth.alignment.dkimAligned === true ? 'DKIM signature aligned with it' : 'SPF aligned with it';
+  return { basis: `${domain} is ${institutional ? 'a government domain' : 'an established domain (Tranco top 100,000, a year or more old, no detections)'} and the message is authenticated for it (DMARC pass reported by the receiving server, ${how})`, discounted };
+}
+
 export function computeVerdict(input: VerdictInput): Verdict {
   const now = input.now ?? Date.now();
   const T: Thresholds = { ...THRESHOLDS, ...input.tuning?.thresholds };
@@ -232,13 +283,15 @@ export function computeVerdict(input: VerdictInput): Verdict {
 
   const findings = input.findings;
   const sharedInfra = findings.some((f) => f.id === 'sender_infra_shared_provider');
+  const verified = verifiedSender(parse, findings);
+  const discounted = new Set(verified?.discounted ?? []);
 
   /* 1. contributions */
   const contributions: Contribution[] = findings.map((f) => {
     const { points, mapped } = pointsFor(f, input.tuning?.points);
     const mult = {
       exactness: EXACTNESS_FACTOR[f.exactness], reliability: RELIABILITY_FACTOR[f.reliability], trust: TRUST_FACTOR[f.trust], freshness: freshnessFactor(f.observedAt, now),
-      context: sharedInfra && SHARED_INFRA_AFFECTED.has(f.id) ? SHARED_INFRA_FACTOR : 1,
+      context: discounted.has(f) ? 0 : sharedInfra && SHARED_INFRA_AFFECTED.has(f.id) ? SHARED_INFRA_FACTOR : 1,
     };
     const value = points * mult.exactness * mult.reliability * mult.trust * mult.freshness * mult.context;
     return { findingId: f.id, title: f.title, dimension: f.dimension, severity: f.severity, group: groupOf(f), base: points, mapped, multipliers: mult, value: Math.round(value * 10) / 10, counted: 0, source: f.source };
@@ -374,11 +427,17 @@ export function computeVerdict(input: VerdictInput): Verdict {
   /* 8. supporting evidence (never subtracts risk) */
   const mitigating: string[] = [];
   const auth = parse.forensics?.authentication;
-  if (auth?.dmarc?.result === 'pass' && auth.dmarc.trust === 'receiver_reported') mitigating.push('The receiving server reported DMARC pass (as supplied in the headers).');
+  // A pass that only appeared after relaying (an earlier hop recorded DMARC fail) is not supporting evidence.
+  const relayedPass = !!auth?.earlierFailure;
+  if (!relayedPass && auth?.dmarc?.result === 'pass' && auth.dmarc.trust === 'receiver_reported') mitigating.push('The receiving server reported DMARC pass (as supplied in the headers).');
   if (auth?.alignment.dkimAligned) mitigating.push('A DKIM signature aligns with the From domain.');
-  if (auth?.alignment.spfAligned) mitigating.push('SPF passed for the From domain.');
+  if (!relayedPass && auth?.alignment.spfAligned) mitigating.push('SPF passed for the From domain.');
   if (findings.some((f) => f.id === 'spf_independent_pass')) mitigating.push('Spectrix re-checked SPF and the sending IP is authorised by the envelope domain.');
   if (findings.some((f) => f.id === 'attachment_hash_known_good')) mitigating.push('An attachment matches a known file in the CIRCL database.');
+  if (verified) mitigating.push(`Verified sender: ${verified.basis}.${verified.discounted.length ? ` ${verified.discounted.length} weak signal${verified.discounted.length === 1 ? ' was' : 's were'} therefore not counted: ${[...new Set(verified.discounted.map((f) => f.title))].slice(0, 4).join('; ')}${verified.discounted.length > 4 ? '; …' : ''}.` : ''}`);
+  const senderEstablished = (parse.links ?? []).find((l) => l.sources?.includes('sender'));
+  const est = senderEstablished && findings.find((f) => f.id === 'url_domain_established' && f.indicator?.value === senderEstablished.normalized);
+  if (est && !verified) mitigating.push(`The sender domain is established: ${est.title.replace(/^[^:]+: /, '')}.`);
   if (mitigating.length) notes.push('These show the sender is authenticated, not that the message is harmless: an authenticated sender can still send phishing.');
 
   /* 8b. high-risk Suspicious: patterns an analyst would act on as an attack although nothing is confirmed by threat intel */
@@ -386,7 +445,6 @@ export function computeVerdict(input: VerdictInput): Verdict {
   if (label === 'suspicious') {
     const has = (id: string, min: Severity = 'low') => findings.some((f) => f.id === id && atLeast(f.severity, min));
     const SENDER_CORROBORATION: [string, Severity, string][] = [
-      ['sender_address_fraud_score', 'medium', 'the sender address has a high fraud score'],
       ['sender_address_recent_abuse', 'low', 'the sender address was recently used for abuse'],
       ['sender_domain_new', 'medium', 'the sender domain is less than 30 days old'],
       ['sender_domain_lookalike', 'low', 'the sender domain imitates another domain'],
@@ -415,6 +473,9 @@ export function computeVerdict(input: VerdictInput): Verdict {
     }).find((x) => x !== null) ?? null;
     if (has('bec_payment_reply_redirect') && corroborated.length) {
       highRisk = { id: 'bec_pattern', title: 'High risk: matches business email compromise (invoice / payment fraud)', detail: `The message asks for payment, sends replies to a different organisation, and ${corroborated.slice(0, 2).join(' and ')}.` };
+    } else if ((has('content_payroll_diversion', 'medium') || has('content_payment_redirection', 'medium')) && (has('display_name_address_mismatch', 'medium') || has('reply_to_mismatch', 'medium'))) {
+      const payroll = has('content_payroll_diversion', 'medium');
+      highRisk = { id: 'impersonated_money_change', title: `High risk: matches ${payroll ? 'payroll diversion' : 'payment redirection'} fraud`, detail: `The message asks to change where ${payroll ? 'a salary is paid' : 'money is paid'}, and ${has('display_name_address_mismatch', 'medium') ? 'it comes from a free mailbox whose name does not match the person it claims to be' : 'replies go to a different organisation'}. Any change of bank details must be confirmed with the person through a contact you already hold.` };
     } else if (dnsEngineMatch) {
       const matchingEngines = engineHits.filter((e) => e.indicator!.value === dnsEngineMatch.indicator!.value);
       highRisk = {
@@ -510,6 +571,7 @@ export function computeVerdict(input: VerdictInput): Verdict {
   } else if (label === 'suspicious') {
     actions.push('Treat the message as unverified: do not click links, open attachments or act on requests in it.');
     if (highRisk) actions.push('Handle it as a likely attack: block the sender and search for the same message in other mailboxes.');
+    if (highRisk?.id === 'impersonated_money_change') actions.push('Do not change any bank or payroll details on the strength of this message. Contact the person through a phone number or address already on file, and tell payroll / accounts payable to hold the change.');
     if (highRisk?.id === 'rendered_credential_lure') actions.push('If anyone entered a password or code on the linked page: reset the password, revoke active sessions and review recent sign-ins and mailbox rules.');
     actions.push('Confirm the request with the sender through a different channel, using a phone number or address you already know.');
     if (critGaps.length) actions.push('Complete the checks listed under "What is missing": they could confirm or clear it.');

@@ -89,7 +89,8 @@ export const POINTS: Record<string, Spec> = {
   url_file_share_lure: 12, // file-sharing or form host plus sign-in / document-share wording or a hijacked-thread reply (26 Nov review, F-03)
   url_unusual_tld: 3,
   url_domain_young: by({ high: 10, medium: 7, low: 3 }), // doc: newly registered +5
-  url_domain_dead: 3,
+  url_domain_established: 0, // context: a top-100k Tranco domain, a year or more old, no detections (verified-sender rule)
+  url_domain_dead: by({ medium: 8, low: 3 }), // NXDOMAIN is a suspicious trait (medium) since 29 Nov: throwaway reply domains and taken-down kits
   link_text_mismatch: 14,
   notification_platform_impersonation: by({ high: 24, medium: 10 }), // high: the main button leaves the claimed platform
   dangerous_link_scheme: 8,
@@ -108,6 +109,7 @@ export const POINTS: Record<string, Spec> = {
   spf_independent_pass: 0,
   auth_conflict: 6,
   arc_chain_failed: 6,
+  auth_failed_before_relay: by({ high: 18, medium: 8 }), // DMARC failed at an earlier hop (ARC / X-MS-Exchange-Authentication-Results), passed only after relaying
   multiple_from_headers: 20,
   self_addressed_unauthenticated: by({ high: 18, medium: 10 }), // above strongSingle on its own: a forged own-address sender needs no wording to be suspicious
   own_domain_unauthenticated: by({ high: 16, medium: 10 }), // high only when Microsoft 365 confirms it arrived from the internet
@@ -147,6 +149,7 @@ export const POINTS: Record<string, Spec> = {
   content_claims_recipient_org: by({ high: 18, medium: 10 }), // high: an address at the recipient's domain shown as the sender
   sender_address_names_other_org: by({ high: 22, medium: 12 }), // high: the name is repeated AND echoed in the subject, or is the recipient's own organisation
   display_name_embeds_address: 10,
+  display_name_address_mismatch: by({ medium: 8, low: 3 }), // a person's name over an unrelated mailbox; medium on a free mailbox
   role_impersonation_freemail: 14,
   sender_domain_new: by({ high: 12, medium: 8, low: 3 }), // doc: newly registered +5
   sender_domain_unregistered: by({ medium: 8, low: 3 }),
@@ -170,7 +173,6 @@ export const POINTS: Record<string, Spec> = {
   sender_address_misspelt_domain: by({ medium: 6, info: 0 }), // info: a mailbox-provider typo hint for an authenticated organisation
   sender_address_free_subdomain: 2,
   sender_address_recent_abuse: 8,
-  sender_address_fraud_score: by({ medium: 6, low: 3 }),
   sender_address_mailbox_missing: 4,
   sender_address_risky_tld: 2,
 
@@ -219,11 +221,11 @@ export const pointsFor = (f: Finding, overrides?: Record<string, number>): { poi
  */
 const SENDER_IMPERSONATION = new Set([
   'sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'sender_domain_differs_from_claimed_org',
-  'display_name_brand_spoof', 'sender_address_names_other_org', 'content_brand_impersonation', 'sender_domain_credential_words',
+  'display_name_brand_spoof', 'display_name_address_mismatch', 'sender_address_names_other_org', 'content_brand_impersonation', 'sender_domain_credential_words',
 ]);
-const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
+const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed', 'auth_failed_before_relay']);
 const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detections', 'sender_ip_pulsedive', 'sender_ip_known_abuser', 'sender_ip_tor', 'sender_ip_anonymizer', 'sender_ip_compromised']);
-const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_fraud_score', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
+const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
 const URL_REPUTATION = new Set(['url_listed_phishing', 'url_listed_malware', 'url_engine_detections', 'url_engine_suspicious', 'url_scan_malicious', 'url_host_scan_malicious', 'url_threat_intel_rating', 'url_dns_blocked', 'url_host_listed', 'url_blocklisted_host']);
 const LINK_IMPERSONATION = new Set(['notification_platform_impersonation', 'url_brand_mismatch', 'url_lookalike_domain', 'url_homograph_domain', 'url_deceptive_userinfo', 'link_text_mismatch']);
 const LURE_WORDING = new Set(['content_urgency', 'content_credential_request', 'content_financial_request', 'content_delivery_scam', 'content_advance_fee', 'content_document_share_lure', 'content_attachment_lure', 'content_qr_lure', 'content_multiple_lure_signals', 'content_callback_lure']);

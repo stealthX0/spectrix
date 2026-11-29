@@ -13,7 +13,7 @@
 import type { EmailCheck, EmailReputation, IpLookup, WhoisResult, EmailAuth } from '../types';
 import type { ParseStageResult } from './parse';
 import { check, makeFinding } from './findings';
-import { FREE_MAIL, isFreeMail, registrableOf, sameOrg } from './domains';
+import { FREE_MAIL, isFreeMail, isPlatformDomain, registrableOf, sameOrg } from './domains';
 import type { CheckResult, DomainRole, EmailRole, Finding, IpRole, TrustLevel } from './types';
 
 /* ------------------------------------------------------------- wire types */
@@ -50,12 +50,7 @@ export interface SenderCheckResponse {
 
 /* ---------------------------------------------------------------- helpers */
 
-/** Domains whose WHOIS / DNS posture says nothing about a sender: consumer mailboxes and the large mail platforms. */
-const PLATFORM_DOMAINS = new Set([
-  ...FREE_MAIL, 'google.com', 'microsoft.com', 'outlook.com', 'office365.com', 'amazonses.com', 'amazon.com', 'sendgrid.net', 'sendgrid.com', 'mailchimp.com', 'mcsv.net', 'mandrillapp.com',
-  'mailgun.org', 'mailgun.com', 'sparkpostmail.com', 'salesforce.com', 'exacttarget.com', 'constantcontact.com', 'hubspot.com', 'hubspotemail.net', 'zendesk.com', 'servicenow.com', 'sendinblue.com', 'brevo.com',
-]);
-export const isPlatformDomain = (d: string | null | undefined) => { const r = registrableOf(d); return !!r && PLATFORM_DOMAINS.has(r); };
+export { isPlatformDomain } from './domains';
 
 const SHARED_PROVIDERS: [RegExp, string][] = [
   [/\bgoogle\b|gmail/i, 'Google'], [/microsoft|outlook|office ?365|protection\.outlook/i, 'Microsoft'], [/amazon|aws|\bses\b/i, 'Amazon'],
@@ -115,7 +110,10 @@ export function planSenderChecks(r: ParseStageResult): SenderPlan {
   const envDomain = fx?.authentication.spf?.domain ?? rpDomain;
   if (connecting && envDomain && !isFreeMail(envDomain)) requests.push({ check: 'spf', domain: envDomain, ip: connecting.ip, reported: fx?.authentication.spf?.result ?? null, trust: fx?.authentication.spf?.trust ?? 'unverified' });
   else if (internal) skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'not_applicable', null, 'Internal Microsoft 365 message: SPF only applies to mail arriving from the internet.'));
-  else skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'skipped', null, !connecting ? 'No trusted connecting IP to test.' : 'No envelope sender domain, or it is a consumer mailbox.'));
+  // A consumer mailbox's SPF (gmail.com authorises all of Google) says nothing about the sender: the check does not apply,
+  // so it must not count as a missing check against coverage. A missing IP or envelope domain is a real gap.
+  else if (connecting && envDomain && isFreeMail(envDomain)) skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'not_applicable', null, `The envelope domain ${envDomain} is a consumer mailbox provider: its SPF record authorises the provider's whole mail system, so re-checking it says nothing about this sender.`));
+  else skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'skipped', null, !connecting ? 'No trusted connecting IP to test.' : 'No envelope sender domain in the headers.'));
 
   // Sender address reputation: IPQualityScore first. The Worker falls back to UserCheck.com only when IPQS cannot answer
   // (daily cap spent, quota / API error, or no IPQS key), so each address costs one IPQS lookup or one UserCheck lookup.
@@ -293,39 +291,16 @@ export function convertUserCheck(req: Extract<SenderCheckRequest, { check: 'user
 
 
 /**
- * IPQS fraud score at or above which an address counts as suspicious / risky. IPQS's documentation calls 75+ "suspicious, but
- * not necessarily fraudulent" and, for user-quality scoring, 80+ suspicious and 90+ risky; 80 keeps borderline scores out.
- */
-export const IPQS_SUSPICIOUS = 80;
-export const IPQS_RISKY = 90;
-
-/**
  * IPQualityScore mailbox reputation → findings. Reputation describes the ADDRESS, and a phishing message can spoof a
  * clean one, so nothing here is strong on its own. Breach exposure (`leaked`) is shown but never scored: a large share of
- * genuine addresses have been in a breach.
+ * genuine addresses have been in a breach. IPQS's fraud score is not used at all (29 Nov): it rates would-be shoppers, not
+ * senders of mail, and it flagged genuine senders.
  */
-/** Local parts of automated sending mailboxes, which never register or buy anything and so look like poor "users" to IPQS. */
-const AUTOMATED_LOCAL = /^(?:no[-_.]?reply|do[-_.]?not[-_.]?reply|notifications?|notify|alerts?|mailer[-_.]?daemon|bounces?|postmaster)(?:[-_.+].*)?$/i;
-
 export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>, r: EmailReputation): { findings: Finding[]; check: CheckResult } {
   const exact = req.roles.includes('from') || req.roles.includes('supplied');
   const base = { dimension: 'infrastructure' as const, exactness: exact ? ('exact' as const) : ('related' as const), indicator: { type: 'email' as const, value: r.email }, source: 'IPQualityScore', reliability: 'medium' as const };
   const f: Finding[] = [];
   if (r.recentAbuse) f.push(F({ ...base, id: 'sender_address_recent_abuse', severity: 'medium', title: 'The sender address was involved in verified abuse in the past few days', detail: `IPQualityScore has seen confirmed abuse (such as fake sign-ups or chargebacks) from ${r.email} recently. It describes the address, which a phishing message may be spoofing.` }));
-  if (r.fraudScore !== null && r.fraudScore >= IPQS_SUSPICIOUS) {
-    const risky = r.fraudScore >= IPQS_RISKY;
-    // The fraud score rates the address as a would-be USER (sign-ups, purchases), not as a sender of mail. It says nothing
-    // useful for an automated mailbox (no-reply, or one IPQS lists as a spam trap): such addresses never "behave" like
-    // users, so their score runs high. That case is shown for information and not scored; recent_abuse above still counts.
-    // Authentication does NOT demote it: passing authentication never lowers risk, and a compromised but real mailbox is
-    // exactly where authentication passes while the address shows recent abuse (26 Nov review, F-09).
-    const local = r.email.slice(0, r.email.lastIndexOf('@'));
-    const automated = AUTOMATED_LOCAL.test(local) ? `${local}@ is an automated sending address` : r.honeypot || r.spamTrapScore === 'high' ? 'IPQualityScore lists the address as a spam trap, a deliverability flag for bulk senders' : null;
-    const scale = `IPQualityScore rates addresses from 0 to 100 as prospective users (sign-ups, purchases); it treats ${IPQS_SUSPICIOUS} and above as suspicious and ${IPQS_RISKY} and above as risky.`;
-    const authNote = req.authenticated ? ' The message is authenticated for this address\'s domain, so the mailbox is real and may be compromised.' : '';
-    if (automated) f.push(F({ ...base, id: 'sender_address_fraud_score', severity: 'info', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100), not counted`, detail: `${scale} ${automated}: the score describes how the address looks as a user, not whether this message is malicious, so it is not counted.` }));
-    else f.push(F({ ...base, id: 'sender_address_fraud_score', severity: risky ? 'medium' : 'low', title: `The sender address has a ${risky ? 'high' : 'elevated'} fraud score (${r.fraudScore}/100)`, detail: `${scale}${authNote}` }));
-  }
   if (r.valid === false && r.dnsValid !== false) f.push(F({ ...base, id: 'sender_address_mailbox_missing', severity: 'low', title: 'The sender mailbox does not exist', detail: `The mail server for ${r.domain} reports that ${r.email} is not a real mailbox, so replies would bounce. Phishing often uses invented or spoofed addresses that cannot receive mail.` }));
   if (r.disposable) f.push(F({ ...base, id: 'sender_address_disposable', severity: 'low', title: 'Sender uses a disposable address', detail: 'Throwaway mailboxes are used to avoid accountability.' }));
   if (r.dnsValid === false) f.push(F({ ...base, id: 'sender_address_no_mx', severity: 'low', title: 'The sender address domain cannot receive mail', detail: `${r.domain} has no valid mail DNS records, so replies to this address cannot be delivered. Real senders almost always can receive mail.` }));
@@ -334,6 +309,6 @@ export function convertIpqs(req: Extract<SenderCheckRequest, { check: 'ipqs' }>,
 
   const validity = r.valid === true ? 'mailbox exists' : r.valid === false ? 'mailbox not found' : r.timedOut ? 'mail server timed out' : 'mailbox unconfirmed';
   const bits = [r.recentAbuse ? 'recent abuse' : null, r.disposable ? 'disposable' : null, r.honeypot ? 'spam trap' : null, r.leaked ? 'in a breach' : null].filter(Boolean);
-  const summary = `${r.fraudScore !== null ? `fraud score ${r.fraudScore}` : 'no fraud score'} · ${validity}${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
+  const summary = `${validity}${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
   return { findings: f, check: check(idOf(req), 'sender', labelOf(req), 'complete', summary) };
 }

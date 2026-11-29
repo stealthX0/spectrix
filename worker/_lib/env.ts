@@ -28,7 +28,7 @@ export interface Env {
   /** UserCheck.com API key: sender address / domain checks (disposable, spam, MX, domain age). Required for that check; without it the check is skipped. https://www.usercheck.com */
   USERCHECK_API_KEY?: string;
   USERCHECK_DAILY?: string;
-  /** IPQualityScore API key: sender mailbox reputation (exists, fraud score, recent abuse). Optional; without it the check is skipped. https://www.ipqualityscore.com */
+  /** IPQualityScore API key: sender mailbox reputation (exists, recent abuse, disposable). Optional; without it the check is skipped. https://www.ipqualityscore.com */
   IPQS_API_KEY?: string;
   /** URL of the IPQS relay (relay/ipqs-vercel, e.g. https://<project>.vercel.app/api/ipqs). When set with IPQS_RELAY_SECRET, IPQS lookups go through it: IPQS rejects the key from Cloudflare Workers. */
   IPQS_RELAY_URL?: string;

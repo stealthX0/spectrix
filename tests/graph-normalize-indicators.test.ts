@@ -136,7 +136,7 @@ describe('normalizeFileReputation', () => {
 });
 
 const emailRep = {
-  email: 'Billing@Evil.example', domain: 'evil.example', valid: true, timedOut: false, suspect: false, fraudScore: 92, recentAbuse: true, leaked: false,
+  email: 'Billing@Evil.example', domain: 'evil.example', valid: true, timedOut: false, suspect: false, recentAbuse: true, leaked: false,
   disposable: false, honeypot: false, spamTrapScore: null, frequentComplainer: false, catchAll: false, generic: true, freeProvider: false, dnsValid: true,
   deliverability: 'high', smtpScore: 3, overallScore: 4, riskyTld: false, suggestedDomain: null, firstSeen: null, firstSeenHuman: null, domainRegistered: null, domainAgeHuman: null,
   providers: [{ name: 'IPQualityScore', ok: true, ms: 200 }],
@@ -160,7 +160,8 @@ describe('normalizeEmailAddress', () => {
 
   it('keeps IPQualityScore flags as attributes', () => {
     const a = entity(normalizeEmailAddress(emailRep, ctx), 'email:billing@evil.example')!.attrs;
-    assert.equal(a.fraudScore, 92);
+    assert.equal(a.recentAbuse, true);
+    assert.equal('fraudScore' in a, false, 'the IPQS fraud score is not kept');
     assert.equal(a.valid, true);
     assert.equal(a.recentAbuse, true);
     assert.equal(a.disposable, false);

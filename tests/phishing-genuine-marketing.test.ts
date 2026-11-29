@@ -14,7 +14,7 @@ import { analyzeContent, hiddenText } from '../shared/phishing/content';
 import type { EmailCheck, EmailReputation } from '../shared/types';
 
 const ok = (id: string): CheckRow => ({ id, label: id, status: 'complete', result: 'ok' });
-const rep = (email: string, over: Partial<EmailReputation>) => ({ email, domain: email.split('@')[1], fraudScore: 0, valid: true, dnsValid: true, recentAbuse: false, disposable: false, honeypot: false, leaked: false, riskyTld: false, ...over }) as EmailReputation;
+const rep = (email: string, over: Partial<EmailReputation>) => ({ email, domain: email.split('@')[1], valid: true, dnsValid: true, recentAbuse: false, disposable: false, honeypot: false, leaked: false, riskyTld: false, ...over }) as EmailReputation;
 
 describe('genuine SAP marketing e-mail (Marketo, DMARC aligned)', () => {
   it('is Likely legitimate, even with IPQS calling sap.com a misspelling of mac.com', async () => {
@@ -23,7 +23,7 @@ describe('genuine SAP marketing e-mail (Marketo, DMARC aligned)', () => {
     const r = await parseSubmission({ headers: file.headers, body: file.body });
     const replyReq = planSenderChecks(r).requests.find((q) => q.check === 'ipqs' && q.email === 'no-reply@sap.com') as Extract<ReturnType<typeof planSenderChecks>['requests'][number], { check: 'ipqs' }>;
     assert.equal(replyReq?.authenticated, true, 'a Reply-To of the authenticated From organisation counts as authenticated');
-    const ipqs = convertIpqs(replyReq, rep('no-reply@sap.com', { fraudScore: 82, honeypot: true, suggestedDomain: 'mac.com' }));
+    const ipqs = convertIpqs(replyReq, rep('no-reply@sap.com', { honeypot: true, suggestedDomain: 'mac.com' }));
     const findings = [...r.findings, ...ipqs.findings];
     const v = computeVerdict({ parse: r, findings, checks: [...r.checks, ipqs.check, ok('sender.ip.x'), ok('sender.domain.x'), ok('urls.openphish'), ok('urls.provider.virustotal')], now: Date.parse('2026-11-20') });
     assert.equal(v.label, 'likely_legitimate', `got ${v.label} (risk ${v.risk}): ${v.reasons.map((x) => x.title).join('; ')}`);

@@ -16,11 +16,11 @@ import { registrableOf } from './domains';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
 import type { UrlLookup, UrlSeverity, UrlSignal } from '../types';
 import type { CheckResult, Exactness, Finding, Reliability, Severity } from './types';
-import type { LinkSource } from './links';
+import { isMessageSource, type LinkSource } from './links';
 
 /* ------------------------------------------------------------------ types */
 
-export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment'];
+export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment', 'reply_to', 'mailto'];
 /** Full lookups per request. Each one fans out into ~10-40 outbound subrequests, so the cap is deliberately small. */
 export const DEEP_HARD_CAP = 4;
 export const DEEP_DEFAULT = 2;
@@ -97,6 +97,8 @@ export interface LookupSummary {
   finalUrl: string | null;
   redirects: number;
   domainAgeDays: number | null;
+  /** Position in the Tranco top-1M list; null when not listed, absent on older summaries. */
+  domainRank?: number | null;
   providers: { name: string; ok: boolean; skipped?: boolean; error?: string }[];
   signals: { id: string; severity: UrlSeverity; source: string; title: string; detail?: string; confirmed?: boolean; link?: string }[];
   ms: number;
@@ -212,6 +214,14 @@ const BRAND_PHRASE: Record<string, string> = {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const phraseRe = (brand: string) => new RegExp(`\\b(?:${BRAND_PHRASE[brand] ?? escapeRe(brand)})\\b`, 'gi');
 const mentions = (text: string | undefined, brand: string): number => (text ? (text.match(phraseRe(brand)) ?? []).length : 0);
+/**
+ * App-store references and web addresses, removed before body mentions are counted: "download our app on Google Play /
+ * the App Store" and a play.google.com link name the store the sender's app is in, not the organisation the message is
+ * from (a Brazilian traffic authority mentioning its app was read as "about Google", 29 Nov).
+ */
+const STORE_REFERENCE = /\b(?:(?:get\s+it|download(?:\s+it)?|available)\s+(?:on|in|from)\s+(?:the\s+)?)?(?:google\s+play(?:\s+store)?|play\s+store|(?:apple\s+)?app\s+store|microsoft\s+store|huawei\s+app\s*gallery|amazon\s+appstore)\b/gi;
+const WEB_ADDRESS = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|io|co|app)(?:\/\S*)?/gi;
+export const withoutStoreReferences = (text: string): string => text.replace(STORE_REFERENCE, ' ').replace(WEB_ADDRESS, ' ');
 const brandsOfDomain = (domain: string): string[] => {
   const reg = registrableOf(domain);
   return reg ? brandNames().filter((b) => brandDomains(b).includes(reg)) : [];
@@ -239,10 +249,11 @@ export function detectClaimedBrands(ctx: TriageContext): ClaimedBrand[] {
   for (const d of ctx.senderDomains) for (const b of brandsOfDomain(d)) add(b, `sent from ${d}`, 'high');
 
   const head = `${ctx.displayName ?? ''}\n${ctx.subject ?? ''}`;
+  const body = withoutStoreReferences(ctx.text ?? '');
   for (const b of brandNames()) {
     if (mentions(head, b) > 0) add(b, 'named in the sender name or subject', AMBIGUOUS_BRANDS.has(b) ? 'medium' : 'high');
     else {
-      const n = mentions(ctx.text, b);
+      const n = mentions(body, b);
       if (n >= (AMBIGUOUS_BRANDS.has(b) ? 3 : 2)) add(b, `mentioned ${n} times in the message`, 'medium');
     }
   }
@@ -264,6 +275,9 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /** The sender's own domain (added by the parse stage as a link with source 'sender'): always ranked first and always looked up. */
 const isSenderLink = (it: { sources: readonly string[] }): boolean => it.sources.includes('sender');
+/** The domain of a Reply-To or contact address at another organisation: ranked right after the sender domain and always looked up. */
+const isAddressLink = (it: { sources: readonly string[] }): boolean => it.sources.includes('reply_to') || it.sources.includes('mailto');
+const addressFirst = (it: { sources: readonly string[] }): number => (isSenderLink(it) ? 2 : isAddressLink(it) ? 1 : 0);
 
 interface Merged { parsed: ParsedUrl; text: string | null; sources: Set<LinkSource>; wrapped: boolean; count: number; variants: number; order: number }
 
@@ -298,6 +312,8 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
     const signals = analyzeUrlHeuristics(p);
     const reasons: string[] = [];
     if (fromSender) reasons.push('Sender domain (From address): looked up first, like a link in the message');
+    if (m.sources.has('reply_to')) reasons.push('Reply-To domain: replies go to this organisation, not the sender\'s; looked up like a link');
+    else if (m.sources.has('mailto')) reasons.push('Contact address in the message at a different organisation from the sender; looked up like a link');
     if (m.sources.has('attachment')) reasons.push('Found inside an attachment');
     let score = signals.reduce((n, s) => n + POINTS[s.severity], 0);
     for (const s of signals) if (s.severity !== 'info' && reasons.length < 4) reasons.push(s.title);
@@ -324,7 +340,7 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
 
   addSiblingLookalikes(items);
 
-  items.sort((a, b) => Number(isSenderLink(b)) - Number(isSenderLink(a)) || b.score - a.score || b.count - a.count || (map.get(canonicalKey(a.parsed))!.order - map.get(canonicalKey(b.parsed))!.order));
+  items.sort((a, b) => addressFirst(b) - addressFirst(a) || b.score - a.score || b.count - a.count || (map.get(canonicalKey(a.parsed))!.order - map.get(canonicalKey(b.parsed))!.order));
   items.forEach((it, i) => { it.rank = i + 1; });
   return { items, skipped, claimed, merged };
 }
@@ -375,9 +391,9 @@ function addSiblingLookalikes(items: TriagedLink[]): void {
   }
 }
 
-/** Links worth a full lookup, best first: the sender domain and the top-ranked link always, then anything scoring at least DEEP_MIN_SCORE. */
+/** Links worth a full lookup, best first: the sender domain, other-organisation address domains and the top-ranked link always, then anything scoring at least DEEP_MIN_SCORE. */
 export function deepCandidatesOf(items: { url: string; score: number; sources?: readonly string[] }[]): string[] {
-  return items.filter((it, i) => i === 0 || it.score >= DEEP_MIN_SCORE || (it.sources ? isSenderLink({ sources: it.sources }) : false)).map((it) => it.url);
+  return items.filter((it, i) => i === 0 || it.score >= DEEP_MIN_SCORE || (it.sources ? addressFirst({ sources: it.sources }) > 0 : false)).map((it) => it.url);
 }
 
 /** Chooses what to look up in this request: the caller's explicit picks, else the best candidates up to `max`. */
@@ -426,7 +442,7 @@ export function isFileShareLink(url: string): boolean {
  */
 export function fileShareLureFindings(links: { url: string; sources: LinkSource[] }[], ctx: { credentialWording: boolean; documentShareWording: boolean; replyAddsLink: boolean }): Finding[] {
   if (!ctx.credentialWording && !ctx.documentShareWording && !ctx.replyAddsLink) return [];
-  const hits = links.filter((l) => l.sources.some((x) => x !== 'sender') && isFileShareLink(l.url)).slice(0, 5);
+  const hits = links.filter((l) => l.sources.some(isMessageSource) && isFileShareLink(l.url)).slice(0, 5);
   const why = [ctx.credentialWording ? 'asks the reader to sign in' : '', ctx.documentShareWording ? 'says a document was shared' : '', ctx.replyAddsLink ? 'is a reply that adds this link to a quoted thread' : ''].filter(Boolean).join(' and ');
   return hits.map((l) => makeFinding({
     id: 'url_file_share_lure', dimension: 'url', severity: 'medium', reliability: 'medium', exactness: 'exact', trust: 'derived', source: 'url-heuristics',
@@ -462,7 +478,7 @@ function mapSignal(rawId: string, severity: UrlSeverity): Mapped | null {
   if (id === 'urlscan-malicious') return m('url_scan_malicious', 'exact', 'medium');
   if (id === 'urlscan-host-malicious') return m('url_host_scan_malicious', 'related', 'low');
   if (id === 'cfdns-blocked') return m('url_dns_blocked', 'related', 'medium'); // the security resolver blocks DOMAINS, not URLs (F-12)
-  if (id === 'nxdomain') return m('url_domain_dead', 'contextual', 'low');
+  if (id === 'nxdomain') return m('url_domain_dead', 'contextual', 'medium'); // a suspicious trait: a domain an e-mail points to normally resolves
   if (id.startsWith('age-')) return m('url_domain_young', 'contextual', 'medium');
   if (id === 'cross-domain') return m('url_redirect_cross_domain', 'contextual', 'low');
   if (id === 'redirect-ip') return m('url_redirect_to_ip', 'related', 'medium');
@@ -575,6 +591,22 @@ function openphishFindings(url: string, host: string, platform: string | null, m
 
 const providerKey = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
+/** A domain counts as established when Tranco ranks it this high or better... */
+export const ESTABLISHED_RANK = 100_000;
+/** ... it was registered at least this long ago ... */
+export const ESTABLISHED_AGE_DAYS = 365;
+const SEV_RANK: Record<string, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
+
+/**
+ * ... and its full lookup found nothing: no source flagged it and no external signal is medium or worse. Context for the
+ * verified-sender rule (verdict.ts), never a reason on its own to clear a message: popular domains host user content and
+ * get hacked, which is why detections and the lookup's own warnings veto it.
+ */
+export function isEstablished(lk: Pick<LookupSummary, 'verdict' | 'domainAgeDays' | 'domainRank' | 'signals'>): boolean {
+  return typeof lk.domainRank === 'number' && lk.domainRank <= ESTABLISHED_RANK && (lk.domainAgeDays ?? 0) >= ESTABLISHED_AGE_DAYS
+    && lk.verdict === 'no_detections' && !lk.signals.some((s) => s.source !== 'heuristic' && SEV_RANK[s.severity] >= SEV_RANK.medium);
+}
+
 /** Every finding and check row for the current state. Pure, so the browser can re-run it after merging several requests. */
 export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'checks' | 'limits'> & { maxDeep: number }): UrlStageResult {
   const { maxDeep, ...base } = input;
@@ -584,10 +616,12 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
   const byUrl = new Map(ranked.map((r) => [r.url, r]));
 
   // Offline evidence for the links that matter; the long tail is summarised in the check rows instead.
-  for (const l of ranked.filter((r) => r.score >= DEEP_MIN_SCORE || r.rank === 1 || isSenderLink(r)).slice(0, FINDING_LINK_CAP)) {
+  for (const l of ranked.filter((r) => r.score >= DEEP_MIN_SCORE || r.rank === 1 || addressFirst(r) > 0).slice(0, FINDING_LINK_CAP)) {
     for (const s of l.signals) { const f = signalFinding(s, l.url); if (f) findings.push(f); }
     if (l.displayMismatch) findings.push(textMismatchFinding(l));
-    if (l.brandMismatch) findings.push(brandMismatchFinding(l, claimed, 'link'));
+    // A brand claimed only from body mentions (medium confidence) is too weak to accuse every ordinary link: only a link
+    // the reader is asked to act on, a form or a look-alike is reported against it.
+    if (l.brandMismatch && (claimed.find((c) => c.brand === l.brandMismatch)?.confidence !== 'medium' || brandMismatchFinding(l, claimed, 'link').severity !== 'low')) findings.push(brandMismatchFinding(l, claimed, 'link'));
   }
   // OpenPhish is checked for every link, ranked or not.
   for (const l of ranked) if (l.openphish) findings.push(...openphishFindings(l.url, l.host, l.platform, l.openphish, false));
@@ -599,6 +633,14 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
       if (f) findings.push(f);
     }
     const link = byUrl.get(url);
+    if (isEstablished(lk)) {
+      findings.push(makeFinding({
+        id: 'url_domain_established', dimension: 'url', severity: 'info',
+        title: `${link?.registrableDomain ?? safeHost(url)} is an established domain: #${lk.domainRank!.toLocaleString('en-US')} in Tranco, ${Math.floor(lk.domainAgeDays! / 365)} year${lk.domainAgeDays! >= 730 ? 's' : ''} old, no detections`,
+        detail: 'A widely visited domain with years of history that no intelligence source flags. Context, not proof of safety: popular domains host user content and get hacked.',
+        source: 'Tranco + RDAP', exactness: 'related', reliability: 'medium', trust: 'independently_verified', indicator: { type: 'url', value: url },
+      }));
+    }
     if (lk.finalOpenphish && lk.finalUrl) findings.push(...openphishFindings(lk.finalUrl, safeHost(lk.finalUrl), null, lk.finalOpenphish, true));
     if (lk.finalBrandMismatch && link) findings.push(brandMismatchFinding({ ...link, url: lk.finalUrl ?? link.url, host: safeHost(lk.finalUrl ?? link.url), registrableDomain: registrableOf(safeHost(lk.finalUrl ?? link.url)), brandMismatch: lk.finalBrandMismatch, sources: [], text: null, signals: [] }, claimed, 'final'));
   }

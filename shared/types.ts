@@ -257,13 +257,18 @@ export interface UrlLookup {
     pulsedive: { observed: boolean; risk: string | null; threats: string[]; feeds: string[]; link: string | null } | null;
     urlscan: { scans: number; exactMatches: number; latest: { date: string | null; url: string | null; country: string | null; malicious: boolean | null; score: number | null; categories: string[]; brands: string[]; resultUrl: string | null } | null } | null;
   };
-  domain: { name: string; ageDays: number | null; registered: string | null; registrar: string | null; resolves: boolean | null; addresses: string[] } | null;
+  /** rank: position in the Tranco top-1M list of most visited sites (1 = most visited); null when not listed or not looked up. */
+  domain: { name: string; ageDays: number | null; registered: string | null; registrar: string | null; resolves: boolean | null; addresses: string[]; rank?: number | null } | null;
   trace: { performed: boolean; hops: UrlTraceHop[]; finalUrl: string | null; error?: string } | null;
   providers: ProviderStatus[];
 }
 
 /* -------------------------------------------------- Email address reputation (IPQualityScore) */
-/** One IPQualityScore Email Validation result: facts about the MAILBOX itself (exists, abuse history, fraud score). */
+/**
+ * One IPQualityScore Email Validation result: facts about the MAILBOX itself (exists, abuse history, disposable ...).
+ * IPQS's fraud score is deliberately not kept (29 Nov): it rates would-be shoppers, not senders of mail, and it flagged
+ * genuine senders.
+ */
 export interface EmailReputation {
   email: string;
   domain: string;
@@ -273,8 +278,6 @@ export interface EmailReputation {
   timedOut: boolean;
   /** Temporary error, broken SMTP handshake or catch-all server: `valid` may be unreliable. */
   suspect: boolean;
-  /** 0–100; IPQS treats 75+ as suspicious and 90+ as risky. null when not returned. */
-  fraudScore: number | null;
   /** Verified abuse (chargebacks, fake sign-ups, ...) seen for this address in the past few days. */
   recentAbuse: boolean;
   /** Appeared in a recent third-party data breach. Context only: very many genuine addresses have. */

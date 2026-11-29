@@ -13,6 +13,7 @@
 import { stoppedFinding, type ContentStop } from '../fileContent/score';
 import type { ContentFinding, ContentReport, UrlRecord } from '../fileContent/types';
 import type { FileTranslation } from '../fileContent/wording';
+import { CATEGORY_LABELS, type ContentCategoryId } from './content';
 import { check, makeFinding } from './findings';
 import type { CheckResult, Finding, Severity } from './types';
 
@@ -25,6 +26,13 @@ export type AttachmentContentOutcome =
   | { status: 'not_run'; reason: string };
 
 const SRC = 'content-analysis';
+/** Money asks the message-body rules report, by wording category: [category, finding id, title, detail]. */
+const MONEY_ASKS: [string, string, string, string][] = [
+  ['payroll', 'content_payroll_diversion', 'Asks to change payroll or direct-deposit details', 'Payroll diversion attacks impersonate an employee to move their salary to an attacker account. Verify with the employee in person or by phone.'],
+  ['payment_redirection', 'content_payment_redirection', 'Asks to pay into new or changed bank details', 'Changing where money is paid is the core of invoice and supplier fraud. Confirm any change of bank details by phone, using a number you already hold.'],
+  ['gift_card', 'content_gift_card_request', 'Asks for gift cards', 'Requests for gift-card codes are almost always fraud.'],
+];
+
 const RANK: Record<string, number> = { high: 3, medium: 2, low: 1, info: 0 };
 /** Rules whose findings are not about the file itself: lookups are reported by their own stages. */
 const NOT_FILE = new Set(['url-enrichment']);
@@ -79,6 +87,20 @@ export function attachmentContentResult(s: ContentSubject, o: AttachmentContentO
       detail: `${wording[0].detail ?? ''} Read from the text inside the attachment.`.trim(),
       source: SRC, exactness: 'exact', reliability: 'medium', indicator: indicator(s),
       evidence: (wording[0].evidence ?? []).slice(0, 4).map((e) => clip(e.excerpt, 200)),
+    }));
+  }
+
+  // A money ask written inside the attachment is the same fraud as one in the body ("update my direct deposit" in a PDF
+  // is how payroll diversion gets past body filters): it is reported under the same finding id, so it scores, groups and
+  // feeds the high-risk patterns exactly as the body version would. The evidence says where it was read.
+  for (const [cat, fid, ftitle, fdetail] of MONEY_ASKS) {
+    const w = wording.find((f) => f.categories?.includes(cat));
+    if (!w) continue;
+    const ev = (w.evidence ?? []).filter((e) => e.excerpt.startsWith(`${CATEGORY_LABELS[cat as ContentCategoryId]}:`)).slice(0, 3).map((e) => clip(e.excerpt, 200));
+    findings.push(makeFinding({
+      id: fid, dimension: 'content', severity: 'medium', title: `${ftitle} (in the attachment ${name})`,
+      detail: `${fdetail} The request is written inside the attachment, not the message body.`,
+      source: SRC, exactness: 'exact', reliability: 'medium', indicator: indicator(s), evidence: ev.length ? ev : [`read from the text of ${name}`],
     }));
   }
 

@@ -6,11 +6,19 @@
 import { refang } from '../domain';
 import { parseTargetUrl } from '../url';
 import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
-import { registrableOf } from './domains';
+import { isPlatformDomain, registrableOf, sameOrg } from './domains';
 import { LIMITS } from './types';
 
 /** Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage). */
-export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment';
+export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment' | 'reply_to' | 'mailto';
+
+/**
+ * Sources the parse stage adds from the message's addresses rather than from a link in it: the From domain ('sender'),
+ * and the domain of a Reply-To or contact address that belongs to a different organisation ('reply_to', 'mailto').
+ */
+export const ADDRESS_SOURCES: ReadonlySet<LinkSource> = new Set<LinkSource>(['sender', 'reply_to', 'mailto']);
+/** True for a source that is a real link in the message (or typed by the analyst), not a domain taken from an address. */
+export const isMessageSource = (s: string): boolean => !ADDRESS_SOURCES.has(s as LinkSource);
 
 export interface LinkWrapper { service: string; wrapperUrl: string; /** true when the original could only be recovered approximately */ approximate?: boolean }
 
@@ -234,8 +242,9 @@ export function extractLinks(input: { text?: string; html?: string | null; manua
 /**
  * The sender's own domain as a link, so it is investigated exactly like a URL found in the message body (same triage, same
  * OpenPhish check, same full lookup against every provider) and its findings flow into the verdict the same way.
- * Consumer mailbox providers (gmail.com, outlook.com ...) are included on purpose: the analyst asked for every sender
- * domain to be looked up. Returns null when the domain cannot be turned into a web URL.
+ * The parse stage does not call it for consumer mailbox providers and large mail platforms (gmail.com, outlook.com,
+ * yahoo.com ...): their website is the provider's, not the sender's, so a lookup or a rendered page says nothing about the
+ * message and only produces noise. Returns null when the domain cannot be turned into a web URL.
  */
 export function senderDomainLink(domain: string | null | undefined): ExtractedLink | null {
   const d = domain?.trim().toLowerCase().replace(/\.$/, '');
@@ -248,6 +257,56 @@ export function senderDomainLink(domain: string | null | undefined): ExtractedLi
     hasUserinfo: p.hasUserinfo, scheme: p.scheme, text: null, displayedUrl: null, displayedHost: null, displayMismatch: false,
     sources: ['sender'], wrapper: null, count: 1,
   };
+}
+
+/** Other-organisation address domains investigated per message (each costs a full lookup and may be rendered). */
+export const ADDRESS_LINK_MAX = 2;
+const EMAIL_IN_TEXT = /(?:mailto:)?[a-z0-9._%+-]{1,64}@((?:[a-z0-9-]{1,63}\.)+[a-z]{2,24})\b/gi;
+
+/** The domains of the e-mail addresses written in the message (bare or as mailto: links), in order of appearance. */
+export function addressDomainsInText(text: string, cap = 50): string[] {
+  const out: string[] = [];
+  for (const m of text.slice(0, 200_000).matchAll(EMAIL_IN_TEXT)) {
+    const d = m[1].toLowerCase();
+    if (!out.includes(d)) out.push(d);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+/**
+ * The domains of the Reply-To and contact addresses that belong to a different organisation than the From domain, as links
+ * investigated like the sender domain (full lookup, rendered page): "reply to sales@other-company.com" sends the
+ * conversation to a domain the visible sender does not control, and that domain is often days old or has no website.
+ * Left out: the From organisation itself, the recipients' own organisations (quoted threads, signatures), consumer
+ * mailbox providers and large mail platforms (gmail.com says nothing; the Reply-To finding already covers a free-mail
+ * Reply-To) and domains that
+ * do not parse. Reply-To comes first, then the addresses in the body; at most ADDRESS_LINK_MAX.
+ */
+export function addressDomainLinks(input: { fromDomain: string | null; replyTo: (string | null | undefined)[]; inBody: string[]; recipients: (string | null | undefined)[] }): ExtractedLink[] {
+  const out: ExtractedLink[] = [];
+  const skip = (d: string) => !d || sameOrg(d, input.fromDomain) || input.recipients.some((r) => sameOrg(d, r)) || isPlatformDomain(d) || out.some((l) => sameOrg(l.host, d));
+  const add = (domain: string | null | undefined, source: 'reply_to' | 'mailto') => {
+    const d = domain?.trim().toLowerCase().replace(/\.$/, '') ?? '';
+    if (out.length >= ADDRESS_LINK_MAX || skip(d)) return;
+    const link = senderDomainLink(registrableOf(d) ?? d);
+    if (link) out.push({ ...link, sources: [source] });
+  };
+  for (const d of input.replyTo) add(d, 'reply_to');
+  for (const d of input.inBody) add(d, 'mailto');
+  return out;
+}
+
+/** Adds the address-domain links after the sender domain, merging each into an identical link already in the list. */
+export function withAddressLinks(links: ExtractedLink[], extra: ExtractedLink[]): ExtractedLink[] {
+  const out = [...links];
+  let at = out.findIndex((l) => l.sources.includes('sender')) + 1;
+  for (const e of extra) {
+    const same = out.find((l) => l.normalized === e.normalized);
+    if (same) { for (const s of e.sources) if (!same.sources.includes(s)) same.sources.push(s); continue; }
+    out.splice(at++, 0, e);
+  }
+  return out;
 }
 
 /** Puts the sender-domain link first, merging it into an identical body link instead of listing the same URL twice. */

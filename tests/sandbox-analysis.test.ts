@@ -103,9 +103,9 @@ describe('page rules: scripts, frames, redirects, downloads', () => {
     assert.doesNotMatch(JSON.stringify(s), /[a-f0-9]{64}|bytes/);
   });
 
-  it('a hidden frame from another site is medium, a hidden same-site frame low', () => {
-    assert.equal(hiddenFrames(ctx(capture({ iframes: [{ src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }] })))[0].severity, 'medium');
-    assert.equal(hiddenFrames(ctx(capture({ iframes: [{ src: 'https://secure-login.example.net/t', host: 'secure-login.example.net', hidden: true, width: 1, height: 1, sandboxed: false }] })))[0].severity, 'low');
+  it('hidden frames, from another site or the same one, are listed but never counted', () => {
+    assert.equal(hiddenFrames(ctx(capture({ iframes: [{ src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }] })))[0].severity, 'info');
+    assert.equal(hiddenFrames(ctx(capture({ iframes: [{ src: 'https://secure-login.example.net/t', host: 'secure-login.example.net', hidden: true, width: 1, height: 1, sandboxed: false }] })))[0].severity, 'info');
     assert.deepEqual(hiddenFrames(ctx(capture({ iframes: [{ src: 'https://www.youtube.com/embed/x', host: 'www.youtube.com', hidden: false, width: 560, height: 315, sandboxed: false }] }))), []);
   });
 
@@ -294,13 +294,15 @@ describe('M4: common legitimate pages do not tip into Suspicious', () => {
   it('a brand in the title plus a hidden doubleclick.net frame is not Suspicious', () => {
     const c = capture({ finalUrl: 'https://news.example.org/a', finalHost: 'news.example.org', title: 'PayPal raises fees, analysts say', iframes: [{ src: 'https://ad.doubleclick.net/x', host: 'ad.doubleclick.net', hidden: true, width: 0, height: 0, sandboxed: false }] });
     const s = analyzePage(c, []).signals;
-    assert.equal(s.find((x) => x.id.startsWith('sandbox-hidden-iframe'))?.severity, 'low');
+    assert.equal(s.find((x) => x.id.startsWith('sandbox-hidden-iframe'))?.severity, 'info');
     assert.equal(verdict(c), 'no_detections');
   });
 
-  it('an unknown hidden foreign frame is still medium', () => {
+  it('a hidden foreign frame, even from an unknown site, is listed but never counted (CAPTCHA widgets are everywhere)', () => {
     const s = hiddenFrames(ctx(capture({ iframes: [{ src: 'https://ad.doubleclick.net/x', host: 'ad.doubleclick.net', hidden: true, width: 0, height: 0, sandboxed: false }, { src: 'https://ek.attacker.example.org/', host: 'ek.attacker.example.org', hidden: true, width: 0, height: 0, sandboxed: false }] })));
-    assert.deepEqual(s.map((x) => [x.id, x.severity]), [['sandbox-hidden-iframe', 'medium']]);
+    assert.deepEqual(s.map((x) => [x.id, x.severity]), [['sandbox-hidden-iframe', 'info']]);
+    const captcha = hiddenFrames(ctx(capture({ finalHost: 'portalservicos.senatran.serpro.gov.br', iframes: [{ src: 'https://newassets.hcaptcha.com/captcha/v1/x/static/hcaptcha.html', host: 'newassets.hcaptcha.com', hidden: true, width: 0, height: 0, sandboxed: false }] })));
+    assert.equal(captcha[0].severity, 'info');
   });
 
   it('a brand title + password form posting to an unknown host is the conclusive credential-harvesting page; posting to its own host is Suspicious', () => {
