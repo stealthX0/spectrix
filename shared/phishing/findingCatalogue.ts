@@ -79,6 +79,7 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   spf_independent_pass: 'Spectrix re-ran SPF and the sending IP is authorised by the envelope domain. Supporting evidence only.',
   auth_conflict: 'The authentication evidence contradicts itself (headers altered, or receiver policy differs).',
   arc_chain_failed: 'The ARC chain was reported as failed after forwarding.',
+  auth_failed_before_relay: 'DMARC failed where the message entered and only passed after it was relayed (laundered through a shared mail platform).',
   multiple_from_headers: 'The message has more than one From header, a known spoofing trick.',
   self_addressed_unauthenticated: 'The From address is also the recipient and nothing authenticates it for the From domain (the victim\'s own address forged, typical of extortion scams).',
   own_domain_unauthenticated: 'The sender uses the recipient\'s own domain (a different mailbox) and nothing authenticates it for that domain (a forged colleague or internal system).',

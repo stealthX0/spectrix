@@ -5,6 +5,8 @@ import { parseSubmission } from '../shared/phishing/parse';
 import { deepCandidatesOf, signalFinding, triageLinks, type TriageContext } from '../shared/phishing/urlTriage';
 import { pickRenderTargets, RENDER_MAX } from '../shared/phishing/renderedPage';
 import { pointsFor } from '../shared/phishing/verdictRules';
+import { computeVerdict } from '../shared/phishing/verdict';
+import { analyzeEmailHeaders } from '../shared/phishing/forensics';
 
 const ctx: TriageContext = { senderDomains: ['wide-groupe.example'], claimedBrands: [], claimedDomains: [] };
 const HEADERS = [
@@ -77,5 +79,50 @@ describe('a domain that does not resolve is a suspicious trait', () => {
     assert.equal(f.id, 'url_domain_dead');
     assert.equal(f.severity, 'medium');
     assert.ok(pointsFor(f).points > pointsFor({ ...f, severity: 'low' }).points);
+  });
+});
+
+/** A spoof relayed through a Microsoft 365 tenant: the first hop failed DMARC, the final header says pass. */
+const relayed = (arcSealer = 'microsoft.com', firstHop = 'spf=softfail (sender ip is 203.0.113.9) smtp.mailfrom=wide-groupe.example; dmarc=fail (p=reject sp=reject pct=100) action=oreject header.from=wide-groupe.example; dkim=none (message not signed)') => [
+  'Received: from AM8PR07MB8105.eurprd07.prod.outlook.com (2603:10a6:20b:36c::13) by DB8PR07MB6345.eurprd07.prod.outlook.com with HTTPS; Tue, 24 Nov 2026 12:44:36 +0000',
+  'ARC-Seal: i=2; a=rsa-sha256; s=arcselector10001; d=microsoft.com; cv=pass; b=AAAA',
+  'ARC-Authentication-Results: i=2; mx.microsoft.com 1; spf=pass (sender ip is 2a01:111:f403:c20a::1) smtp.mailfrom=wide-groupe.example; dmarc=pass (p=reject sp=reject pct=100) action=none header.from=wide-groupe.example; dkim=none (message not signed); arc=pass',
+  'Authentication-Results: mx.microsoft.com 1; spf=pass (sender IP is 2a01:111:f403:c20a::1) smtp.mailfrom=wide-groupe.example; dkim=none (message not signed) header.d=none;dmarc=pass action=none header.from=wide-groupe.example;compauth=pass reason=100',
+  'Received: from PA5P264CU001.outbound.protection.outlook.com (2a01:111:f403:c20a::1) by MAD0EPF000008C2.mail.protection.outlook.com (2603:10b6:140::1c6) with Microsoft SMTP Server; Tue, 24 Nov 2026 12:44:28 +0000',
+  `ARC-Seal: i=1; a=rsa-sha256; s=arcselector10001; d=${arcSealer}; cv=none; b=BBBB`,
+  `ARC-Authentication-Results: i=1; mx.microsoft.com 1; ${firstHop}`,
+  'Received: from [127.0.0.1] (203.0.113.9) by PA1PEPF000CC3FA.mail.protection.outlook.com (10.167.242.5) with Microsoft SMTP Server; Tue, 24 Nov 2026 12:44:26 +0000',
+  'From: Antoine G <antoine@wide-groupe.example>',
+  'To: <buyer@recipient.example>',
+  'Subject: Request',
+  'Date: Tue, 24 Nov 2026 12:44:25 +0000',
+].join('\n');
+
+describe('authentication that failed at an earlier hop and passed only after relaying', () => {
+  it('ARC hop 1 sealed by the receiver with DMARC fail: a high finding, and the final pass is no longer a mitigation', async () => {
+    const fx = analyzeEmailHeaders(relayed(), {});
+    const ef = fx.authentication.earlierFailure!;
+    assert.deepEqual([ef.where, ef.trust, ef.spf, ef.ip, ef.dmarc, ef.policy, ef.action], ['ARC hop 1 (sealed by microsoft.com)', 'receiver_reported', 'softfail', '203.0.113.9', 'fail', 'reject', 'oreject']);
+    const f = fx.findings.find((x) => x.id === 'auth_failed_before_relay')!;
+    assert.equal(f.severity, 'high');
+    assert.match(f.detail, /policy was overridden/);
+    assert.match(fx.checks.find((c) => c.id === 'auth.dmarc')!.result ?? '', /failed at an earlier hop/);
+
+    const r = await parseSubmission({ headers: relayed(), body: 'Please reply.' });
+    const v = computeVerdict({ parse: r, findings: r.findings, checks: r.checks.map((c) => ({ id: c.id, label: c.label, status: c.status, result: c.result ?? null })) });
+    assert.ok(!v.mitigating.some((m) => /DMARC pass|SPF passed/.test(m)));
+  });
+
+  it('a sealer outside the receiving organisation is unverified and medium', () => {
+    const fx = analyzeEmailHeaders(relayed('relay.example'), {});
+    assert.equal(fx.authentication.earlierFailure?.trust, 'unverified');
+    assert.equal(fx.findings.find((x) => x.id === 'auth_failed_before_relay')?.severity, 'medium');
+  });
+
+  it('ordinary forwarding (the first hop passed) and a final failure raise nothing', () => {
+    const fx = analyzeEmailHeaders(relayed('microsoft.com', 'spf=pass smtp.mailfrom=wide-groupe.example; dmarc=pass action=none header.from=wide-groupe.example; dkim=pass header.d=wide-groupe.example'), {});
+    assert.equal(fx.authentication.earlierFailure, null);
+    const failing = analyzeEmailHeaders(relayed().replace(/^Authentication-Results:.*$/m, 'Authentication-Results: mx.microsoft.com 1; spf=softfail smtp.mailfrom=wide-groupe.example; dmarc=fail action=oreject header.from=wide-groupe.example'), {});
+    assert.equal(failing.authentication.earlierFailure, null, 'a final failure is reported by the ordinary DMARC findings');
   });
 });

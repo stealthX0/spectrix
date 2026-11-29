@@ -108,6 +108,7 @@ export const POINTS: Record<string, Spec> = {
   spf_independent_pass: 0,
   auth_conflict: 6,
   arc_chain_failed: 6,
+  auth_failed_before_relay: by({ high: 18, medium: 8 }), // DMARC failed at an earlier hop (ARC / X-MS-Exchange-Authentication-Results), passed only after relaying
   multiple_from_headers: 20,
   self_addressed_unauthenticated: by({ high: 18, medium: 10 }), // above strongSingle on its own: a forged own-address sender needs no wording to be suspicious
   own_domain_unauthenticated: by({ high: 16, medium: 10 }), // high only when Microsoft 365 confirms it arrived from the internet
@@ -221,7 +222,7 @@ const SENDER_IMPERSONATION = new Set([
   'sender_domain_lookalikes_claimed_org', 'sender_domain_homograph', 'sender_domain_lookalike', 'sender_domain_brand_misuse', 'sender_domain_differs_from_claimed_org',
   'display_name_brand_spoof', 'sender_address_names_other_org', 'content_brand_impersonation', 'sender_domain_credential_words',
 ]);
-const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed']);
+const AUTH_FAILURE = new Set(['auth_all_failed', 'self_addressed_unauthenticated', 'own_domain_unauthenticated', 'receiver_verdict_spoof', 'spf_fail', 'spf_softfail', 'dkim_fail', 'dmarc_fail', 'dmarc_policy_not_applied', 'spf_independent_fail', 'spf_independent_disagrees', 'dkim_domain_mismatch', 'spf_domain_mismatch', 'arc_chain_failed', 'auth_failed_before_relay']);
 const IP_REPUTATION = new Set(['sender_ip_abuse_reports', 'sender_ip_vt_detections', 'sender_ip_pulsedive', 'sender_ip_known_abuser', 'sender_ip_tor', 'sender_ip_anonymizer', 'sender_ip_compromised']);
 const ADDRESS_REPUTATION = new Set(['sender_address_spam_domain', 'sender_address_disposable', 'sender_address_no_mx', 'sender_address_misspelt_domain', 'sender_address_free_subdomain', 'sender_address_recent_abuse', 'sender_address_fraud_score', 'sender_address_mailbox_missing', 'sender_address_risky_tld']);
 const URL_REPUTATION = new Set(['url_listed_phishing', 'url_listed_malware', 'url_engine_detections', 'url_engine_suspicious', 'url_scan_malicious', 'url_host_scan_malicious', 'url_threat_intel_rating', 'url_dns_blocked', 'url_host_listed', 'url_blocklisted_host']);

@@ -375,9 +375,11 @@ export function computeVerdict(input: VerdictInput): Verdict {
   /* 8. supporting evidence (never subtracts risk) */
   const mitigating: string[] = [];
   const auth = parse.forensics?.authentication;
-  if (auth?.dmarc?.result === 'pass' && auth.dmarc.trust === 'receiver_reported') mitigating.push('The receiving server reported DMARC pass (as supplied in the headers).');
+  // A pass that only appeared after relaying (an earlier hop recorded DMARC fail) is not supporting evidence.
+  const relayedPass = !!auth?.earlierFailure;
+  if (!relayedPass && auth?.dmarc?.result === 'pass' && auth.dmarc.trust === 'receiver_reported') mitigating.push('The receiving server reported DMARC pass (as supplied in the headers).');
   if (auth?.alignment.dkimAligned) mitigating.push('A DKIM signature aligns with the From domain.');
-  if (auth?.alignment.spfAligned) mitigating.push('SPF passed for the From domain.');
+  if (!relayedPass && auth?.alignment.spfAligned) mitigating.push('SPF passed for the From domain.');
   if (findings.some((f) => f.id === 'spf_independent_pass')) mitigating.push('Spectrix re-checked SPF and the sending IP is authorised by the envelope domain.');
   if (findings.some((f) => f.id === 'attachment_hash_known_good')) mitigating.push('An attachment matches a known file in the CIRCL database.');
   if (mitigating.length) notes.push('These show the sender is authenticated, not that the message is harmless: an authenticated sender can still send phishing.');
