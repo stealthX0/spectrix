@@ -1,5 +1,7 @@
 # frame-src: only the Browserless shared-fleet region hosts, for the URL sandbox live view (shared/sandbox.ts BROWSERLESS_HOSTS;
 # the viewer's WebSocket runs inside that frame, so connect-src stays 'self').
+# script-src 'wasm-unsafe-eval' lets the bundled QR decoder (zxing-wasm, src/lib/qr.ts) compile WebAssembly. It allows
+# WebAssembly compilation only: JavaScript eval() and new Function() stay blocked.
 # style-src has no 'unsafe-inline'. The hash allows the one <style> cytoscape injects for the graph:
 #   .__________cytoscape_container { position: relative; }   -> update it if a cytoscape upgrade changes that text.
 /*
@@ -10,7 +12,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'sha256-pgvDUBa4IjFA2yuSJ2cqcyxmNYJMborsd0ORcRv9vw8='; img-src 'self' data:; connect-src 'self'; frame-src https://production-sfo.browserless.io https://production-lon.browserless.io https://production-ams.browserless.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'sha256-pgvDUBa4IjFA2yuSJ2cqcyxmNYJMborsd0ORcRv9vw8='; img-src 'self' data:; connect-src 'self'; frame-src https://production-sfo.browserless.io https://production-lon.browserless.io https://production-ams.browserless.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

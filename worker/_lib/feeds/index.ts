@@ -1,0 +1,278 @@
+/**
+ * Threat-feed hub: public block and context lists, downloaded once, indexed in memory and checked by every URL and IP
+ * lookup. Generalises worker/_lib/openphish.ts to any list.
+ *
+ * - Only fixed feed hosts are contacted; nothing an analyst submits is ever sent to a feed host or cached. The feed
+ *   download itself is public data, so `cached()` may share it across isolates.
+ * - Each download draws on the feed's daily budget in PROVIDER_BUDGETS (worker/_lib/ratelimit.ts), and only when a real
+ *   download happens. A failed refresh or a spent budget falls back to the previous copy, reported as stale; with no copy
+ *   at all the lookup shows the feed as a failed step, never as a clean answer.
+ * - `weight` decides what a listing may do: only `confirmed` (curated, low false-positive) lists can make something
+ *   Malicious on their own; `strong` and `weak` only add risk; `context` adds an information note (e.g. "Microsoft 365
+ *   infrastructure") and never risk.
+ * - An operator can switch any feed off with FEEDS_DISABLED="torexit,phishdb" (shown as a skipped step).
+ */
+import { ApiError } from '../errors';
+import { USER_AGENT } from '../safeFetch';
+import { cached } from '../cache';
+import { takeProviderBudget } from '../ratelimit';
+import type { Env } from '../env';
+import { parseCIDR, parseIP, normalizeIP } from '../../../shared/ip';
+import { skipped, track } from '../providers';
+import type { ProviderStatus, UrlSignal } from '../../../shared/types';
+
+export type FeedKind = 'ip' | 'cidr' | 'domain';
+export type FeedWeight = 'confirmed' | 'strong' | 'weak' | 'context';
+
+export interface FeedDef {
+  /** Also the PROVIDER_BUDGETS key. */
+  id: string;
+  /** Shown as the provider step. */
+  label: string;
+  /** Fixed https URL, never user input. */
+  url(env: Env): string;
+  kind: FeedKind;
+  freshMs: number;
+  maxBytes: number;
+  weight: FeedWeight;
+  /** Plain-language meaning of a listing, for the finding's detail. */
+  means: string;
+  parse(text: string): string[];
+}
+
+const MAX_ITEMS = 500_000;
+const lines = (t: string): string[] => t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith(';'));
+const ipOnly = (s: string): string | null => normalizeIP(s.trim());
+const domainOnly = (s: string): string | null => {
+  const d = s.trim().toLowerCase().replace(/\.$/, '');
+  return /^(?=.{3,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(d) ? d : null;
+};
+const isGuid = (s: string | undefined): s is string => !!s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+/** Used when the deployment sets no M365_CLIENT_REQUEST_ID: Microsoft only asks that a client reuse one GUID. */
+export const DEFAULT_M365_CLIENT_ID = '8f2c4c9e-5b8e-4b6f-9a51-3c1f0d7e2a64';
+
+/** Feodo Tracker IP blocklist: an array of objects carrying `ip_address` (documented format of ipblocklist.json). */
+export function parseFeodo(text: string): string[] {
+  let rows: unknown;
+  try { rows = JSON.parse(text); } catch { throw new ApiError(502, 'UPSTREAM_ERROR', 'Feodo Tracker list is not valid JSON.'); }
+  if (!Array.isArray(rows)) throw new ApiError(502, 'UPSTREAM_ERROR', 'Feodo Tracker list has an unexpected shape.');
+  return rows.map((r) => (r && typeof r === 'object' ? ipOnly(String((r as { ip_address?: unknown }).ip_address ?? '')) : null)).filter((x): x is string => !!x);
+}
+
+/** Spamhaus DROP JSON: one JSON object per line with `cidr`; the last line is a metadata record without one. */
+export function parseSpamhausDrop(text: string): string[] {
+  return lines(text).map((l) => {
+    try { const c = (JSON.parse(l) as { cidr?: unknown }).cidr; return typeof c === 'string' && parseCIDR(c) ? c : null; } catch { return null; }
+  }).filter((x): x is string => !!x);
+}
+
+/** Microsoft 365 endpoints web service: [{ ips?: string[] }] → every IPv4 / IPv6 range Microsoft lists. */
+export function parseM365Endpoints(text: string): string[] {
+  let rows: unknown;
+  try { rows = JSON.parse(text); } catch { throw new ApiError(502, 'UPSTREAM_ERROR', 'Microsoft 365 endpoint list is not valid JSON.'); }
+  if (!Array.isArray(rows)) throw new ApiError(502, 'UPSTREAM_ERROR', 'Microsoft 365 endpoint list has an unexpected shape.');
+  const out = new Set<string>();
+  for (const r of rows) for (const ip of (r && typeof r === 'object' && Array.isArray((r as { ips?: unknown }).ips) ? (r as { ips: unknown[] }).ips : [])) if (typeof ip === 'string' && parseCIDR(ip)) out.add(ip);
+  return [...out];
+}
+
+export const FEEDS: readonly FeedDef[] = [
+  {
+    id: 'feodo', label: 'Feodo Tracker (botnet C2)', kind: 'ip', weight: 'confirmed', freshMs: 30 * 60_000, maxBytes: 2_000_000,
+    url: () => 'https://feodotracker.abuse.ch/downloads/ipblocklist.json', parse: parseFeodo,
+    means: 'abuse.ch Feodo Tracker lists this address as a botnet command-and-control server (Emotet, QakBot, Dridex and similar loaders).',
+  },
+  {
+    id: 'spamhausdrop', label: 'Spamhaus DROP', kind: 'cidr', weight: 'strong', freshMs: 60 * 60_000, maxBytes: 1_000_000,
+    url: () => 'https://www.spamhaus.org/drop/drop_v4.json', parse: parseSpamhausDrop,
+    means: 'Spamhaus DROP lists the network as hijacked or run by criminals ("Don’t Route Or Peer"). Legitimate traffic from it is rare.',
+  },
+  {
+    id: 'torexit', label: 'Tor exit nodes', kind: 'ip', weight: 'weak', freshMs: 30 * 60_000, maxBytes: 500_000,
+    url: () => 'https://check.torproject.org/torbulkexitlist', parse: (t) => lines(t).map(ipOnly).filter((x): x is string => !!x),
+    means: 'The address is a Tor exit node: whoever used it is anonymised. Common in account-takeover sign-ins, but also used by privacy-minded people.',
+  },
+  {
+    id: 'phishdb', label: 'Phishing.Database (active domains)', kind: 'domain', weight: 'weak', freshMs: 60 * 60_000, maxBytes: 8_000_000,
+    url: () => 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', parse: (t) => lines(t).map(domainOnly).filter((x): x is string => !!x),
+    means: 'The volunteer-run Phishing.Database lists the domain as an active phishing domain. Treat it as one weak source and look for corroboration.',
+  },
+  {
+    id: 'm365endpoints', label: 'Microsoft 365 IP ranges', kind: 'cidr', weight: 'context', freshMs: 6 * 60 * 60_000, maxBytes: 2_000_000,
+    url: (env) => `https://endpoints.office.com/endpoints/Worldwide?ClientRequestId=${isGuid(env.M365_CLIENT_REQUEST_ID) ? env.M365_CLIENT_REQUEST_ID : DEFAULT_M365_CLIENT_ID}`,
+    parse: parseM365Endpoints,
+    means: 'The address is in a range Microsoft publishes for Microsoft 365. Mail and sign-ins relayed by Microsoft come from these ranges, so the address says little about the real sender.',
+  },
+];
+
+/* ------------------------------------------------------------------ index */
+
+interface CidrEntry { version: 4 | 6; base: bigint; prefix: number }
+export interface FeedIndex { id: string; fetchedAt: number; size: number; set: Set<string>; cidrs: CidrEntry[] }
+export interface LoadedFeed { index: FeedIndex; stale: boolean }
+
+export function buildFeedIndex(def: FeedDef, items: string[], fetchedAt: number): FeedIndex {
+  const set = new Set<string>();
+  const cidrs: CidrEntry[] = [];
+  for (const it of items.slice(0, MAX_ITEMS)) {
+    if (def.kind === 'cidr') {
+      const c = parseCIDR(it);
+      if (c) cidrs.push({ version: c.version as 4 | 6, base: c.base, prefix: c.prefix });
+    } else set.add(it.toLowerCase());
+  }
+  return { id: def.id, fetchedAt, size: def.kind === 'cidr' ? cidrs.length : set.size, set, cidrs };
+}
+
+const BITS = { 4: 32n, 6: 128n } as const;
+function inCidr(ip: { version: number; value: bigint }, c: CidrEntry): boolean {
+  if (ip.version !== c.version) return false;
+  const shift = BITS[c.version] - BigInt(c.prefix);
+  return (ip.value >> shift) === (c.base >> shift);
+}
+
+/**
+ * Whether the index lists the IP, or the host name or one of its parents down to the registrable domain (never a bare
+ * public or shared-hosting suffix such as github.io, which would match every site on it).
+ */
+export function matchFeed(def: FeedDef, idx: FeedIndex, q: { ip?: string | null; domain?: string | null; registrable?: string | null }): boolean {
+  if (q.ip && (def.kind === 'ip' || def.kind === 'cidr')) {
+    const p = parseIP(q.ip);
+    if (!p) return false;
+    if (def.kind === 'ip') return idx.set.has(normalizeIP(q.ip) ?? q.ip);
+    return idx.cidrs.some((c) => inCidr(p, c));
+  }
+  if (q.domain && def.kind === 'domain') {
+    const host = q.domain.toLowerCase().replace(/\.$/, '');
+    const floor = (q.registrable ?? host).toLowerCase();
+    const labels = host.split('.');
+    for (let i = 0; i < labels.length - 1; i++) {
+      const cand = labels.slice(i).join('.');
+      if (cand.length < floor.length) break;
+      if (idx.set.has(cand)) return true;
+    }
+  }
+  return false;
+}
+
+/* ------------------------------------------------------------------ loading */
+
+const memo = new Map<string, FeedIndex>();
+const inflight = new Map<string, Promise<FeedIndex>>();
+
+async function download(env: Env, def: FeedDef): Promise<string[]> {
+  let res: Response;
+  try {
+    res = await fetch(def.url(env), { headers: { 'user-agent': USER_AGENT, accept: 'application/json, text/plain' }, signal: AbortSignal.timeout(10_000) });
+  } catch (e) {
+    const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    throw new ApiError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', `${def.label} ${timeout ? 'timed out' : 'unreachable'}.`);
+  }
+  if (!res.ok) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} returned HTTP ${res.status}.`);
+  // Bounded read: a truncated list would silently miss entries, so an oversized one is an error, not a partial answer.
+  const reader = res.body?.getReader();
+  if (!reader) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} returned no body.`);
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > def.maxBytes) { await reader.cancel().catch(() => undefined); throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} is larger than expected.`); }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(bytes);
+  let off = 0;
+  for (const c of chunks) { all.set(c, off); off += c.byteLength; }
+  const items = def.parse(new TextDecoder().decode(all));
+  if (!items.length) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} was empty.`);
+  return items.slice(0, MAX_ITEMS);
+}
+
+export const feedDisabled = (env: Env, id: string): boolean => (env.FEEDS_DISABLED ?? '').split(',').map((s) => s.trim().toLowerCase()).includes(id);
+
+export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, def: FeedDef, now = Date.now()): Promise<LoadedFeed> {
+  const prev = memo.get(def.id);
+  if (prev && now - prev.fetchedAt < def.freshMs) return { index: prev, stale: false };
+  try {
+    let p = inflight.get(def.id);
+    if (!p) {
+      p = (async () => {
+        // One time slot per refresh interval, so isolates share a copy; the budget is only spent on a real download.
+        const slot = Math.floor(now / def.freshMs);
+        const { value } = await cached<{ fetchedAt: number; items: string[] }>(ctx, `feed:${def.id}:${slot}`, async () => {
+          const budget = await takeProviderBudget(ctx.env, def.id, now);
+          if (!budget.ok) throw new ApiError(502, 'PROVIDER_BUDGET', budget.why ?? `${def.label} download budget reached.`);
+          return { value: { fetchedAt: now, items: await download(ctx.env, def) }, ttl: Math.floor(def.freshMs / 1000) };
+        });
+        return buildFeedIndex(def, value.items, value.fetchedAt);
+      })().finally(() => inflight.delete(def.id));
+      inflight.set(def.id, p);
+    }
+    const idx = await p;
+    memo.set(def.id, idx);
+    return { index: idx, stale: false };
+  } catch (e) {
+    if (prev) return { index: prev, stale: true };
+    throw e;
+  }
+}
+
+/** Test hook. */
+export function resetFeedMemory(): void {
+  memo.clear();
+  inflight.clear();
+}
+
+/* ------------------------------------------------------------------ checking */
+
+export interface FeedHit { id: string; label: string; weight: FeedWeight; means: string; stale: boolean; via: 'direct' | 'resolved' }
+
+/**
+ * Checks every feed for one indicator, each as a visible provider step. `resolved` are the addresses a domain resolves
+ * to: a hit there is reported, but one level weaker and never as confirmation (shared hosting puts many sites on one IP).
+ */
+export async function checkFeeds(
+  ctx: { env: Env; waitUntil(p: Promise<unknown>): void },
+  providers: ProviderStatus[],
+  q: { ip?: string | null; domain?: string | null; registrable?: string | null; resolved?: string[] },
+  opts: { suffix?: string; kinds?: FeedKind[]; now?: number } = {},
+): Promise<FeedHit[]> {
+  const hits: FeedHit[] = [];
+  const resolved = (q.resolved ?? []).slice(0, 8);
+  const wanted = FEEDS.filter((d) => {
+    if (opts.kinds && !opts.kinds.includes(d.kind)) return false;
+    if (d.kind === 'domain') return !!q.domain;
+    // A context list (Microsoft 365 ranges) only describes the address itself, never a domain's resolved addresses.
+    return !!q.ip || (resolved.length > 0 && d.weight !== 'context');
+  });
+  await Promise.all(wanted.map(async (def) => {
+    const name = `${def.label}${opts.suffix ?? ''}`;
+    if (feedDisabled(ctx.env, def.id)) { skipped(providers, name, 'Switched off with FEEDS_DISABLED'); return; }
+    await track(providers, name, async () => {
+      const { index, stale } = await loadFeed(ctx, def, opts.now);
+      if (matchFeed(def, index, q)) hits.push({ id: def.id, label: def.label, weight: def.weight, means: def.means, stale, via: 'direct' });
+      else if (def.kind !== 'domain' && def.weight !== 'context' && resolved.some((ip) => matchFeed(def, index, { ip }))) hits.push({ id: def.id, label: def.label, weight: def.weight, means: def.means, stale, via: 'resolved' });
+      if (stale) throw new ApiError(502, 'UPSTREAM_ERROR', `Checked against a copy from ${new Date(index.fetchedAt).toISOString()}: the refresh failed.`);
+      return true;
+    });
+  }));
+  return hits;
+}
+
+const SEVERITY: Record<Exclude<FeedWeight, 'context'>, UrlSignal['severity']> = { confirmed: 'critical', strong: 'high', weak: 'medium' };
+const WEAKER: Record<UrlSignal['severity'], UrlSignal['severity']> = { critical: 'high', high: 'medium', medium: 'low', low: 'low', info: 'info' };
+
+/** The URL findings for feed hits. Only a direct hit on a `confirmed` feed carries `confirmed`. */
+export function feedSignals(hits: FeedHit[]): UrlSignal[] {
+  return hits.map((h) => {
+    if (h.weight === 'context') return { id: `feed-${h.id}`, severity: 'info', source: `feed-${h.id}`, title: `In ${h.label}`, detail: h.means };
+    const direct = h.via === 'direct';
+    const severity = direct ? SEVERITY[h.weight] : WEAKER[SEVERITY[h.weight]];
+    return {
+      id: `feed-${h.id}${direct ? '' : '-resolved'}`, severity, source: `feed-${h.id}`,
+      title: direct ? `Listed by ${h.label}` : `The domain resolves to an address listed by ${h.label}`,
+      detail: `${h.means}${direct ? '' : ' The listing is for an address the domain resolves to, not for the domain itself; shared hosting can put unrelated sites on one address.'}${h.stale ? ' Matched a cached copy older than the refresh interval.' : ''}`,
+      ...(direct && h.weight === 'confirmed' ? { confirmed: true } : {}),
+    };
+  });
+}

@@ -33,6 +33,7 @@ import { freeHostLogin } from './pageRules/hosting';
 import { cryptominer, seedHarvest, walletDrainer } from './pageRules/crypto';
 import { cardSkimmer, fakeShop, investmentScam, keylogger, webmailKit } from './pageRules/credential';
 import { antiAnalysis, bitb, gated, htmlSmuggling, prefilledVictim, pushLure, scarewareTrap } from './pageRules/behaviour';
+import { aitmCredentialPost, aitmGate, aitmProxy } from './pageRules/aitm';
 import type { Combination, UrlSeverity, UrlSignal } from './types';
 
 // The shared building blocks live in shared/pageRules/core.ts (so the rule modules can use them without an import
@@ -596,6 +597,7 @@ export const TECHNIQUES: readonly { re: RegExp; name: string; min?: UrlSeverity 
   { re: /^(?:sandbox-consentfix|oauth-localhost-first-party)$/, name: 'First-party app abuse (ConsentFix)' },
   { re: /^sandbox-cophish$/, name: 'First-party app abuse (CoPhish)' },
   { re: /^sandbox-ms-aitm-clone$/, name: 'Cloned Microsoft sign-in / adversary-in-the-middle' },
+  { re: /^sandbox-aitm-(?:gate|proxy|proxy-path|cred-post)$/, name: 'Cloned Microsoft sign-in / adversary-in-the-middle' },
   { re: /^sandbox-(?:clickfix|fake-captcha)$/, name: 'Fake CAPTCHA / ClickFix (paste and run)' },
   { re: /^sandbox-tech-support-scam$/, name: 'Tech-support scam' },
   { re: /^sandbox-brand-(?!title-)[a-z0-9]+$/, name: 'Brand-impersonating credential phishing' },
@@ -662,6 +664,9 @@ export const PAGE_RULES: PageRule[] = [
   { id: 'consentfix', title: 'First-party app abuse: ConsentFix (copy the localhost URL)', run: consentFix },
   { id: 'cophish', title: 'First-party app abuse: CoPhish (Copilot Studio agent consent)', run: coPhish },
   { id: 'ms-clone', title: 'Cloned Microsoft sign-in / adversary-in-the-middle kit', run: msSigninClone },
+  { id: 'aitm-gate', title: 'Turnstile / hCaptcha gate in front of a Microsoft sign-in clone', run: aitmGate },
+  { id: 'aitm-proxy', title: 'Microsoft sign-in relayed through a third-party host (AiTM proxy)', run: aitmProxy },
+  { id: 'aitm-cred-post', title: 'Microsoft sign-in fields posted to the clone’s own host', run: aitmCredentialPost },
   { id: 'credential-forms', title: 'Credential, card and one-time-code forms and where they post', run: credentialForms },
   { id: 'brand', title: 'Brand named on a host the brand does not own', run: brandImpersonation },
   { id: 'lookalike', title: 'Look-alike or homoglyph final host and form destinations', run: lookalikeHosts },

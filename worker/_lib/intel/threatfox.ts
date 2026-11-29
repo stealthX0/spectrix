@@ -24,3 +24,23 @@ export async function threatfoxIocs(env: Env, entity: PivotRoot): Promise<Threat
   const mine = entity.type !== 'ip' ? rows : rows.filter((x) => typeof x.ioc === 'string' && (x.ioc === entity.value || x.ioc.startsWith(`${entity.value}:`) || x.ioc.startsWith(`[${entity.value}]:`)));
   return mine.slice(0, MAX_IOCS);
 }
+
+/** IOCs ThreatFox links to a file hash (MD5 or SHA-256 of a payload); an empty array when it has none. */
+export async function threatfoxHash(env: Env, hash: string): Promise<ThreatfoxIoc[]> {
+  const r = await postJson<ThreatfoxResponse>('https://threatfox-api.abuse.ch/api/v1/', { query: 'search_hash', hash }, { 'Auth-Key': env.ABUSECH_AUTH_KEY ?? '' });
+  if (r.query_status === 'no_result') return [];
+  if (r.query_status !== 'ok') throw upstream(`ThreatFox answered "${String(r.query_status ?? 'nothing').slice(0, 40)}".`);
+  return (Array.isArray(r.data) ? r.data : []).filter((x): x is ThreatfoxIoc => typeof x === 'object' && x !== null).slice(0, MAX_IOCS);
+}
+
+/** ThreatFox IOCs at or above this confidence count as confirmation in a lookup (abuse.ch's own scale, 0 to 100). */
+export const THREATFOX_CONFIRMED = 75;
+
+/** A one-line summary of IOCs for a finding: families, threat types and the highest confidence. */
+export function threatfoxSummary(iocs: ThreatfoxIoc[]): { families: string[]; types: string[]; confidence: number | null; reference: string | null } {
+  const families = [...new Set(iocs.map((i) => (typeof i.malware_printable === 'string' ? i.malware_printable.trim() : '')).filter((f) => f && !/^unknown( malware)?$/i.test(f)))].slice(0, 5);
+  const types = [...new Set(iocs.map((i) => (typeof i.threat_type_desc === 'string' ? i.threat_type_desc.trim() : '')).filter(Boolean))].slice(0, 4);
+  const levels = iocs.map((i) => i.confidence_level).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+  const id = iocs.find((i) => (typeof i.id === 'string' || typeof i.id === 'number') && /^\d{1,12}$/.test(String(i.id)))?.id;
+  return { families, types, confidence: levels.length ? Math.max(...levels) : null, reference: id !== undefined ? `https://threatfox.abuse.ch/ioc/${id}/` : null };
+}

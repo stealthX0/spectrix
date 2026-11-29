@@ -8,8 +8,9 @@ import { navigate, publicHref, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import type { EmailAuth } from '../../shared/types';
 import type { HeaderAnalysis } from '../../shared/headers';
+import { decodeMicrosoftHeaders, type DecodedField } from '../../shared/m365/headerCodes';
 
-type Tab = 'auth' | 'headers';
+type Tab = 'auth' | 'headers' | 'm365';
 const resTone = (r: string | null) => (r === null ? 'neutral' : r === 'pass' ? 'good' : ['fail', 'permerror', 'hardfail', 'temperror'].includes(r) ? 'bad' : 'warn');
 
 function HeaderAnalyzer() {
@@ -53,10 +54,42 @@ function HeaderAnalyzer() {
   );
 }
 
+const RISK_TONE: Record<DecodedField['risk'], 'neutral' | 'info' | 'warn' | 'bad'> = { none: 'neutral', low: 'info', medium: 'warn', high: 'bad' };
+
+/** Microsoft 365 header decoder: runs entirely in the browser; the pasted headers never leave the page. */
+function MicrosoftFields() {
+  const [text, setText] = useState('');
+  const [fields, setFields] = useState<DecodedField[] | null>(null);
+  return (
+    <div>
+      <div className="mb-5 rounded-xl border border-line bg-panel/90 p-3">
+        <label htmlFor="m365hdr" className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted">Message headers from Microsoft 365</label>
+        <textarea id="m365hdr" value={text} onChange={(e) => setText(e.target.value)} rows={9} spellCheck={false} placeholder={'Paste the headers of a message delivered by Exchange Online (Outlook: File > Properties > Internet headers; Defender: Email entity > View header)…'} className="w-full resize-y rounded-lg border border-line2 bg-bg2 p-3 font-mono text-xs placeholder:text-faint focus:border-teal/60" />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button onClick={() => setFields(decodeMicrosoftHeaders(text))} disabled={!text.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Decode</button>
+          <button onClick={() => { setText(''); setFields(null); }} className="text-sm text-muted hover:text-fg">Clear</button>
+          <span className="text-xs text-faint">Decoded in your browser: nothing is sent to the server.</span>
+        </div>
+      </div>
+      {fields === null ? <Empty>Paste headers above to explain every SFV, CAT, SCL, BCL, compauth, DMARC action, ARC and X-MS-Exchange field in plain English.</Empty> : (
+        <Card title={`Microsoft fields (${fields.length})`}>
+          <DataTable head={['Header', 'Field', 'Value', 'Meaning']} empty="No Microsoft 365 fields found in these headers."
+            rows={fields.map((f, i) => [
+              <span key={`h${i}`} className="break-all font-mono text-xs text-muted">{f.header}</span>,
+              <span key={`k${i}`} className="font-mono text-xs">{f.key || '—'}</span>,
+              <span key={`v${i}`} className="break-all font-mono text-xs">{f.value}</span>,
+              <span key={`m${i}`} className="text-sm">{f.risk !== 'none' && <Badge tone={RISK_TONE[f.risk]}>{f.risk}</Badge>} {f.meaning}</span>,
+            ])} />
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function EmailPage() {
   const { params } = useLocation();
   const q = params.get('q') ?? '';
-  const tab: Tab = params.get('tab') === 'headers' ? 'headers' : 'auth';
+  const tab: Tab = params.get('tab') === 'headers' ? 'headers' : params.get('tab') === 'm365' ? 'm365' : 'auth';
   const selectors = params.get('selectors') ?? '';
   const state = useApi<EmailAuth>('/api/email/auth', tab === 'auth' && q ? { domain: q, selectors } : null);
 
@@ -67,8 +100,8 @@ export default function EmailPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader icon="mail" title="Email Intelligence" blurb="Check whether a domain can be spoofed, and trace where a message really came from." badge={<Badge tone="good">passive</Badge>} />
-      <Tabs tabs={[{ id: 'auth', label: 'SPF / DKIM / DMARC', icon: 'shield' }, { id: 'headers', label: 'Header analyzer', icon: 'list' }]} value={tab} onChange={(t) => navigate(`/email?tab=${t}${q && t === 'auth' ? `&q=${encodeURIComponent(q)}` : ''}`)} />
-      {tab === 'headers' ? <HeaderAnalyzer /> : (
+      <Tabs tabs={[{ id: 'auth', label: 'SPF / DKIM / DMARC', icon: 'shield' }, { id: 'headers', label: 'Header analyzer', icon: 'list' }, { id: 'm365', label: 'Microsoft fields', icon: 'info' }]} value={tab} onChange={(t) => navigate(`/email?tab=${t}${q && t === 'auth' ? `&q=${encodeURIComponent(q)}` : ''}`)} />
+      {tab === 'headers' ? <HeaderAnalyzer /> : tab === 'm365' ? <MicrosoftFields /> : (
         <>
           <LookupForm values={{ q, selectors }} busy={state.status === 'loading'}
             fields={[{ name: 'q', label: 'Domain or e-mail address', placeholder: 'example.com' }, { name: 'selectors', label: 'Extra DKIM selectors (optional)', placeholder: 'mail2024, s1024', width: 'flex-1 basis-48' }]}

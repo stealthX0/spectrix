@@ -190,6 +190,15 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   ipqs: { daily: 35, clientDaily: 10 },
   openphish: { daily: 300 }, // feed downloads only (the parsed feed is reused for ~30 minutes), never per-URL
   threatfox: { daily: 500 }, // graph pivots; daily only, so each call costs a single KV write
+  // ThreatFox checks inside URL, IP and hash lookups, drawn separately so lookups cannot spend the graph pivots' share.
+  threatfoxlookup: { daily: 1500, clientDaily: 300 },
+  // Threat-feed hub (worker/_lib/feeds): list downloads only, never per lookup. Each list is reused for its refresh
+  // interval (30 min to 6 h) and shared across isolates where the Cache API stores entries; daily-only, one KV write each.
+  feodo: { daily: 48 },
+  spamhausdrop: { daily: 24 }, // Spamhaus asks for at most one download an hour
+  torexit: { daily: 48 },
+  phishdb: { daily: 48 },
+  m365endpoints: { daily: 24 }, // Microsoft answers 429 when the web service is polled too often
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
   // Graph pivots to VirusTotal relationships, drawn before `virustotal`: pivots alone cannot spend the VirusTotal quota
   // that URL and file lookups rely on. The browser plans them for a deep expand only, but the worker cannot tell.

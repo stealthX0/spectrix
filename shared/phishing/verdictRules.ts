@@ -83,6 +83,11 @@ export const POINTS: Record<string, Spec> = {
   url_risky_file_type: 12,
   url_download_on_open: 10,
   url_shortener: 3,
+  url_victim_email: by({ medium: 8, low: 3 }), // the recipient's address carried in the link (AiTM / targeted kits pre-fill it)
+  qr_decoded_url: 0, // information: the link is checked like any other and its own findings score
+  qr_url_malicious: 0, // presentation: the decoded link's reputation findings already carry the points
+  qr_decoded_text: 0,
+  qr_with_lure: by({ medium: 10 }), // "scan this code" wording plus a code that really carries a link (quishing)
   url_rendered_conclusive: 45, // a conclusive combination on the rendered page (e.g. device-code phishing): also a Malicious verdict rule
   url_rendered_credential_form: by({ critical: 35, high: 28, medium: 14, low: 4 }), // a remote browser (Browserless) rendered the page: credential or code form
   url_rendered_page_signal: by({ critical: 30, high: 18, medium: 8, low: 3 }), // other traits of the rendered page (kit code, OAuth / device-code tricks, downloads)

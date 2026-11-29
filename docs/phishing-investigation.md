@@ -138,6 +138,7 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 | `url_risky_file_type` | 12 | url hygiene | The URL points straight at an executable, script or archive download. |
 | `url_download_on_open` | 10 | url hygiene | Opening the URL triggers a file download. |
 | `url_shortener` | 3 | url hygiene | A link-shortening service hides the real destination. |
+| `url_victim_email` | medium 8, low 3 | url hygiene | The link carries the recipient's e-mail address (in the # fragment, or base64-encoded in the query), as targeted and adversary-in-the-middle kits do to pre-fill a fake sign-in. |
 | `url_rendered_conclusive` | 45 | rendered page | A remote browser rendered the page and every independent signal of a conclusive technique (device-code phishing, or a credential-harvesting page: a brand on a domain it does not operate, a password or code field and a harvesting trait) matched on it: Malicious from page evidence alone, as in URL Intelligence. |
 | `url_rendered_credential_form` | critical 35, high 28, medium 14, low 4 | rendered page | With "Visit the links" ticked, a remote browser rendered the page (at most 4 per message: the top attachment link, the sender domain, a Reply-To or contact-address domain at another organisation and the top body link) and found a form that collects passwords or codes. |
 | `url_rendered_page_signal` | critical 30, high 18, medium 8, low 3 | rendered page | A remote browser rendered the page and found other phishing traits (phishing-kit code, OAuth or device-code tricks, forced downloads, cloaking). |
@@ -153,6 +154,10 @@ Every finding a stage can emit and how the engine scores it. Base points are bef
 
 | Finding id | Base points | Counted once with | Meaning |
 |---|---|---|---|
+| `qr_decoded_url` | 0 | none | A QR code in an image or PDF of the message was decoded on this device; its link was checked like the others (information). |
+| `qr_url_malicious` | 0 | none | The link hidden in a QR code was judged malicious or suspicious by its lookup (scores nothing itself: the link's own findings do). |
+| `qr_decoded_text` | 0 | none | A QR code holds text that is not a web link; shown for review, never followed (information). |
+| `qr_with_lure` | medium 10 | none | The message tells the reader to scan a QR code, and a decoded code really carries a link (quishing). |
 | `notification_platform_impersonation` | high 24, medium 10 | link impersonation | Dressed as a signing / sharing platform notification (DocuSign, RSign, SharePoint ...) but sent from another mailbox, with the main button going elsewhere (high) or no link to the platform at all (medium). |
 | `auth_all_failed` | 22 | auth failure | SPF, DKIM and DMARC all failed: nothing ties the message to the From domain. |
 | `spf_fail` | 6 | auth failure | The receiving server reports an SPF failure. |

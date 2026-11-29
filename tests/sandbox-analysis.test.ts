@@ -259,7 +259,7 @@ describe('hostile captures', () => {
   });
 
   it('every rule is registered and a rule that throws is reported, not fatal', () => {
-    assert.equal(PAGE_RULES.length, 39);
+    assert.equal(PAGE_RULES.length, 42);
     assert.equal(new Set(PAGE_RULES.map((r) => r.id)).size, PAGE_RULES.length, 'rule ids are unique');
     // A download URL that does not parse no longer breaks the downloads rule (guarded parse) …
     const odd = analyzePage(capture({ downloads: [{ url: 'not a url', host: 'x', fileName: null, contentType: null, bytes: null }] }), []).signals;

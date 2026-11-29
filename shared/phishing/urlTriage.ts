@@ -13,6 +13,7 @@
  */
 import { analyzeUrlHeuristics, brandDomains, brandNames, deLeet, isOfficialBrandHost, levenshtein, parseTargetUrl, type ParsedUrl } from '../url';
 import { registrableOf } from './domains';
+import { aitmUrlSignals } from '../aitmUrl';
 import { check, dedupeFindings, makeFinding, sortFindings } from './findings';
 import type { UrlLookup, UrlSeverity, UrlSignal } from '../types';
 import type { CheckResult, Exactness, Finding, Reliability, Severity } from './types';
@@ -20,7 +21,7 @@ import { isMessageSource, type LinkSource } from './links';
 
 /* ------------------------------------------------------------------ types */
 
-export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment', 'reply_to', 'mailto'];
+export const LINK_SOURCES: readonly LinkSource[] = ['text', 'anchor', 'image', 'form', 'area', 'manual', 'sender', 'attachment', 'reply_to', 'mailto', 'qr'];
 /** Full lookups per request. Each one fans out into ~10-40 outbound subrequests, so the cap is deliberately small. */
 export const DEEP_HARD_CAP = 4;
 export const DEEP_DEFAULT = 2;
@@ -309,13 +310,15 @@ export function triageLinks(inputs: LinkInput[], ctx: TriageContext): { items: T
   const items: TriagedLink[] = [...map.values()].map((m) => {
     const p = m.parsed;
     const fromSender = m.sources.has('sender');
-    const signals = analyzeUrlHeuristics(p);
+    const signals = [...analyzeUrlHeuristics(p), ...aitmUrlSignals(p)];
     const reasons: string[] = [];
     if (fromSender) reasons.push('Sender domain (From address): looked up first, like a link in the message');
     if (m.sources.has('reply_to')) reasons.push('Reply-To domain: replies go to this organisation, not the sender\'s; looked up like a link');
     else if (m.sources.has('mailto')) reasons.push('Contact address in the message at a different organisation from the sender; looked up like a link');
     if (m.sources.has('attachment')) reasons.push('Found inside an attachment');
+    if (m.sources.has('qr')) reasons.push('Decoded from a QR code: the reader is meant to open it on a phone');
     let score = signals.reduce((n, s) => n + POINTS[s.severity], 0);
+    if (m.sources.has('qr')) score += 20; // a link the reader is told to scan is one they are meant to visit
     for (const s of signals) if (s.severity !== 'info' && reasons.length < 4) reasons.push(s.title);
 
     const disp = analyzeDisplayText(m.text, p.registrableDomain);
@@ -458,6 +461,7 @@ export function fileShareLureFindings(links: { url: string; sources: LinkSource[
 const SOURCE_LABEL: Record<string, string> = {
   heuristic: 'url-heuristics', urlhaus: 'URLhaus', safebrowsing: 'Google Safe Browsing', virustotal: 'VirusTotal', pulsedive: 'Pulsedive',
   urlscan: 'urlscan.io', 'cloudflare-dns': 'Cloudflare Security DNS', rdap: 'RDAP', dns: 'DNS', trace: 'Redirect trace', scope: 'url-heuristics',
+  threatfox: 'ThreatFox', 'feed-feodo': 'Feodo Tracker', 'feed-spamhausdrop': 'Spamhaus DROP', 'feed-torexit': 'Tor exit list', 'feed-phishdb': 'Phishing.Database',
 };
 
 interface Mapped { id: string; exactness: Exactness; reliability: Reliability }
@@ -499,6 +503,15 @@ function mapSignal(rawId: string, severity: UrlSeverity): Mapped | null {
   if (id === 'tld') return m('url_unusual_tld', 'exact', 'low');
   if (id === 'open-redirect') return m('url_open_redirect_param', 'exact', 'low');
   if (['port', 'deep-subdomain', 'long-host', 'hyphens', 'long-url', 'encoding'].includes(id)) return m('url_obfuscation_pattern', 'exact', 'low');
+  if (id === 'victim-email-in-url') return m('url_victim_email', 'exact', 'medium');
+  if (id === 'victim-email-in-url-query') return m('url_victim_email', 'exact', 'low');
+  if (id === 'ms-lookalike-login-host') return m('url_lookalike_domain', 'exact', 'medium');
+  // ThreatFox lists the host (domain or IP) as malware infrastructure; feeds list the host or an address it resolves to.
+  if (id === 'threatfox-listed') return m('url_host_listed', 'related', 'high');
+  if (id === 'threatfox-listed-low') return m('url_host_listed', 'related', 'medium');
+  if (id === 'feed-feodo' || id === 'feed-phishdb') return m('url_host_listed', 'related', id === 'feed-feodo' ? 'high' : 'low');
+  if (id === 'feed-spamhausdrop' || id === 'feed-torexit') return m('url_blocklisted_host', 'related', id === 'feed-spamhausdrop' ? 'medium' : 'low');
+  if (/^feed-[a-z0-9]+-resolved$/.test(id)) return m('url_host_listed', 'related', 'low');
   // redirects (info), shared-hosting, idn, archive-file, vt-stale, scope: context for the analyst, not evidence.
   return null;
 }

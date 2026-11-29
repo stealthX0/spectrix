@@ -5,6 +5,8 @@ import { onRequestPost as urlLookup } from '../worker/api/url/lookup';
 import { resetRateLimitMemory, costFor } from '../worker/_lib/ratelimit';
 import { resolve } from '../worker/routes';
 import type { UrlLookup } from '../shared/types';
+import { feedWorld } from './fixtures/feeds';
+import { resetFeedMemory } from '../worker/_lib/feeds';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (path: string, env: Record<string, unknown> = {}) => {
@@ -15,7 +17,7 @@ const q = (u: string, extra = '') => `/api/url/lookup?q=${encodeURIComponent(u)}
 const ALL = { ABUSECH_AUTH_KEY: 'abuse', GOOGLE_SAFE_BROWSING_API_KEY: 'gkey', VIRUSTOTAL_API_KEY: 'vt', PULSEDIVE_API_KEY: 'pd' };
 
 let mf: ReturnType<typeof mockFetch> | undefined;
-beforeEach(() => resetRateLimitMemory());
+beforeEach(() => { resetRateLimitMemory(); resetFeedMemory(); });
 afterEach(() => mf?.restore());
 
 const form = (init?: RequestInit) => new URLSearchParams(String(init?.body ?? ''));
@@ -29,6 +31,7 @@ function world(o: {
   const created = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   return [
     ...(o.extra ?? []),
+    feedWorld(),
     on('urlhaus-api.abuse.ch', (u, init) => {
       if (init?.headers && (init.headers as Record<string, string>)['Auth-Key'] !== 'abuse') return new Response('', { status: 401 });
       return o.urlhaus ? o.urlhaus(u, init) : jsonRes({ query_status: 'no_results' });
@@ -67,8 +70,8 @@ describe('/api/url/lookup: clean and unknown results', () => {
     assert.equal(r.status, 200);
     const d = r.body.data;
     assert.equal(d.verdict, 'no_detections');
-    // URLhaus, Safe Browsing and Cloudflare DNS gave verdicts; VirusTotal/Pulsedive/urlscan had no data on this URL
-    assert.deepEqual([d.checked, d.attempted], [3, 6]);
+    // URLhaus, Safe Browsing, ThreatFox and Cloudflare DNS gave verdicts; VirusTotal/Pulsedive/urlscan had no data on this URL
+    assert.deepEqual([d.checked, d.attempted], [4, 7]);
     assert.equal(d.confidence, 'high');
     assert.equal(d.intel.virustotal?.found, false);
     assert.equal(d.intel.pulsedive?.observed, false);
@@ -84,12 +87,12 @@ describe('/api/url/lookup: clean and unknown results', () => {
     mf = mockFetch(world({ rdapDays: 4000 }));
     const d = (await call(q('https://example.org/'))).body.data;
     const skipped = d.providers.filter((p) => p.skipped).map((p) => p.name);
-    assert.equal(skipped.length, 4);
-    assert.ok(skipped.every((n) => /URLhaus|Safe Browsing|VirusTotal|Pulsedive/.test(n)));
+    assert.equal(skipped.length, 5);
+    assert.ok(skipped.every((n) => /URLhaus|Safe Browsing|VirusTotal|Pulsedive|ThreatFox/.test(n)));
     assert.deepEqual([d.checked, d.attempted], [1, 2]); // Cloudflare DNS checked; urlscan answered but had no scans
     assert.equal(d.verdict, 'no_detections');
     assert.equal(d.confidence, 'low');
-    assert.equal(mf.calls.filter((c) => /urlhaus|virustotal|pulsedive|safebrowsing/.test(c)).length, 0);
+    assert.equal(mf.calls.filter((c) => /urlhaus|virustotal|pulsedive|safebrowsing|threatfox/.test(c)).length, 0);
   });
 
   it('asks Tranco for the registrable domain: a rank is info context, an unlisted domain says so, never risk', async () => {
@@ -266,15 +269,17 @@ describe('/api/url/lookup: detections', () => {
 
 describe('/api/url/lookup: resilience and budgets', () => {
   it('a failing provider is reported, never treated as clean, and never fails the lookup', async () => {
-    mf = mockFetch(world({ urlhaus: () => new Response('', { status: 500 }), gsb: () => new Response('', { status: 403 }) }));
+    // abuse.ch is down: URLhaus and ThreatFox both fail.
+    mf = mockFetch(world({ urlhaus: () => new Response('', { status: 500 }), gsb: () => new Response('', { status: 403 }), extra: [on('threatfox-api.abuse.ch', () => new Response('', { status: 500 }))] }));
     const d = (await call(q('https://example.org/x'), { ...ALL })).body.data;
     const uh = d.providers.find((p) => p.name.startsWith('URLhaus'))!;
     const g = d.providers.find((p) => p.name.startsWith('Google'))!;
     assert.deepEqual([uh.ok, g.ok], [false, false]);
     assert.match(g.error!, /rejected the API key/);
     assert.equal(d.intel.urlhaus, null);
+    assert.ok(!d.providers.find((p) => p.name.startsWith('ThreatFox'))!.ok);
     assert.equal(d.checked, 1, 'only Cloudflare DNS produced a verdict');
-    assert.equal(d.attempted, 6);
+    assert.equal(d.attempted, 7);
     assert.equal(d.confidence, 'low');
   });
 
@@ -288,7 +293,7 @@ describe('/api/url/lookup: resilience and budgets', () => {
     assert.equal(vt.skipped, true);
     assert.match(vt.error!, /budget/i);
     assert.equal(mf.calls.filter((c) => c.includes('virustotal')).length, before);
-    assert.equal(d.attempted, 6);
+    assert.equal(d.attempted, 7);
   });
 
   it('never sends credentials from the URL to any provider', async () => {

@@ -93,8 +93,10 @@ describe('/api/file/hash', () => {
       (u) => (u.hostname === 'mb-api.abuse.ch' ? jsonRes({ query_status: 'hash_not_found' }) : undefined),
       (u) => (u.hostname === 'hashlookup.circl.lu' ? new Response('', { status: 404 }) : undefined),
       (u) => (u.hostname === 'www.hybrid-analysis.com' ? new Response('', { status: 404 }) : undefined),
+      (u) => (u.hostname === 'threatfox-api.abuse.ch' ? jsonRes({ query_status: 'no_result' }) : undefined),
     ]);
     const d = (await call(fileHash, `/api/file/hash?hash=${SHA}`, { env: keys })).body.data;
+    assert.equal(d.threatfox.listed, false, 'ThreatFox "no_result" is a valid answer, not an error');
     assert.equal(d.virustotal.observed, false);
     assert.equal(d.malwarebazaar.observed, false);
     assert.equal(d.hybrid.observed, false);

@@ -9,8 +9,11 @@ import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
 import { isPlatformDomain, registrableOf, sameOrg } from './domains';
 import { LIMITS } from './types';
 
-/** Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage). */
-export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment' | 'reply_to' | 'mailto';
+/**
+ * Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage).
+ * 'qr': decoded from a QR code in an image or PDF of the message, in the browser (src/lib/qr.ts, shared/phishing/qr.ts).
+ */
+export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment' | 'reply_to' | 'mailto' | 'qr';
 
 /**
  * Sources the parse stage adds from the message's addresses rather than from a link in it: the From domain ('sender'),
