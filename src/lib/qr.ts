@@ -38,10 +38,22 @@ export const isQrPdf = (f: { name: string; type: string }): boolean => f.type ==
 
 let engineUsed: QrScan['engine'] = null;
 
+/**
+ * The reader, configured once. zxing-wasm compares overrides shallowly, so passing a new locateFile function on every call
+ * would re-instantiate (re-compile) the WebAssembly module for every image and PDF page.
+ */
+let reader: Promise<typeof import('zxing-wasm/reader')> | null = null;
+function zxingReader(): Promise<typeof import('zxing-wasm/reader')> {
+  reader ??= Promise.all([import('zxing-wasm/reader'), import('zxing-wasm/reader/zxing_reader.wasm?url')]).then(([mod, wasm]) => {
+    // Serve the WASM from this app, never from the library's default CDN.
+    mod.prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm.default : prefix + path) } });
+    return mod;
+  }).catch((e: unknown) => { reader = null; throw e; });
+  return reader;
+}
+
 async function zxing(img: ImageData): Promise<QrDecoded[]> {
-  const [{ prepareZXingModule, readBarcodes }, wasm] = await Promise.all([import('zxing-wasm/reader'), import('zxing-wasm/reader/zxing_reader.wasm?url')]);
-  // Serve the WASM from this app, never from the library's default CDN.
-  prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm.default : prefix + path) } });
+  const { readBarcodes } = await zxingReader();
   const r = await readBarcodes(img, { formats: ['QRCode', 'MicroQRCode', 'Aztec', 'DataMatrix'], tryHarder: true, tryInvert: true, tryRotate: true, maxNumberOfSymbols: QR_LIMITS.perImage });
   engineUsed = 'zxing';
   return r.filter((x) => x.isValid && x.text).map((x) => ({ text: x.text.slice(0, QR_LIMITS.text), format: String(x.format) }));

@@ -10,7 +10,8 @@
  * - `weight` decides what a listing may do: only `confirmed` (curated, low false-positive) lists can make something
  *   Malicious on their own; `strong` and `weak` only add risk; `context` adds an information note (e.g. "Microsoft 365
  *   infrastructure") and never risk.
- * - An operator can switch any feed off with FEEDS_DISABLED="torexit,phishdb" (shown as a skipped step).
+ * - An operator can switch any feed off with FEEDS_DISABLED="torexit,spamhausdrop" (shown as a skipped step). Heavy lists
+ *   (`optIn`, today Phishing.Database) stay off until named in FEEDS_ENABLED.
  * - A failed refresh is not retried by every lookup: the isolate waits FAILURE_BACKOFF_MS before trying the feed host
  *   again (so an outage cannot burn the day's download budget in minutes), and a fresh isolate with no copy of its own
  *   falls back to the previous refresh slot's shared copy, reported as stale.
@@ -40,6 +41,12 @@ export interface FeedDef {
   weight: FeedWeight;
   /** Plain-language meaning of a listing, for the finding's detail. */
   means: string;
+  /**
+   * Off unless named in FEEDS_ENABLED (shown as a skipped step meanwhile). For lists too large to parse and index inside
+   * the Workers Free plan's CPU allowance per request (about 10 ms): a refresh, or the first lookup of a new isolate, would
+   * otherwise get the analyst's whole lookup killed, not just this step.
+   */
+  optIn?: true;
   parse(text: string): string[];
 }
 
@@ -96,7 +103,8 @@ export const FEEDS: readonly FeedDef[] = [
     means: 'The address is a Tor exit node: whoever used it is anonymised. Common in account-takeover sign-ins, but also used by privacy-minded people.',
   },
   {
-    id: 'phishdb', label: 'Phishing.Database (active domains)', kind: 'domain', weight: 'weak', freshMs: 60 * 60_000, maxBytes: 8_000_000,
+    // Hundreds of thousands of domains: parsing and indexing them takes hundreds of milliseconds of CPU, so opt-in.
+    id: 'phishdb', label: 'Phishing.Database (active domains)', kind: 'domain', weight: 'weak', freshMs: 60 * 60_000, maxBytes: 8_000_000, optIn: true,
     url: () => 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', parse: (t) => lines(t).map(domainOnly).filter((x): x is string => !!x),
     means: 'The volunteer-run Phishing.Database lists the domain as an active phishing domain. Treat it as one weak source and look for corroboration.',
   },
@@ -197,7 +205,14 @@ async function download(env: Env, def: FeedDef): Promise<string[]> {
   return items;
 }
 
-export const feedDisabled = (env: Env, id: string): boolean => (env.FEEDS_DISABLED ?? '').split(',').map((s) => s.trim().toLowerCase()).includes(id);
+const idList = (v: string | undefined): string[] => (v ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const feedDisabled = (env: Env, id: string): boolean => idList(env.FEEDS_DISABLED).includes(id);
+/** Why a feed is not checked on this deployment (a skipped step), or null when it is. */
+export function feedOff(env: Env, def: FeedDef): string | null {
+  if (feedDisabled(env, def.id)) return 'Switched off with FEEDS_DISABLED';
+  if (def.optIn && !idList(env.FEEDS_ENABLED).includes(def.id)) return `Off by default (a large list, too heavy for the Workers Free plan's CPU limit); enable with FEEDS_ENABLED="${def.id}"`;
+  return null;
+}
 
 export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, def: FeedDef, now = Date.now()): Promise<LoadedFeed> {
   const prev = memo.get(def.id);
@@ -273,7 +288,8 @@ export async function checkFeeds(
   });
   await Promise.all(wanted.map(async (def) => {
     const name = `${def.label}${opts.suffix ?? ''}`;
-    if (feedDisabled(ctx.env, def.id)) { skipped(providers, name, 'Switched off with FEEDS_DISABLED'); return; }
+    const off = feedOff(ctx.env, def);
+    if (off) { skipped(providers, name, off); return; }
     await track(providers, name, async () => {
       const { index, stale } = await loadFeed(ctx, def, opts.now);
       if (matchFeed(def, index, q)) hits.push({ id: def.id, label: def.label, weight: def.weight, means: def.means, stale, via: 'direct' });

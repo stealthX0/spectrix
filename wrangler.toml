@@ -94,5 +94,6 @@ enabled = false
 # public/_headers), BROWSERLESS_DAILY = optional daily cap on estimated units (unset: no cap; Browserless enforces the month).
 # Optional: OPENPHISH_FEED_URL overrides the OpenPhish feed (https only). The free community feed needs no key.
 # Optional threat feeds (no keys): FEEDS_DISABLED = "torexit,phishdb" switches lists off (feodo, spamhausdrop, torexit,
-# phishdb, m365endpoints); M365_CLIENT_REQUEST_ID = a GUID for this deployment (Microsoft 365 endpoint web service);
+# phishdb, m365endpoints); FEEDS_ENABLED = "phishdb" turns on the opt-in Phishing.Database list (paid Workers plan:
+# parsing it takes far more CPU than the Free plan allows per request); M365_CLIENT_REQUEST_ID = a GUID for this deployment (Microsoft 365 endpoint web service);
 # <FEED>_DAILY caps downloads. ThreatFox in lookups uses ABUSECH_AUTH_KEY and THREATFOXLOOKUP_DAILY.

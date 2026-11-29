@@ -140,7 +140,9 @@ export default function IpPage() {
                 <Card title="Threat feeds" className="md:col-span-2">
                   {(() => {
                     const feedSteps = d.providers.filter((p) => /^(Feodo Tracker|Spamhaus DROP|Tor exit nodes|Microsoft 365 IP ranges|ThreatFox)/.test(p.name));
-                    const failed = feedSteps.filter((p) => !p.ok);
+                    // A stale copy still answered (its hit, if any, is listed above): only feeds with no answer at all are "not checked".
+                    const failed = feedSteps.filter((p) => !p.ok && !/^Checked against a copy/.test(p.error ?? ''));
+                    const stale = feedSteps.filter((p) => !p.ok && /^Checked against a copy/.test(p.error ?? ''));
                     return (
                       <div className="space-y-2">
                         {d.threatfox?.listed && (
@@ -151,6 +153,7 @@ export default function IpPage() {
                         ))}
                         {!d.threatfox?.listed && !(d.feeds ?? []).length && <p className="text-sm text-muted">Not on any of the {feedSteps.length - failed.length} feed{feedSteps.length - failed.length === 1 ? '' : 's'} that answered. That is not a clean verdict: these lists only hold known infrastructure.</p>}
                         {failed.length > 0 && <p className="text-[11px] text-amber">Not checked: {failed.map((p) => `${p.name} (${p.error ?? 'failed'})`).join('; ')}</p>}
+                        {stale.length > 0 && <p className="text-[11px] text-amber">Checked against an older copy (the refresh failed): {stale.map((p) => p.name).join(', ')}</p>}
                       </div>
                     );
                   })()}

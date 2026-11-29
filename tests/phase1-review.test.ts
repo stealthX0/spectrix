@@ -171,3 +171,26 @@ describe('W4 review: QR decoding cannot stall the investigation', () => {
     assert.match(r.errors[0], /a\.png: decoding took longer/);
   });
 });
+
+describe('Second review', () => {
+  it('Phishing.Database is opt-in: a skipped step that names FEEDS_ENABLED, and no download until enabled', async () => {
+    const { checkFeeds } = await import('../worker/_lib/feeds');
+    mf = mockFetch([feedWorld()]);
+    const off: { name: string; skipped?: boolean; error?: string; ok: boolean; ms: number }[] = [];
+    await checkFeeds({ env: {} as never, waitUntil: () => undefined }, off, { domain: 'listed-phish.example', registrable: 'listed-phish.example' }, { kinds: ['domain'] });
+    assert.equal(off[0].skipped, true);
+    assert.match(off[0].error!, /FEEDS_ENABLED="phishdb"/);
+    assert.ok(!mf.calls.some((c) => c.includes('phish.co.za')));
+    const on: typeof off = [];
+    const hits = await checkFeeds({ env: { FEEDS_ENABLED: 'phishdb' } as never, waitUntil: () => undefined }, on, { domain: 'login.listed-phish.example', registrable: 'listed-phish.example' }, { kinds: ['domain'] });
+    assert.deepEqual(hits.map((h) => h.id), ['phishdb']);
+  });
+
+  it('an OAuth id_token / access_token JWT in the fragment is not a "victim address", but a look-alike parameter is', () => {
+    const jwt = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ upn: 'jane@contoso.com' })).toString('base64url')}.`;
+    assert.equal(fragmentCarriesEmail(`id_token=${jwt}&token_type=Bearer`), false);
+    assert.equal(fragmentCarriesEmail(`access_token=${jwt}`), false);
+    assert.equal(fragmentCarriesEmail(`id_token=${b64('jane@contoso.com')}`), true, 'naming a parameter id_token does not dodge the rule');
+    assert.equal(fragmentCarriesEmail(`id_token=${jwt}&u=${b64('jane@contoso.com')}`), true);
+  });
+});

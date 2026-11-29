@@ -41,7 +41,10 @@ export interface ResultsShellProps {
  * scored or shown until every one of them has finished: while lookups are outstanding only a progress list is rendered,
  * so no provisional verdict, score or confidence is ever displayed. The finished report is the six-tab view below.
  */
-export function ResultsShell({ r, input, files = [], fromEmail, inlineImages, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
+/** Stable empty defaults: a fresh `[]` per render would re-run every hook keyed on these arrays (QR decoding, attachments). */
+const NO_FILES: File[] = [];
+
+export function ResultsShell({ r, input, files = NO_FILES, fromEmail, inlineImages = NO_FILES, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
   const sender = useSenderStage(r);
   const att = useAttachmentStage(r, files, fromEmail, scan.uploadFiles, input);
   // The link investigation starts once the attachments' content was read, so the URLs found inside them are investigated too.
@@ -59,11 +62,11 @@ export function ResultsShell({ r, input, files = [], fromEmail, inlineImages, sc
   }, [ready, onReady]);
   return ready
     ? <FinishedReport r={r} input={input} sender={sender} links={links} att={att} render={render} qr={qr} startedAt={startedAt} historyEnabled={historyEnabled} onHistorySaved={onHistorySaved} onNewAnalysis={onNewAnalysis} />
-    : <RunningChecks sender={sender} links={links} att={att} render={render} linkCount={r.links.length} fileCount={files.length} />;
+    : <RunningChecks sender={sender} links={links} att={att} render={render} qrReady={qr.ready} linkCount={r.links.length} fileCount={files.length} />;
 }
 
 /** What the analyst sees while the lookups run: one line per stage, and no result. */
-function RunningChecks({ sender, links, att, render, linkCount, fileCount }: { sender: SenderStage; links: LinkStage; att: AttachmentStage; render: RenderStage; linkCount: number; fileCount: number }) {
+function RunningChecks({ sender, links, att, render, qrReady = true, linkCount, fileCount }: { sender: SenderStage; links: LinkStage; att: AttachmentStage; render: RenderStage; qrReady?: boolean; linkCount: number; fileCount: number }) {
   const renderDone = render.rows.filter((x) => x.status === 'final').length;
   const total = sender.plan.requests.length;
   const done = total - sender.running;
@@ -71,7 +74,7 @@ function RunningChecks({ sender, links, att, render, linkCount, fileCount }: { s
     { id: 'parse', label: 'Message parsed', state: 'done', note: 'headers, links, attachments and wording' },
     { id: 'sender', label: 'Sender intelligence', state: total === 0 ? 'none' : sender.settled ? 'done' : 'running', note: total === 0 ? 'nothing to look up' : `${done} of ${total} lookups finished` },
     { id: 'attachments', label: 'Attachments', state: att.settled ? 'done' : 'running', note: fileCount > 0 ? `${fileCount} file${fileCount === 1 ? '' : 's'}: content analysis, hash lookups and VirusTotal active scan (can take a few minutes)` : 'content analysis and hash lookups' },
-    { id: 'links', label: 'Links', state: links.settled ? (linkCount === 0 && !links.stage ? 'none' : 'done') : 'running', note: !att.contentUrlsReady && att.contentUrlsReady !== undefined ? 'waiting for the URLs inside the attachments' : linkCount === 0 && !links.stage && links.settled ? 'no links found' : `${linkCount} link${linkCount === 1 ? '' : 's'} in the message${att.contentUrls?.length ? ` and ${att.contentUrls.length} from attachments` : ''} being checked` },
+    { id: 'links', label: 'Links', state: links.settled ? (linkCount === 0 && !links.stage ? 'none' : 'done') : 'running', note: !att.contentUrlsReady && att.contentUrlsReady !== undefined ? 'waiting for the URLs inside the attachments' : !qrReady ? 'waiting for QR codes in images and PDFs to be decoded on this device' : linkCount === 0 && !links.stage && links.settled ? 'no links found' : `${linkCount} link${linkCount === 1 ? '' : 's'} in the message${att.contentUrls?.length ? ` and ${att.contentUrls.length} from attachments` : ''} being checked` },
     { id: 'render', label: 'Rendered pages', state: !links.settled ? 'running' : render.settled && !render.rows.length ? 'none' : render.settled ? 'done' : 'running', note: !links.settled ? (links.active ? 'waiting for the link lookups' : 'not selected: "Visit the links" was not ticked') : !links.active ? 'not selected: "Visit the links" was not ticked' : render.rows.length ? `${renderDone} of ${render.rows.length} pages rendered by a remote browser (2 at a time)` : 'nothing to render' },
   ];
   return (

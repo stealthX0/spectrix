@@ -467,7 +467,8 @@ export const onRequestPost = route(async (ctx) => {
         const prefix = (s: UrlSignal): UrlSignal => ({ ...s, id: `final-${s.id}`, title: `Final destination: ${s.title}` });
         signals.push(...[...analyzeUrlHeuristics(fp), ...aitmUrlSignals(fp)].filter((s) => s.severity !== 'info').map(prefix), ...fin.signals.filter((s) => s.severity !== 'info').map(prefix));
         // keep the final-URL results, but not the "no key configured" noise a second time
-        providers.push(...fin.providers.filter((x) => !(x.skipped && /No \w+ configured/.test(x.error ?? ''))));
+        // (nor a feed switched off for the deployment, which says the same thing twice)
+        providers.push(...fin.providers.filter((x) => !(x.skipped && /No \w+ configured|FEEDS_(?:DISABLED|ENABLED)/.test(x.error ?? ''))));
       }
     }
 

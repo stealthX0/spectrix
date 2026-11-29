@@ -25,8 +25,22 @@ const sig = (id: string, severity: UrlSignal['severity'], title: string, detail:
 
 const safeDecode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
 
-/** True when a `#fragment` (without the '#') carries an e-mail address, plain or encoded. */
-export const fragmentCarriesEmail = (fragment: string | null | undefined): boolean => !!fragment && !!emailIn(fragment.slice(0, 2048));
+/**
+ * An OAuth / OIDC token parameter holding a real JWT (header.payload.signature, base64url JSON): its claims carry the
+ * signed-in user's address by design. Only JWT-shaped values are exempt, so a kit cannot dodge the rule by naming its
+ * own parameter "id_token".
+ */
+const TOKEN_PARAM = /^(?:access_token|id_token)=eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+
+/**
+ * True when a `#fragment` (without the '#') carries an e-mail address, plain or encoded. OAuth implicit / hybrid flows
+ * return tokens in the fragment, and those JWTs contain the user's address: such parameters are left out of the check.
+ */
+export function fragmentCarriesEmail(fragment: string | null | undefined): boolean {
+  if (!fragment) return false;
+  const parts = fragment.slice(0, 2048).split('&').filter((part) => !TOKEN_PARAM.test(part));
+  return parts.length > 0 && !!emailIn(parts.join('&'));
+}
 
 /** Where in the link an e-mail address sits: 'fragment' (plain or encoded), 'query-encoded', or null. */
 export function victimEmailPlace(p: Pick<ParsedUrl, 'fragment' | 'query'>): 'fragment' | 'query-encoded' | null {

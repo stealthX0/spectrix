@@ -97,6 +97,8 @@ export interface Env {
   THREATFOXLOOKUP_CLIENT_DAILY?: string;
   /** Comma-separated threat-feed ids to switch off (feodo, spamhausdrop, torexit, phishdb, m365endpoints); each shows as a skipped step. */
   FEEDS_DISABLED?: string;
+  /** Comma-separated opt-in feeds to switch on (today only phishdb: too heavy for the Workers Free plan's CPU limit). */
+  FEEDS_ENABLED?: string;
   /** A GUID identifying this deployment to Microsoft's 365 endpoint web service (ClientRequestId). Optional; a fixed one is used otherwise. */
   M365_CLIENT_REQUEST_ID?: string;
   /** Daily caps on feed downloads (defaults 96, 24, 96, 48, 24). */
