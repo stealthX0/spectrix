@@ -26,6 +26,7 @@ import type { Env } from '../env';
 import { parseCIDR, parseIP, normalizeIP } from '../../../shared/ip';
 import { skipped, track } from '../providers';
 import type { ProviderStatus, UrlSignal } from '../../../shared/types';
+import { ALLOWANCE_REASON, type SubrequestBudget } from '../subrequests';
 
 export type FeedKind = 'ip' | 'cidr' | 'domain';
 export type FeedWeight = 'confirmed' | 'strong' | 'weak' | 'context';
@@ -43,6 +44,8 @@ export interface FeedDef {
   weight: FeedWeight;
   /** Plain-language meaning of a listing, for the finding's detail. */
   means: string;
+  /** Runs before a download (the Microsoft 365 list makes sure this deployment's ClientRequestId exists). */
+  prepare?(env: Env): Promise<void>;
   /** `now` lets a parser drop entries that are no longer current (Feodo's long-offline C2s). */
   parse(text: string, now: number): string[];
   /** An empty list is a valid answer (nothing current), not a sign the download broke. */
@@ -58,8 +61,35 @@ export const domainOnly = (s: string): string | null => {
   return /^(?=.{3,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/.test(d) ? d : null;
 };
 const isGuid = (s: string | undefined): s is string => !!s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-/** Used when the deployment sets no M365_CLIENT_REQUEST_ID: Microsoft only asks that a client reuse one GUID. */
-export const DEFAULT_M365_CLIENT_ID = '8f2c4c9e-5b8e-4b6f-9a51-3c1f0d7e2a64';
+/**
+ * The ClientRequestId this deployment sends to Microsoft's 365 endpoint web service. Microsoft asks every client for its
+ * own GUID (learn.microsoft.com, "Office 365 IP Address and URL web service"); a GUID shared by every Spectrix deployment
+ * would pool their requests, and their 429s, under one client. Order: M365_CLIENT_REQUEST_ID if it is a GUID; else one
+ * generated once and kept in the RATE_LIMIT KV namespace (so every isolate of this deployment reuses it: one write ever,
+ * one read per refresh); else, without KV (previews), one random GUID per isolate.
+ */
+export const M365_CLIENT_ID_KV_KEY = 'm365:client-request-id';
+let m365ClientId: string | null = null;
+export async function prepareM365ClientId(env: Env): Promise<void> {
+  if (isGuid(env.M365_CLIENT_REQUEST_ID) || m365ClientId) return;
+  if (env.RATE_LIMIT) {
+    try {
+      const stored = await env.RATE_LIMIT.get(M365_CLIENT_ID_KV_KEY);
+      if (isGuid(stored ?? undefined)) { m365ClientId = stored!; return; }
+      const fresh = crypto.randomUUID();
+      await env.RATE_LIMIT.put(M365_CLIENT_ID_KV_KEY, fresh);
+      m365ClientId = fresh;
+      return;
+    } catch { /* KV unavailable: fall through to a per-isolate GUID */ }
+  }
+  m365ClientId = crypto.randomUUID();
+}
+/** The GUID for the next request (prepareM365ClientId runs first; a per-isolate GUID if it has not). */
+export function m365ClientIdFor(env: Env): string {
+  if (isGuid(env.M365_CLIENT_REQUEST_ID)) return env.M365_CLIENT_REQUEST_ID;
+  m365ClientId ??= crypto.randomUUID();
+  return m365ClientId;
+}
 
 /**
  * A Feodo entry counts only if the C2 was online within this many days. The live list (checked 29 Nov 2026) keeps
@@ -126,7 +156,7 @@ export const FEEDS: readonly FeedDef[] = [
   },
   {
     id: 'm365endpoints', label: 'Microsoft 365 IP ranges', kind: 'cidr', weight: 'context', freshMs: 6 * 60 * 60_000, maxBytes: 2_000_000,
-    url: (env) => `https://endpoints.office.com/endpoints/Worldwide?ClientRequestId=${isGuid(env.M365_CLIENT_REQUEST_ID) ? env.M365_CLIENT_REQUEST_ID : DEFAULT_M365_CLIENT_ID}`,
+    url: (env) => `https://endpoints.office.com/endpoints/Worldwide?ClientRequestId=${m365ClientIdFor(env)}`, prepare: prepareM365ClientId,
     parse: parseM365Endpoints,
     means: 'The address is in a range Microsoft publishes for Microsoft 365. Mail and sign-ins relayed by Microsoft come from these ranges, so the address says little about the real sender.',
   },
@@ -218,6 +248,7 @@ async function fetchBounded(def: FeedDef, url: string): Promise<string> {
 }
 
 async function download(env: Env, def: FeedDef, now: number): Promise<string[]> {
+  if (def.prepare) await def.prepare(env);
   const urls = ([] as string[]).concat(def.url(env));
   // Every part must arrive: half a list (IPv4 without IPv6) would be a silent miss, so one failed part fails the refresh.
   const texts = await Promise.all(urls.map((u) => fetchBounded(def, u)));
@@ -273,11 +304,33 @@ export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): 
   }
 }
 
+/** The feeds a check of this indicator consults (also what the URL lookup reserves subrequests for). */
+export function feedsToCheck(q: { ip?: string | null; domain?: string | null; anyResolved: boolean }, kinds?: FeedKind[]): FeedDef[] {
+  return FEEDS.filter((d) => {
+    if (kinds && !kinds.includes(d.kind)) return false;
+    if (d.kind === 'domain') return !!q.domain;
+    // A context list (Microsoft 365 ranges) only describes the address itself, never a domain's resolved addresses.
+    return !!q.ip || (q.anyResolved && d.weight !== 'context');
+  });
+}
+
+/**
+ * Subrequests a check of this feed may make now: none while this isolate holds a fresh copy; otherwise the shared-cache
+ * read and write, one download per URL, and a read of the previous slot if the refresh fails (Cache API calls share the
+ * subrequest quota).
+ */
+export function feedLoadCost(def: FeedDef, env: Env, now = Date.now()): number {
+  const prev = memo.get(def.id);
+  if (prev && now - prev.fetchedAt < def.freshMs) return 0;
+  return ([] as string[]).concat(def.url(env)).length + 3;
+}
+
 /** Test hook. */
 export function resetFeedMemory(): void {
   memo.clear();
   inflight.clear();
   failures.clear();
+  m365ClientId = null;
 }
 
 /* ------------------------------------------------------------------ checking */
@@ -292,19 +345,15 @@ export async function checkFeeds(
   ctx: { env: Env; waitUntil(p: Promise<unknown>): void },
   providers: ProviderStatus[],
   q: { ip?: string | null; domain?: string | null; registrable?: string | null; resolved?: string[] },
-  opts: { suffix?: string; kinds?: FeedKind[]; now?: number } = {},
+  opts: { suffix?: string; kinds?: FeedKind[]; now?: number; budget?: SubrequestBudget } = {},
 ): Promise<FeedHit[]> {
   const hits: FeedHit[] = [];
   const resolved = (q.resolved ?? []).slice(0, 8);
-  const wanted = FEEDS.filter((d) => {
-    if (opts.kinds && !opts.kinds.includes(d.kind)) return false;
-    if (d.kind === 'domain') return !!q.domain;
-    // A context list (Microsoft 365 ranges) only describes the address itself, never a domain's resolved addresses.
-    return !!q.ip || (resolved.length > 0 && d.weight !== 'context');
-  });
+  const wanted = feedsToCheck({ ip: q.ip, domain: q.domain, anyResolved: resolved.length > 0 }, opts.kinds);
   await Promise.all(wanted.map(async (def) => {
     const name = `${def.label}${opts.suffix ?? ''}`;
     if (feedDisabled(ctx.env, def.id)) { skipped(providers, name, 'Switched off with FEEDS_DISABLED'); return; }
+    if (opts.budget && !opts.budget.take(feedLoadCost(def, ctx.env, opts.now))) { skipped(providers, name, ALLOWANCE_REASON); return; }
     await track(providers, name, async () => {
       const { index, stale } = await loadFeed(ctx, def, opts.now);
       if (matchFeed(def, index, q)) hits.push({ id: def.id, label: def.label, weight: def.weight, means: def.means, stale, via: 'direct' });

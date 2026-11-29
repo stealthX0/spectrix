@@ -239,6 +239,8 @@ export interface Combination { technique: string; name: string; conclusive: bool
 export interface UrlTraceHop { url: string; status: number | null; location: string | null; ip: string | null; ms: number; contentType: string | null; download: boolean; error?: string }
 
 export interface UrlLookup {
+  /** Subrequests this lookup planned within its allowance (worker/_lib/subrequests.ts). Absent in older results. */
+  subrequests?: { used: number; limit: number };
   input: string;
   url: string;
   lookupUrl: string;

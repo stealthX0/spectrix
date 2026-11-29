@@ -94,5 +94,6 @@ enabled = false
 # public/_headers), BROWSERLESS_DAILY = optional daily cap on estimated units (unset: no cap; Browserless enforces the month).
 # Optional: OPENPHISH_FEED_URL overrides the OpenPhish feed (https only). The free community feed needs no key.
 # Optional threat feeds (no keys): FEEDS_DISABLED = "torexit,spamhausdrop" switches lists off (feodo, spamhausdrop, torexit,
-# m365endpoints); M365_CLIENT_REQUEST_ID = a GUID for this deployment (Microsoft 365 endpoint web service);
+# m365endpoints); M365_CLIENT_REQUEST_ID = a GUID for this deployment (Microsoft 365 endpoint web service; otherwise one is generated once and kept in RATE_LIMIT KV);
+# SUBREQUEST_LIMIT = subrequests per request (default 50, the Free plan; e.g. 1000 on Paid); TRACE_MAX_HOPS = redirects followed (default 5, max 8);
 # <FEED>_DAILY caps downloads. ThreatFox in lookups uses ABUSECH_AUTH_KEY and THREATFOXLOOKUP_DAILY.

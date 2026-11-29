@@ -33,7 +33,8 @@ the original design; where the code differs, the code map below is authoritative
 | W5 page rules | `shared/pageRules/aitm.ts`: `aitmGate`, `aitmProxy`, `aitmCredentialPost` (credential group); registered in `PAGE_RULES` / `TECHNIQUES` in `shared/pageAnalysis.ts`. | `tests/aitm.test.ts`, `tests/phase1-review.test.ts` |
 | W5 findings | `url_victim_email` in `shared/phishing/findingCatalogue.ts` and `shared/phishing/verdictRules.ts`; signal mapping in `mapSignal` (`shared/phishing/urlTriage.ts`). | `tests/aitm.test.ts` |
 | W7 decoder | `shared/m365/headerCodes.ts`: `decodeMicrosoftHeaders`, `DecodedField.untrusted`, tables `SFV`, `CAT`, `IPV`, `SFTY`, `COMPAUTH_RESULT`, `DMARC_ACTION`, `ARC_CV`, `EXCHANGE`. UI: `MicrosoftFields` in `src/pages/EmailPage.tsx`. | `tests/m365-header-codes.test.ts`, `tests/phase1-review.test.ts` |
-| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo with `FEODO_MAX_AGE_DAYS`, spamhausdrop v4 + v6, torexit, m365endpoints; kind `domain` is supported but no domain list is configured), `parseFeodo(text, now)`, `feedDisabled`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
+| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo with `FEODO_MAX_AGE_DAYS`, spamhausdrop v4 + v6, torexit, m365endpoints; kind `domain` is supported but no domain list is configured), `parseFeodo(text, now)`, `prepareM365ClientId`, `feedsToCheck`, `feedLoadCost`, `feedDisabled`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
+| Subrequest allowance | `worker/_lib/subrequests.ts` (`SubrequestBudget`, `budgetFor`, `SOURCE_COST`, `HOP_COST`), priority funding in `gather()` and `beforeHop` in `worker/api/url/lookup.ts`, `traceUrl` options in `worker/_lib/trace.ts`, `resolveMemo` in `worker/_lib/doh.ts`, hand-off in `worker/api/phishing/urls.ts`; env `SUBREQUEST_LIMIT`, `TRACE_MAX_HOPS`. | `tests/subrequest-budget.test.ts` |
 | W6 in lookups | `gather()` in `worker/api/url/lookup.ts` (host + resolved addresses); `worker/api/ip/lookup.ts` (flags, `feeds` field); IP page "Threat feeds" card in `src/pages/IpPage.tsx`. | `tests/feeds.test.ts`, `tests/urllookup.test.ts`, `tests/api.test.ts` |
 | ThreatFox in lookups | `threatfoxIocs`, `threatfoxHash`, `threatfoxSummary`, `THREATFOX_CONFIRMED` (75), `THREATFOX_MAX_AGE_DAYS` (180) in `worker/_lib/intel/threatfox.ts`; used in `worker/api/url/lookup.ts`, `worker/api/ip/lookup.ts`, `worker/api/file/hash.ts`; budget key `threatfoxlookup` (separate from the graph's `threatfox`). | `tests/feeds.test.ts`, `tests/phase1-review.test.ts` |
 | W4 browser test | `scripts/qr-browser-smoke.ts` (`npm run test:qr-browser`): builds the QR codes, a 2-page PDF and an .eml offline, then runs `parseEmailFile` + `qrFromFiles` in Chromium on the Vite dev server with the `public/_headers` CSP. Not in `npm test`. | itself |
@@ -86,11 +87,32 @@ Checked and left as is: Microsoft header code tables match Microsoft's documenta
 
 All lists are far under their `maxBytes`. **W4 in a browser:** `npm run test:qr-browser` passes. It decodes the inline `cid:` image, the PNG attachment and a vector QR code on page 2 of a PDF, all with zxing (WebAssembly) under the production CSP. A first run failed only because the test's own SVG was clipped (no `viewBox`); the decoder was right to reject it. The dev server's `@react-refresh` inline-script CSP message is dev-only and ignored; any other violation fails the test.
 
+**29 Nov 2026, subrequest budget and the Microsoft 365 client ID.** Cloudflare's documentation, read with the owner's permission:
+- **Workers limits page:** 50 subrequests per invocation on Free and 10,000 on Paid. Every followed redirect counts. Cache API `match` / `put` / `delete` "shares the same quota as subrequests".
+- **KV limits page:** 1,000 KV operations per invocation, on both plans. It does not say KV counts toward the 50, but the Workers page's general definition of a subrequest mentions KV, so this is not fully settled.
+
+Measured worst cases come from `tests/subrequest-budget.test.ts`: all keys set, every provider answering, the RATE_LIMIT KV binding present, and a link redirecting through 8 domains. Each total is fetches plus followed redirects plus Cache API calls; KV is shown separately.
+
+| `/api/phishing/urls`, one call | Before | After | KV (own limit) |
+| --- | --- | --- | --- |
+| Passive, cold | 28 | 28 | 18 |
+| Passive, warm | 15 | 15 | 10 |
+| Active ("Visit the links"), cold | **64** | **44** | 22 |
+| Active, warm | **53** | **42** | 19 |
+| Passive, 4 lookups (API max), warm | over 50 | 43 (3 lookups; the 4th waits for the next call) | 28 |
+
+The IP lookup peaks at 23 (cold), so it needs no allowance.
+
+| # | Area | Issue | Fix |
+| --- | --- | --- | --- |
+| 22 | URL lookup | An active lookup needed 53 to 64 subrequests, over the Free plan's 50 (about 51 before Phase 1, plus up to 6 from Phase 1). The 8-hop redirect trace costs 3 per hop (2 DNS checks + the request), and the final destination gets a second full set of sources. Past the limit, the final destination's checks failed. | `worker/_lib/subrequests.ts`: a per-invocation allowance (`SUBREQUEST_LIMIT`, default 50, minus a margin of 3). Core sources (URLhaus, Safe Browsing, VirusTotal, ThreatFox, DNS) and the feeds are funded first; urlscan, Pulsedive, RDAP and Tranco only from what is left, otherwise a visible skipped step. The trace follows at most `TRACE_MAX_HOPS` (default 5) redirects, and only while the final destination's core checks stay affordable. DNS answers are shared between the trace and the DNS source (`resolveMemo`). The lookup reports `subrequests: { used, limit }`. `/api/phishing/urls` hands each lookup what is left through an internal header that can only lower the allowance, and leaves later lookups for the page's next call. |
+| 23 | Feeds | Every deployment without `M365_CLIENT_REQUEST_ID` sent the same hard-coded GUID to Microsoft's endpoint web service, which asks each client for its own. | `prepareM365ClientId`: a GUID generated once per deployment and kept in RATE_LIMIT KV (key `m365:client-request-id`); `M365_CLIENT_REQUEST_ID` still overrides it; without KV, a random GUID per isolate. The shared constant is gone. |
+
+Also noted: the Free plan allows 1,000 KV writes a day, and an active investigation writes 9 to 13 (quota budgets). About 80 to 100 active investigations a day use the allowance up; the budgets then count per isolate (existing fallback, `worker/_lib/ratelimit.ts`).
+
 ### Open items for the next session
 
-- **Subrequest budget on the Workers Free plan (50 per invocation):** each URL lookup now adds ThreatFox (once per pass), and a feed refresh adds up to five downloads (Spamhaus DROP is two) plus Cache API reads to the request that triggers it. Count a worst-case `/api/phishing/urls` deep lookup against the limit; consider refreshing feeds from a Cron Trigger instead of on the request path.
 - QR text with a `URLTO:` or `MEBKM:URL:` prefix is shown as text, not followed; consider unwrapping those formats.
-- **`DEFAULT_M365_CLIENT_ID`** is one GUID shared by every deployment that sets no `M365_CLIENT_REQUEST_ID`; set a per-deployment GUID in production.
 - The `ms-lookalike-login-host` rule treats `office` as a Microsoft token, so a sign-in host such as `login.office-depot.example` would be flagged; widen the test corpus before tightening.
 - Run `scripts/phishing-calibration.ts` over the corpus after any weight change (plan, "Calibration").
 

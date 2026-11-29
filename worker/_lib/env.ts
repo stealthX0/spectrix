@@ -97,7 +97,14 @@ export interface Env {
   THREATFOXLOOKUP_CLIENT_DAILY?: string;
   /** Comma-separated threat-feed ids to switch off (feodo, spamhausdrop, torexit, m365endpoints); each shows as a skipped step. */
   FEEDS_DISABLED?: string;
-  /** A GUID identifying this deployment to Microsoft's 365 endpoint web service (ClientRequestId). Optional; a fixed one is used otherwise. */
+  /**
+   * Subrequests one request may make (fetches, followed redirects and Cache API calls). Default 50, the Workers Free
+   * plan's limit; set e.g. 1000 on a paid plan (Paid allows 10,000). See worker/_lib/subrequests.ts.
+   */
+  SUBREQUEST_LIMIT?: string;
+  /** Redirects the URL lookup follows when the link is visited (default 5, at most 8). */
+  TRACE_MAX_HOPS?: string;
+  /** Optional GUID for Microsoft's 365 endpoint web service (ClientRequestId). Without it one is generated per deployment and kept in RATE_LIMIT KV. */
   M365_CLIENT_REQUEST_ID?: string;
   /** Daily caps on feed downloads (defaults: Feodo 96, Spamhaus DROP 24, Tor exits 96, Microsoft 365 ranges 24). */
   FEODO_DAILY?: string;
