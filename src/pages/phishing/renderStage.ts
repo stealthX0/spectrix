@@ -8,8 +8,11 @@
  * the tick each chosen page is a visible skipped step and no browser is started.
  *
  * A page is rendered only after its URL lookup finished and was not kept from external services (internal or out-of-scope
- * targets), and never automatically when the link looks made for one recipient (a token or e-mail address in it): visiting
- * it would tell the sender and can use up a one-time link. Each of those is a visible skipped step, never a silent one.
+ * targets); each of those is a visible skipped step, never a silent one. A link that looks made for one recipient (a token
+ * or e-mail address in it, such as a SharePoint share link) IS rendered: the analyst opted in to visiting the links, the
+ * active lookup has already requested it for the redirect trace, and those links are where phishing pages hide. Its check
+ * says the sender may see the visit, and Outlook's recipient-data parameters (xsdata, sdata), which only carry the
+ * recipient's address and are not needed to open the link, are left out of the URL the browser loads.
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { SandboxCaptureResult } from '../../../shared/pageCapture';
@@ -23,12 +26,32 @@ import type { LinkStage } from './hooks';
 
 export type RenderRow = { target: RenderTarget } & ({ status: 'queued' | 'running' } | { status: 'final'; outcome: RenderOutcome });
 
-/** Why a page is not rendered automatically, or null when it may be. */
+/** Why a page is not rendered, or null when it may be. A recipient-specific link is not refused (see the header). */
 export function renderRefusal(t: RenderTarget, lookup: UrlLookup | undefined, lookupError: string | undefined): string | null {
-  if (looksRecipientSpecific(t.url)) return 'Not rendered automatically: the link looks made for one recipient (a token or e-mail address in it), and visiting it would tell the sender or use up a one-time link. Open it in the URL Sandbox if you need to.';
   if (!lookup) return lookupError ? `Not rendered: its URL lookup failed (${lookupError}), and a page is only rendered after its lookup.` : 'Not rendered: its URL lookup did not finish, and a page is only rendered after its lookup.';
   const blocked = captureBlocked(lookup);
   return blocked ? `Not rendered: ${blocked}` : null;
+}
+
+/** Query parameters Outlook appends that only carry the recipient's address and mail data, never needed to open the link. */
+const RECIPIENT_DATA_PARAM = /^(?:xsdata|sdata)$/i;
+
+/** The URL the remote browser loads: the link without RECIPIENT_DATA_PARAM, everything else (tokens included) kept. */
+export function captureUrl(url: string): string {
+  const q = url.indexOf('?');
+  if (q < 0) return url;
+  const hash = url.indexOf('#', q);
+  const kept = url.slice(q + 1, hash < 0 ? undefined : hash).split('&').filter((p) => p && !RECIPIENT_DATA_PARAM.test(p.split('=')[0]));
+  return `${url.slice(0, q)}${kept.length ? `?${kept.join('&')}` : ''}${hash < 0 ? '' : url.slice(hash)}`;
+}
+
+/** Added to the check of a rendered link that looks made for one recipient, so the analyst knows the visit may be seen. */
+export const RECIPIENT_NOTE = 'The link looks made for one recipient (a token or e-mail address in it): the sender may see that it was opened, and a one-time link may now be used up.';
+
+/** The check with RECIPIENT_NOTE added when the page was rendered from a recipient-specific link. */
+export function withRecipientNote(t: RenderTarget, c: CheckResult): CheckResult {
+  if (c.status !== 'complete' || !looksRecipientSpecific(t.url)) return c;
+  return { ...c, detail: c.detail ? `${c.detail} · ${RECIPIENT_NOTE}` : RECIPIENT_NOTE };
 }
 
 /** Why nothing is rendered when the analyst did not opt in to visiting the links. */
@@ -66,7 +89,7 @@ export async function runRenders(targets: RenderTarget[], refusal: (t: RenderTar
     update(i, { target: t, status: 'running' });
     for (let attempt = 0; ; attempt++) {
       try {
-        const res = await deps.capture(t.url, signal);
+        const res = await deps.capture(captureUrl(t.url), signal);
         if (res.status === 'busy' && attempt === 0) { await deps.sleep(BUSY_RETRY_MS, signal); continue; }
         if (res.status === 'skipped') stop = res.reason ?? 'the capture service declined';
         final({ status: 'done', result: res });
@@ -117,8 +140,8 @@ export function useRenderStage(links: LinkStage, deps: RenderDeps = browserDeps)
 
   // each page with its own link's lookup findings (a young domain can complete a conclusive credential-harvest page)
   const lookups = links.stage?.lookupData;
-  const results = useMemo(() => rows.flatMap((r) => (r.status === 'final' ? [renderResult(r.target, r.outcome, lookups?.[r.target.url]?.signals ?? [])] : [])), [rows, lookups]);
+  const results = useMemo(() => rows.flatMap((r) => (r.status === 'final' ? [{ target: r.target, ...renderResult(r.target, r.outcome, lookups?.[r.target.url]?.signals ?? []) }] : [])), [rows, lookups]);
   const findings = useMemo(() => results.flatMap((x) => x.findings), [results]);
-  const checks = useMemo(() => results.map((x) => x.check), [results]);
+  const checks = useMemo(() => results.map((x) => withRecipientNote(x.target, x.check)), [results]);
   return { rows, findings, checks, settled };
 }
