@@ -36,8 +36,13 @@ export interface FeedDef {
   id: string;
   /** Shown as the provider step. */
   label: string;
-  /** Fixed https URL(s), never user input. Several URLs (e.g. IPv4 and IPv6 halves of a list) are one download and one budget unit. */
+  /**
+   * Fixed https URL(s), never user input. Several URLs (e.g. IPv4 and IPv6 halves of a list) are one download and one
+   * budget unit. Called only to download (it may need prepare() to have run first).
+   */
   url(env: Env): string | readonly string[];
+  /** How many URLs url() returns (default 1), for subrequest accounting without calling url(). */
+  parts?: number;
   kind: FeedKind;
   freshMs: number;
   maxBytes: number;
@@ -146,7 +151,7 @@ export const FEEDS: readonly FeedDef[] = [
   {
     id: 'spamhausdrop', label: 'Spamhaus DROP', kind: 'cidr', weight: 'strong', freshMs: 60 * 60_000, maxBytes: 1_000_000,
     // IPv4 and IPv6 lists, same NDJSON format (1,727 and 90 ranges on 29 Nov 2026).
-    url: () => ['https://www.spamhaus.org/drop/drop_v4.json', 'https://www.spamhaus.org/drop/drop_v6.json'], parse: parseSpamhausDrop,
+    url: () => ['https://www.spamhaus.org/drop/drop_v4.json', 'https://www.spamhaus.org/drop/drop_v6.json'], parts: 2, parse: parseSpamhausDrop,
     means: 'Spamhaus DROP lists the network as hijacked or run by criminals ("Don’t Route Or Peer"). Legitimate traffic from it is rare.',
   },
   {
@@ -218,7 +223,13 @@ const inflight = new Map<string, Promise<FeedIndex>>();
 /** The last failed refresh per feed: retried only after FAILURE_BACKOFF_MS. */
 const failures = new Map<string, { at: number; error: unknown }>();
 export const FAILURE_BACKOFF_MS = 2 * 60_000;
-const slotKey = (def: FeedDef, slot: number): string => `feed:${def.id}:${slot}`;
+/**
+ * Bump when what a feed download yields changes (a parser now filters, a list gains a part): shared copies outlive a deploy
+ * by up to two refresh intervals, and an old copy would otherwise be served as current (v2: Feodo filtered to recent
+ * C2s, Spamhaus DROP with IPv6).
+ */
+const FEED_FORMAT = 2;
+const slotKey = (def: FeedDef, slot: number): string => `feed:v${FEED_FORMAT}:${def.id}:${slot}`;
 
 /** One URL's body, bounded: a truncated list would silently miss entries, so an oversized one is an error. */
 async function fetchBounded(def: FeedDef, url: string): Promise<string> {
@@ -319,10 +330,14 @@ export function feedsToCheck(q: { ip?: string | null; domain?: string | null; an
  * read and write, one download per URL, and a read of the previous slot if the refresh fails (Cache API calls share the
  * subrequest quota).
  */
-export function feedLoadCost(def: FeedDef, env: Env, now = Date.now()): number {
+export function feedLoadCost(def: FeedDef, _env: Env, now = Date.now()): number {
   const prev = memo.get(def.id);
   if (prev && now - prev.fetchedAt < def.freshMs) return 0;
-  return ([] as string[]).concat(def.url(env)).length + 3;
+  // Inside the failure back-off loadFeed makes no request at all.
+  const failed = failures.get(def.id);
+  if (failed && now >= failed.at && now - failed.at < FAILURE_BACKOFF_MS) return 0;
+  // Never url(): for the Microsoft 365 list it would pick a client GUID before prepare() had read the deployment's own.
+  return (def.parts ?? 1) + 3;
 }
 
 /** Test hook. */

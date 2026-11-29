@@ -203,3 +203,39 @@ describe('Live feed formats (checked 29 Nov 2026)', () => {
     await assert.rejects(loadFeed(fctx(), def('spamhausdrop'), 0), /HTTP 503/);
   });
 });
+
+describe('Third review', () => {
+  it('a ThreatFox hash match on an attachment becomes a finding and a check row', async () => {
+    const { convertFileReputation } = await import('../shared/phishing/attachments');
+    const base = { hash: 'a'.repeat(64), algo: 'sha256', sha256: 'a'.repeat(64), virustotal: null, malwarebazaar: null, circl: null, hybrid: null, flags: [], providers: [{ name: 'ThreatFox (IOCs)', ok: true, ms: 3 }] } as never;
+    const strong = convertFileReputation({ ...(base as object), threatfox: { listed: true, families: ['AgentTesla'], types: [], confidence: 100, reference: 'https://threatfox.abuse.ch/ioc/7/' } } as never, { index: 0, filename: 'inv.exe' });
+    assert.equal(strong.findings[0].id, 'attachment_hash_malicious');
+    assert.equal(strong.findings[0].severity, 'critical');
+    assert.match(strong.findings[0].title, /AgentTesla/);
+    assert.equal(strong.checks[0].id, 'attach.0.hash.threatfox');
+    assert.match(strong.checks[0].result ?? '', /AgentTesla/);
+    const weak = convertFileReputation({ ...(base as object), threatfox: { listed: true, families: [], types: [], confidence: 50, reference: null } } as never, { index: 0 });
+    assert.equal(weak.findings[0].id, 'attachment_hash_suspicious');
+  });
+
+  it('pricing the feeds never picks the Microsoft 365 client ID before the deployment’s stored one is read', async () => {
+    const { FEEDS, feedLoadCost, loadFeed, M365_CLIENT_ID_KV_KEY } = await import('../worker/_lib/feeds');
+    const m365 = FEEDS.find((f) => f.id === 'm365endpoints')!;
+    const stored = '0f0f0f0f-1111-4222-8333-444444444444';
+    const kv = new Map([[M365_CLIENT_ID_KV_KEY, stored]]);
+    const RATE_LIMIT = { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => void kv.set(k, v) };
+    assert.ok(feedLoadCost(m365, { RATE_LIMIT } as never, 0) > 0); // what a URL lookup on a raw-IP link does first
+    mf = mockFetch([feedWorld()]);
+    await loadFeed({ env: { RATE_LIMIT } as never, waitUntil: () => undefined }, m365, 0);
+    assert.equal(new URL(mf.calls.find((c) => c.includes('endpoints.office.com'))!).searchParams.get('ClientRequestId'), stored);
+  });
+
+  it('every feed declares as many parts as URLs it downloads, and a feed in its failure back-off costs nothing', async () => {
+    const { FEEDS, feedLoadCost, loadFeed } = await import('../worker/_lib/feeds');
+    for (const d of FEEDS) assert.equal(([] as string[]).concat(d.url({ M365_CLIENT_REQUEST_ID: '11111111-2222-4333-8444-555555555555' } as never)).length, d.parts ?? 1, d.id);
+    mf = mockFetch([feedWorld({ down: ['check.torproject.org'] })]);
+    await assert.rejects(loadFeed(fctx(), def('torexit'), 1_000));
+    assert.equal(feedLoadCost(def('torexit'), {} as never, 2_000), 0);
+    assert.ok(feedLoadCost(def('torexit'), {} as never, 1_000 + FAILURE_BACKOFF_MS + 1) > 0);
+  });
+});

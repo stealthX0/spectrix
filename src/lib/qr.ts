@@ -143,7 +143,7 @@ export async function qrFromPdf(bytes: Uint8Array, name: string, decode: QrDecod
         const render = page.render({ canvas: c as unknown as HTMLCanvasElement, canvasContext: g as unknown as CanvasRenderingContext2D, viewport: vp });
         await withTimeout(render.promise, left(), `rendering page ${p}`).catch((e: unknown) => { render.cancel?.(); throw e; });
         out.scanned++;
-        for (const x of await decode(g.getImageData(0, 0, c.width, c.height))) out.codes.push({ text: x.text, source: name, page: p, format: x.format });
+        for (const x of await withTimeout(decode(g.getImageData(0, 0, c.width, c.height)), left(), `decoding page ${p}`)) out.codes.push({ text: x.text, source: name, page: p, format: x.format });
       } catch (e) {
         out.errors.push(`${name} page ${p}: ${e instanceof Error ? e.message.slice(0, 160) : 'render failed'}`);
       }
