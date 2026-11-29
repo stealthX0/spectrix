@@ -22,14 +22,24 @@ afterEach(() => mf?.restore());
 
 describe('W6 feed parsers', () => {
   it('Feodo JSON, Spamhaus DROP NDJSON (metadata line skipped) and the Microsoft 365 endpoint list', () => {
-    assert.deepEqual(parseFeodo(JSON.stringify([{ ip_address: '198.51.100.7', port: 443 }, { ip_address: 'not-an-ip' }, null])), ['198.51.100.7']);
+    assert.deepEqual(parseFeodo(JSON.stringify([{ ip_address: '198.51.100.7', port: 443, status: 'online' }, { ip_address: 'not-an-ip', status: 'online' }, null])), ['198.51.100.7']);
+    // Shaped like the live list (29 Nov 2026): long-offline cloud addresses are not current C2s.
+    const now = Date.parse('2026-11-29T12:00:00Z');
+    const live = JSON.stringify([
+      { ip_address: '162.243.103.246', status: 'offline', last_online: '2026-03-07', malware: 'Emotet' },
+      { ip_address: '50.16.16.211', status: 'online', last_online: '2026-03-12', malware: 'QakBot' },
+      { ip_address: '203.0.113.7', status: 'offline', last_online: '2026-11-20', malware: 'QakBot' },
+      { ip_address: '203.0.113.8', status: 'online' },
+      { ip_address: '203.0.113.9', status: 'offline' },
+    ]);
+    assert.deepEqual(parseFeodo(live, now), ['203.0.113.7', '203.0.113.8']);
     assert.throws(() => parseFeodo('<html>'), /not valid JSON/);
     assert.deepEqual(parseSpamhausDrop('{"cidr":"192.0.2.0/24","sblid":"SBL1"}\n{"type":"metadata","timestamp":1}\nnot json'), ['192.0.2.0/24']);
     assert.deepEqual(parseM365Endpoints(JSON.stringify([{ ips: ['40.92.0.0/15', 'junk'] }, { urls: ['x'] }, { ips: ['40.92.0.0/15'] }])), ['40.92.0.0/15']);
   });
 
   it('plain lists drop comments, blanks and malformed entries', () => {
-    assert.deepEqual(def('torexit').parse('# comment\n\n198.51.100.1\nfoo\n2001:db8::1\n'), ['198.51.100.1', '2001:db8::1']);
+    assert.deepEqual(def('torexit').parse('# comment\n\n198.51.100.1\nfoo\n2001:db8::1\n', 0), ['198.51.100.1', '2001:db8::1']);
     assert.deepEqual(['Evil.Example.', 'not a domain', 'x.y', '; c'].map(domainOnly), ['evil.example', null, null, null]);
   });
 

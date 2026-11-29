@@ -13,7 +13,7 @@ the original design; where the code differs, the code map below is authoritative
 | 1 | W5 AiTM and targeted-link rules | Done, reviewed 29 Nov 2026 | Lives in `shared/aitmUrl.ts`, not `shared/url.ts` (import cycle with `shared/oauthMs.ts`) |
 | 1 | W7 Microsoft header decoder | Done, reviewed 29 Nov 2026 | "Microsoft fields" tab on the Email page (`/email?tab=m365`); `/m365` page not built yet |
 | 1 | W6 Threat-feed hub + ThreatFox in lookups | Done, reviewed 29 Nov 2026 | Phishing.Database removed (29 Nov 2026): do not re-add it. No `/api/intel/feeds` or `/api/m365/endpoints` routes: the Microsoft 365 ranges are a `context` feed inside the lookups |
-| 1 | W4 QR-code decoding (quishing) | Done, reviewed 29 Nov 2026 | PDF path has no automated test (needs a real browser); see open items |
+| 1 | W4 QR-code decoding (quishing) | Done, reviewed 29 Nov 2026 | Browser smoke test: `npm run test:qr-browser` (inline cid image, PNG attachment, PDF page 2, production CSP) |
 | 2 | W2 Unified Audit Log analyzer | Not started | |
 | 2 | W8 Disk-image, shortcut and installer parsing | Not started | |
 | 2 | W9 YARA in the browser | Not started | |
@@ -33,9 +33,10 @@ the original design; where the code differs, the code map below is authoritative
 | W5 page rules | `shared/pageRules/aitm.ts`: `aitmGate`, `aitmProxy`, `aitmCredentialPost` (credential group); registered in `PAGE_RULES` / `TECHNIQUES` in `shared/pageAnalysis.ts`. | `tests/aitm.test.ts`, `tests/phase1-review.test.ts` |
 | W5 findings | `url_victim_email` in `shared/phishing/findingCatalogue.ts` and `shared/phishing/verdictRules.ts`; signal mapping in `mapSignal` (`shared/phishing/urlTriage.ts`). | `tests/aitm.test.ts` |
 | W7 decoder | `shared/m365/headerCodes.ts`: `decodeMicrosoftHeaders`, `DecodedField.untrusted`, tables `SFV`, `CAT`, `IPV`, `SFTY`, `COMPAUTH_RESULT`, `DMARC_ACTION`, `ARC_CV`, `EXCHANGE`. UI: `MicrosoftFields` in `src/pages/EmailPage.tsx`. | `tests/m365-header-codes.test.ts`, `tests/phase1-review.test.ts` |
-| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo, spamhausdrop, torexit, m365endpoints; kind `domain` is supported but no domain list is configured), `feedDisabled`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
+| W6 feed hub | `worker/_lib/feeds/index.ts`: `FEEDS` (feodo with `FEODO_MAX_AGE_DAYS`, spamhausdrop v4 + v6, torexit, m365endpoints; kind `domain` is supported but no domain list is configured), `parseFeodo(text, now)`, `feedDisabled`, `loadFeed` (memo, Cache API slot, failure back-off, previous-slot fallback), `matchFeed`, `checkFeeds`, `feedSignals`. `peekCached` in `worker/_lib/cache.ts`. Budgets in `PROVIDER_BUDGETS` (`worker/_lib/ratelimit.ts`); env vars in `worker/_lib/env.ts`, `.dev.vars.example`, `wrangler.toml`. | `tests/feeds.test.ts`, `tests/phase1-review.test.ts`, fixture `tests/fixtures/feeds.ts` |
 | W6 in lookups | `gather()` in `worker/api/url/lookup.ts` (host + resolved addresses); `worker/api/ip/lookup.ts` (flags, `feeds` field); IP page "Threat feeds" card in `src/pages/IpPage.tsx`. | `tests/feeds.test.ts`, `tests/urllookup.test.ts`, `tests/api.test.ts` |
 | ThreatFox in lookups | `threatfoxIocs`, `threatfoxHash`, `threatfoxSummary`, `THREATFOX_CONFIRMED` (75), `THREATFOX_MAX_AGE_DAYS` (180) in `worker/_lib/intel/threatfox.ts`; used in `worker/api/url/lookup.ts`, `worker/api/ip/lookup.ts`, `worker/api/file/hash.ts`; budget key `threatfoxlookup` (separate from the graph's `threatfox`). | `tests/feeds.test.ts`, `tests/phase1-review.test.ts` |
+| W4 browser test | `scripts/qr-browser-smoke.ts` (`npm run test:qr-browser`): builds the QR codes, a 2-page PDF and an .eml offline, then runs `parseEmailFile` + `qrFromFiles` in Chromium on the Vite dev server with the `public/_headers` CSP. Not in `npm test`. | itself |
 | W4 decoding | `src/lib/qr.ts`: `zxingReader` (configured once), `qrFromFiles`, `qrFromImages`, `qrFromPdf`, `withTimeout`, `QR_LIMITS` (zxing-wasm, jsQR fallback, pdf.js 6). CSP `'wasm-unsafe-eval'` in `public/_headers`. | `tests/qr.test.ts` (real zxing decode), `tests/phase1-review.test.ts` |
 | W4 findings | `shared/phishing/qr.ts`: `qrUrlOf`, `qrLinks`, `qrFindings` (`qr_decoded_url`, `qr_url_malicious`, `qr_with_lure`, `qr_decoded_text`), `qrCheck` (check row `urls.qr`). | `tests/qr.test.ts` |
 | W4 wiring | `src/pages/phishing/qrStage.ts` (`useQrStage`), `src/pages/phishing/ResultsShell.tsx`, `src/pages/phishing/hooks.ts` (QR links first, source `qr`), inline images in `src/lib/emailFile.ts` (`inlineImages`), File page panel `src/pages/file/QrPanel.tsx`. | `tests/qr.test.ts` |
@@ -73,13 +74,22 @@ Checked and left as is: Microsoft header code tables match Microsoft's documenta
 | 18 | W6 | On the URL lookup's second pass (the final URL after redirects), feeds switched off for the deployment showed as a second set of skipped steps. | They are filtered like the "No … configured" skips. |
 | 19 | W6 UI | The IP page listed a feed checked against a stale copy under "Not checked". | Shown separately as "Checked against an older copy". |
 
+**29 Nov 2026, live checks.** The owner allowed the four feed hosts (`feodotracker.abuse.ch`, `www.spamhaus.org`, `check.torproject.org`, `endpoints.office.com`) in the cloud environment, and the lists were downloaded and run through the parsers.
+
+| Feed | Live result (29 Nov 2026) | Parser | Action |
+| --- | --- | --- | --- |
+| Feodo `ipblocklist.json` | 1.7 KB, 5 entries. Fields `ip_address`, `port`, `status`, `last_online` (`YYYY-MM-DD`), `malware`. 4 marked offline, 1 online; all last active February or March 2026, on AWS, DigitalOcean and Sakura cloud addresses. | Format matched | **Fixed (20):** each entry was confirmation, so a reassigned cloud address read as Malicious (confirmed). Now only C2s online within `FEODO_MAX_AGE_DAYS` (30) count, and an empty list is a valid answer (`allowEmpty`). With today's list Feodo matches nothing. |
+| Spamhaus DROP `drop_v4.json` | 105 KB, NDJSON, 1,727 ranges plus a metadata line (`records: 1727`) | 1,727 parsed, exact | none |
+| Spamhaus DROP `drop_v6.json` | 6 KB, same format, 90 ranges | 90 parsed | **Added (21):** fetched with v4 as one refresh and one budget unit; if either half fails, the refresh fails (no silent half list). |
+| Tor bulk exit list | 18 KB, 1,261 lines of bare IPs | 1,261 parsed | none |
+| Microsoft 365 endpoints | 27 KB, 62 rows, 93 unique ranges (59 IPv6); `/version` answers `latest: 2026103000` | 93 parsed | none |
+
+All lists are far under their `maxBytes`. **W4 in a browser:** `npm run test:qr-browser` passes. It decodes the inline `cid:` image, the PNG attachment and a vector QR code on page 2 of a PDF, all with zxing (WebAssembly) under the production CSP. A first run failed only because the test's own SVG was clipped (no `viewBox`); the decoder was right to reject it. The dev server's `@react-refresh` inline-script CSP message is dev-only and ignored; any other violation fails the test.
+
 ### Open items for the next session
 
-- **Subrequest budget on the Workers Free plan (50 per invocation):** each URL lookup now adds ThreatFox (once per pass), and a feed refresh adds up to four downloads plus Cache API reads to the request that triggers it. Count a worst-case `/api/phishing/urls` deep lookup against the limit; consider refreshing feeds from a Cron Trigger instead of on the request path.
+- **Subrequest budget on the Workers Free plan (50 per invocation):** each URL lookup now adds ThreatFox (once per pass), and a feed refresh adds up to five downloads (Spamhaus DROP is two) plus Cache API reads to the request that triggers it. Count a worst-case `/api/phishing/urls` deep lookup against the limit; consider refreshing feeds from a Cron Trigger instead of on the request path.
 - QR text with a `URLTO:` or `MEBKM:URL:` prefix is shown as text, not followed; consider unwrapping those formats.
-- **Verify live feed formats and sizes** (this review had no network access to the feed hosts): whether Feodo's `ipblocklist.json` includes C2s that recently went offline (every entry is treated as confirmed; if so, consider using its `status` field).
-- **Spamhaus DROP IPv6** (`drop_v6.json`) is in the plan but not in `FEEDS`.
-- **W4 acceptance**: no automated test decodes a QR code from a PDF page or an inline CID image end to end; add a Playwright smoke test as the plan's test table says.
 - **`DEFAULT_M365_CLIENT_ID`** is one GUID shared by every deployment that sets no `M365_CLIENT_REQUEST_ID`; set a per-deployment GUID in production.
 - The `ms-lookalike-login-host` rule treats `office` as a Microsoft token, so a sign-in host such as `login.office-depot.example` would be flagged; widen the test corpus before tightening.
 - Run `scripts/phishing-calibration.ts` over the corpus after any weight change (plan, "Calibration").

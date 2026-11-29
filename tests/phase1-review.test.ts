@@ -182,3 +182,24 @@ describe('Second review', () => {
     assert.equal(fragmentCarriesEmail(`id_token=${jwt}&u=${b64('jane@contoso.com')}`), true);
   });
 });
+
+describe('Live feed formats (checked 29 Nov 2026)', () => {
+  it('Feodo with no current C2 is a valid empty answer, not a failed download', async () => {
+    mf = mockFetch([(u) => (u.hostname === 'feodotracker.abuse.ch' ? jsonRes([{ ip_address: '162.243.103.246', status: 'offline', last_online: '2026-03-07' }]) : undefined)]);
+    const r = await loadFeed(fctx(), def('feodo'), Date.parse('2026-11-29T00:00:00Z'));
+    assert.equal(r.index.size, 0);
+    assert.equal(r.stale, false);
+  });
+
+  it('Spamhaus DROP downloads the IPv4 and IPv6 lists as one refresh; a missing half fails the refresh', async () => {
+    const v6 = (u: URL) => (u.pathname.endsWith('drop_v6.json') ? new Response('{"cidr":"2001:678:254::/48","sblid":"SBL697648","rir":"ripencc"}\n{"type":"metadata","timestamp":1}') : undefined);
+    mf = mockFetch([v6, feedWorld()]);
+    const r = await loadFeed(fctx(), def('spamhausdrop'), 0);
+    assert.ok(r.index.cidrs.some((c) => c.version === 6) && r.index.cidrs.some((c) => c.version === 4));
+    assert.equal(mf.calls.filter((c) => c.includes('spamhaus')).length, 2);
+    resetFeedMemory();
+    mf.restore();
+    mf = mockFetch([(u) => (u.pathname.endsWith('drop_v6.json') ? new Response('', { status: 503 }) : undefined), feedWorld()]);
+    await assert.rejects(loadFeed(fctx(), def('spamhausdrop'), 0), /HTTP 503/);
+  });
+});

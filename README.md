@@ -34,6 +34,7 @@ npm run build          # type-check (app + worker) and build to dist/
 npm run dev:api        # terminal 1: Worker + static files on :8788 (copy .dev.vars.example to .dev.vars)
 npm run dev            # terminal 2: Vite on :5173, proxies /api to :8788
 npm test
+npm run test:qr-browser  # optional: QR decoding in Chromium (inline image, PNG, PDF page 2) under the production CSP
 ```
 
 ## Deploy (Cloudflare Workers)
@@ -136,8 +137,8 @@ The **File Analysis** page inspects a file entirely in the browser (`shared/file
 
   | Feed | Weight | What a listing does | Terms |
   | --- | --- | --- | --- |
-  | Feodo Tracker (abuse.ch, botnet C2 IPs) | confirmed | Malicious (critical) | abuse.ch fair use |
-  | Spamhaus DROP (hijacked / criminal netblocks) | strong | High | free for non-commercial and small-scale use; at most one download an hour |
+  | Feodo Tracker (abuse.ch, botnet C2 IPs) | confirmed | Malicious (critical); only C2s online in the last 30 days count (older entries sit on reassigned cloud addresses) | abuse.ch fair use |
+  | Spamhaus DROP, IPv4 and IPv6 (hijacked / criminal netblocks) | strong | High | free for non-commercial and small-scale use; at most one download an hour |
   | Tor exit list (torproject.org) | weak | Medium, never Malicious alone | public |
   | Microsoft 365 IP ranges (endpoints.office.com) | context | Information only ("relayed by Microsoft") | public; `M365_CLIENT_REQUEST_ID` optional |
 

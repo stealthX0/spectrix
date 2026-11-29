@@ -35,15 +35,18 @@ export interface FeedDef {
   id: string;
   /** Shown as the provider step. */
   label: string;
-  /** Fixed https URL, never user input. */
-  url(env: Env): string;
+  /** Fixed https URL(s), never user input. Several URLs (e.g. IPv4 and IPv6 halves of a list) are one download and one budget unit. */
+  url(env: Env): string | readonly string[];
   kind: FeedKind;
   freshMs: number;
   maxBytes: number;
   weight: FeedWeight;
   /** Plain-language meaning of a listing, for the finding's detail. */
   means: string;
-  parse(text: string): string[];
+  /** `now` lets a parser drop entries that are no longer current (Feodo's long-offline C2s). */
+  parse(text: string, now: number): string[];
+  /** An empty list is a valid answer (nothing current), not a sign the download broke. */
+  allowEmpty?: true;
 }
 
 const MAX_ITEMS = 500_000;
@@ -58,12 +61,32 @@ const isGuid = (s: string | undefined): s is string => !!s && /^[0-9a-f]{8}-[0-9
 /** Used when the deployment sets no M365_CLIENT_REQUEST_ID: Microsoft only asks that a client reuse one GUID. */
 export const DEFAULT_M365_CLIENT_ID = '8f2c4c9e-5b8e-4b6f-9a51-3c1f0d7e2a64';
 
-/** Feodo Tracker IP blocklist: an array of objects carrying `ip_address` (documented format of ipblocklist.json). */
-export function parseFeodo(text: string): string[] {
+/**
+ * A Feodo entry counts only if the C2 was online within this many days. The live list (checked 29 Nov 2026) keeps
+ * entries marked "offline" whose last activity was 8+ months earlier, on cloud addresses (AWS, DigitalOcean) that are
+ * reassigned within days: treating those as confirmed C2s would call an innocent new tenant Malicious.
+ */
+export const FEODO_MAX_AGE_DAYS = 30;
+
+/**
+ * Feodo Tracker IP blocklist: an array of { ip_address, status, last_online: "YYYY-MM-DD", … }. Keeps addresses that are
+ * online now or were online within FEODO_MAX_AGE_DAYS; an entry with no readable last_online counts only if "online".
+ */
+export function parseFeodo(text: string, now = Date.now()): string[] {
   let rows: unknown;
   try { rows = JSON.parse(text); } catch { throw new ApiError(502, 'UPSTREAM_ERROR', 'Feodo Tracker list is not valid JSON.'); }
   if (!Array.isArray(rows)) throw new ApiError(502, 'UPSTREAM_ERROR', 'Feodo Tracker list has an unexpected shape.');
-  return rows.map((r) => (r && typeof r === 'object' ? ipOnly(String((r as { ip_address?: unknown }).ip_address ?? '')) : null)).filter((x): x is string => !!x);
+  const out: string[] = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as { ip_address?: unknown; status?: unknown; last_online?: unknown };
+    const ip = ipOnly(String(row.ip_address ?? ''));
+    if (!ip) continue;
+    const seen = typeof row.last_online === 'string' ? Date.parse(`${row.last_online.trim().slice(0, 10)}T23:59:59Z`) : NaN;
+    const current = Number.isFinite(seen) ? now - seen <= FEODO_MAX_AGE_DAYS * 86_400_000 : String(row.status ?? '').toLowerCase() === 'online';
+    if (current) out.push(ip);
+  }
+  return out;
 }
 
 /** Spamhaus DROP JSON: one JSON object per line with `cidr`; the last line is a metadata record without one. */
@@ -86,12 +109,14 @@ export function parseM365Endpoints(text: string): string[] {
 export const FEEDS: readonly FeedDef[] = [
   {
     id: 'feodo', label: 'Feodo Tracker (botnet C2)', kind: 'ip', weight: 'confirmed', freshMs: 30 * 60_000, maxBytes: 2_000_000,
-    url: () => 'https://feodotracker.abuse.ch/downloads/ipblocklist.json', parse: parseFeodo,
+    // Few or no current C2s is a real answer (the list held 5 entries, none recent, on 29 Nov 2026).
+    url: () => 'https://feodotracker.abuse.ch/downloads/ipblocklist.json', parse: parseFeodo, allowEmpty: true,
     means: 'abuse.ch Feodo Tracker lists this address as a botnet command-and-control server (Emotet, QakBot, Dridex and similar loaders).',
   },
   {
     id: 'spamhausdrop', label: 'Spamhaus DROP', kind: 'cidr', weight: 'strong', freshMs: 60 * 60_000, maxBytes: 1_000_000,
-    url: () => 'https://www.spamhaus.org/drop/drop_v4.json', parse: parseSpamhausDrop,
+    // IPv4 and IPv6 lists, same NDJSON format (1,727 and 90 ranges on 29 Nov 2026).
+    url: () => ['https://www.spamhaus.org/drop/drop_v4.json', 'https://www.spamhaus.org/drop/drop_v6.json'], parse: parseSpamhausDrop,
     means: 'Spamhaus DROP lists the network as hijacked or run by criminals ("Don’t Route Or Peer"). Legitimate traffic from it is rare.',
   },
   {
@@ -165,16 +190,16 @@ const failures = new Map<string, { at: number; error: unknown }>();
 export const FAILURE_BACKOFF_MS = 2 * 60_000;
 const slotKey = (def: FeedDef, slot: number): string => `feed:${def.id}:${slot}`;
 
-async function download(env: Env, def: FeedDef): Promise<string[]> {
+/** One URL's body, bounded: a truncated list would silently miss entries, so an oversized one is an error. */
+async function fetchBounded(def: FeedDef, url: string): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(def.url(env), { headers: { 'user-agent': USER_AGENT, accept: 'application/json, text/plain' }, signal: AbortSignal.timeout(10_000) });
+    res = await fetch(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json, text/plain' }, signal: AbortSignal.timeout(10_000) });
   } catch (e) {
     const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
     throw new ApiError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', `${def.label} ${timeout ? 'timed out' : 'unreachable'}.`);
   }
   if (!res.ok) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} returned HTTP ${res.status}.`);
-  // Bounded read: a truncated list would silently miss entries, so an oversized one is an error, not a partial answer.
   const reader = res.body?.getReader();
   if (!reader) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} returned no body.`);
   const chunks: Uint8Array[] = [];
@@ -189,8 +214,15 @@ async function download(env: Env, def: FeedDef): Promise<string[]> {
   const all = new Uint8Array(bytes);
   let off = 0;
   for (const c of chunks) { all.set(c, off); off += c.byteLength; }
-  const items = def.parse(new TextDecoder().decode(all));
-  if (!items.length) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} was empty.`);
+  return new TextDecoder().decode(all);
+}
+
+async function download(env: Env, def: FeedDef, now: number): Promise<string[]> {
+  const urls = ([] as string[]).concat(def.url(env));
+  // Every part must arrive: half a list (IPv4 without IPv6) would be a silent miss, so one failed part fails the refresh.
+  const texts = await Promise.all(urls.map((u) => fetchBounded(def, u)));
+  const items = texts.flatMap((t) => def.parse(t, now));
+  if (!items.length && !def.allowEmpty) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} was empty.`);
   // A list longer than the index can hold would silently miss entries: an error, like an oversized download.
   if (items.length > MAX_ITEMS) throw new ApiError(502, 'UPSTREAM_ERROR', `${def.label} has more entries than expected (${items.length}).`);
   return items;
@@ -217,7 +249,7 @@ export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): 
         const { value } = await cached<{ fetchedAt: number; items: string[] }>(ctx, slotKey(def, slot), async () => {
           const budget = await takeProviderBudget(ctx.env, def.id, now);
           if (!budget.ok) throw new ApiError(502, 'PROVIDER_BUDGET', budget.why ?? `${def.label} download budget reached.`);
-          return { value: { fetchedAt: now, items: await download(ctx.env, def) }, ttl: Math.floor((2 * def.freshMs) / 1000) };
+          return { value: { fetchedAt: now, items: await download(ctx.env, def, now) }, ttl: Math.floor((2 * def.freshMs) / 1000) };
         });
         return buildFeedIndex(def, value.items, value.fetchedAt);
       })().finally(() => inflight.delete(def.id));
@@ -232,7 +264,7 @@ export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): 
     if (prev) return { index: prev, stale: true };
     // A fresh isolate has no copy of its own: use the previous slot's shared copy, if the cache still holds it.
     const older = await peekCached<{ fetchedAt: number; items: string[] }>(slotKey(def, slot - 1));
-    if (older && Array.isArray(older.items) && older.items.length) {
+    if (older && Array.isArray(older.items) && (older.items.length || def.allowEmpty)) {
       const idx = buildFeedIndex(def, older.items, Number(older.fetchedAt) || now - def.freshMs);
       memo.set(def.id, idx);
       return { index: idx, stale: true };
