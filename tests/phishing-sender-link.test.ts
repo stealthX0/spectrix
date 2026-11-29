@@ -55,9 +55,12 @@ describe('sender domain as a link: parse stage', () => {
     assert.equal(r.links[0].host, 'abcd-corp.net');
     assert.deepEqual(r.indicators.urls, []);
   });
-  it('also looks up a consumer mailbox provider such as gmail.com', async () => {
-    const r = await parseSubmission({ headers: 'From: x@gmail.com\nSubject: hi\nContent-Type: text/plain', body: 'hello' });
-    assert.deepEqual(r.links.map((l) => [l.host, l.sources]), [['gmail.com', ['sender']]]);
+  it('never looks up or renders a consumer mailbox provider or mail platform (gmail.com, outlook.com, yahoo.com ...), and says so', async () => {
+    for (const d of ['gmail.com', 'outlook.com', 'yahoo.co.in', 'mail.google.com']) {
+      const r = await parseSubmission({ headers: `From: x@${d}\nSubject: hi\nContent-Type: text/plain`, body: 'hello' });
+      assert.deepEqual(r.links, [], d);
+      assert.match(r.checks.find((c) => c.id === 'parse.links')?.detail ?? '', /consumer mailbox provider or large mail platform, so it is not looked up or rendered/, d);
+    }
   });
   it('the verdict treats an unchecked sender link as an unchecked link', async () => {
     const { computeVerdict } = await import('../shared/phishing/verdict');

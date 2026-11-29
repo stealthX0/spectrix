@@ -231,8 +231,8 @@ T1 → T2 → (T3 ∥ T4 ∥ T5) → T6 → T7 → T8 → T10 → T9
   - `hybrid.family` → the same with `SRC.hybrid`. The same family from both sources is one edge with two evidence items.
 - `normalizeEmailAddress(data: EmailCheck | EmailReputation, ctx)` in `email.ts`:
   - `email` and `domain` entities; edge email `address_at` domain (structural).
-  - Tell the two inputs apart with `'fraudScore' in data`.
-  - `EmailReputation` attrs: `valid`, `fraudScore`, `disposable`, `recentAbuse`, `leaked`, `honeypot`, `freeProvider`.
+  - Tell the two inputs apart with `'recentAbuse' in data` (the IPQS fraud score is not kept).
+  - `EmailReputation` attrs: `valid`, `disposable`, `recentAbuse`, `leaked`, `honeypot`, `freeProvider`.
   - `EmailCheck` attrs: `disposable`, `spam`, `publicDomain`, `roleAccount`, `mx`, `domainAgeDays`.
 - `normalizePhishingParse(data: ParseStageResult, ctx)` and `messageDigest(subject: string | null, date: string | null): string` in `phishing.ts`:
   - `messageDigest` is `md5` (from `shared/fileAnalysis.ts`) of the UTF-8 bytes of `` `${subject ?? ''}\n${date ?? ''}` ``.

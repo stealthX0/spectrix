@@ -45,7 +45,7 @@ describe('IPQS key handling', () => {
 describe('IPQS response mapping', () => {
   it('maps the documented fields', () => {
     const r = rep();
-    assert.equal(r.valid, true); assert.equal(r.fraudScore, 10); assert.equal(r.smtpScore, 3); assert.equal(r.deliverability, 'high');
+    assert.equal(r.valid, true); assert.ok(!('fraudScore' in r), 'the fraud score is not kept'); assert.equal(r.smtpScore, 3); assert.equal(r.deliverability, 'high');
     assert.ok(!('domainTrust' in r), 'domain trust is not used'); assert.equal(r.suggestedDomain, null, '"N/A" means no suggestion');
     assert.equal(r.firstSeenHuman, '3 years ago'); assert.equal(r.domainAgeHuman, '10 years ago');
   });
@@ -80,28 +80,16 @@ describe('IPQS findings', () => {
     const c = convertIpqs(req, rep());
     assert.deepEqual(c.findings, []);
     assert.equal(c.check.status, 'complete');
-    assert.match(c.check.result ?? '', /fraud score 10 · mailbox exists/);
+    assert.equal(c.check.result, 'mailbox exists');
+    assert.doesNotMatch(JSON.stringify(c), /fraud/i);
     assert.equal(c.check.id, idOf(req)); assert.equal(c.check.label, labelOf(req));
   });
-  it('fraud score: nothing below 80, low from 80, medium from 90', () => {
-    assert.equal(convertIpqs(req, rep({ fraudScore: 79 })).findings.length, 0);
-    assert.equal(convertIpqs(req, rep({ fraudScore: 80 })).findings[0].severity, 'low');
-    assert.equal(convertIpqs(req, rep({ fraudScore: 95 })).findings[0].severity, 'medium');
-  });
-  it('the fraud score is shown but not counted for a no-reply address or a spam trap; authentication never demotes it (F-09)', () => {
-    const counted = (f: { severity: string }[]) => f.filter((x) => x.severity !== 'info').length;
-    const auth = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95 })).findings;
-    assert.equal(auth.length, 1); assert.equal(auth[0].severity, 'medium'); assert.match(auth[0].detail, /authenticated.*compromised/);
-    for (const email of ['noreply@po.vendor.example', 'no-reply@vendor.example', 'DoNotReply@vendor.example', 'notifications+abc@vendor.example', 'bounces-123@vendor.example']) {
-      assert.equal(counted(convertIpqs({ ...req, email }, rep({ email, fraudScore: 82 })).findings), 0, email);
-    }
-    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, honeypot: true })).findings), 0);
-    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, spamTrapScore: 'high' })).findings), 0);
-    assert.equal(counted(convertIpqs(req, rep({ fraudScore: 82, spamTrapScore: 'low' })).findings), 1, 'a low spam-trap score does not discount it');
-    assert.equal(counted(convertIpqs(req, rep({ email: 'replynow@evil.example', fraudScore: 82 })).findings), 1, 'only automated local parts are discounted');
+  it('the fraud score is never a finding, whatever IPQS returns: it rated genuine senders as risky', () => {
+    const f = convertIpqs({ ...req, authenticated: true }, { ...rep(), fraudScore: 99 } as never).findings;
+    assert.deepEqual(f, []);
   });
   it('recent abuse still counts for an authenticated sender', () => {
-    const f = convertIpqs({ ...req, authenticated: true }, rep({ fraudScore: 95, recentAbuse: true })).findings;
+    const f = convertIpqs({ ...req, authenticated: true }, rep({ recentAbuse: true })).findings;
     assert.equal(f.find((x) => x.id === 'sender_address_recent_abuse')?.severity, 'medium');
   });
   it('flags recent abuse, missing mailboxes, typos and risky TLDs', () => {
@@ -119,11 +107,11 @@ describe('IPQS findings', () => {
     assert.equal(f.exactness, 'related'); assert.equal(f.source, 'IPQualityScore');
   });
   it('every IPQS finding is scored and grouped with the other address-reputation findings (no double counting with UserCheck)', () => {
-    const fs = convertIpqs(req, rep({ recentAbuse: true, fraudScore: 95, valid: false, riskyTld: true })).findings;
+    const fs = convertIpqs(req, rep({ recentAbuse: true, valid: false, riskyTld: true })).findings;
     for (const f of fs) { assert.ok(f.id in POINTS, f.id); assert.equal(groupOf(f), 'address_reputation:a@evil.example', f.id); }
   });
   it('address reputation alone never makes a message Malicious', () => {
-    const findings = convertIpqs(req, rep({ recentAbuse: true, fraudScore: 99, riskyTld: true })).findings;
+    const findings = convertIpqs(req, rep({ recentAbuse: true, riskyTld: true })).findings;
     assert.notEqual(computeVerdict({ parse: null, findings, checks: [] } as never).label, 'malicious');
   });
 });
@@ -140,7 +128,8 @@ describe('POST /api/phishing/sender with check "ipqs"', () => {
     assert.equal(json.data.checks[0].status, 'complete');
     assert.equal(json.data.data.check, 'ipqs');
     assert.equal(json.data.data.value.email, 'a@evil.example');
-    assert.deepEqual(json.data.findings.map((f: { id: string }) => f.id).sort(), ['sender_address_fraud_score', 'sender_address_recent_abuse']);
+    assert.deepEqual(json.data.findings.map((f: { id: string }) => f.id).sort(), ['sender_address_recent_abuse'], 'a fraud score of 92 is not a finding');
+    assert.ok(!('fraudScore' in json.data.data.value), 'nor is it returned');
     const call = m.calls.find((c) => new URL(c).hostname === 'www.ipqualityscore.com');
     assert.ok(call, 'IPQS was called');
     assert.match(call!, /\/api\/json\/email\/k123\/a@evil\.example\?/, 'a plain @, as a browser sends it');
@@ -148,10 +137,10 @@ describe('POST /api/phishing/sender with check "ipqs"', () => {
     assert.ok(!JSON.stringify(json).includes('k123'), 'the key is not in the response');
   });
 
-  it('passes the authenticated flag through, and it never lowers the fraud score\'s severity', async () => {
-    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 92 }) : undefined)]);
+  it('passes the authenticated flag through, and it never lowers recent abuse\'s severity', async () => {
+    const m = mockFetch([(u) => (u.hostname === 'www.ipqualityscore.com' ? jsonRes({ ...RAW, fraud_score: 92, recent_abuse: true }) : undefined)]);
     restore = m.restore;
-    const sev = async (body: Record<string, unknown>) => (await post('/api/phishing/sender', body, { IPQS_API_KEY: 'k123' })).json.data.findings.find((f: { id: string }) => f.id === 'sender_address_fraud_score')?.severity;
+    const sev = async (body: Record<string, unknown>) => (await post('/api/phishing/sender', body, { IPQS_API_KEY: 'k123' })).json.data.findings.find((f: { id: string }) => f.id === 'sender_address_recent_abuse')?.severity;
     assert.equal(await sev({ check: 'ipqs', email: 'a@evil.example', roles: ['from'], authenticated: true }), 'medium');
     assert.equal(await sev({ check: 'ipqs', email: 'b@evil.example', roles: ['from'], authenticated: 'yes' }), 'medium', 'only a literal true is accepted');
   });
@@ -311,12 +300,12 @@ describe('IPQS key delivery', () => {
   });
 
   it('a later form that works is used, and logged', async () => {
-    const m = mockFetch([(u, init) => (/ipqualityscore\.com$|ipqs\.com$/.test(u.hostname) ? jsonRes(init?.method === 'POST' ? { ...RAW, fraud_score: 77 } : REJECT) : undefined)]);
+    const m = mockFetch([(u, init) => (/ipqualityscore\.com$|ipqs\.com$/.test(u.hostname) ? jsonRes(init?.method === 'POST' ? { ...RAW, smtp_score: 1 } : REJECT) : undefined)]);
     restore = m.restore;
     const warn = mock.method(console, 'warn', () => {});
     try {
       const { json } = await post('/api/phishing/sender', { check: 'ipqs', email: 'a@evil.example', roles: ['from'] }, { IPQS_API_KEY: KEY });
-      assert.equal(json.data.data.check, 'ipqs'); assert.equal(json.data.data.value.fraudScore, 77);
+      assert.equal(json.data.data.check, 'ipqs'); assert.equal(json.data.data.value.smtpScore, 1);
       assert.match(warn.mock.calls.map((c) => String(c.arguments[0])).join('\n'), /\[ipqs\] key accepted when sent as: POST form/);
     } finally { warn.mock.restore(); }
   });
@@ -327,12 +316,12 @@ describe('IPQS key delivery', () => {
       if (!/ipqualityscore\.com$|ipqs\.com$/.test(u.hostname)) return undefined;
       const header = new Headers(init?.headers).get('IPQS-KEY');
       seen.push({ url: u.toString(), header });
-      return jsonRes(header === KEY ? { ...RAW, fraud_score: 91 } : REJECT);
+      return jsonRes(header === KEY ? { ...RAW, smtp_score: 2 } : REJECT);
     }]);
     restore = m.restore;
     const { json } = await post('/api/phishing/sender', { check: 'ipqs', email: 'a@evil.example', roles: ['from'] }, { IPQS_API_KEY: KEY });
     assert.equal(json.data.data.check, 'ipqs');
-    assert.equal(json.data.data.value.fraudScore, 91);
+    assert.equal(json.data.data.value.smtpScore, 2);
     assert.equal(seen.length, 2);
   });
 

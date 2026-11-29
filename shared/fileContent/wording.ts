@@ -101,7 +101,7 @@ export function wordingFindings(name: string, text: string, urlCount: number, tr
   if (!strong.length && cats.length < 2) return out;
   const ev: Evidence[] = cats.flatMap((c) => c.matches.slice(0, 2).map((m) => ({ entry, excerpt: `${c.label}: ${m.excerpt}`.slice(0, 200) })));
   out.push({
-    rule: RULE, severity: strong.length ? 'medium' : 'low',
+    rule: RULE, severity: strong.length ? 'medium' : 'low', categories: cats.map((c) => c.id),
     title: `Wording typical of phishing${translated ? ` (translated from ${language.name})` : ''}: ${cats.map((c) => c.label).slice(0, 3).join(', ')}`,
     detail: `The text uses urgency, account, payment or sharing language that scam documents rely on. Ordinary mail can use it too.${translated ? ' Quoted evidence is from the machine translation.' : ''}`,
     evidence: ev.slice(0, LIMITS.maxEvidence),

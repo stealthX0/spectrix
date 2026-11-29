@@ -23,7 +23,7 @@ import {
 } from './oauthMs';
 import { evaluateConclusive } from './pageConclusive';
 import { combinationLines, conclusiveId, partialId, validCombination } from './conclusive';
-import { CREDENTIAL_GROUP, FORM_PROVIDERS, excerpt, hostInList, pageOf, quote, safeHost, safeUrl, sig, visibleCorpus, type PageContext } from './pageRules/core';
+import { CREDENTIAL_GROUP, FIRST_PARTY_PAGES, FORM_PROVIDERS, excerpt, hostInList, pageOf, quote, safeHost, safeUrl, sig, visibleCorpus, type PageContext } from './pageRules/core';
 import { scamHits, type TranslatedWording } from './pageRules/catalogue/lexicon';
 import { featuresOf } from './pageRules/features';
 import { scriptApis } from './pageRules/scriptApis';
@@ -189,6 +189,13 @@ export function obfuscatedScripts(ctx: PageContext): UrlSignal[] {
 
 /* ------------------------------------------------------------------ frames, redirects, downloads */
 
+/**
+ * Hidden or zero-size frames, listed for the analyst but never scored (info). Almost every live site has them: CAPTCHA
+ * and anti-bot widgets (hCaptcha, reCAPTCHA, Turnstile), consent tools, analytics, ads, payment and chat widgets all load
+ * an invisible frame from another domain, so as a trait it flagged genuine sites (a Brazilian government portal with an
+ * hCaptcha frame, 29 Nov) far more often than kits. Frames that matter are caught by the rules about what they do
+ * (browser-in-the-browser, exfiltration, kit traces).
+ */
 export function hiddenFrames(ctx: PageContext): UrlSignal[] {
   const pageReg = reg(ctx.capture.finalHost);
   const hidden = ctx.capture.iframes.filter((f) => f.hidden);
@@ -196,9 +203,9 @@ export function hiddenFrames(ctx: PageContext): UrlSignal[] {
   const foreign = hidden.filter((f) => f.host && reg(f.host) !== pageReg);
   const unknown = foreign.filter((f) => !hostInList(f.host, TRACKER_FRAMES));
   const ev = hidden.map((f) => `${f.src ?? '(no src)'} ${f.width ?? '?'}×${f.height ?? '?'}${f.sandboxed ? ' sandboxed' : ''}`);
-  if (unknown.length) return [sig('hidden-iframe', 'medium', 'medium', `${unknown.length} hidden or zero-size frame${unknown.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are used to load exploit kits, trackers or click fraud without the visitor seeing them.', ev)];
-  if (foreign.length) return [sig('hidden-iframe-tracker', 'low', 'low', `${foreign.length} hidden frame${foreign.length === 1 ? '' : 's'} from well-known analytics or ad services`, `Hidden frames from ${[...new Set(foreign.map((f) => reg(f.host) ?? f.host))].slice(0, 4).join(', ')} are routine tracking and advertising, listed for completeness.`, ev)];
-  return [sig('hidden-iframe-local', 'low', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
+  if (unknown.length) return [sig('hidden-iframe', 'info', 'low', `${unknown.length} hidden or zero-size frame${unknown.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are routine (CAPTCHA and anti-bot checks, consent tools, analytics, payment and chat widgets), so they are listed for completeness and not counted.', ev)];
+  if (foreign.length) return [sig('hidden-iframe-tracker', 'info', 'low', `${foreign.length} hidden frame${foreign.length === 1 ? '' : 's'} from well-known analytics or ad services`, `Hidden frames from ${[...new Set(foreign.map((f) => reg(f.host) ?? f.host))].slice(0, 4).join(', ')} are routine tracking and advertising, listed for completeness.`, ev)];
+  return [sig('hidden-iframe-local', 'info', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
 }
 
 export function clientRedirects(ctx: PageContext): UrlSignal[] {
@@ -724,7 +731,36 @@ export function analyzePage(capture: PageCapture, scripts: ScriptSource[], opts:
     signals.push(sig('rule-error-conclusive', 'info', 'low', 'Conclusive combinations not evaluated', 'The capture had data the conclusive-tier check could not read, so only the ordinary, capped findings apply.'));
   }
   const seen = new Set<string>();
-  return { signals: sortSignals(signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)))), capture: copy };
+  const unique = signals.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)));
+  return { signals: sortSignals(firstPartyPage(ctx, unique)), capture: copy };
+}
+
+/**
+ * Page traits that describe how a page is BUILT (packed scripts, invisible frames, background downloads, a script-driven
+ * password field, little visible text). Kits do these things, and so does every large provider's own sign-in page.
+ */
+const ENGINEERING_TRAITS = new Set(['sandbox-obfuscated-js', 'sandbox-hidden-iframe', 'sandbox-hidden-iframe-tracker', 'sandbox-hidden-iframe-local', 'sandbox-download', 'sandbox-gated', 'sandbox-orphan-inputs', 'sandbox-form-scripted', 'sandbox-anti-analysis', 'sandbox-third-parties', 'sandbox-client-redirect', 'sandbox-meta-refresh']);
+
+/**
+ * On a provider's own sign-in or webmail page (FIRST_PARTY_PAGES, the page the browser finally showed), the engineering
+ * traits describe the provider's code, not a kit: each is kept for the analyst but lowered to info, and one note says
+ * why. Everything about what the page is being USED for still counts: OAuth consent and device-code phishing end on
+ * Microsoft's or Google's real page by design (risky scopes, an unverified app, a code to enter), and so do conclusive
+ * combinations. The link and its redirects are judged by the URL lookup, not here.
+ */
+export function firstPartyPage(ctx: Pick<PageContext, 'final' | 'requested'>, signals: UrlSignal[]): UrlSignal[] {
+  const host = (ctx.final ?? ctx.requested)?.host?.toLowerCase() ?? '';
+  if (!FIRST_PARTY_PAGES.has(host)) return signals;
+  let n = 0;
+  const lowered = signals.map((s) => {
+    if (s.severity === 'info' || !ENGINEERING_TRAITS.has(s.id)) return s;
+    n++;
+    return { ...s, severity: 'info' as const, detail: `${s.detail} Not scored: this is ${host}, the provider's own page, where this is normal.` };
+  });
+  if (!n) return signals;
+  return [sig('first-party-page', 'info', 'high', `The page is ${host}, the provider's own sign-in / mail page`,
+    `The browser ended on ${host}. Its scripts, frames, background requests and script-driven sign-in form are the provider's own, so ${n === 1 ? 'that trait is' : `those ${n} traits are`} shown as information only. What the page asks the visitor to approve (OAuth consent, a device code) is still analysed and still counts. Whether the link that led here is legitimate is answered by the URL lookup and its redirect trace.`,
+    [`final page host: ${host}`]), ...lowered];
 }
 
 /**

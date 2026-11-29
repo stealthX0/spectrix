@@ -150,7 +150,7 @@ const RULES: Rule[] = [
   { id: 'qr_instruction', category: 'qr', re: rx(String.raw`\bscan\b${W}{0,50}\b(qr|code|barcode)\b|\bqr[ -]?code\b${W}{0,60}\b(scan|verify|authenticat|log-?in|sign|mfa|2fa|secure|access)\b|\bscan (this|the|your) (code|barcode) with your (phone|mobile|camera)\b`) },
 ];
 
-const LABELS: Record<ContentCategoryId, string> = {
+export const CATEGORY_LABELS: Record<ContentCategoryId, string> = {
   urgency: 'Urgency and threats', credential: 'Credential harvesting', financial: 'Financial request', gift_card: 'Gift-card request', payment_redirection: 'Payment redirection',
   payroll: 'Payroll diversion', bec: 'Business-email-compromise style ask', extortion: 'Extortion', delivery: 'Delivery notification lure', advance_fee: 'Prize, investment or advance-fee lure',
   document_share: 'Document-share lure', attachment_lure: 'Attachment lure', qr: 'QR-code lure', image_only: 'Image-only body', hidden_text: 'Hidden text', obfuscation: 'Text obfuscation', brand: 'Brand impersonation',
@@ -351,7 +351,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
 
   const cats = new Map<ContentCategoryId, ContentCategory>();
   const addMatch = (id: ContentCategoryId, rule: string, text: string, index: number, length: number, strong = false) => {
-    const c = cats.get(id) ?? { id, label: LABELS[id], strong: false, matches: [] };
+    const c = cats.get(id) ?? { id, label: CATEGORY_LABELS[id], strong: false, matches: [] };
     if (strong) c.strong = true;
     if (c.matches.length < 4 && !c.matches.some((m) => m.rule === rule)) c.matches.push({ rule, excerpt: excerpt(text, index, length) });
     cats.set(id, c);
@@ -396,7 +396,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
     callbackSeverity = input.fromIsFreeMail || brandNamed ? 'high' : callback.disputeWording && callback.money ? 'medium' : 'low';
     const matches: ContentMatch[] = [{ rule: 'callback_number', excerpt: callback.excerpt }];
     if (brandNamed) matches.push({ rule: 'callback_brand', excerpt: `Names ${brandNamed}, but the sender domain is ${regDomain ?? 'unknown'}` });
-    cats.set('callback', { id: 'callback', label: LABELS.callback, strong: callbackSeverity !== 'low', matches });
+    cats.set('callback', { id: 'callback', label: CATEGORY_LABELS.callback, strong: callbackSeverity !== 'low', matches });
   }
 
   /* BEC: a short, link-free request is the signal; long newsletters that say "quick task" are not */
@@ -413,13 +413,13 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   const inlineImages = input.attachments.filter((a) => a.inline && (a.declaredType ?? '').startsWith('image/')).length;
   const prose = body.replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
   if (inlineImages > 0 && prose.length < 60) {
-    cats.set('image_only', { id: 'image_only', label: LABELS.image_only, strong: false, matches: [{ rule: 'image_only', excerpt: `${inlineImages} embedded image(s) and only ${prose.length} characters of text` }] });
+    cats.set('image_only', { id: 'image_only', label: CATEGORY_LABELS.image_only, strong: false, matches: [{ rule: 'image_only', excerpt: `${inlineImages} embedded image(s) and only ${prose.length} characters of text` }] });
   }
 
   /* hidden text */
   if (input.html) {
     const hidden = hiddenText(input.html);
-    if (hidden > 150) cats.set('hidden_text', { id: 'hidden_text', label: LABELS.hidden_text, strong: false, matches: [{ rule: 'hidden_text', excerpt: `${hidden} characters of text are hidden with CSS (display:none, zero font size, ...)` }] });
+    if (hidden > 150) cats.set('hidden_text', { id: 'hidden_text', label: CATEGORY_LABELS.hidden_text, strong: false, matches: [{ rule: 'hidden_text', excerpt: `${hidden} characters of text are hidden with CSS (display:none, zero font size, ...)` }] });
   }
 
   /* obfuscation: look-alike letters and invisible characters inside words */
@@ -428,9 +428,9 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   // marketing tools add so the inbox preview shows no body text, and say nothing about intent.
   const zwSource = tr?.status === 'translated' ? `${tr.original.text}\n${tr.original.subject ?? ''}` : `${input.text ?? ''}\n${input.subject ?? ''}`;
   const zw = (zwSource.match(/(?<=\p{L})[\u200b\u200c\u200d\u2060\ufeff\u00ad]+(?=\p{L})/gu) ?? []).reduce((n, run) => n + run.length, 0);
-  if (mixed.length) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: true, matches: [{ rule: 'mixed_script', excerpt: `Words mixing Latin with Cyrillic / Greek letters: ${mixed.join(', ')}` }] });
-  else if (lookalikes.length) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: true, matches: [{ rule: 'latin_lookalike', excerpt: `Look-alike spellings: ${lookalikes.map(([a, b]) => `"${a}" (${b})`).join(', ')}` }] });
-  else if (zw >= 6) cats.set('obfuscation', { id: 'obfuscation', label: LABELS.obfuscation, strong: false, matches: [{ rule: 'zero_width', excerpt: `${zw} invisible characters inside the text` }] });
+  if (mixed.length) cats.set('obfuscation', { id: 'obfuscation', label: CATEGORY_LABELS.obfuscation, strong: true, matches: [{ rule: 'mixed_script', excerpt: `Words mixing Latin with Cyrillic / Greek letters: ${mixed.join(', ')}` }] });
+  else if (lookalikes.length) cats.set('obfuscation', { id: 'obfuscation', label: CATEGORY_LABELS.obfuscation, strong: true, matches: [{ rule: 'latin_lookalike', excerpt: `Look-alike spellings: ${lookalikes.map(([a, b]) => `"${a}" (${b})`).join(', ')}` }] });
+  else if (zw >= 6) cats.set('obfuscation', { id: 'obfuscation', label: CATEGORY_LABELS.obfuscation, strong: false, matches: [{ rule: 'zero_width', excerpt: `${zw} invisible characters inside the text` }] });
 
   /* brand impersonation in the wording (the display-name case is covered by the identity analysis) */
   // a lure that makes a QR code or a brand mention suspicious: weak urgency words alone ("sale ends today") do not count
@@ -499,8 +499,8 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   if (present.length >= 3) {
     findings.push(makeFinding({
       id: 'content_multiple_lure_signals', dimension: 'content', severity: 'medium', title: `${present.length} different lure types appear together`,
-      detail: `The wording combines ${present.map((k) => LABELS[k].toLowerCase()).join(', ')}. One of these alone is common in genuine mail; the combination is characteristic of phishing.`,
-      source: 'content-rules', exactness: 'exact', reliability: 'low', evidence: present.slice(0, 4).map((k) => `${LABELS[k]}: ${cats.get(k)!.matches[0].excerpt}`),
+      detail: `The wording combines ${present.map((k) => CATEGORY_LABELS[k].toLowerCase()).join(', ')}. One of these alone is common in genuine mail; the combination is characteristic of phishing.`,
+      source: 'content-rules', exactness: 'exact', reliability: 'low', evidence: present.slice(0, 4).map((k) => `${CATEGORY_LABELS[k]}: ${cats.get(k)!.matches[0].excerpt}`),
     }));
   }
 
@@ -508,7 +508,7 @@ export function analyzeContent(input: ContentInput): { analysis: ContentAnalysis
   const intents: ContentIntent[] = [];
   const has = (k: ContentCategoryId) => cats.has(k);
   const conf = (n: number): ContentIntent['confidence'] => (n >= 3 ? 'high' : n === 2 ? 'medium' : 'low');
-  const pushIntent = (id: IntentId, label: string, reasons: ContentCategoryId[]) => { const r = reasons.filter(has); if (r.length) intents.push({ id, label, confidence: conf(r.length + (r.some((k) => cats.get(k)!.strong) ? 1 : 0)), reasons: r.map((k) => LABELS[k]) }); };
+  const pushIntent = (id: IntentId, label: string, reasons: ContentCategoryId[]) => { const r = reasons.filter(has); if (r.length) intents.push({ id, label, confidence: conf(r.length + (r.some((k) => cats.get(k)!.strong) ? 1 : 0)), reasons: r.map((k) => CATEGORY_LABELS[k]) }); };
   pushIntent('credential_harvesting', 'Credential harvesting', ['credential', 'urgency', 'document_share', 'qr']);
   pushIntent('financial_fraud', 'Financial fraud / payment redirection', ['payment_redirection', 'payment_demand', 'financial', 'payroll', 'gift_card', 'callback', 'urgency']);
   pushIntent('business_email_compromise', 'Business email compromise', ['bec', 'gift_card', 'payment_redirection', 'payroll', 'payment_demand', 'forwarded_thread']);

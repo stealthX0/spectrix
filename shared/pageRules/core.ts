@@ -49,6 +49,20 @@ export const FORM_PROVIDERS: readonly string[] = [
   'pingidentity.com', 'duosecurity.com', 'stripe.com', 'adyen.com', 'paypal.com', 'braintreegateway.com', 'checkout.com', 'squareup.com',
 ];
 
+/**
+ * First-party sign-in and webmail pages of the large mailbox and identity providers. The provider writes every byte of
+ * these pages, and its own engineering (heavily packed scripts, background requests that download data, invisible
+ * frames, a password field driven by script, a huge page with little text) matches what generic page rules look for in
+ * phishing kits. Matched on the exact host only: hosts that serve user content (sites.google.com, docs.google.com,
+ * forms.office.com, *.sharepoint.com) are never listed, since anyone can publish a phishing page there.
+ */
+export const FIRST_PARTY_PAGES: ReadonlySet<string> = new Set([
+  'accounts.google.com', 'myaccount.google.com', 'mail.google.com',
+  'login.microsoftonline.com', 'login.microsoft.com', 'login.live.com', 'account.live.com', 'account.microsoft.com', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com',
+  'login.yahoo.com', 'mail.yahoo.com', 'appleid.apple.com', 'idmsa.apple.com', 'www.icloud.com', 'login.aol.com', 'mail.aol.com',
+  'account.proton.me', 'mail.proton.me', 'passport.yandex.ru', 'mail.yandex.ru', 'accounts.zoho.com', 'mail.zoho.com',
+]);
+
 export const clip = (s: string, n: number): string => {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;

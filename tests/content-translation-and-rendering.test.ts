@@ -17,7 +17,7 @@ import { pointsFor } from '../shared/phishing/verdictRules';
 import { assembleUrlStage, triageLinks, validateUrlRequest } from '../shared/phishing/urlTriage';
 import { translateWording, type FileTranslateDeps } from '../src/lib/fileTranslate';
 import { lookupOrder } from '../src/pages/phishing/hooks';
-import { BUSY_RETRY_MS, NOT_OPTED_IN, renderRefusal, runRenders, startRows, type RenderRow } from '../src/pages/phishing/renderStage';
+import { BUSY_RETRY_MS, NOT_OPTED_IN, RECIPIENT_NOTE, captureUrl, renderRefusal, runRenders, startRows, withRecipientNote, type RenderRow } from '../src/pages/phishing/renderStage';
 import { onRequestPost as translateHandler } from '../worker/api/file/translate';
 import { costFor } from '../worker/_lib/ratelimit';
 import { ctxFor, jsonRes, mockFetch } from './helpers';
@@ -26,6 +26,7 @@ const enc = (s: string) => new TextEncoder().encode(s);
 const RU = 'Уважаемый клиент, ваша учетная запись будет заблокирована в течение 24 часов. Подтвердите пароль немедленно по ссылке ниже, чтобы избежать закрытия аккаунта.';
 const EN = 'Dear customer, your account will be blocked within 24 hours. Confirm your password immediately using the link below to avoid closing the account.';
 const titles = (f: ContentFinding[]) => f.map((x) => x.title);
+const SHARE = 'https://contoso365-my.sharepoint.com/:f:/r/personal/accounts_contoso_example/_layouts/15/onedrive.aspx?id=%2fpersonal%2fDocuments&share=cgp87Ua18nA1SL3Qvq-zpfYvEgUD&xsdata=MDV8MDJ8YWxpY2VAY29ycC5leGFtcGxlfDE2&sdata=dGVzdDEyMzQ1Njc4OTA#top';
 const translated = (over: Partial<FileTranslation> = {}): FileTranslation => ({ status: 'translated', engine: 'azure', language: { code: 'ru', name: 'Russian' }, text: EN, detail: 'Machine-translated from Russian to English by Azure Translator before the wording rules ran.', ...over });
 
 describe('file wording: foreign-language text is translated, then analysed', () => {
@@ -314,13 +315,29 @@ describe('rendered pages (Browserless): at most 3, in priority order', () => {
     assert.equal(renderResult(target, { status: 'done', result: captured([], { status: 'failed', reason: 'timeout' }) }).check.status, 'failed');
     assert.equal(renderResult(target, { status: 'skipped', reason: 'recipient link' }).check.status, 'skipped');
   });
-  it('refuses recipient-specific links, links without a finished lookup and out-of-scope targets', () => {
+  it('refuses links without a finished lookup and out-of-scope targets, but not recipient-specific links', () => {
     const lookup = { signals: [] } as never;
-    assert.match(renderRefusal({ role: 'body', url: 'https://x.example/reset?token=abcdef1234567890abcdef' }, lookup, undefined) ?? '', /one recipient/);
+    assert.equal(renderRefusal({ role: 'body', url: 'https://x.example/reset?token=abcdef1234567890abcdef' }, lookup, undefined), null);
+    assert.equal(renderRefusal({ role: 'body', url: SHARE }, lookup, undefined), null);
     assert.match(renderRefusal(target, undefined, 'HTTP 500') ?? '', /lookup failed \(HTTP 500\)/);
     assert.match(renderRefusal(target, undefined, undefined) ?? '', /did not finish/);
     assert.match(renderRefusal(target, { signals: [{ source: 'scope' }] } as never, undefined) ?? '', /not sent to external services/);
     assert.equal(renderRefusal(target, lookup, undefined), null);
+  });
+
+  it('a recipient-specific share link is rendered without Outlook recipient data, and its check says the sender may see it', async () => {
+    const calls: string[] = [];
+    const { rows, update } = collect();
+    await runRenders([{ role: 'body', url: SHARE }], () => null, { capture: async (u) => { calls.push(u); return captured([], { url: u }); }, sleep: async () => {} }, new AbortController().signal, update);
+    assert.equal(calls.length, 1);
+    assert.ok(!/xsdata|sdata/.test(calls[0]) && /share=cgp87Ua18nA1SL3Qvq/.test(calls[0]) && calls[0].endsWith('#top'));
+    assert.ok(rows[0].status === 'final' && rows[0].outcome.status === 'done');
+    const t: RenderTarget = { role: 'body', url: SHARE };
+    const c = withRecipientNote(t, renderResult(t, { status: 'done', result: captured([]) }).check);
+    assert.ok(c.detail?.includes(RECIPIENT_NOTE));
+    assert.equal(withRecipientNote(target, renderResult(target, { status: 'done', result: captured([]) }).check).detail?.includes(RECIPIENT_NOTE), false);
+    assert.equal(captureUrl('https://a.example/p'), 'https://a.example/p');
+    assert.equal(captureUrl('https://a.example/p?xsdata=QQ'), 'https://a.example/p');
   });
 
   const targets: RenderTarget[] = [{ role: 'attachment', url: 'https://a.example/' }, { role: 'sender', url: 'https://b.example/' }, { role: 'body', url: 'https://c.example/' }];

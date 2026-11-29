@@ -34,6 +34,27 @@ export interface ArcView {
   sealers: string[];
   /** Authentication results recorded by the first ARC hop (what the message looked like before forwarding). */
   originalResults: { method: string; result: string }[];
+  /** Every ARC instance, oldest first: who sealed it and the results it recorded. */
+  hops: { i: number; sealer: string | null; results: AuthResult[] }[];
+}
+
+/**
+ * An earlier hop recorded an authentication failure that the final Authentication-Results header no longer shows: the
+ * message failed SPF / DMARC where it entered the first mail system, then was relayed (for example through a Microsoft 365
+ * tenant whose servers the From domain's SPF authorises) and passed at the next one. The final pass then says nothing
+ * about whether the From address is genuine.
+ */
+export interface EarlierFailure {
+  /** Where the failure was read: "ARC hop 1 (sealed by microsoft.com)" or "X-MS-Exchange-Authentication-Results". */
+  where: string;
+  trust: TrustLevel;
+  spf: string | null;
+  ip: string | null;
+  dkim: string | null;
+  dmarc: string;
+  policy: string | null;
+  /** The action the hop recorded (Microsoft: oreject / oquarantine = the domain's policy was overridden). */
+  action: string | null;
 }
 
 export interface AuthHeaderView { index: number; authservId: string | null; trust: TrustLevel; results: { method: string; result: string }[] }
@@ -50,6 +71,8 @@ export interface AuthAssessment {
   alignment: { fromDomain: string | null; spfAligned: boolean | null; dkimAligned: boolean | null };
   /** Places where the supplied evidence disagrees with itself. */
   conflicts: string[];
+  /** Set when an earlier hop recorded DMARC fail but the final header reports a pass (see EarlierFailure). */
+  earlierFailure: EarlierFailure | null;
 }
 
 const hdrs = (pairs: [string, string][], name: string) => pairs.filter(([n]) => n.toLowerCase() === name).map(([, v]) => v);
@@ -83,13 +106,16 @@ function parseArc(pairs: [string, string][]): ArcView {
   const ars = hdrs(pairs, 'arc-authentication-results').map((v) => ({ i: Number(v.match(/^\s*i\s*=\s*(\d+)/i)?.[1] ?? 0), v }));
   const newest = [...seals].sort((a, b) => b.i - a.i)[0];
   const first = ars.find((a) => a.i === 1) ?? [...ars].sort((a, b) => a.i - b.i)[0];
-  const originalResults = first ? parseAuthResults([first.v.replace(/^\s*i\s*=\s*\d+\s*;/i, '')]).results.map((r) => ({ method: r.method, result: r.result })) : [];
+  const resultsOf = (v: string) => parseAuthResults([v.replace(/^\s*i\s*=\s*\d+\s*;/i, '')]).results;
+  const originalResults = first ? resultsOf(first.v).map((r) => ({ method: r.method, result: r.result })) : [];
+  const hops = [...ars].sort((a, b) => a.i - b.i).map((a) => ({ i: a.i, sealer: seals.find((x) => x.i === a.i)?.d ?? null, results: resultsOf(a.v) }));
   return {
     present: seals.length > 0 || ars.length > 0,
     instances: Math.max(seals.length, ars.length),
     newestChainValidation: newest?.cv ?? null,
     sealers: [...new Set(seals.map((s) => s.d).filter((d): d is string => !!d))],
     originalResults,
+    hops,
   };
 }
 
@@ -153,12 +179,47 @@ export function assessAuthentication(pairs: [string, string][], trust: TrustBoun
   if (dmarc?.result === 'pass' && spfAligned === false && dkimAligned === false) conflicts.push('DMARC is reported as "pass", but neither the SPF domain nor any passing DKIM signature aligns with the From domain.');
   if (dmarc?.result === 'fail' && (spfAligned === true || dkimAligned === true)) conflicts.push('DMARC is reported as "fail", yet SPF or DKIM passed in alignment with the From domain.');
 
+  const arc = parseArc(pairs);
+  const finalPass = dmarc?.result === 'pass' || spfAligned === true || dkimAligned === true;
+  const earlierFailure = finalPass ? findEarlierFailure(pairs, arc, trust) : null;
+
   const source: AuthAssessment['source'] = primary ? (primary.trust === 'receiver_reported' ? 'receiver_header' : 'unverified_header') : rsResult ? 'received_spf_only' : 'none';
 
   return {
     source, spf, dkim, dmarc, other,
     headers: parsedHeaders.map((h) => ({ index: h.index, authservId: h.authservId, trust: h.trust, results: h.results.map((r) => ({ method: r.method, result: r.result })) })),
-    dkimSignatures: sigs, arc: parseArc(pairs),
-    alignment: { fromDomain: fromReg, spfAligned, dkimAligned }, conflicts,
+    dkimSignatures: sigs, arc,
+    alignment: { fromDomain: fromReg, spfAligned, dkimAligned }, conflicts, earlierFailure,
   };
+}
+
+/**
+ * The oldest recorded DMARC failure from an earlier hop: the ARC-Authentication-Results instances (oldest first, all but
+ * the newest, which restates the final result), else Microsoft's X-MS-Exchange-Authentication-Results, which keeps what
+ * the first Exchange Online tenant saw. A hop sealed by the receiving organisation is "receiver_reported"; anything else
+ * could have been written by an upstream system or the sender and is "unverified".
+ */
+function findEarlierFailure(pairs: [string, string][], arc: ArcView, trust: TrustBoundary): EarlierFailure | null {
+  const sameAsReceiver = (d: string | null) => !!d && !!trust.receiverOrg && orgKey(registrableOf(d)) === orgKey(trust.receiverOrg);
+  const describe = (results: AuthResult[], where: string, t: TrustLevel): EarlierFailure | null => {
+    const dm = results.find((r) => r.method === 'dmarc');
+    if (!dm || dm.result !== 'fail') return null;
+    const spf = results.find((r) => r.method === 'spf');
+    return {
+      where, trust: t, spf: spf?.result ?? null,
+      ip: spf?.detail.match(/(?:sender ip is|designates|client-ip=)\s*([0-9a-f:.]+)/i)?.[1] ?? null,
+      dkim: results.find((r) => r.method === 'dkim')?.result ?? null, dmarc: dm.result,
+      policy: dm.detail.match(/\bp=(none|quarantine|reject)/i)?.[1]?.toLowerCase() ?? null,
+      action: dm.detail.match(/\baction=([a-z]+)/i)?.[1]?.toLowerCase() ?? null,
+    };
+  };
+  for (const h of arc.hops.slice(0, -1)) {
+    const f = describe(h.results, `ARC hop ${h.i}${h.sealer ? ` (sealed by ${h.sealer})` : ''}`, sameAsReceiver(h.sealer) ? 'receiver_reported' : 'unverified');
+    if (f) return f;
+  }
+  for (const v of hdrs(pairs, 'x-ms-exchange-authentication-results')) {
+    const f = describe(parseAuthResults([v]).results, 'X-MS-Exchange-Authentication-Results', trust.receiverOrg && orgKey(registrableOf(trust.receiverOrg)) === 'microsoft' ? 'receiver_reported' : 'unverified');
+    if (f) return f;
+  }
+  return null;
 }

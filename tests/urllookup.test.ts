@@ -26,7 +26,7 @@ const on = (host: string, fn: (u: URL, init?: RequestInit) => Response | undefin
 /** Provider mocks. Each can be overridden per test; defaults describe a URL nobody has ever heard of. */
 function world(o: {
   urlhaus?: (u: URL, init?: RequestInit) => Response; gsb?: (u: URL, init?: RequestInit) => Response; vt?: (u: URL) => Response;
-  pd?: (u: URL) => Response; urlscan?: (u: URL) => Response; rdapDays?: number | null; extra?: Handler[]; dnsTable?: Record<string, Record<string, string[]>>;
+  pd?: (u: URL) => Response; urlscan?: (u: URL) => Response; rdapDays?: number | null; trancoRank?: number; extra?: Handler[]; dnsTable?: Record<string, Record<string, string[]>>;
 } = {}): Handler[] {
   const created = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   return [
@@ -40,6 +40,7 @@ function world(o: {
     on('www.virustotal.com', (u) => (o.vt ? o.vt(u) : new Response('', { status: 404 }))),
     on('pulsedive.com', (u) => (o.pd ? o.pd(u) : new Response('', { status: 404 }))),
     on('urlscan.io', (u) => (o.urlscan ? o.urlscan(u) : jsonRes({ results: [] }))),
+    on('tranco-list.eu', () => (o.trancoRank ? jsonRes({ domain: 'x', ranks: [{ date: '2026-11-20', rank: o.trancoRank }] }) : new Response('', { status: 404 }))),
     on('rdap.org', () => (o.rdapDays === null ? new Response('', { status: 404 }) : jsonRes({ events: [{ eventAction: 'registration', eventDate: created(o.rdapDays ?? 2000) }], entities: [{ roles: ['registrar'], vcardArray: ['vcard', [['fn', {}, 'text', 'Example Registrar']]] }] }))),
     doh(o.dnsTable ?? { 'example.org': { A: ['93.184.216.34'], AAAA: [] }, 'evil-site.net': { A: ['45.33.32.50'] }, 'short-link.net': { A: ['45.33.32.60'] } }),
   ];
@@ -92,6 +93,20 @@ describe('/api/url/lookup: clean and unknown results', () => {
     assert.equal(d.verdict, 'no_detections');
     assert.equal(d.confidence, 'low');
     assert.equal(mf.calls.filter((c) => /urlhaus|virustotal|pulsedive|safebrowsing|threatfox/.test(c)).length, 0);
+  });
+
+  it('asks Tranco for the registrable domain: a rank is info context, an unlisted domain says so, never risk', async () => {
+    mf = mockFetch(world({ rdapDays: 4000, trancoRank: 1234 }));
+    const d = (await call(q('https://docs.example.org/a'), { ...ALL })).body.data;
+    assert.equal(d.domain?.rank, 1234);
+    assert.equal(d.signals.find((s) => s.id === 'tranco-rank')?.severity, 'info');
+    assert.ok(d.providers.some((p) => p.name === 'Tranco (domain popularity)' && p.ok));
+    assert.ok(mf.calls.some((c) => c === 'https://tranco-list.eu/api/ranks/domain/example.org'), 'only the registrable domain is sent');
+    mf.restore();
+    mf = mockFetch(world({ rdapDays: 4000 }));
+    const u = (await call(q('https://example.org/'), { ...ALL })).body.data;
+    assert.equal(u.domain?.rank, null);
+    assert.equal(u.signals.find((s) => s.id === 'tranco-unranked')?.severity, 'info');
   });
 
   it('private and internal targets are analysed locally and never sent to third parties', async () => {
@@ -216,7 +231,7 @@ describe('/api/url/lookup: detections', () => {
     assert.equal(d.intel.cloudflareDns?.blocked, null);
     assert.ok(!d.signals.some((s) => s.id === 'cfdns-blocked'));
     assert.equal(d.domain?.resolves, false);
-    assert.ok(d.signals.some((s) => s.id === 'nxdomain' && s.severity === 'low'));
+    assert.ok(d.signals.some((s) => s.id === 'nxdomain' && s.severity === 'medium'));
   });
 
   it('urlscan.io: a malicious verdict on this exact URL is high, on another page of the host only medium', async () => {

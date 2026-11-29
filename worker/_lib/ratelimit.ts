@@ -206,6 +206,7 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   // Azure Translator free tier (F0): 2,000,000 characters a month, enforced by Azure (it refuses, never bills, once spent;
   // the browser's translator is offered). No cap of our own; set AZURETRANSLATOR_DAILY to add a daily character cap (cost = characters).
   azuretranslator: { unit: 'characters' },
+  tranco: { rpm: 30, daily: 3000 }, // Tranco rank API: no key; its public limit is about one request a second
   observatory: { daily: 500 }, // Mozilla HTTP Observatory: no key, no published quota (one fresh scan per host per minute); courtesy cap
   // Browserless Free: 1,000 units a month (1 unit per 30 s of browser time), enforced by Browserless (new sessions are
   // refused once spent). No daily cap of our own; set BROWSERLESS_DAILY to add one (cost = the call's worst-case unit

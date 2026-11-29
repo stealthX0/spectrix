@@ -11,7 +11,7 @@
 import { analyzeHeaders, parseAuthResults, parseHeaderBlock } from '../headers';
 import { normalizeHostname, parseEmail } from '../domain';
 import { classifyIP, normalizeIP } from '../ip';
-import { parseAddressList, parseMailbox, decodeMimeWords, type Mailbox } from './addresses';
+import { parseAddressList, parseMailbox, decodeMimeWords, personNameMismatch, type Mailbox } from './addresses';
 import { assessAuthentication, type AuthAssessment } from './auth';
 import { isFreeMail, orgKey, sameOrg } from './domains';
 import { check, makeFinding } from './findings';
@@ -207,6 +207,19 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     }
   }
 
+  // A person's name over a mailbox that has nothing to do with it: "Sean Rice" <michelanna435@gmail.com>. Anyone can open
+  // a free mailbox and type any display name; impersonating an employee or a supplier this way needs no spoofing at all.
+  const shownName = personNameMismatch(from?.display, from?.local);
+  if (shownName && from?.address) {
+    const free = isFreeMail(fromDomain);
+    F({
+      id: 'display_name_address_mismatch', dimension: 'content', severity: free ? 'medium' : 'low',
+      title: `Display name "${cap(shownName, 60)}" does not match the address ${from.address}`,
+      detail: `The message shows as "${shownName}", but no part of that name appears in the mailbox name ${from.local}@.${free ? ` It is a free ${fromDomain} mailbox, which anyone can open under any display name: the usual way to impersonate an employee, a manager or a supplier.` : ' Shared and role mailboxes do this legitimately, so weigh it with what the message asks for.'} Check the sender against an address you already hold for "${shownName}".`,
+      exactness: 'exact', reliability: free ? 'medium' : 'low', evidence: [`From: ${cap(fromHeaders[0])}`], indicator: { type: 'email', value: from.address },
+    });
+  }
+
   /* ---- From / Return-Path / Reply-To / DKIM / SPF consistency ---- */
   const dkimAligned = auth.alignment.dkimAligned;
   if (returnPath?.domain && fromDomain && !sameOrg(returnPath.domain, fromDomain)) {
@@ -265,6 +278,17 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
     else if (auth.dmarc && ['none', 'permerror', 'temperror'].includes(auth.dmarc.result)) F({ id: 'dmarc_none', dimension: 'authentication', severity: 'low', title: `DMARC ${auth.dmarc.result}`, detail: 'No enforceable DMARC result: the From domain can be spoofed more easily.', exactness: 'exact', ...trustFor(auth.dmarc.trust) });
   }
   for (const c of auth.conflicts) F({ id: 'auth_conflict', dimension: 'authentication', severity: 'medium', title: 'Authentication evidence conflicts', detail: `${c} Either the headers were altered or the receiving policy differs from the standard rules; treat the authentication result as unreliable.`, exactness: 'exact', trust: 'derived', reliability: 'high' });
+  const ef = auth.earlierFailure;
+  if (ef) {
+    const overridden = ef.action === 'oreject' || ef.action === 'oquarantine';
+    F({
+      id: 'auth_failed_before_relay', dimension: 'authentication', severity: ef.trust === 'receiver_reported' ? 'high' : 'medium',
+      title: 'Authentication failed where the message entered, then passed after relaying',
+      detail: `${ef.where} recorded DMARC ${ef.dmarc}${ef.spf ? ` and SPF ${ef.spf}` : ''}${ef.ip ? ` for the sending IP ${ef.ip}` : ''}${ef.policy ? ` (the From domain asks for p=${ef.policy})` : ''}${overridden ? ', and the domain\'s policy was overridden instead of applied' : ''}. The message was then relayed through servers the From domain authorises, so the final Authentication-Results header reports a pass. That pass comes from the relay, not from the real sender: it does not show the From address is genuine. This is how spoofed mail is laundered through Microsoft 365 and other shared platforms.`,
+      exactness: 'exact', ...trustFor(ef.trust),
+      evidence: [`${ef.where}: ${[ef.spf ? `spf=${ef.spf}` : '', ef.dkim ? `dkim=${ef.dkim}` : '', `dmarc=${ef.dmarc}`, ef.policy ? `p=${ef.policy}` : '', ef.action ? `action=${ef.action}` : ''].filter(Boolean).join(' ')}`, `final Authentication-Results: dmarc=${auth.dmarc?.result ?? 'none'} spf=${auth.spf?.result ?? 'none'}`],
+    });
+  }
   if (auth.arc.newestChainValidation === 'fail') F({ id: 'arc_chain_failed', dimension: 'authentication', severity: 'medium', title: 'ARC chain reported as failed', detail: 'The newest ARC seal records a failed chain validation, so earlier authentication results cannot be relied on after forwarding.', exactness: 'exact', ...trustFor('receiver_reported') });
 
   const unverifiedOnly = auth.headers.length > 0 && !auth.headers.some((h) => h.trust === 'receiver_reported');
@@ -432,9 +456,9 @@ export function analyzeEmailHeaders(raw: string, supplied: SuppliedSender = {}):
   } else {
   checks.push(auth.spf ? check('auth.spf', 'authentication', 'SPF', 'complete', `${auth.spf.result} (${label(auth.spf.trust)})`) : check('auth.spf', 'authentication', 'SPF', 'skipped', null, 'No SPF result in the supplied headers.'));
   checks.push(auth.dkim.length ? check('auth.dkim', 'authentication', 'DKIM', 'complete', `${auth.dkim.map((d) => d.result).join(', ')} (${label(auth.dkim[0].trust)})`) : check('auth.dkim', 'authentication', 'DKIM', 'skipped', null, auth.dkimSignatures.length ? 'The message is signed, but the headers carry no verification result.' : 'No DKIM result in the supplied headers.'));
-  checks.push(auth.dmarc ? check('auth.dmarc', 'authentication', 'DMARC', 'complete', `${auth.dmarc.result} (${label(auth.dmarc.trust)})`) : check('auth.dmarc', 'authentication', 'DMARC', 'skipped', null, 'No DMARC result in the supplied headers.'));
+  checks.push(auth.dmarc ? check('auth.dmarc', 'authentication', 'DMARC', 'complete', `${auth.dmarc.result} (${label(auth.dmarc.trust)})${auth.earlierFailure ? ` · failed at an earlier hop (${auth.earlierFailure.where})` : ''}`) : check('auth.dmarc', 'authentication', 'DMARC', 'skipped', null, 'No DMARC result in the supplied headers.'));
   }
-  checks.push(auth.arc.present ? check('auth.arc', 'authentication', 'ARC', 'complete', `${auth.arc.instances} hop(s), newest chain ${auth.arc.newestChainValidation ?? 'unknown'}`) : check('auth.arc', 'authentication', 'ARC', 'not_applicable', null, 'No ARC headers: the message was not forwarded through an ARC-aware system.'));
+  checks.push(auth.arc.present ? check('auth.arc', 'authentication', 'ARC', 'complete', `${auth.arc.instances} hop(s), newest chain ${auth.arc.newestChainValidation ?? 'unknown'}${auth.earlierFailure?.where.startsWith('ARC') ? `; ${auth.earlierFailure.where} recorded dmarc=${auth.earlierFailure.dmarc}` : ''}`) : check('auth.arc', 'authentication', 'ARC', 'not_applicable', null, 'No ARC headers: the message was not forwarded through an ARC-aware system.'));
   checks.push(ms
     ? check('headers.receiver_verdict', 'headers', 'Receiving server verdict (Microsoft 365)', 'complete', [ms.phish ? `classified as ${ms.phish}` : null, ms.spoof ? 'sender judged spoofed' : null, ms.spam ? (ms.spam.junk ? 'delivered to Junk' : 'marked as spam') : null, ms.external ? 'arrived from the internet' : null].filter(Boolean).join(' · ') || 'no spam, spoof or phishing verdict')
     : check('headers.receiver_verdict', 'headers', 'Receiving server verdict', 'not_applicable', null, internal ? 'Internal Microsoft 365 message: no inbound filter verdict.' : 'Only Microsoft 365 / Exchange Online filter headers are read, and only when Microsoft is the trusted receiver; none were found.'));
