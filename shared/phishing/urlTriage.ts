@@ -97,6 +97,8 @@ export interface LookupSummary {
   finalUrl: string | null;
   redirects: number;
   domainAgeDays: number | null;
+  /** Position in the Tranco top-1M list; null when not listed, absent on older summaries. */
+  domainRank?: number | null;
   providers: { name: string; ok: boolean; skipped?: boolean; error?: string }[];
   signals: { id: string; severity: UrlSeverity; source: string; title: string; detail?: string; confirmed?: boolean; link?: string }[];
   ms: number;
@@ -589,6 +591,22 @@ function openphishFindings(url: string, host: string, platform: string | null, m
 
 const providerKey = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
+/** A domain counts as established when Tranco ranks it this high or better... */
+export const ESTABLISHED_RANK = 100_000;
+/** ... it was registered at least this long ago ... */
+export const ESTABLISHED_AGE_DAYS = 365;
+const SEV_RANK: Record<string, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
+
+/**
+ * ... and its full lookup found nothing: no source flagged it and no external signal is medium or worse. Context for the
+ * verified-sender rule (verdict.ts), never a reason on its own to clear a message: popular domains host user content and
+ * get hacked, which is why detections and the lookup's own warnings veto it.
+ */
+export function isEstablished(lk: Pick<LookupSummary, 'verdict' | 'domainAgeDays' | 'domainRank' | 'signals'>): boolean {
+  return typeof lk.domainRank === 'number' && lk.domainRank <= ESTABLISHED_RANK && (lk.domainAgeDays ?? 0) >= ESTABLISHED_AGE_DAYS
+    && lk.verdict === 'no_detections' && !lk.signals.some((s) => s.source !== 'heuristic' && SEV_RANK[s.severity] >= SEV_RANK.medium);
+}
+
 /** Every finding and check row for the current state. Pure, so the browser can re-run it after merging several requests. */
 export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'checks' | 'limits'> & { maxDeep: number }): UrlStageResult {
   const { maxDeep, ...base } = input;
@@ -615,6 +633,14 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
       if (f) findings.push(f);
     }
     const link = byUrl.get(url);
+    if (isEstablished(lk)) {
+      findings.push(makeFinding({
+        id: 'url_domain_established', dimension: 'url', severity: 'info',
+        title: `${link?.registrableDomain ?? safeHost(url)} is an established domain: #${lk.domainRank!.toLocaleString('en-US')} in Tranco, ${Math.floor(lk.domainAgeDays! / 365)} year${lk.domainAgeDays! >= 730 ? 's' : ''} old, no detections`,
+        detail: 'A widely visited domain with years of history that no intelligence source flags. Context, not proof of safety: popular domains host user content and get hacked.',
+        source: 'Tranco + RDAP', exactness: 'related', reliability: 'medium', trust: 'independently_verified', indicator: { type: 'url', value: url },
+      }));
+    }
     if (lk.finalOpenphish && lk.finalUrl) findings.push(...openphishFindings(lk.finalUrl, safeHost(lk.finalUrl), null, lk.finalOpenphish, true));
     if (lk.finalBrandMismatch && link) findings.push(brandMismatchFinding({ ...link, url: lk.finalUrl ?? link.url, host: safeHost(lk.finalUrl ?? link.url), registrableDomain: registrableOf(safeHost(lk.finalUrl ?? link.url)), brandMismatch: lk.finalBrandMismatch, sources: [], text: null, signals: [] }, claimed, 'final'));
   }

@@ -257,7 +257,8 @@ export interface UrlLookup {
     pulsedive: { observed: boolean; risk: string | null; threats: string[]; feeds: string[]; link: string | null } | null;
     urlscan: { scans: number; exactMatches: number; latest: { date: string | null; url: string | null; country: string | null; malicious: boolean | null; score: number | null; categories: string[]; brands: string[]; resultUrl: string | null } | null } | null;
   };
-  domain: { name: string; ageDays: number | null; registered: string | null; registrar: string | null; resolves: boolean | null; addresses: string[] } | null;
+  /** rank: position in the Tranco top-1M list of most visited sites (1 = most visited); null when not listed or not looked up. */
+  domain: { name: string; ageDays: number | null; registered: string | null; registrar: string | null; resolves: boolean | null; addresses: string[]; rank?: number | null } | null;
   trace: { performed: boolean; hops: UrlTraceHop[]; finalUrl: string | null; error?: string } | null;
   providers: ProviderStatus[];
 }

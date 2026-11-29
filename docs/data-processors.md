@@ -52,6 +52,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | Cloudflare DNS-over-HTTPS (1.1.1.1 and 1.1.1.2 security resolver) | Domain / hostname | DNS, e-mail auth, URL lookup | none | Part of the hosting provider |
 | Google Public DNS (dns.google) | Domain / hostname | DNS and propagation | none | Keyless |
 | rdap.org and the registries it redirects to | Domain | Domain WHOIS | none | Keyless |
+| Tranco (tranco-list.eu) | Registrable domain of each looked-up URL (never the full URL) | URL lookup (popularity rank; context only, never risk) | none | Keyless; capped at 30 a minute and 3,000 a day (`TRANCO_RPM`, `TRANCO_DAILY`) |
 | APILayer WHOIS | Domain (TLDs without RDAP) | Domain WHOIS | `APILAYER_API_KEY` | Unset the key |
 | ctlogs.dev, fallback crt.sh (Sectigo) | Domain | Domain certificates | `CTLOGS_API_KEY` (optional) | Keyless |
 | Mozilla HTTP Observatory | Domain | Domain HTTP check (active) | none | Keyless |
@@ -86,6 +87,7 @@ provider processes the data; "Retention / sharing" is what the provider says it 
 | VirusTotal | Public API: non-commercial use only | | | Uploads shared with partners and subscribers | | |
 | Google Public DNS | | | | | | |
 | rdap.org | | | | | | |
+| tranco-list.eu | | | | | | |
 | APILayer WHOIS | | | | | | |
 | ctlogs.dev / crt.sh | | | | | | |
 | Mozilla HTTP Observatory | | | | | | |

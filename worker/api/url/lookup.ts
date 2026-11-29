@@ -22,6 +22,7 @@ const N = {
   urlscan: 'urlscan.io (prior scans)',
   cfdns: 'Cloudflare Security DNS',
   rdap: 'RDAP (domain age)',
+  tranco: 'Tranco (domain popularity)',
   trace: 'Redirect trace',
 } as const;
 const INTEL_NAMES: Set<string> = new Set([N.urlhaus, N.gsb, N.vt, N.pd, N.urlscan, N.cfdns]);
@@ -299,6 +300,26 @@ async function rdapAge(domain: string): Promise<{ ageDays: number | null; regist
   };
 }
 
+/**
+ * The domain's latest position in the Tranco list (a research-grade ranking of the top one million sites, built from
+ * several traffic sources and hard to game: https://tranco-list.eu). null when the domain is not in the top million.
+ * Only the registrable domain is sent. Public data, but a lookup result like any other, so it is not cached.
+ */
+async function trancoRank(domain: string): Promise<{ rank: number | null; date: string | null }> {
+  let res: Response;
+  try {
+    res = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(domain)}`, { headers: { accept: 'application/json', 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(5000) });
+  } catch {
+    throw new ApiError(504, 'UPSTREAM_TIMEOUT', 'Tranco did not respond in time.');
+  }
+  if (res.status === 404) return { rank: null, date: null };
+  if (res.status === 429) throw new ApiError(502, 'UPSTREAM_ERROR', 'Tranco rate limit reached; try again later.');
+  if (!res.ok) throw new ApiError(502, 'UPSTREAM_ERROR', `Tranco returned HTTP ${res.status}.`);
+  const r = (await res.json()) as { ranks?: { date?: string; rank?: number }[] };
+  const latest = (r.ranks ?? []).filter((x) => typeof x.rank === 'number' && x.rank > 0 && typeof x.date === 'string').sort((a, b) => (a.date! < b.date! ? 1 : -1))[0];
+  return latest ? { rank: latest.rank!, date: latest.date! } : { rank: null, date: null };
+}
+
 /* ------------------------------------------------------------------ gathering */
 
 interface Gathered { signals: UrlSignal[]; intel: Intel; domain: Domain | null; providers: ProviderStatus[] }
@@ -319,7 +340,7 @@ async function gather(env: Env, p: ParsedUrl, suffix = '', clientId: string | nu
     return track(providers, label, fn);
   };
 
-  const [uh, gsb, vt, pd, us, dns, age] = await Promise.all([
+  const [uh, gsb, vt, pd, us, dns, age, rank] = await Promise.all([
     env.ABUSECH_AUTH_KEY ? track(providers, name(N.urlhaus), () => urlhaus(env, p)) : skipped(providers, name(N.urlhaus), 'No ABUSECH_AUTH_KEY configured'),
     env.GOOGLE_SAFE_BROWSING_API_KEY ? budgeted('safebrowsing', name(N.gsb), () => safeBrowsing(env, p)) : skipped(providers, name(N.gsb), 'No GOOGLE_SAFE_BROWSING_API_KEY configured'),
     env.VIRUSTOTAL_API_KEY ? budgeted('virustotal', name(N.vt), () => virusTotal(env, p)) : skipped(providers, name(N.vt), 'No VIRUSTOTAL_API_KEY configured'),
@@ -327,6 +348,7 @@ async function gather(env: Env, p: ParsedUrl, suffix = '', clientId: string | nu
     p.isIp ? null : budgeted('urlscan', name(N.urlscan), () => urlscan(env, p)),
     p.isIp ? null : track(providers, name(N.cfdns), () => cloudflareDns(p)),
     p.isIp || p.platform || !p.registrableDomain ? null : track(providers, name(N.rdap), () => rdapAge(p.registrableDomain!)),
+    p.isIp || p.platform || !p.registrableDomain ? null : budgeted('tranco', name(N.tranco), () => trancoRank(p.registrableDomain!)),
   ]);
 
   if (uh) { intel.urlhaus = uh.data; signals.push(...uh.signals); }
@@ -337,7 +359,10 @@ async function gather(env: Env, p: ParsedUrl, suffix = '', clientId: string | nu
   if (dns) { intel.cloudflareDns = dns.data; signals.push(...dns.signals); }
 
   if (!p.isIp) {
-    domain = { name: p.registrableDomain ?? p.host, ageDays: age?.ageDays ?? null, registered: age?.registered ?? null, registrar: age?.registrar ?? null, resolves: dns?.domain.resolves ?? null, addresses: dns?.domain.addresses ?? [] };
+    domain = { name: p.registrableDomain ?? p.host, ageDays: age?.ageDays ?? null, registered: age?.registered ?? null, registrar: age?.registrar ?? null, resolves: dns?.domain.resolves ?? null, addresses: dns?.domain.addresses ?? [], rank: rank?.rank ?? null };
+    // context, never risk: a popular domain can still host a phishing page (a hacked site, a file-sharing host)
+    if (rank?.rank) signals.push(sig('tranco', 'tranco-rank', 'info', `${p.registrableDomain} is #${rank.rank.toLocaleString('en-US')} in the Tranco list of the most visited sites`, `Tranco ranks the top one million sites from several traffic sources (list of ${rank.date}). Popularity is context, not proof of safety: popular domains host user content and get hacked.`));
+    else if (rank) signals.push(sig('tranco', 'tranco-unranked', 'info', `${p.registrableDomain} is not in the Tranco top one million`, 'Most small but genuine organisations are not listed either, so this is context only.'));
     const d = age?.ageDays;
     if (typeof d === 'number') {
       if (d <= 7) signals.push(sig('rdap', 'age-new', 'high', `Domain registered only ${d} day${d === 1 ? '' : 's'} ago`, 'Brand-new domains are heavily over-represented in phishing and malware campaigns. New does not mean malicious, but it removes any track record.'));

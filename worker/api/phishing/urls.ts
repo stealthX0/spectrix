@@ -27,6 +27,7 @@ function summarise(l: UrlLookup, ms: number, finalOp: LookupSummary['finalOpenph
     finalUrl: l.trace?.finalUrl && l.trace.finalUrl !== l.lookupUrl ? l.trace.finalUrl : null,
     redirects: hops.filter((h) => h.status !== null && h.status >= 300 && h.status < 400 && h.location).length,
     domainAgeDays: l.domain?.ageDays ?? null,
+    domainRank: l.domain?.rank ?? null,
     providers: l.providers.map((p) => ({ name: p.name, ok: p.ok, ...(p.skipped ? { skipped: true } : {}), ...(p.error ? { error: p.error.slice(0, 200) } : {}) })),
     signals: l.signals.slice(0, 30).map((s) => ({ id: s.id, severity: s.severity, source: s.source, title: s.title, ...(s.detail ? { detail: s.detail.slice(0, 400) } : {}), ...(s.confirmed ? { confirmed: true } : {}), ...(s.link ? { link: s.link } : {}) })),
     ms,

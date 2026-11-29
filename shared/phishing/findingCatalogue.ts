@@ -61,6 +61,7 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   url_rendered_page_signal: 'A remote browser rendered the page and found other phishing traits (phishing-kit code, OAuth or device-code tricks, forced downloads, cloaking).',
   url_unusual_tld: 'The link uses a top-level domain heavily associated with abuse.',
   url_domain_young: 'The link domain was registered very recently.',
+  url_domain_established: 'Context only: the link domain is in the Tranco top 100,000, at least a year old, and no source flags it.',
   url_domain_dead: 'A domain the message points to (a link, the sender or a Reply-To address) does not resolve: a suspicious trait.',
   link_text_mismatch: 'The visible link text shows one site but the link goes to another.',
   dangerous_link_scheme: 'A link uses a javascript: or data: scheme.',

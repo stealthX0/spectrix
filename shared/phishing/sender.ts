@@ -110,7 +110,10 @@ export function planSenderChecks(r: ParseStageResult): SenderPlan {
   const envDomain = fx?.authentication.spf?.domain ?? rpDomain;
   if (connecting && envDomain && !isFreeMail(envDomain)) requests.push({ check: 'spf', domain: envDomain, ip: connecting.ip, reported: fx?.authentication.spf?.result ?? null, trust: fx?.authentication.spf?.trust ?? 'unverified' });
   else if (internal) skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'not_applicable', null, 'Internal Microsoft 365 message: SPF only applies to mail arriving from the internet.'));
-  else skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'skipped', null, !connecting ? 'No trusted connecting IP to test.' : 'No envelope sender domain, or it is a consumer mailbox.'));
+  // A consumer mailbox's SPF (gmail.com authorises all of Google) says nothing about the sender: the check does not apply,
+  // so it must not count as a missing check against coverage. A missing IP or envelope domain is a real gap.
+  else if (connecting && envDomain && isFreeMail(envDomain)) skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'not_applicable', null, `The envelope domain ${envDomain} is a consumer mailbox provider: its SPF record authorises the provider's whole mail system, so re-checking it says nothing about this sender.`));
+  else skipped.push(check('sender.spf_recheck', 'sender', 'Independent SPF re-check', 'skipped', null, !connecting ? 'No trusted connecting IP to test.' : 'No envelope sender domain in the headers.'));
 
   // Sender address reputation: IPQualityScore first. The Worker falls back to UserCheck.com only when IPQS cannot answer
   // (daily cap spent, quota / API error, or no IPQS key), so each address costs one IPQS lookup or one UserCheck lookup.
