@@ -4,6 +4,8 @@ import { bodyParams, param, requireIP } from '../../_lib/input';
 import { fetchJson } from '../../_lib/safeFetch';
 import { resolve } from '../../_lib/doh';
 import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
+import { checkFeeds } from '../../_lib/feeds';
+import { threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
 import type { Env } from '../../_lib/env';
 import { classifyIP, normalizeIP, ptrName } from '../../../shared/ip';
 import type { IpLookup, ProviderStatus } from '../../../shared/types';
@@ -101,7 +103,7 @@ export const onRequestPost = route(async (ctx) => {
       return track(providers, name, fn);
     };
 
-    const [ipapiis, ripe, idb, abuse, ptr, pd, vt] = await Promise.all([
+    const [ipapiis, ripe, idb, abuse, ptr, pd, vt, tf, feedHits] = await Promise.all([
       // Primary geo/ASN/network-type provider. Works without a key; a key (if configured) is sent only to ipapi.is.
       track(providers, 'ipapi.is (geo/ASN/network type)', async () => {
         const qs = `q=${encodeURIComponent(ip)}${env.IPAPI_IS_API_KEY ? `&key=${encodeURIComponent(env.IPAPI_IS_API_KEY)}` : ''}`;
@@ -147,6 +149,11 @@ export const onRequestPost = route(async (ctx) => {
             }
           })
         : skip('VirusTotal (multi-engine verdicts)', 'No VIRUSTOTAL_API_KEY configured'),
+      env.ABUSECH_AUTH_KEY
+        ? guarded('threatfoxlookup', 'ThreatFox (IOCs)', async () => { const iocs = await threatfoxIocs(env, { type: 'ip', value: ip }); return { listed: iocs.length > 0, ...threatfoxSummary(iocs) }; })
+        : skip('ThreatFox (IOCs)', 'No ABUSECH_AUTH_KEY configured'),
+      // Public block and context lists (Feodo Tracker, Spamhaus DROP, Tor exits, Microsoft 365 ranges), each a visible step.
+      checkFeeds(ctx, providers, { ip }),
     ]);
 
     // Geo/network: ipapi.is is primary. Fallbacks are tried in order, and only when needed, to spare their free quotas:
@@ -272,8 +279,17 @@ export const onRequestPost = route(async (ctx) => {
     if (netType?.isAbuser) flags.push('Flagged as abuser (ipapi.is)');
     for (const t of exposure?.tags ?? []) if (['vpn', 'proxy', 'cloud', 'cdn', 'scanner', 'self-signed', 'honeypot', 'compromised', 'malware'].includes(t) && !flags.some((f) => f.toLowerCase().startsWith(t))) flags.push(t);
     if ((exposure?.vulns.length ?? 0) > 0) flags.push(`${exposure!.vulns.length} known CVE(s) on exposed services`);
+    const threatfox: IpLookup['threatfox'] = tf;
+    if (threatfox?.listed) flags.unshift(`ThreatFox: listed as malware infrastructure${threatfox.families.length ? ` (${threatfox.families.join(', ')})` : ''}`);
+    for (const h of feedHits) {
+      if (h.weight === 'context') { flags.push(`In ${h.label}`); continue; }
+      const f = `Listed by ${h.label}${h.stale ? ' (cached copy)' : ''}`;
+      if (h.id === 'torexit' && flags.includes('Tor exit node')) continue;
+      if (h.weight === 'confirmed') flags.unshift(f); else flags.push(f);
+    }
+    const feeds: IpLookup['feeds'] = feedHits.map((h) => ({ id: h.id, label: h.label, weight: h.weight, means: h.means, stale: h.stale }));
 
-    const out: IpLookup = { ...base, geo, network, netType, geoSource, reverseDns: ptr ?? [], exposure, reputation, pulsedive, virustotal, flags, providers };
+    const out: IpLookup = { ...base, geo, network, netType, geoSource, reverseDns: ptr ?? [], exposure, reputation, pulsedive, virustotal, feeds, threatfox, flags, providers };
     return out;
   })();
   return ok(value);

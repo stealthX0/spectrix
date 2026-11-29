@@ -23,6 +23,11 @@ export interface ParsedEmailFile {
   headers: string;
   body: string;
   attachments: File[];
+  /**
+   * Pictures embedded in the body (inline cid: images). Not attachments, so never hashed or uploaded: only scanned for QR
+   * codes in the browser (src/lib/qr.ts). At most 12.
+   */
+  inlineImages: File[];
   /** Short notes for the analyst (messages in an mbox, skipped parts, truncation). */
   notes: string[];
 }
@@ -80,6 +85,7 @@ function parseRfc822(raw: string, format: 'eml' | 'mbox'): ParsedEmailFile {
   const msg = extractMessage(pairs, body);
   notes.push(...msg.warnings);
   const attachments = toFiles(msg.attachments.filter((a) => !a.inline && a.bytes).map((a) => ({ name: a.filename, type: a.declaredType, bytes: a.bytes! })));
+  const inlineImages = toFiles(msg.attachments.filter((a) => a.inline && a.bytes && /^image\//i.test(a.declaredType) && !/svg/i.test(a.declaredType)).slice(0, 12).map((a, i) => ({ name: a.filename || `inline-image-${i + 1}`, type: a.declaredType, bytes: a.bytes! })));
 
   const ct = parseHeaderValue(header(pairs, 'content-type') ?? 'text/plain');
   let outBody: string;
@@ -90,7 +96,7 @@ function parseRfc822(raw: string, format: 'eml' | 'mbox'): ParsedEmailFile {
     // Single-part message: the body is already in the encoding the headers declare.
     outBody = body;
   }
-  return { format, headers: head, body: clampBody(outBody, notes), attachments, notes };
+  return { format, headers: head, body: clampBody(outBody, notes), attachments, inlineImages, notes };
 }
 
 /** A multipart body holding just the message text (HTML preferred, else plain text), every part 8-bit UTF-8. */
@@ -374,7 +380,7 @@ function parseMsg(bytes: Uint8Array): ParsedEmailFile {
   const boundary = `spectrix-msg-${Math.random().toString(36).slice(2, 12)}`;
   const head = replaceHeaders(m.head, ['content-type', 'content-transfer-encoding'], [`Content-Type: multipart/alternative; boundary="${boundary}"`]);
   const body = textMultipart(boundary, m.plain ?? '', m.html);
-  return { format: 'msg', headers: head, body: clampBody(body, notes), attachments: toFiles(m.files), notes };
+  return { format: 'msg', headers: head, body: clampBody(body, notes), attachments: toFiles(m.files), inlineImages: [], notes };
 }
 
 function decodeHtmlBytes(b: Uint8Array): string {

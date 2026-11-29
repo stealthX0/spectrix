@@ -17,6 +17,8 @@ import { safeName } from '../../shared/fileContent/names';
 import { browserGraphStore, handOffInvestigation, newInvestigationId, saveInvestigation } from '../lib/graphStore';
 import { fileContentInvestigation } from '../lib/fileContentGraph';
 import { ContentAnalysis } from './file/ContentAnalysis';
+import { QrPanel } from './file/QrPanel';
+import { isQrImage, isQrPdf } from '../lib/qr';
 import { useContentAnalysis } from './file/useContentAnalysis';
 import { StageProgress } from '../components/StageProgress';
 import { fileStages, fileReportReady } from './file/fileProgress';
@@ -400,6 +402,7 @@ export default function FilePage() {
         </div>
       )}
       {view && showFileReport && <div className="mb-4"><LocalReport a={view} /></div>}
+      {local && showFileReport && fileRef.current && (isQrImage(fileRef.current) || isQrPdf(fileRef.current)) && <div className="mb-4"><QrPanel key={local.sha256} file={fileRef.current} /></div>}
       {local && showFileReport && (
         <div className="mb-4">
           <ContentAnalysis

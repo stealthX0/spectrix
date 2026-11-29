@@ -31,6 +31,8 @@ export interface ParsedUrl {
   port: number | null;
   path: string;
   query: string;
+  /** The `#fragment` without the '#', capped at 2048 characters. Kept off `url`/`lookupUrl` and never sent anywhere; read only by local rules. */
+  fragment: string;
   hasUserinfo: boolean;
   userinfo: string | null;
   /** Public-suffix-aware registrable domain (null for IPs). Shared hosting suffixes (github.io ...) count as suffixes. */
@@ -76,6 +78,7 @@ export function parseTargetUrl(raw: string): ParseResult {
   const ipObfuscated = isIp && ip!.version === 4 && numericForm && hostText.toLowerCase() !== bare;
 
   const userinfo = u.username || u.password ? decodeURIComponentSafe(`${u.username}${u.password ? `:${u.password}` : ''}`) : null;
+  const fragment = u.hash.replace(/^#/, '').slice(0, 2048);
   u.hash = '';
   const url = u.toString();
   const clean = new URL(url);
@@ -99,6 +102,7 @@ export function parseTargetUrl(raw: string): ParseResult {
       port: u.port ? Number(u.port) : null,
       path: u.pathname,
       query: u.search.replace(/^\?/, ''),
+      fragment,
       hasUserinfo: userinfo !== null,
       userinfo,
       registrableDomain: registrable,

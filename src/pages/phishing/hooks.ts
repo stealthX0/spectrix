@@ -146,20 +146,24 @@ export interface LinkStage {
  * `visitLinks` is the analyst's opt-in for this investigation: only then do the full lookups request the links themselves
  * (redirect trace). Otherwise every lookup, including re-runs, is passive.
  */
-export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLinks = false, fromAttachments: AttachmentLinks = NO_ATTACHMENT_LINKS): LinkStage {
+export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLinks = false, fromAttachments: AttachmentLinks = NO_ATTACHMENT_LINKS, fromQr: AttachmentLinks = NO_ATTACHMENT_LINKS): LinkStage {
   const [stage, setStage] = useState<UrlStageResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [investigatedAt, setInvestigatedAt] = useState<number | null>(null);
   const attachmentUrls = useMemo(() => fromAttachments.urls.slice(0, MAX_ATTACHMENT_LINKS), [fromAttachments.urls]);
+  const qrUrls = useMemo(() => fromQr.urls.slice(0, MAX_ATTACHMENT_LINKS), [fromQr.urls]);
   const attachmentTop = attachmentUrls[0] ?? null;
-  const hasLinks = r.links.length > 0 || attachmentUrls.length > 0;
-  const [settled, setSettled] = useState(r.links.length === 0 && fromAttachments.ready && attachmentUrls.length === 0);
+  const hasLinks = r.links.length > 0 || attachmentUrls.length > 0 || qrUrls.length > 0;
+  const inputsReady = fromAttachments.ready && fromQr.ready;
+  const [settled, setSettled] = useState(r.links.length === 0 && inputsReady && attachmentUrls.length === 0 && qrUrls.length === 0);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
   const payload = (deep?: string[]) => ({
     links: [
+      // QR links go first so the 200-link cap never drops them: a link hidden in a code is one the reader is told to open.
+      ...qrUrls.map((url) => ({ url, text: null, sources: ['qr' as const], count: 1, wrapped: false })),
       ...r.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper })),
       ...attachmentUrls.map((url) => ({ url, text: null, sources: ['attachment' as const], count: 1, wrapped: false })),
     ].slice(0, 200),
@@ -205,9 +209,9 @@ export function useLinkStage(r: ParseStageResult, input: PhishingInput, visitLin
 
   // Always investigate once after parsing, once the attachments' URLs are known; the report waits for this to settle.
   useEffect(() => {
-    if (!fromAttachments.ready) return;
+    if (!inputsReady) return;
     if (hasLinks) void run(); else setSettled(true);
-  }, [fromAttachments.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inputsReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { stage, busy, error, run, remaining: pending(stage), investigatedAt, settled, active: visitLinks, attachmentTop };
 }

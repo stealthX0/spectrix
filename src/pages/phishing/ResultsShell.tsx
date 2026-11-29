@@ -11,6 +11,8 @@ import { allCheckRows, buildPipeline } from './model';
 import { useLinkStage, useSenderStage, type LinkStage, type SenderStage } from './hooks';
 import { useRenderStage, type RenderStage } from './renderStage';
 import { InvestigationDashboard } from './InvestigationDashboard';
+import { useQrStage, type QrStage } from './qrStage';
+import { qrFindings } from '../../../shared/phishing/qr';
 import { NO_ACTIVE_SCANS, type ScanChoices } from './formHelpers';
 
 export interface ResultsShellProps {
@@ -20,6 +22,8 @@ export interface ResultsShellProps {
   files?: File[];
   /** The subset of `files` extracted from the loaded email file: the message's own attachments, not hand-dropped files. */
   fromEmail?: ReadonlySet<File>;
+  /** Pictures embedded in the email body: only scanned for QR codes, in the browser. */
+  inlineImages?: File[];
   /** Opt-ins chosen on the form for this investigation (link visits, VirusTotal uploads). Both off when absent. */
   scan?: ScanChoices;
   /** When the analyst pressed Analyse (epoch ms), for the analysis time. */
@@ -37,12 +41,15 @@ export interface ResultsShellProps {
  * scored or shown until every one of them has finished: while lookups are outstanding only a progress list is rendered,
  * so no provisional verdict, score or confidence is ever displayed. The finished report is the six-tab view below.
  */
-export function ResultsShell({ r, input, files = [], fromEmail, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
+export function ResultsShell({ r, input, files = [], fromEmail, inlineImages, scan = NO_ACTIVE_SCANS, startedAt, historyEnabled = false, onHistorySaved, onNewAnalysis, onReady }: ResultsShellProps) {
   const sender = useSenderStage(r);
   const att = useAttachmentStage(r, files, fromEmail, scan.uploadFiles, input);
   // The link investigation starts once the attachments' content was read, so the URLs found inside them are investigated too.
   const attachmentUrls = useMemo(() => (att.contentUrls ?? []).map((u) => u.url), [att.contentUrls]);
-  const links = useLinkStage(r, input, scan.visitLinks, { urls: attachmentUrls, ready: att.contentUrlsReady ?? true });
+  // QR codes in images and PDFs are decoded in the browser; their links join the link investigation (source 'qr').
+  const qr = useQrStage(files, inlineImages);
+  const qrUrls = useMemo(() => qr.links.map((l) => l.url), [qr.links]);
+  const links = useLinkStage(r, input, scan.visitLinks, { urls: attachmentUrls, ready: att.contentUrlsReady ?? true }, { urls: qrUrls, ready: qr.ready });
   const render = useRenderStage(links);
   const ready = sender.settled && links.settled && att.settled && render.settled;
   const firedReady = useRef(false);
@@ -50,7 +57,7 @@ export function ResultsShell({ r, input, files = [], fromEmail, scan = NO_ACTIVE
     if (ready && !firedReady.current) { firedReady.current = true; onReady?.(); }
   }, [ready, onReady]);
   return ready
-    ? <FinishedReport r={r} input={input} sender={sender} links={links} att={att} render={render} startedAt={startedAt} historyEnabled={historyEnabled} onHistorySaved={onHistorySaved} onNewAnalysis={onNewAnalysis} />
+    ? <FinishedReport r={r} input={input} sender={sender} links={links} att={att} render={render} qr={qr} startedAt={startedAt} historyEnabled={historyEnabled} onHistorySaved={onHistorySaved} onNewAnalysis={onNewAnalysis} />
     : <RunningChecks sender={sender} links={links} att={att} render={render} linkCount={r.links.length} fileCount={files.length} />;
 }
 
@@ -83,12 +90,16 @@ function RunningChecks({ sender, links, att, render, linkCount, fileCount }: { s
 }
 
 /** The single-page investigation dashboard. Mounted only after every stage has settled, so the verdict is computed once from complete evidence. */
-export function FinishedReport({ r: parsed, input, sender, links, att, render, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; render?: RenderStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
+export function FinishedReport({ r: parsed, input, sender, links, att, render, qr, startedAt, historyEnabled, onHistorySaved, onNewAnalysis }: { r: ParseStageResult; input: PhishingInput; sender: SenderStage; links: LinkStage; att: AttachmentStage; render?: RenderStage; qr?: QrStage; startedAt: number; historyEnabled: boolean; onHistorySaved?: () => void; onNewAnalysis?: () => void }) {
   // The loaded email file's attachments were hashed and inspected in the browser: fold that in so the inventory, coverage
   // and report treat them as the message's own attachments.
   const r = useMemo(() => withEmailFileResults(parsed, att.emailFileResults), [parsed, att.emailFileResults]);
-  const findings = useMemo(() => sortFindings(dedupeFindings([...r.findings, ...sender.findings, ...(links.stage?.findings ?? []), ...(render?.findings ?? []), ...att.findings])), [r.findings, sender.findings, links.stage, render?.findings, att.findings]);
-  const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: [...(links.stage?.checks ?? []), ...(render?.checks ?? [])], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, render?.checks, att.checks]);
+  const qrFound = useMemo(() => (qr ? qrFindings(qr.state.codes, {
+    lureWording: r.findings.some((f) => f.id === 'content_qr_lure'),
+    verdicts: Object.fromEntries(Object.entries(links.stage?.lookups ?? {}).map(([u, l]) => [u, l.verdict])),
+  }) : []), [qr, r.findings, links.stage]);
+  const findings = useMemo(() => sortFindings(dedupeFindings([...r.findings, ...sender.findings, ...(links.stage?.findings ?? []), ...(render?.findings ?? []), ...att.findings, ...qrFound])), [r.findings, sender.findings, links.stage, render?.findings, att.findings, qrFound]);
+  const rows = useMemo(() => allCheckRows({ parse: r.checks, skipped: sender.plan.skipped, slots: sender.slots, links: [...(qr ? [qr.check] : []), ...(links.stage?.checks ?? []), ...(render?.checks ?? [])], attachments: att.checks }), [r.checks, sender.plan.skipped, sender.slots, links.stage, render?.checks, att.checks, qr]);
   const verdict = useMemo(() => computeVerdict({ parse: r, findings, checks: rows.map((c) => ({ id: c.id, label: c.label, status: c.status, result: c.result ?? null, detail: c.detail })) }), [r, findings, rows]);
   const pipeline = useMemo(() => buildPipeline(rows, { provisional: verdict.provisional, unavailable: verdict.label === 'analysis_unavailable' }), [rows, verdict]);
   // History: one entry per investigation, updated as lookups complete. Only the exported report is stored. Its id is also

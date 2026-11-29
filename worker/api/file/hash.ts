@@ -5,6 +5,7 @@ import { fetchJson } from '../../_lib/safeFetch';
 import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import type { Env } from '../../_lib/env';
 import { normalizeHash } from '../../../shared/fileHash';
+import { threatfoxHash, threatfoxSummary } from '../../_lib/intel/threatfox';
 import type { FileReputation, ProviderStatus } from '../../../shared/types';
 
 /* Third-party response shapes (only the fields we read; everything is optional on purpose) */
@@ -55,7 +56,8 @@ async function track<T>(providers: ProviderStatus[], name: string, fn: () => Pro
 /**
  * POST /api/file/hash, JSON body fields: hash=<md5|sha1|sha256>
  * Reputation of a file by hash only. No file content is involved: this is safe for sensitive files.
- * Sources: VirusTotal, MalwareBazaar (abuse.ch), CIRCL hashlookup (known files, no key), Hybrid Analysis (sha256 only).
+ * Sources: VirusTotal, MalwareBazaar (abuse.ch), CIRCL hashlookup (known files, no key), Hybrid Analysis (sha256 only),
+ * ThreatFox (abuse.ch, MD5 / SHA-256).
  */
 export const onRequestPost = route(async (ctx) => {
   const url = await bodyParams(ctx.request);
@@ -82,7 +84,7 @@ export const onRequestPost = route(async (ctx) => {
       return track(providers, name, fn);
     };
 
-    const [vt, mb, circl] = await Promise.all([
+    const [vt, mb, circl, tf] = await Promise.all([
       env.VIRUSTOTAL_API_KEY
         ? guarded('virustotal', 'VirusTotal (multi-engine verdicts)', async () => {
             try {
@@ -114,6 +116,16 @@ export const onRequestPost = route(async (ctx) => {
           throw e;
         }
       }),
+      // ThreatFox links payload hashes (MD5 / SHA-256) to malware families and their C2. SHA-1 is not searchable there.
+      !env.ABUSECH_AUTH_KEY
+        ? skip('ThreatFox (IOCs)', 'No ABUSECH_AUTH_KEY configured')
+        : algo === 'sha1'
+          ? skip('ThreatFox (IOCs)', 'ThreatFox searches MD5 and SHA-256 only')
+          : (async () => {
+              const b = await takeProviderBudget(env, 'threatfoxlookup', Date.now(), 1, { clientId: budgetClientOf(ctx.request) });
+              if (!b.ok) { providers.push({ name: 'ThreatFox (IOCs)', ok: false, ms: 0, skipped: true, error: b.why }); return null; }
+              return track(providers, 'ThreatFox (IOCs)', async () => { const iocs = await threatfoxHash(env, hash); return { listed: iocs.length > 0, ...threatfoxSummary(iocs) }; });
+            })(),
     ]);
 
     const a = vt?.data?.attributes;
@@ -190,9 +202,10 @@ export const onRequestPost = route(async (ctx) => {
     if (hybrid?.verdict && /malicious/i.test(hybrid.verdict) && !/no specific/i.test(hybrid.verdict)) flags.push(`Hybrid Analysis: ${hybrid.verdict}`);
     if (circlOut?.known) flags.push('Known file in CIRCL hashlookup');
     if (circlOut?.knownMalicious) flags.push('CIRCL hashlookup: listed as known malicious');
+    if (tf?.listed) flags.push(`ThreatFox: linked to ${tf.families.length ? tf.families.join(', ') : 'malware'}${tf.confidence !== null ? ` (confidence ${tf.confidence}%)` : ''}`);
 
-    const out: FileReputation = { hash, algo, sha256, virustotal, malwarebazaar, circl: circlOut, hybrid, flags, providers };
-    const anyObserved = !!(virustotal?.observed || malwarebazaar?.observed || circlOut?.known || hybrid?.observed);
+    const out: FileReputation = { hash, algo, sha256, virustotal, malwarebazaar, circl: circlOut, hybrid, threatfox: tf, flags, providers };
+    const anyObserved = !!(virustotal?.observed || malwarebazaar?.observed || circlOut?.known || hybrid?.observed || tf?.listed);
     return out;
   })();
   return ok(value);

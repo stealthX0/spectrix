@@ -15,6 +15,7 @@ import { onRequestPost as ipConvert } from '../worker/api/util/ip-convert';
 import { onRequestPost as ipRange } from '../worker/api/util/ip-range';
 import { onRequest as middleware } from '../worker/middleware';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
+import { feedWorld } from './fixtures/feeds';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (fn: unknown, path: string, init?: RequestInit & { env?: Record<string, unknown> }) => {
@@ -395,6 +396,7 @@ describe('/api/ip/lookup', () => {
       (u) => u.hostname === 'stat.ripe.net' ? jsonRes({ data: { resource: '8.8.8.0/24', asns: [{ asn: 15169, holder: 'GOOGLE' }] } }) : undefined,
       (u) => u.hostname === 'internetdb.shodan.io' ? jsonRes({ ports: [53, 443], hostnames: ['dns.google'], vulns: [], tags: ['cloud'], cpes: [] }) : undefined,
       (u) => u.hostname === 'api.abuseipdb.com' ? jsonRes({ data: { abuseConfidenceScore: 0, totalReports: 0, numDistinctUsers: 0, lastReportedAt: null, usageType: 'Data Center/Web Hosting/Transit' } }) : undefined,
+      feedWorld(),
     ]);
     const r = await call(ipLookup, '/api/ip/lookup?q=8.8.8.8', { env: { ABUSEIPDB_API_KEY: 'k' } });
     const d = r.body.data;

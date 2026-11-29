@@ -9,8 +9,11 @@ import { decodeEntities, eachTag, htmlToText, parseAttrs } from './html';
 import { registrableOf } from './domains';
 import { LIMITS } from './types';
 
-/** Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage). */
-export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment';
+/**
+ * Where a link was found. 'attachment': inside an attachment, by the browser's content analysis (added to the link stage).
+ * 'qr': decoded from a QR code in an image or PDF of the message, in the browser (src/lib/qr.ts, shared/phishing/qr.ts).
+ */
+export type LinkSource = 'text' | 'anchor' | 'image' | 'form' | 'area' | 'manual' | 'sender' | 'attachment' | 'qr';
 
 export interface LinkWrapper { service: string; wrapperUrl: string; /** true when the original could only be recovered approximately */ approximate?: boolean }
 

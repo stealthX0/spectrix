@@ -64,7 +64,8 @@ describe('CSP: frame-src allows only the Browserless hosts', () => {
 
   it('every other directive is unchanged', () => {
     assert.equal(directive('default-src'), "default-src 'self'");
-    assert.equal(directive('script-src'), "script-src 'self'");
+    // 'wasm-unsafe-eval' only allows WebAssembly compilation (the bundled QR decoder); JavaScript eval stays blocked.
+    assert.equal(directive('script-src'), "script-src 'self' 'wasm-unsafe-eval'");
     assert.equal(directive('img-src'), "img-src 'self' data:");
     assert.equal(directive('connect-src'), "connect-src 'self'");
     assert.equal(directive('object-src'), "object-src 'none'");

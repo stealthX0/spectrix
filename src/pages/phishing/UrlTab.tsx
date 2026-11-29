@@ -74,6 +74,7 @@ export function UrlTab({ r, links, render }: { r: ParseStageResult; links: LinkS
               {l.brandMismatch && <Badge tone="warn">not a {l.brandMismatch} domain</Badge>}
               {l.count > 1 && <Badge>×{l.count}</Badge>}
               {l.sources.includes('attachment') && <Badge tone="info" title="Found inside an attachment by the content analysis">from attachment</Badge>}
+              {l.sources.includes('qr') && <Badge tone="warn" title="Decoded from a QR code in an image or PDF of the message, on this device">QR code</Badge>}
               <a className="text-xs text-teal hover:underline" href={publicHref(`/url?q=${encodeURIComponent(l.url)}`)} onClick={(e) => { e.preventDefault(); navigate(`/url?q=${encodeURIComponent(l.url)}`); }}>open in URL tool</a>
             </div>,
           ];
