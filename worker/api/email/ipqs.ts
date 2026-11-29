@@ -19,7 +19,6 @@ interface IpqsRaw {
   valid?: boolean;
   timed_out?: boolean;
   suspect?: boolean;
-  fraud_score?: number;
   recent_abuse?: boolean;
   leaked?: boolean;
   disposable?: boolean;
@@ -123,7 +122,6 @@ export function mapIpqs(email: string, domain: string, r: IpqsRaw, ms: number): 
     // An "invalid" result after a timeout or a temporary mail-server error is not trustworthy (IPQS docs): report unknown.
     valid: timedOut || suspect ? (r.valid === true ? true : null) : tri(r.valid),
     timedOut, suspect,
-    fraudScore: num(r.fraud_score),
     recentAbuse: bool(r.recent_abuse), leaked: bool(r.leaked), disposable: bool(r.disposable),
     honeypot: bool(r.honeypot), spamTrapScore: oneOf(r.spam_trap_score, ['high', 'medium', 'low', 'none']), frequentComplainer: bool(r.frequent_complainer),
     catchAll: bool(r.catch_all), generic: bool(r.generic), freeProvider: bool(r.common),
@@ -141,7 +139,7 @@ export function mapIpqs(email: string, domain: string, r: IpqsRaw, ms: number): 
 
 /**
  * POST /api/email/ipqs with a JSON body { email }. The address travels in the body, not the query string.
- * Mailbox reputation from IPQualityScore's Email Validation API: whether the mailbox exists, fraud score, recent abuse,
+ * Mailbox reputation from IPQualityScore's Email Validation API: whether the mailbox exists, recent abuse,
  * spam-trap and breach flags, domain age. Needs IPQS_API_KEY, or IPQS_RELAY_URL + IPQS_RELAY_SECRET to go through the
  * relay in relay/ipqs-vercel (IPQS rejects the key from Cloudflare Workers).
  * The address is sent to ipqualityscore.com, which also probes the address's mail server. IPQS takes the key in the URL

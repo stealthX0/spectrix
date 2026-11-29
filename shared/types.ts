@@ -263,7 +263,11 @@ export interface UrlLookup {
 }
 
 /* -------------------------------------------------- Email address reputation (IPQualityScore) */
-/** One IPQualityScore Email Validation result: facts about the MAILBOX itself (exists, abuse history, fraud score). */
+/**
+ * One IPQualityScore Email Validation result: facts about the MAILBOX itself (exists, abuse history, disposable ...).
+ * IPQS's fraud score is deliberately not kept (29 Nov): it rates would-be shoppers, not senders of mail, and it flagged
+ * genuine senders.
+ */
 export interface EmailReputation {
   email: string;
   domain: string;
@@ -273,8 +277,6 @@ export interface EmailReputation {
   timedOut: boolean;
   /** Temporary error, broken SMTP handshake or catch-all server: `valid` may be unreliable. */
   suspect: boolean;
-  /** 0–100; IPQS treats 75+ as suspicious and 90+ as risky. null when not returned. */
-  fraudScore: number | null;
   /** Verified abuse (chargebacks, fake sign-ups, ...) seen for this address in the past few days. */
   recentAbuse: boolean;
   /** Appeared in a recent third-party data breach. Context only: very many genuine addresses have. */

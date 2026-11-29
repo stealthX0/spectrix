@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ADDRESS_LINK_MAX, addressDomainLinks, addressDomainsInText, isMessageSource, senderDomainLink, withAddressLinks, withSenderLink } from '../shared/phishing/links';
 import { parseSubmission } from '../shared/phishing/parse';
-import { deepCandidatesOf, signalFinding, triageLinks, type TriageContext } from '../shared/phishing/urlTriage';
+import { deepCandidatesOf, detectClaimedBrands, signalFinding, triageLinks, withoutStoreReferences, type TriageContext } from '../shared/phishing/urlTriage';
 import { pickRenderTargets, RENDER_MAX, renderVerdict } from '../shared/phishing/renderedPage';
 import { firstPartyPage } from '../shared/pageAnalysis';
 import type { UrlSignal } from '../shared/types';
@@ -153,5 +153,17 @@ describe("what a provider's own page is used for still counts", () => {
   it('an OAuth consent finding on login.microsoftonline.com keeps its severity, with no first-party note', () => {
     const consent: UrlSignal = { id: 'sandbox-oauth-consent', severity: 'high', source: 'sandbox', title: 'OAuth consent for an unverified app with mail permissions', detail: 'z', confidence: 'high' };
     assert.deepEqual(firstPartyPage({ final: { host: 'login.microsoftonline.com' } as never, requested: null }, [consent]), [consent]);
+  });
+});
+
+describe('app-store mentions are not a brand claim', () => {
+  const ctxOf = (text: string): TriageContext => ({ senderDomains: ['serpro.gov.br'], claimedBrands: [], claimedDomains: [], text });
+  it('"download our app on Google Play / the App Store" and store links do not make the message about Google or Apple', () => {
+    const text = 'Baixe o app CNH do Brasil, disponível nas lojas:\nGoogle Play\nCarteira Digital de Trânsito - Apps on Google Play (https://play.google.com/store/apps/details?id=br.gov.serpro.cnhe)\nApp Store\nCNH do Brasil na App Store (https://itunes.apple.com/br/app/cnh-digital/id1275057217?mt=8)';
+    assert.deepEqual(detectClaimedBrands(ctxOf(text)), []);
+    assert.equal(withoutStoreReferences('Get it on Google Play or Download on the App Store').trim(), 'or');
+  });
+  it('real repeated mentions of the brand still count', () => {
+    assert.deepEqual(detectClaimedBrands(ctxOf('Your Google account will be closed. Google security has detected a sign-in. Verify your Google account now.')).map((c) => c.brand), ['google']);
   });
 });

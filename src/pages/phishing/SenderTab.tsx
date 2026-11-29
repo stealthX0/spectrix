@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { dmyUtc } from '../../../shared/dates';
 import { Card, Badge, Empty, Spinner } from '../../components/ui';
 import { navigate, publicHref } from '../../lib/router';
-import { IPQS_RISKY, IPQS_SUSPICIOUS, idOf, labelOf } from '../../../shared/phishing/sender';
+import { idOf, labelOf } from '../../../shared/phishing/sender';
 import type { EmailReputation } from '../../../shared/types';
 import type { Tone } from '../../components/ui';
 import type { CheckResult, Finding } from '../../../shared/phishing/types';
@@ -16,11 +16,8 @@ function Metric({ k, v }: { k: string; v: ReactNode }) {
 const yesNo = (b: boolean | null) => (b === null ? 'unknown' : b ? 'yes' : 'no');
 const SMTP: Record<number, string> = { [-1]: 'invalid address', 0: 'server rejects all mail', 1: 'temporary error', 2: 'server accepts all mail', 3: 'address verified' };
 
-/** IPQualityScore mailbox reputation: fraud score first, then whether the mailbox exists, then abuse and domain facts. */
+/** IPQualityScore mailbox reputation: whether the mailbox exists, then abuse and domain facts (no fraud score: not used). */
 function IpqsCard({ v }: { v: EmailReputation }) {
-  const score = v.fraudScore;
-  const tone: Tone = score === null ? 'neutral' : score >= IPQS_RISKY ? 'bad' : score >= IPQS_SUSPICIOUS ? 'warn' : 'good';
-  const bar = { bad: 'bg-rose', warn: 'bg-amber', good: 'bg-green', neutral: 'bg-line2', info: 'bg-sky', accent: 'bg-teal' }[tone];
   const exists = v.valid === true ? <Badge tone="good">exists</Badge> : v.valid === false ? <Badge tone="warn">not found</Badge> : <Badge>{v.timedOut ? 'server timed out' : 'unconfirmed'}</Badge>;
   const flags: [boolean, string, Tone][] = [
     [v.recentAbuse, 'recent abuse', 'bad'], [v.honeypot, 'spam trap', 'warn'], [v.disposable, 'disposable', 'warn'], [v.frequentComplainer, 'frequent complainer', 'neutral'],
@@ -28,14 +25,6 @@ function IpqsCard({ v }: { v: EmailReputation }) {
   ];
   return (
     <Card title={`Mailbox ${v.email}`} action={<Badge tone="info" title="Checked by IPQualityScore Email Validation">IPQS</Badge>}>
-      <div className="mb-2">
-        <div className="flex items-baseline justify-between text-sm">
-          <span className="text-muted">Fraud score</span>
-          <span className="font-semibold tabular-nums text-fg">{score === null ? 'n/a' : <>{score}<span className="text-xs font-normal text-faint"> / 100</span></>}</span>
-        </div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#1b2844]" aria-hidden><div className={`h-full rounded-full ${bar}`} style={{ width: `${score ?? 0}%` }} /></div>
-        <p className="mt-1 text-[11px] text-faint">{IPQS_SUSPICIOUS}+ suspicious · {IPQS_RISKY}+ risky (IPQS guidance)</p>
-      </div>
       <Metric k="Mailbox" v={exists} />
       <Metric k="Mail server check" v={v.smtpScore !== null ? SMTP[v.smtpScore] ?? String(v.smtpScore) : 'unknown'} />
       <Metric k="Recent abuse" v={v.recentAbuse ? <Badge tone="bad">yes</Badge> : 'no'} />

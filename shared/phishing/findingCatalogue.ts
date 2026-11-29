@@ -143,7 +143,6 @@ export const FINDING_DESCRIPTIONS: Record<string, string> = {
   sender_address_misspelt_domain: 'The sender address domain looks like a misspelling of a well-known domain.',
   sender_address_free_subdomain: 'The sender address is on a free or dynamic-DNS subdomain.',
   sender_address_recent_abuse: 'IPQualityScore saw verified abuse from the sender address in the past few days.',
-  sender_address_fraud_score: 'The sender address has an IPQualityScore fraud score of 80 or more (medium at 90+). Shown but not counted when the message is authenticated for the address\'s domain or the address is an automated / spam-trap mailbox.',
   sender_address_mailbox_missing: 'The sender mailbox does not exist according to its mail server (IPQualityScore).',
   sender_address_risky_tld: 'The sender address uses a top-level domain often tied to abuse (IPQualityScore).',
 

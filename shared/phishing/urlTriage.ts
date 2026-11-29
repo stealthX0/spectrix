@@ -212,6 +212,14 @@ const BRAND_PHRASE: Record<string, string> = {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const phraseRe = (brand: string) => new RegExp(`\\b(?:${BRAND_PHRASE[brand] ?? escapeRe(brand)})\\b`, 'gi');
 const mentions = (text: string | undefined, brand: string): number => (text ? (text.match(phraseRe(brand)) ?? []).length : 0);
+/**
+ * App-store references and web addresses, removed before body mentions are counted: "download our app on Google Play /
+ * the App Store" and a play.google.com link name the store the sender's app is in, not the organisation the message is
+ * from (a Brazilian traffic authority mentioning its app was read as "about Google", 29 Nov).
+ */
+const STORE_REFERENCE = /\b(?:(?:get\s+it|download(?:\s+it)?|available)\s+(?:on|in|from)\s+(?:the\s+)?)?(?:google\s+play(?:\s+store)?|play\s+store|(?:apple\s+)?app\s+store|microsoft\s+store|huawei\s+app\s*gallery|amazon\s+appstore)\b/gi;
+const WEB_ADDRESS = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|io|co|app)(?:\/\S*)?/gi;
+export const withoutStoreReferences = (text: string): string => text.replace(STORE_REFERENCE, ' ').replace(WEB_ADDRESS, ' ');
 const brandsOfDomain = (domain: string): string[] => {
   const reg = registrableOf(domain);
   return reg ? brandNames().filter((b) => brandDomains(b).includes(reg)) : [];
@@ -239,10 +247,11 @@ export function detectClaimedBrands(ctx: TriageContext): ClaimedBrand[] {
   for (const d of ctx.senderDomains) for (const b of brandsOfDomain(d)) add(b, `sent from ${d}`, 'high');
 
   const head = `${ctx.displayName ?? ''}\n${ctx.subject ?? ''}`;
+  const body = withoutStoreReferences(ctx.text ?? '');
   for (const b of brandNames()) {
     if (mentions(head, b) > 0) add(b, 'named in the sender name or subject', AMBIGUOUS_BRANDS.has(b) ? 'medium' : 'high');
     else {
-      const n = mentions(ctx.text, b);
+      const n = mentions(body, b);
       if (n >= (AMBIGUOUS_BRANDS.has(b) ? 3 : 2)) add(b, `mentioned ${n} times in the message`, 'medium');
     }
   }
@@ -592,7 +601,9 @@ export function assembleUrlStage(input: Omit<UrlStageResult, 'findings' | 'check
   for (const l of ranked.filter((r) => r.score >= DEEP_MIN_SCORE || r.rank === 1 || addressFirst(r) > 0).slice(0, FINDING_LINK_CAP)) {
     for (const s of l.signals) { const f = signalFinding(s, l.url); if (f) findings.push(f); }
     if (l.displayMismatch) findings.push(textMismatchFinding(l));
-    if (l.brandMismatch) findings.push(brandMismatchFinding(l, claimed, 'link'));
+    // A brand claimed only from body mentions (medium confidence) is too weak to accuse every ordinary link: only a link
+    // the reader is asked to act on, a form or a look-alike is reported against it.
+    if (l.brandMismatch && (claimed.find((c) => c.brand === l.brandMismatch)?.confidence !== 'medium' || brandMismatchFinding(l, claimed, 'link').severity !== 'low')) findings.push(brandMismatchFinding(l, claimed, 'link'));
   }
   // OpenPhish is checked for every link, ranked or not.
   for (const l of ranked) if (l.openphish) findings.push(...openphishFindings(l.url, l.host, l.platform, l.openphish, false));

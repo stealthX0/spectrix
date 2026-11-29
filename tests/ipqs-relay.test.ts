@@ -103,8 +103,8 @@ describe('Worker relay mode', () => {
     restore = m.restore;
     const { data } = await post({ check: 'ipqs', email: 'a@evil.example', roles: ['from'] }, { IPQS_RELAY_URL: RELAY_URL, IPQS_RELAY_SECRET: SECRET, IPQS_API_KEY: KEY });
     assert.equal(data.data.check, 'ipqs');
-    assert.equal(data.data.value.fraudScore, 93);
-    assert.deepEqual(data.findings.map((f: { id: string }) => f.id).sort(), ['sender_address_fraud_score', 'sender_address_recent_abuse']);
+    assert.equal(data.data.value.recentAbuse, true);
+    assert.deepEqual(data.findings.map((f: { id: string }) => f.id).sort(), ['sender_address_recent_abuse'], 'the fraud score is not a finding');
     assert.deepEqual(seen, [{ url: RELAY_URL, method: 'POST', secret: SECRET, body: '{"email":"a@evil.example"}' }]);
     assert.ok(!m.calls.some((c) => c.includes('ipqualityscore')), 'IPQS is not called directly');
     assert.ok(!m.calls.some((c) => c.includes(KEY)) && !seen.some((s) => s.body.includes(KEY)), 'the key is not sent');

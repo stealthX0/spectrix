@@ -63,7 +63,7 @@ test('confidence describes the label, not just how many checks ran', async () =>
   assert.equal(weak.label, 'inconclusive');
   assert.notEqual(weak.confidence.level, 'high', 'a fully checked Inconclusive is not "high confidence"');
   const borderline = await verdictOf({ headers: mail({ from: 'a@b.example' }), body: 'Hello' }, [lookup('attachment_double_extension', 'high', 'attachment', { reliability: 'medium', indicator: { type: 'hash', value: 'c'.repeat(64) } })]);
-  const clear = await verdictOf(BEC, [lookup('sender_address_fraud_score', 'medium', 'infrastructure'), lookup('sender_domain_new', 'medium', 'infrastructure')]);
+  const clear = await verdictOf(BEC, [lookup('sender_address_recent_abuse', 'medium', 'infrastructure'), lookup('sender_domain_new', 'medium', 'infrastructure')]);
   assert.equal(borderline.label, 'suspicious');
   assert.equal(clear.label, 'suspicious');
   assert.ok(clear.confidence.score > borderline.confidence.score, `${clear.confidence.score} > ${borderline.confidence.score}`);
@@ -150,7 +150,7 @@ test('exports carry the high-risk label', async () => {
 /* 26 Nov review (F-09): passing authentication never lowers risk and never removes a finding's severity. */
 test('marking the IPQS request authenticated never lowers a finding\'s severity or the risk (every corpus sample)', async () => {
   const reps: Partial<EmailReputation>[] = [
-    { fraudScore: 82 }, { fraudScore: 95 }, { fraudScore: 95, recentAbuse: true }, { fraudScore: 91, honeypot: true },
+    { recentAbuse: true }, { honeypot: true },
     { suggestedDomain: 'mac.com' }, { suggestedDomain: 'paypal.com' }, { valid: false }, { disposable: true, riskyTld: true },
   ];
   const rank = { info: 0, low: 1, medium: 2, high: 3, critical: 4 } as const;
@@ -160,7 +160,7 @@ test('marking the IPQS request authenticated never lowers a finding\'s severity 
     const base = dedupeFindings([...r.findings, ...(s.findings ?? [])]);
     const checks = [...r.checks, ...(s.checks ?? [])];
     for (const over of reps) {
-      const rep = { email, domain: email.split('@')[1], fraudScore: 0, valid: true, dnsValid: true, recentAbuse: false, disposable: false, honeypot: false, leaked: false, riskyTld: false, ...over } as EmailReputation;
+      const rep = { email, domain: email.split('@')[1], valid: true, dnsValid: true, recentAbuse: false, disposable: false, honeypot: false, leaked: false, riskyTld: false, ...over } as EmailReputation;
       const req = { check: 'ipqs' as const, email, roles: ['from' as const] };
       const plain = convertIpqs(req, rep).findings;
       const auth = convertIpqs({ ...req, authenticated: true as const }, rep).findings;

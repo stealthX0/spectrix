@@ -76,7 +76,6 @@ const BY_FINDING: [string, string, string?, boolean?][] = [
   ['sender_domain_unregistered', 'Unregistered Domain'],
   ['sender_domain_expired', 'Expired Domain'],
   ['sender_address_disposable', 'Throwaway Address'],
-  ['sender_address_fraud_score', 'Risky Sender Address', 'Flagged Sender Address'],
   ['sender_address_recent_abuse', 'Risky Sender Address', 'Flagged Sender Address'],
   ['sender_address_', 'Questionable Sender Address'],
   ['sender_ip_known_abuser', 'Risky Sender IP', 'Flagged Sender IP'],

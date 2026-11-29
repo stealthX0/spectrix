@@ -389,7 +389,6 @@ export function computeVerdict(input: VerdictInput): Verdict {
   if (label === 'suspicious') {
     const has = (id: string, min: Severity = 'low') => findings.some((f) => f.id === id && atLeast(f.severity, min));
     const SENDER_CORROBORATION: [string, Severity, string][] = [
-      ['sender_address_fraud_score', 'medium', 'the sender address has a high fraud score'],
       ['sender_address_recent_abuse', 'low', 'the sender address was recently used for abuse'],
       ['sender_domain_new', 'medium', 'the sender domain is less than 30 days old'],
       ['sender_domain_lookalike', 'low', 'the sender domain imitates another domain'],

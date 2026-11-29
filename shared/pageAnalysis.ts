@@ -188,6 +188,13 @@ export function obfuscatedScripts(ctx: PageContext): UrlSignal[] {
 
 /* ------------------------------------------------------------------ frames, redirects, downloads */
 
+/**
+ * Hidden or zero-size frames, listed for the analyst but never scored (info). Almost every live site has them: CAPTCHA
+ * and anti-bot widgets (hCaptcha, reCAPTCHA, Turnstile), consent tools, analytics, ads, payment and chat widgets all load
+ * an invisible frame from another domain, so as a trait it flagged genuine sites (a Brazilian government portal with an
+ * hCaptcha frame, 29 Nov) far more often than kits. Frames that matter are caught by the rules about what they do
+ * (browser-in-the-browser, exfiltration, kit traces).
+ */
 export function hiddenFrames(ctx: PageContext): UrlSignal[] {
   const pageReg = reg(ctx.capture.finalHost);
   const hidden = ctx.capture.iframes.filter((f) => f.hidden);
@@ -195,9 +202,9 @@ export function hiddenFrames(ctx: PageContext): UrlSignal[] {
   const foreign = hidden.filter((f) => f.host && reg(f.host) !== pageReg);
   const unknown = foreign.filter((f) => !hostInList(f.host, TRACKER_FRAMES));
   const ev = hidden.map((f) => `${f.src ?? '(no src)'} ${f.width ?? '?'}×${f.height ?? '?'}${f.sandboxed ? ' sandboxed' : ''}`);
-  if (unknown.length) return [sig('hidden-iframe', 'medium', 'medium', `${unknown.length} hidden or zero-size frame${unknown.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are used to load exploit kits, trackers or click fraud without the visitor seeing them.', ev)];
-  if (foreign.length) return [sig('hidden-iframe-tracker', 'low', 'low', `${foreign.length} hidden frame${foreign.length === 1 ? '' : 's'} from well-known analytics or ad services`, `Hidden frames from ${[...new Set(foreign.map((f) => reg(f.host) ?? f.host))].slice(0, 4).join(', ')} are routine tracking and advertising, listed for completeness.`, ev)];
-  return [sig('hidden-iframe-local', 'low', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
+  if (unknown.length) return [sig('hidden-iframe', 'info', 'low', `${unknown.length} hidden or zero-size frame${unknown.length === 1 ? '' : 's'} loading another site`, 'Invisible frames from other domains are routine (CAPTCHA and anti-bot checks, consent tools, analytics, payment and chat widgets), so they are listed for completeness and not counted.', ev)];
+  if (foreign.length) return [sig('hidden-iframe-tracker', 'info', 'low', `${foreign.length} hidden frame${foreign.length === 1 ? '' : 's'} from well-known analytics or ad services`, `Hidden frames from ${[...new Set(foreign.map((f) => reg(f.host) ?? f.host))].slice(0, 4).join(', ')} are routine tracking and advertising, listed for completeness.`, ev)];
+  return [sig('hidden-iframe-local', 'info', 'low', `${hidden.length} hidden frame${hidden.length === 1 ? '' : 's'} on the page`, 'Hidden same-site frames are common (analytics, consent tools) and are listed for completeness.', ev)];
 }
 
 export function clientRedirects(ctx: PageContext): UrlSignal[] {
