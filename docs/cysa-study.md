@@ -49,6 +49,10 @@ Source letters: `a` appendix, `n` notes, `w <url>` web, `m` model (general knowl
 the appendix explanation unless a line is given for it (a lightly tightened appendix text). `o=` sets the objective,
 `d=` the domain (practice tests), `f=` flags.
 
+`private/cysa/concise/<set>.txt` holds concise correct-answer explanations, one per line (`#17 text`), merged over the
+correct choice: long appendix entries condensed to why that answer is right, using only what the appendix says (so the
+source stays `appendix`). `private/cysa/dump-long.py <set>` lists the correct-answer explanations over 35 words.
+
 ### Overrides (`private/cysa/overrides.json`, keyed by question id or `stem:<set>:<first question>`)
 
 `prose` (body lines that are question text), `code` (line ranges kept as a monospace exhibit), `codeText` (exhibit

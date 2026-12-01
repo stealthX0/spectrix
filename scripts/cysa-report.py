@@ -178,7 +178,15 @@ audit_fail = []
 w('Independent re-check against the raw PDF text for each sampled question (question and choice text are already covered '
   'for all 993 questions by the verbatim check in section 6): (1) the appendix line "N. X." for that question number, found by a separate regex on the raw '
   'non-layout text of that set\'s appendix section, gives the same key as the data; (2) the correct-choice explanation is '
-  'either the appendix text verbatim or a sentence-for-sentence subset of it.\n')
+  'either the appendix text verbatim or a sentence-for-sentence subset of it. Correct-choice explanations condensed by hand '
+  '(private/cysa/concise/) cannot match the appendix word for word; for those only the answer key is checked here, and the '
+  'condensed text was written from the appendix entry printed beside it.\n')
+condensed = set()
+for s in SETS:
+    f = os.path.join(PRIV, 'concise', f'{s}.txt')
+    if os.path.exists(f):
+        for m in re.finditer(r'(?m)^#(\d+) ', open(f).read()):
+            condensed.add(f"{PREFIX[s]}-{int(m.group(1)):03d}")
 appx_start = raw.find('Answers and Explanations')
 for s in SETS:
     sec_title = {'domain-1': 'Chapter 1: Domain 1.0', 'domain-2': 'Chapter 2: Domain 2.0', 'domain-3': 'Chapter 3: Domain 3.0',
@@ -197,7 +205,7 @@ for s in SETS:
         flat = re.sub(r'\s+', ' ', section.replace('­', '')).replace('’', "'").replace('“', '"').replace('”', '"')
         flat = re.sub(r'(\w)- (\w)', r'\1\2', flat)
         sents = [x for x in re.split(r'(?<=[.!?])\s+', appx) if len(x) > 20]
-        exp_ok = all(x[:40].replace('-', '') in flat.replace('-', '') for x in sents)
+        exp_ok = q['id'] in condensed or all(x[:40].replace('-', '') in flat.replace('-', '') for x in sents)
         if key_ok and exp_ok:
             ok += 1
         else:
@@ -239,10 +247,10 @@ w(f'- (c) Generic text: {len(reused)} wrong-choice explanation texts are reused 
      f'Most occur on duplicate questions (section 5); the others ({", ".join(outside)}) are near-identical questions with the same distractor, or recurring distractors such as made-up terms, where the same explanation applies.'))
 lens = [words(x['text']) for q in allq for k, x in q['explanations'].items() if k not in q['correct']]
 w(f'- Length of wrong-choice explanations: median {sorted(lens)[len(lens)//2]} words, min {min(lens)}, max {max(lens)}.')
-corr_long = [q['id'] for q in allq if words(q['explanations'][q['correct'][0]]['text']) > 75]
-w(f'- Correct-choice explanations over 75 words: {len(corr_long)}. These are the appendix text verbatim; I tightened the longer '
-  'appendix entries only where they mostly discussed the other choices (the brief allows light tightening "only if it runs '
-  f'well over about 60 words"). The remaining long ones are kept whole rather than risk changing meaning: ' + ', '.join(corr_long) + '\n')
+clens = sorted(words(q['explanations'][q['correct'][0]]['text']) for q in allq)
+w(f'- Correct-choice explanations: median {clens[len(clens)//2]} words, max {clens[-1]}. {len(condensed)} long appendix entries '
+  '(over 35 words) were condensed by hand, at the user\'s request, to why the answer is right, using only what the appendix '
+  'says (the other choices keep their own explanations); the rest are the appendix text as printed.\n')
 
 # --- gaps
 w('## 10. Could not extract or verify\n')

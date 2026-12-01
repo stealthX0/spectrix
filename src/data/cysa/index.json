@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T20:21:15.926Z",
+  "generated": "2026-12-01T20:23:04.941Z",
   "sets": [
     {
       "set": "domain-1",
@@ -17,7 +17,7 @@
       "set": "domain-3",
       "title": "Domain 3 Quiz: Incident Response and Management",
       "count": 150,
-      "version": "53a25b64cebad653"
+      "version": "7674b63204340018"
     },
     {
       "set": "domain-4",
@@ -29,13 +29,13 @@
       "set": "practice-1",
       "title": "Practice Test 1",
       "count": 85,
-      "version": "bfd3e3c750c3439c"
+      "version": "266c8c1d8b5e9375"
     },
     {
       "set": "practice-2",
       "title": "Practice Test 2",
       "count": 85,
-      "version": "83e247cd29f51e66"
+      "version": "7d4c3285ae09e28d"
     }
   ]
 }
