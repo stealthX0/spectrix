@@ -75,7 +75,7 @@ function NotInstalled() {
   return (
     <Empty>
       <p className="mb-1 font-medium text-fg">Question data not installed on this build.</p>
-      <p>The question bank is generated locally and is not part of the repository. See docs/cysa-study.md to build it and deploy from a machine that has it.</p>
+      <p>The generated question files (src/data/cysa/) are missing from this build. See docs/cysa-study.md to regenerate them.</p>
     </Empty>
   );
 }
@@ -192,6 +192,7 @@ function Setup({ set }: { set: SetId }) {
   }, [set, practice, chosen, shuffle]);
 
   const resumable = loaded?.status === 'ok' ? loaded.attempt : null;
+  const history = useMemo(() => loadHistory(store, set), [set]);
 
   return (
     <Shell>
@@ -240,6 +241,24 @@ function Setup({ set }: { set: SetId }) {
             {starting ? 'Loading questions…' : resumable ? 'Start new attempt' : 'Start'}
           </button>
         </>
+      )}
+      {entry && history.length > 0 && (
+        <section aria-labelledby="cysa-history" className="mt-8">
+          <h2 id="cysa-history" className="mb-2 text-sm font-medium text-muted">Past attempts ({history.length})</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {history.map((h) => (
+              <li key={h.attempt.id}>
+                <Link to={`/cysa/${set}/results/${h.attempt.id}`} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base hover:bg-white/[.04]">
+                  <span className={`w-14 shrink-0 font-mono font-semibold ${passed(h.pct) ? 'text-green' : 'text-fg'}`}>{pctFmt(h.pct)}</span>
+                  <span className="min-w-0 flex-1 text-sm text-muted">
+                    {h.attempt.finishedAt ? dateFmt(h.attempt.finishedAt) : ''} · {h.correct}/{h.total}{h.attempt.mode === 'retry' ? ' · retry' : ''}{h.attempt.version !== entry.version ? ' · older data' : ''}
+                  </span>
+                  <Icon name="arrow" size={16} className="shrink-0 text-faint" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {confirmNew && (
         <ConfirmDialog title="Discard the unfinished attempt?" confirmLabel="Discard and start" danger onCancel={() => setConfirmNew(false)}
@@ -401,8 +420,12 @@ function Runner({ set }: { set: SetId }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [choose, move, pos, last, confirmFinish, grid]);
 
+  // Nothing in progress (finished, discarded or never started, e.g. Back from the results page): go to setup.
+  useEffect(() => { if (attempt === null && !notice) navigate(`/cysa/${set}`, { replace: true }); }, [attempt, notice, set]);
+
   if (error) return <Shell>{error instanceof DataError && error.kind === 'missing' ? <NotInstalled /> : <ErrorBox error={{ message: `Could not load the questions: ${error.message}` }} onRetry={retry} />}</Shell>;
   if (!data || attempt === undefined) return <Shell><Spinner label="Loading questions" /></Shell>;
+  if (attempt === null && !notice) return null; // redirecting to setup
   if (attempt === null || !q || !c) {
     return (
       <Shell>
@@ -415,7 +438,7 @@ function Runner({ set }: { set: SetId }) {
   const states = attempt.questionIds.map((id) => { const x = byId.get(id); return x ? questionState(attempt, x) : 'unvisited'; });
   return (
     <Shell>
-      <div ref={top} className="scroll-mt-20 pb-28">
+      <div ref={top} className="scroll-mt-20 pb-28 lg:pb-0">
         <QuestionView q={q} position={pos} total={attempt.questionIds.length} setTitle={data.title} answer={attempt.answers[q.id]} pending={pending}
           onChoose={choose} onSubmit={() => lock(pending)} loadImage={imageUrl} />
       </div>
@@ -449,6 +472,7 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
   const entry = useHistoryEntry(set, attemptId);
   const { data, error } = useSet(set);
   const byId = useQuestionMap(data);
+  const [pendingStart, setPendingStart] = useState<{ ids: string[]; mode: 'full' | 'retry' } | null>(null);
   if (!entry) return <Shell><Empty>That result is no longer saved. <Link to="/cysa" className="text-teal hover:underline">Back to CySA+ Study</Link></Empty></Shell>;
   const a = entry.attempt;
   const current = data && data.version === a.version;
@@ -457,8 +481,9 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
   const unanswered = c ? c.unanswered : entry.total - Object.keys(a.answers).length;
   const rows = current ? breakdown(a, byId, isPracticeSet(set) ? 'domain' : 'objective') : [];
 
-  const startWith = (ids: string[], mode: 'full' | 'retry') => {
+  const startWith = (ids: string[], mode: 'full' | 'retry', confirmed = false) => {
     if (!data) return;
+    if (!confirmed && peekAttempt(store, set)) { setPendingStart({ ids, mode }); return; }
     const next = newAttempt({ set, version: data.version, questionIds: ids, mode, shuffle: a.shuffle, countKey: mode === 'full' ? a.countKey : ids.length, now: Date.now() });
     saveAttempt(store, next);
     navigate(`/cysa/${set}/quiz`);
@@ -480,7 +505,7 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
           <Stat label="Correct" value={entry.correct} />
           <Stat label="Incorrect" value={c ? c.incorrect : entry.total - entry.correct - unanswered} />
           <Stat label="Unanswered" value={unanswered} />
-          <Stat label="Time" value={formatDuration(a.activeMs)} />
+          <Stat label="Active time" value={formatDuration(a.activeMs)} wide />
         </dl>
         <p className="mt-3 text-xs text-faint">Score = correct ÷ all questions; unanswered count as incorrect. CompTIA uses scaled scoring, so the pass mark here is only a rough guide.</p>
       </section>
@@ -509,12 +534,18 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
         <ActionLink to="/cysa">Back to CySA+ Study</ActionLink>
       </div>
       {a.mode === 'retry' && <p className="mt-3 text-xs text-faint">Retry attempts are saved to history but do not count towards best scores.</p>}
+      {pendingStart && (
+        <ConfirmDialog title="Discard the unfinished attempt?" confirmLabel="Discard and start" danger onCancel={() => setPendingStart(null)}
+          onConfirm={() => { const p = pendingStart; setPendingStart(null); startWith(p.ids, p.mode, true); }}>
+          You have an unfinished attempt on this quiz. Starting this one replaces it and its answers will be lost.
+        </ConfirmDialog>
+      )}
     </Shell>
   );
 }
 
-const Stat = ({ label, value }: { label: string; value: ReactNode }) => (
-  <div className="rounded-lg border border-line bg-panel2/50 p-2"><dt className="text-xs text-muted">{label}</dt><dd className="font-mono text-lg">{value}</dd></div>
+const Stat = ({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) => (
+  <div className={`${wide ? 'col-span-2 sm:col-span-1 ' : ''}rounded-lg border border-line bg-panel2/50 p-2`}><dt className="text-xs text-muted">{label}</dt><dd className="font-mono text-lg">{value}</dd></div>
 );
 const actionCls = 'flex min-h-12 touch-manipulation items-center justify-center rounded-xl border border-line2 px-4 text-center text-base text-fg hover:bg-white/[.04]';
 function ActionLink({ to, children, disabled }: { to: string; children: ReactNode; disabled?: boolean }) {
@@ -574,7 +605,7 @@ function Review({ set, attemptId }: { set: SetId; attemptId: string }) {
           <Link to={`/cysa/${set}/review/${a.id}?f=incorrect`} aria-current={onlyWrong ? 'page' : undefined} className={`rounded-lg px-3 py-2 ${onlyWrong ? 'bg-teal/15 text-teal' : 'text-muted'}`}>Incorrect only</Link>
         </div>
       </div>
-      <div ref={top} className="scroll-mt-20 pb-28">
+      <div ref={top} className="scroll-mt-20 pb-28 lg:pb-0">
         <QuestionView q={q} position={pos} total={ids.length} setTitle={`Review · ${data.title}`} answer={a.answers[q.id]} pending={[]} review loadImage={imageUrl} />
       </div>
       <BottomBar>

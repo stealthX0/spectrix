@@ -48,6 +48,11 @@ describe('CySA+ question rendering', () => {
     assert.match(out, /Correct answer/);
     assert.match(out, /Your answer — incorrect/);
   });
+  it('states the verdict above the choices once answered', () => {
+    assert.match(html({ answer: ['B'] }), /Incorrect — the answer is A/);
+    assert.match(html({ answer: ['A'] }), />Correct</);
+    assert.ok(!/Incorrect — the answer/.test(html()));
+  });
   it('asks for N choices and a Submit on multi-select questions', () => {
     const out = html({ q: { ...q, correct: ['A', 'C'] }, pending: ['A'] });
     assert.match(out, /Select 2/);

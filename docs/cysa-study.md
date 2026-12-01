@@ -75,7 +75,7 @@ All question content is rendered as React text, never as HTML.
 ## Progress storage
 
 `localStorage` only: `spectrix.cysa.attempt.<set>` (the in-progress attempt, saved after every action, including active
-time) and `spectrix.cysa.history.<set>` (the last 20 finished attempts). Each attempt stores the set's data version; if
+time) and `spectrix.cysa.history.<set>` (the last 20 finished attempts, listed under "Past attempts" on each quiz's setup page). Each attempt stores the set's data version; if
 the data changes, an unfinished attempt is discarded with a message and past results stay readable. "Clear CySA+
 progress" on the landing page removes all `spectrix.cysa.*` keys.
 

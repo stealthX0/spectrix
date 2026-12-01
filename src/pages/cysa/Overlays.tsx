@@ -1,4 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+
+/** The latest value of a callback, so effects can run once without re-subscribing on every parent render. */
+function useLatest<T>(v: T) {
+  const r = useRef(v);
+  r.current = v;
+  return r;
+}
 import { Icon } from '../../components/icons';
 import type { Counts, QState } from '../../lib/cysa/quiz';
 
@@ -7,12 +14,14 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Ca
   title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
+  const onCancelRef = useLatest(onCancel);
   useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
     cancel.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onCancel(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onCancelRef.current(); } };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
+    return () => { window.removeEventListener('keydown', onKey); prev?.focus?.({ preventScroll: true }); };
+  }, [onCancelRef]);
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="cysa-dialog-title">
       <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/60" onClick={onCancel} />
@@ -41,13 +50,14 @@ export function GridSheet({ states, current, counts, onJump, onClose, onFinish, 
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const cur = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useLatest(onClose);
   useEffect(() => {
     close.current?.focus();
     cur.current?.scrollIntoView({ block: 'center' });
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onCloseRef]);
   const legend: [QState, number][] = [['correct', counts.correct], ['incorrect', counts.incorrect], ['skipped', counts.skipped], ['unvisited', counts.unvisited]];
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="cysa-grid-title">
@@ -92,11 +102,14 @@ export function GridSheet({ states, current, counts, onJump, onClose, onFinish, 
   );
 }
 
-/** Sticky bottom action bar, inside thumb reach and clear of the device's safe-area inset. */
+/**
+ * Bottom action bar, inside thumb reach and clear of the device's safe-area inset. Fixed full width below `lg`; from
+ * `lg` (where the sidebar is shown) it sticks to the bottom of the content column instead of covering the sidebar.
+ */
 export function BottomBar({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 lg:max-w-4xl">{children}</div>
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:sticky lg:mt-6 lg:rounded-xl lg:border lg:pb-0 lg:shadow-2xl">
+      <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2">{children}</div>
     </div>
   );
 }

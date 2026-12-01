@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/icons';
-import { isMulti } from '../../lib/cysa/quiz';
+import { isCorrect, isMulti } from '../../lib/cysa/quiz';
 import type { ChoiceKey, Question } from '../../lib/cysa/types';
 
 /**
@@ -29,6 +29,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
   const multi = isMulti(q);
   const revealed = review || !!answer?.length;
   const need = q.correct.length;
+  const verdict = isCorrect(answer, q.correct);
   const pct = total ? Math.round(((position + 1) / total) * 100) : 0;
 
   return (
@@ -41,7 +42,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
         <div className="h-full rounded-full bg-teal motion-safe:transition-[width]" style={{ width: `${pct}%` }} />
       </div>
 
-      {q.stem && <p className="mb-3 whitespace-pre-line rounded-lg border border-line bg-panel2/60 p-3 text-[15px] text-muted [overflow-wrap:anywhere]">{q.stem}</p>}
+      {q.stem && <p className="mb-3 whitespace-pre-line rounded-lg border border-line bg-panel2/60 p-3 text-base text-muted [overflow-wrap:anywhere]">{q.stem}</p>}
       <h2 id={`q-${q.id}`} className="mb-3 whitespace-pre-line font-medium text-fg [overflow-wrap:anywhere]">{q.question}</h2>
       {q.code && (
         <pre tabIndex={0} aria-label="Exhibit" className="mb-3 max-h-[60dvh] overflow-auto rounded-lg border border-line bg-bg2 p-3 font-mono text-[13px] leading-snug whitespace-pre text-fg">{q.code}</pre>
@@ -49,6 +50,12 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
       {q.images.map((name, i) => <Exhibit key={name} name={name} url={images?.[i]} load={loadImage} />)}
 
       {multi && !revealed && <p className="mb-2 text-sm font-medium text-amber">Select {need}</p>}
+      {revealed && !!answer?.length && (
+        <p className={`mb-3 flex items-center gap-1.5 text-base font-semibold ${verdict ? 'text-green' : 'text-rose'}`}>
+          <Icon name={verdict ? 'check' : 'x'} size={18} strokeWidth={2.6} />
+          {verdict ? 'Correct' : `Incorrect — the answer is ${q.correct.join(' and ')}`}
+        </p>
+      )}
       <div role={multi ? 'group' : 'radiogroup'} aria-label="Choices" className="space-y-3">
         {q.choices.map((c) => {
           const chosen = (answer ?? pending).includes(c.key);
@@ -78,7 +85,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
                 </span>
               </button>
               {revealed && x && (
-                <div className="border-t border-line/70 px-3 pb-3 pt-2 text-[15px] [overflow-wrap:anywhere]">
+                <div className="border-t border-line/70 px-3 pb-3 pt-2 text-base [overflow-wrap:anywhere]">
                   <p className={`mb-0.5 text-xs font-semibold uppercase tracking-wider ${right ? 'text-green' : 'text-muted'}`}>{right ? 'Why this is correct' : 'Why this is wrong'}</p>
                   <p className="text-fg/90">{x.text}</p>
                 </div>
