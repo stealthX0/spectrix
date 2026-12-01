@@ -81,6 +81,7 @@ describe('/api/url/lookup: clean and unknown results', () => {
     assert.match(d.summary, /not a guarantee/i);
     assert.equal(d.domain?.resolves, true);
     assert.equal(d.providers.every((p) => p.ok), true, JSON.stringify(d.providers));
+    assert.ok(!d.providers.some((p) => p.name.startsWith('Phishing.Database')), 'Phishing.Database was removed');
   });
 
   it('without any API keys only the keyless sources run, and a clean result is low confidence', async () => {

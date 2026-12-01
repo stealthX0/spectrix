@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { Routes, Link, useLocation } from './lib/router';
 import { Spinner } from './components/ui';
 import { Dashboard } from './pages/Dashboard';
+import { CYSA_STUDY_ENABLED } from './config';
 
 // Tool pages are code-split so the landing page stays small; the 250 KB resource dataset
 // only loads with the directory/playbooks pages.
@@ -19,6 +20,8 @@ const FilePage = lazy(() => import('./pages/FilePage'));
 const UtilitiesPage = lazy(() => import('./pages/UtilitiesPage'));
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage'));
 const PlaybooksPage = lazy(() => import('./pages/PlaybooksPage'));
+// CySA+ Study is split off too, and each question set loads as its own chunk only when that quiz starts.
+const CysaStudyPage = lazy(() => import('./pages/CysaStudyPage'));
 
 function NotFound() {
   return (
@@ -78,6 +81,12 @@ export function App() {
             { path: '/resources', render: () => <ResourcesPage /> },
             { path: '/playbooks', render: () => <PlaybooksPage /> },
             { path: '/playbooks/:id', render: (p) => <PlaybooksPage id={p.id} /> },
+            ...(CYSA_STUDY_ENABLED ? [
+              { path: '/cysa', render: () => <CysaStudyPage /> },
+              { path: '/cysa/:set', render: (p: Record<string, string>) => <CysaStudyPage set={p.set} /> },
+              { path: '/cysa/:set/:view', render: (p: Record<string, string>) => <CysaStudyPage set={p.set} view={p.view} /> },
+              { path: '/cysa/:set/:view/:attempt', render: (p: Record<string, string>) => <CysaStudyPage set={p.set} view={p.view} attempt={p.attempt} /> },
+            ] : []),
           ]}
         />
         <PersistentPhishingPage />

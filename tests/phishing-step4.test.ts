@@ -345,9 +345,9 @@ describe('convertFileReputation', () => {
     assert.ok(none.checks.every((c) => c.status === 'failed' || c.status === 'skipped'));
   });
 
-  it('failedReputationChecks marks all four providers failed', () => {
+  it('failedReputationChecks marks all five providers failed', () => {
     const c = failedReputationChecks({ index: 1, filename: 'a.exe' }, 'Internal call failed.');
-    assert.equal(c.length, 4);
+    assert.equal(c.length, 5);
     assert.ok(c.every((x) => x.status === 'failed' && x.id.startsWith('attach.1.hash.')));
   });
 });
@@ -466,7 +466,7 @@ describe('POST /api/phishing/attachments', () => {
     const d = json.data;
     assert.deepEqual(d.request, { hash: SHA, hashType: 'sha256', index: 2, filename: 'invoice.exe' });
     assert.deepEqual(d.findings.map((f: Finding) => [f.id, f.severity]), [['attachment_hash_malicious', 'critical']]);
-    assert.deepEqual(d.checks.map((c: { id: string }) => c.id).sort(), ['attach.2.hash.circl', 'attach.2.hash.hybrid', 'attach.2.hash.malwarebazaar', 'attach.2.hash.virustotal']);
+    assert.deepEqual(d.checks.map((c: { id: string }) => c.id).sort(), ['attach.2.hash.circl', 'attach.2.hash.hybrid', 'attach.2.hash.malwarebazaar', 'attach.2.hash.threatfox', 'attach.2.hash.virustotal']);
     assert.equal(d.data.virustotal.malicious, 14);
     assert.ok(mf.calls.every((c) => /virustotal|abuse\.ch|circl|hybrid-analysis/.test(new URL(c).hostname)), 'only hash providers are contacted');
     assert.ok(!mf.calls.some((c) => c.includes('invoice')), 'the file name is never sent to a provider');
@@ -499,12 +499,12 @@ describe('POST /api/phishing/attachments', () => {
     assert.equal(json.data.findings[0].severity, 'info');
   });
 
-  it('when the lookup as a whole cannot run it returns 200 with four failed rows and no data', async () => {
+  it('when the lookup as a whole cannot run it returns 200 with five failed rows and no data', async () => {
     mf = mockFetch(providers());
     // Force the internal endpoint to reject: the hash endpoint validates its own input.
     const { res, json } = await post({ hash: SHA, hashType: 'sha256', index: 0 }, keys);
     assert.equal(res.status, 200);
-    assert.ok(json.data.checks.length === 4);
+    assert.ok(json.data.checks.length === 5);
   });
 
   it('rejects invalid input with 400 before any provider is contacted', async () => {

@@ -5,7 +5,7 @@ import { fetchJson } from '../../_lib/safeFetch';
 import { resolve } from '../../_lib/doh';
 import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import { checkFeeds } from '../../_lib/feeds';
-import { threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
+import { THREATFOX_MAX_AGE_DAYS, threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
 import type { Env } from '../../_lib/env';
 import { classifyIP, normalizeIP, ptrName } from '../../../shared/ip';
 import type { IpLookup, ProviderStatus } from '../../../shared/types';
@@ -280,7 +280,12 @@ export const onRequestPost = route(async (ctx) => {
     for (const t of exposure?.tags ?? []) if (['vpn', 'proxy', 'cloud', 'cdn', 'scanner', 'self-signed', 'honeypot', 'compromised', 'malware'].includes(t) && !flags.some((f) => f.toLowerCase().startsWith(t))) flags.push(t);
     if ((exposure?.vulns.length ?? 0) > 0) flags.push(`${exposure!.vulns.length} known CVE(s) on exposed services`);
     const threatfox: IpLookup['threatfox'] = tf;
-    if (threatfox?.listed) flags.unshift(`ThreatFox: listed as malware infrastructure${threatfox.families.length ? ` (${threatfox.families.join(', ')})` : ''}`);
+    if (threatfox?.listed) {
+      // A listing last active more than THREATFOX_MAX_AGE_DAYS ago is history (addresses are reassigned): not the lead flag.
+      const old = (threatfox.ageDays ?? 0) > THREATFOX_MAX_AGE_DAYS;
+      const f = `ThreatFox: listed as malware infrastructure${threatfox.families.length ? ` (${threatfox.families.join(', ')})` : ''}${old ? ` (old listing, last active ${threatfox.lastSeen?.slice(0, 10) ?? 'long ago'})` : ''}`;
+      if (old) flags.push(f); else flags.unshift(f);
+    }
     for (const h of feedHits) {
       if (h.weight === 'context') { flags.push(`In ${h.label}`); continue; }
       const f = `Listed by ${h.label}${h.stale ? ' (cached copy)' : ''}`;

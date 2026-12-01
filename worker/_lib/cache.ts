@@ -49,3 +49,13 @@ export async function cached<T>(
   }
   return { value, hit: false };
 }
+
+/** The stored value for `key` without computing anything (null when absent, expired or the Cache API is unavailable). */
+export async function peekCached<T>(key: string): Promise<T | null> {
+  const store: Cache | undefined = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
+  if (!store) return null;
+  try {
+    const hit = await store.match(new Request(`https://cache.internal.invalid/${CACHE_VERSION}/${await cacheKey(key)}`));
+    return hit ? ((await hit.json()) as T) : null;
+  } catch { return null; }
+}

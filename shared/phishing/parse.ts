@@ -225,7 +225,7 @@ export async function parseSubmission(input: PhishingInput, opts: ParseOptions =
   if (ext.links.length) {
     const roles = ['from', 'return_path', 'dkim', 'sender_header'];
     const off = offlineLinkFindings(
-      ext.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper })),
+      ext.links.map((l) => ({ url: l.normalized, text: l.text, sources: l.sources, count: l.count, wrapped: !!l.wrapper, fragmentEmail: !!l.fragmentEmail })),
       {
         senderDomains: (forensics?.domains ?? []).filter((d) => d.roles.some((x) => roles.includes(x))).map((d) => d.domain),
         claimedBrands: [],

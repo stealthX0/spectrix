@@ -2,7 +2,8 @@ import { ok, route } from '../../_lib/respond';
 import { badInput } from '../../_lib/errors';
 import { readTextLimited } from '../../_lib/input';
 import { callInternal } from '../../_lib/internal';
-import { loadFeed, matchFeed, type OpenPhishIndex } from '../../_lib/openphish';
+import { loadFeed, matchFeed, openPhishLoadCost, type OpenPhishIndex } from '../../_lib/openphish';
+import { SUBREQUEST_HEADER, budgetFor } from '../../_lib/subrequests';
 import { parseTargetUrl } from '../../../shared/url';
 import { registrableOf } from '../../../shared/phishing/domains';
 import {
@@ -13,6 +14,8 @@ import type { UrlLookup } from '../../../shared/types';
 
 /** Stop starting new full lookups after this long; the rest stay "pending" and are reported as such. */
 const DEEP_TIME_BUDGET_MS = 25_000;
+/** A passive lookup's core sources (URLhaus, Safe Browsing, VirusTotal, ThreatFox, DNS) and a little more. */
+const MIN_LOOKUP_SUBREQUESTS = 15;
 
 function summarise(l: UrlLookup, ms: number, finalOp: LookupSummary['finalOpenphish'], finalBrand: string | null): LookupSummary {
   const hops = l.trace?.hops ?? [];
@@ -59,6 +62,11 @@ export const onRequestPost = route(async (ctx) => {
   const { items, skipped, claimed, merged } = triageLinks(links, context);
   if (!items.length) throw badInput('None of the links is a valid http(s) URL.');
 
+  // One subrequest allowance for the whole call (worker/_lib/subrequests.ts), shared by the OpenPhish download and every
+  // full lookup below; each lookup is handed what is left and reports what it used.
+  const budget = budgetFor(ctx.env, ctx.request);
+  budget.spend(openPhishLoadCost());
+
   // OpenPhish: one feed download serves every link (and, later, every redirect destination).
   let openphish: OpenPhishStatus;
   let index: OpenPhishIndex | null = null;
@@ -80,8 +88,13 @@ export const onRequestPost = route(async (ctx) => {
   const started = Date.now();
   for (const url of picked) {
     if (Date.now() - started > DEEP_TIME_BUDGET_MS) break;
+    // Too little left for a useful lookup: leave the rest unchecked (not failed), so the page asks for them in its next call,
+    // which is a new invocation with a fresh allowance.
+    if (deepChecked.length > 0 && budget.left < MIN_LOOKUP_SUBREQUESTS) break;
     const t0 = Date.now();
-    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { body: { q: url, active: active ? 1 : 0 } });
+    const r = await callInternal<UrlLookup>(ctx, '/api/url/lookup', { body: { q: url, active: active ? 1 : 0 }, headers: { [SUBREQUEST_HEADER]: String(budget.left) } });
+    // A lookup that reports nothing (an error before it planned) is charged as if it had spent all it was given.
+    budget.spend(r.ok ? r.data.subrequests?.used ?? budget.left : budget.left);
     if (!r.ok) { lookupErrors[url] = r.message; deepChecked.push(url); continue; }
     const finalUrl = r.data.trace?.finalUrl && r.data.trace.finalUrl !== r.data.lookupUrl ? r.data.trace.finalUrl : null;
     const fp = finalUrl ? parseTargetUrl(finalUrl) : null;
