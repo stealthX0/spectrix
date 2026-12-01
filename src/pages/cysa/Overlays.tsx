@@ -1,10 +1,35 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 /** The latest value of a callback, so effects can run once without re-subscribing on every parent render. */
 function useLatest<T>(v: T) {
   const r = useRef(v);
   r.current = v;
   return r;
+}
+
+/** Open modals; the page scroll lock is released only when the last one closes (a grid can close as a dialog opens). */
+let openModals = 0;
+
+/** Modal behaviour: Tab cycles inside the panel and the page behind does not scroll while it is open. */
+function useModal(panel: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (openModals++ === 0) document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = panel.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      if (--openModals === 0) document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [panel]);
 }
 import { Icon } from '../../components/icons';
 import type { Counts, QState } from '../../lib/cysa/quiz';
@@ -14,6 +39,8 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Ca
   title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useModal(panel);
   const onCancelRef = useLatest(onCancel);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -25,7 +52,7 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Ca
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="cysa-dialog-title">
       <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/60" onClick={onCancel} />
-      <div className="relative w-full max-w-sm rounded-2xl border border-line2 bg-panel p-5 shadow-2xl">
+      <div ref={panel} className="relative w-full max-w-sm rounded-2xl border border-line2 bg-panel p-5 shadow-2xl">
         <h2 id="cysa-dialog-title" className="mb-2 text-lg font-semibold">{title}</h2>
         <div className="mb-5 text-base text-muted">{children}</div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -50,6 +77,8 @@ export function GridSheet({ states, current, counts, onJump, onClose, onFinish, 
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const cur = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useModal(panel);
   const onCloseRef = useLatest(onClose);
   useEffect(() => {
     close.current?.focus();
@@ -62,7 +91,7 @@ export function GridSheet({ states, current, counts, onJump, onClose, onFinish, 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="cysa-grid-title">
       <button type="button" aria-label="Close question grid" className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl border border-line2 bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[26rem] lg:rounded-none lg:rounded-l-2xl">
+      <div ref={panel} className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl border border-line2 bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[26rem] lg:rounded-none lg:rounded-l-2xl">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 id="cysa-grid-title" className="text-base font-semibold">Questions</h2>
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 touch-manipulation place-items-center rounded-xl text-muted hover:text-fg"><Icon name="x" size={20} /></button>
