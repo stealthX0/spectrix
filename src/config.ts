@@ -1,6 +1,12 @@
 export const SITE_NAME = 'Spectrix';
 export const TAGLINE = 'Network Intelligence & CyberSec Toolkit';
 
+/**
+ * CySA+ Study (quiz on a locally installed question bank). One switch for its nav entry and routes. The question data is
+ * gitignored (src/data/cysa/); without it the page explains that the data is not installed. See docs/cysa-study.md.
+ */
+export const CYSA_STUDY_ENABLED = true;
+
 export interface NavItem { to: string; label: string; icon: string; blurb: string; group: 'tools' | 'library' }
 
 export const NAV: NavItem[] = [
@@ -16,4 +22,5 @@ export const NAV: NavItem[] = [
   { to: '/utilities', label: 'Utilities', icon: 'wrench', blurb: 'IP conversion, range to CIDR, defang', group: 'tools' },
   { to: '/playbooks', label: 'Playbooks', icon: 'list', blurb: 'Step-by-step investigation routes', group: 'library' },
   { to: '/resources', label: 'Resource Directory', icon: 'library', blurb: 'Curated OSINT tools and references', group: 'library' },
+  ...(CYSA_STUDY_ENABLED ? [{ to: '/cysa', label: 'CySA+ Study', icon: 'cap', blurb: 'CS0-003 practice quizzes by domain and full practice tests', group: 'library' as const }] : []),
 ];
