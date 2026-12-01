@@ -171,7 +171,7 @@ describe('/api/file/upload', () => {
   const post = (path: string, data: BodyInit | null, env: Record<string, unknown> = { VIRUSTOTAL_API_KEY: 'k-vt' }, headers: Record<string, string> = {}) =>
     call(fileUpload, path, { method: 'POST', body: data, headers, env });
 
-  it('requires explicit consent', async () => {
+  it('requires confirm=1 (sent by the File page, and by the phishing page when its upload box is ticked)', async () => {
     mf = mockFetch([]);
     const r = await post('/api/file/upload?name=a.bin', body());
     assert.equal(r.status, 400);
