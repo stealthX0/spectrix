@@ -194,10 +194,11 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   threatfoxlookup: { daily: 1500, clientDaily: 300 },
   // Threat-feed hub (worker/_lib/feeds): list downloads only, never per lookup. Each list is reused for its refresh
   // interval (30 min to 6 h) and shared across isolates where the Cache API stores entries; daily-only, one KV write each.
-  feodo: { daily: 48 },
+  // Twice the refresh slots a day, so a second isolate (or a deployment where the Cache API does not share entries, such
+  // as workers.dev) does not spend the day's downloads by noon; Spamhaus stays at its hourly courtesy rate.
+  feodo: { daily: 96 },
   spamhausdrop: { daily: 24 }, // Spamhaus asks for at most one download an hour
-  torexit: { daily: 48 },
-  phishdb: { daily: 48 },
+  torexit: { daily: 96 },
   m365endpoints: { daily: 24 }, // Microsoft answers 429 when the web service is polled too often
   otx: { daily: 1000 }, // graph pivots, two requests each; OTX publishes no limit, so this is a courtesy cap
   // Graph pivots to VirusTotal relationships, drawn before `virustotal`: pivots alone cannot spend the VirusTotal quota

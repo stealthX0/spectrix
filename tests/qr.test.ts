@@ -41,7 +41,7 @@ describe('W4: which decoded texts are links', () => {
 
   it('dedupes, keeps where each came from, and caps the links', () => {
     const l = qrLinks([code('https://a-qr.net/x', 'mail.pdf', 2), code('https://a-qr.net/x', 'other.png'), code('tel:1')]);
-    assert.deepEqual(l, [{ url: 'https://a-qr.net/x', source: 'mail.pdf, page 2' }]);
+    assert.deepEqual(l, [{ url: 'https://a-qr.net/x', source: 'mail.pdf, page 2', fragmentEmail: false }]);
     assert.equal(qrLinks(Array.from({ length: 50 }, (_, i) => code(`https://q${i}.net/`))).length, MAX_QR_LINKS);
   });
 
