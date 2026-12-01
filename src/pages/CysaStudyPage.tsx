@@ -10,7 +10,7 @@ import {
 import {
   attemptKey, browserStore, clearAllProgress, clearAttempt, findHistory, loadAttempt, loadHistory, peekAttempt, recordFinished, saveAttempt,
 } from '../lib/cysa/store';
-import { SET_IDS, SET_TITLES, isPracticeSet, type ChoiceKey, type Question, type SetFile, type SetId, type SetIndex } from '../lib/cysa/types';
+import { DOMAIN_NAMES, OBJECTIVE_NAMES, SET_IDS, SET_TITLES, isPracticeSet, type ChoiceKey, type Question, type SetFile, type SetId, type SetIndex } from '../lib/cysa/types';
 import { QuestionView } from './cysa/QuestionView';
 import { BarButton, BottomBar, ConfirmDialog, GridSheet } from './cysa/Overlays';
 
@@ -26,6 +26,7 @@ import { BarButton, BottomBar, ConfirmDialog, GridSheet } from './cysa/Overlays'
 const store = browserStore;
 const isSet = (s: string | undefined): s is SetId => !!s && (SET_IDS as readonly string[]).includes(s);
 const dateFmt = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const dateTimeFmt = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const pctFmt = (p: number) => `${Math.round(p * 100)}%`;
 /** No input for this long and the clock stops counting active time. */
 const IDLE_MS = 5 * 60_000;
@@ -207,15 +208,13 @@ function Setup({ set }: { set: SetId }) {
       {entry && (
         <>
           <p className="mb-5 text-base text-muted">{entry.count} questions{practice ? ', asked in the original order.' : '.'} No time limit.</p>
-          {loaded?.status === 'stale' && <p role="status" className="mb-4 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">Your in-progress attempt was discarded because the question data for this quiz has changed. Past results are still listed on the CySA+ Study page.</p>}
+          {loaded?.status === 'stale' && <p role="status" className="mb-4 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">Your in-progress attempt was discarded because the question data for this quiz has changed. Past results are still listed below.</p>}
           {loaded?.status === 'corrupt' && <p role="status" className="mb-4 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">A saved attempt could not be read and was discarded.</p>}
           {resumable && (
             <Card title="In progress" className="mb-5">
               <p className="mb-3 text-base">You have an unfinished attempt: question {resumable.position + 1} of {resumable.questionIds.length}, {Object.keys(resumable.answers).length} answered.</p>
-              <div className="flex flex-wrap gap-2">
-                <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">Resume</Link>
-                <button type="button" onClick={() => setConfirmNew(true)} className="min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation rounded-xl border border-line2 px-4 text-fg">Start new</button>
-              </div>
+              <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 w-full touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a] sm:inline-flex sm:w-auto sm:min-w-32 sm:px-6">Resume</Link>
+              <p className="mt-3 text-sm text-muted">{practice ? 'Or start again from question 1' : 'Or choose new settings below and start a new attempt'} (the unfinished attempt is discarded).</p>
             </Card>
           )}
           {!practice && (
@@ -239,7 +238,7 @@ function Setup({ set }: { set: SetId }) {
           )}
           {startError && <div className="mb-4"><ErrorBox error={{ message: startError }} /></div>}
           <button type="button" disabled={starting} onClick={() => (resumable ? setConfirmNew(true) : void start())}
-            className="min-h-12 w-full sm:w-auto sm:min-w-40 sm:px-8 touch-manipulation rounded-xl bg-teal px-4 text-base font-semibold text-[#04202a] disabled:opacity-50">
+            className={`min-h-12 w-full touch-manipulation rounded-xl px-4 text-base disabled:opacity-50 sm:w-auto sm:min-w-40 sm:px-8 ${resumable ? 'border border-line2 text-fg hover:bg-white/[.04]' : 'bg-teal font-semibold text-[#04202a]'}`}>
             {starting ? 'Loading questions…' : resumable ? 'Start new attempt' : 'Start'}
           </button>
         </>
@@ -253,7 +252,7 @@ function Setup({ set }: { set: SetId }) {
                 <Link to={`/cysa/${set}/results/${h.attempt.id}`} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base hover:bg-white/[.04]">
                   <span className={`w-14 shrink-0 font-mono font-semibold ${passed(h.pct) ? 'text-green' : 'text-fg'}`}>{pctFmt(h.pct)}</span>
                   <span className="min-w-0 flex-1 text-sm text-muted">
-                    {h.attempt.finishedAt ? dateFmt(h.attempt.finishedAt) : ''} · {h.correct}/{h.total}{h.attempt.mode === 'retry' ? ' · retry' : ''}{h.attempt.version !== entry.version ? ' · older data' : ''}
+                    {h.attempt.finishedAt ? dateTimeFmt(h.attempt.finishedAt) : ''} · {h.correct}/{h.total}{h.attempt.mode === 'retry' ? ' · retry' : ''}{h.attempt.version !== entry.version ? ' · older data' : ''}
                   </span>
                   <Icon name="arrow" size={16} className="shrink-0 text-faint" />
                 </Link>
@@ -474,6 +473,7 @@ function Runner({ set }: { set: SetId }) {
         <QuestionView q={q} position={pos} total={attempt.questionIds.length} setTitle={data.title} answer={attempt.answers[q.id]} pending={pending}
           onChoose={choose} onSubmit={() => lock(pending)} loadImage={imageUrl} />
       </div>
+      <p aria-hidden="true" className="mt-4 hidden text-sm text-muted [@media(hover:hover)_and_(pointer:fine)]:block">Keys: A–D or 1–4 to answer · ← → to move</p>
       <p aria-live="polite" className="sr-only">{announce}</p>
       <BottomBar>
         <BarButton onClick={() => move(pos - 1)} disabled={pos === 0} label="Previous question"><Icon name="arrow" size={18} className="rotate-180" /><span className="hidden sm:inline">Back</span></BarButton>
@@ -547,10 +547,10 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
       {rows.length > 0 && (
         <Card title={isPracticeSet(set) ? 'By domain' : 'By objective'} className="mb-5">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-muted"><th className="pb-1 font-medium">{isPracticeSet(set) ? 'Domain' : 'Objective'}</th><th className="pb-1 text-right font-medium">Correct</th><th className="pb-1 text-right font-medium">Score</th></tr></thead>
+            <thead><tr className="text-left text-muted"><th className="pb-1 font-medium">{isPracticeSet(set) ? 'Domain' : 'Objective'}</th><th className="pb-1 pl-3 text-right font-medium">Correct</th><th className="pb-1 pl-3 text-right font-medium">Score</th></tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.key} className="border-t border-line"><td className="py-1.5">{r.label}</td><td className="py-1.5 text-right font-mono">{r.correct}/{r.total}</td><td className="py-1.5 text-right font-mono">{pctFmt(r.correct / r.total)}</td></tr>
+                <tr key={r.key} className="border-t border-line"><td className="py-1.5 pr-3">{r.label}{rowName(r.key, isPracticeSet(set)) && <span className="block text-xs text-muted">{rowName(r.key, isPracticeSet(set))}</span>}</td><td className="py-1.5 pl-3 text-right font-mono">{r.correct}/{r.total}</td><td className="py-1.5 pl-3 text-right font-mono">{pctFmt(r.correct / r.total)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -576,6 +576,9 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
   );
 }
 
+/** The official objective or domain name for a breakdown row, if any. */
+const rowName = (key: string, byDomain: boolean): string | undefined =>
+  byDomain ? DOMAIN_NAMES[Number(key) as 1 | 2 | 3 | 4] : OBJECTIVE_NAMES[key];
 const Stat = ({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) => (
   <div className={`${wide ? 'col-span-2 sm:col-span-1 ' : ''}rounded-lg border border-line bg-panel2/50 p-2`}><dt className="text-xs text-muted">{label}</dt><dd className="font-mono text-lg">{value}</dd></div>
 );

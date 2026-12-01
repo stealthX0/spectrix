@@ -50,6 +50,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
       {q.images.map((name, i) => <Exhibit key={name} name={name} url={images?.[i]} load={loadImage} />)}
 
       {multi && !revealed && <p className="mb-2 text-sm font-medium text-amber">Select {need}</p>}
+      {review && !answer?.length && <p className="mb-3 text-base font-semibold text-amber">You did not answer this question — the answer is {q.correct.join(' and ')}</p>}
       {revealed && !!answer?.length && (
         <p className={`mb-3 flex items-center gap-1.5 text-base font-semibold ${verdict ? 'text-green' : 'text-rose'}`}>
           <Icon name={verdict ? 'check' : 'x'} size={18} strokeWidth={2.6} />
@@ -104,7 +105,6 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
           Submit ({pending.length}/{need})
         </button>
       )}
-      {review && !answer?.length && <p className="mt-3 text-sm text-amber">You did not answer this question.</p>}
     </article>
   );
 }

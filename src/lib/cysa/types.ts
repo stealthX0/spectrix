@@ -70,6 +70,25 @@ export const DOMAIN_NAMES: Record<1 | 2 | 3 | 4, string> = {
   4: 'Reporting and Communication',
 };
 
+/** CS0-003 exam objectives, as listed in the notes (2.5 from CompTIA's published objectives). */
+export const OBJECTIVE_NAMES: Record<string, string> = {
+  '1.1': 'Explain the importance of system and network architecture concepts in security operations',
+  '1.2': 'Given a scenario, analyze indicators of potentially malicious activity',
+  '1.3': 'Given a scenario, use appropriate tools or techniques to determine malicious activity',
+  '1.4': 'Compare and contrast threat-intelligence and threat-hunting concepts',
+  '1.5': 'Explain the importance of efficiency and process improvement in security operations',
+  '2.1': 'Given a scenario, implement vulnerability scanning methods and concepts',
+  '2.2': 'Given a scenario, analyze output from vulnerability assessment tools',
+  '2.3': 'Given a scenario, analyze data to prioritize vulnerabilities',
+  '2.4': 'Given a scenario, recommend controls to mitigate attacks and software vulnerabilities',
+  '2.5': 'Explain concepts related to vulnerability response, handling, and management',
+  '3.1': 'Explain concepts related to attack methodology frameworks',
+  '3.2': 'Given a scenario, perform incident response activities',
+  '3.3': 'Explain the preparation and post-incident activity phases of the incident management life cycle',
+  '4.1': 'Explain the importance of vulnerability management reporting and communication',
+  '4.2': 'Explain the importance of incident response reporting and communication',
+};
+
 export const SET_TITLES: Record<SetId, string> = {
   'domain-1': `Domain 1 Quiz: ${DOMAIN_NAMES[1]}`,
   'domain-2': `Domain 2 Quiz: ${DOMAIN_NAMES[2]}`,

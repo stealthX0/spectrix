@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { SET_IDS, type SetFile, type SetIndex } from '../src/lib/cysa/types';
+import { OBJECTIVE_NAMES, SET_IDS, type SetFile, type SetIndex } from '../src/lib/cysa/types';
 import { noiseIn, skewedKeys, validateSet } from '../src/lib/cysa/validate';
 
 // The generated question data lives in src/data/cysa/. When it is installed, every set must pass the Stage A schema
@@ -22,9 +22,16 @@ describe('CySA+ question data', { skip: installed ? false : 'question data not i
       assert.deepEqual(errs, [], `${errs.length} problems`);
       assert.equal(data.version, entry.version, 'index version matches the set');
       assert.deepEqual(skewedKeys(data), [], 'no answer letter above 40%');
+      for (const q of data.questions) if (q.objective) assert.ok(OBJECTIVE_NAMES[q.objective], `${q.id} objective ${q.objective} has a name`);
       for (const q of data.questions) for (const name of q.images) assert.ok(existsSync(new URL(`img/${name}`, DIR)), `${q.id} image ${name}`);
     });
   }
+});
+
+describe('CySA+ objectives', () => {
+  it('names all 15 CS0-003 objectives', () => {
+    assert.deepEqual(Object.keys(OBJECTIVE_NAMES), ['1.1', '1.2', '1.3', '1.4', '1.5', '2.1', '2.2', '2.3', '2.4', '2.5', '3.1', '3.2', '3.3', '4.1', '4.2']);
+  });
 });
 
 describe('CySA+ validator', () => {
