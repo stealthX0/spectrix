@@ -102,8 +102,6 @@ export default function SandboxPage() {
         <p className="font-medium">This actively visits the link, from a Browserless remote browser (never from your machine).</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
           <li>Never enter real credentials or personal data in the sandbox.</li>
-          <li>What Spectrix enforces: the starting URL and its server redirects are checked (public addresses only) before the browser opens it. What it cannot: once you click or type an address inside the live view, Browserless&rsquo;s browser goes wherever you send it. It runs in Browserless&rsquo;s network, not yours.</li>
-          <li>One session lasts at most 2 minutes (about 4 Browserless units). Browserless keeps request logs for 8 hours on its Free plan.</li>
         </ul>
       </div>
 
