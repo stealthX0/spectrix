@@ -150,7 +150,7 @@ export function BarButton({ children, onClick, disabled, primary, label }: { chi
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`flex min-h-12 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-4 text-base font-medium disabled:opacity-35 ${primary ? 'flex-1 bg-teal font-semibold text-[#04202a]' : 'border border-line2 text-fg hover:bg-white/[.04]'}`}
+      className={`flex min-h-12 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-4 text-base font-medium [-webkit-tap-highlight-color:transparent] active:brightness-90 disabled:opacity-35 ${primary ? 'flex-1 bg-teal font-semibold text-[#04202a]' : 'border border-line2 text-fg hover:bg-white/[.04]'}`}
     >
       {children}
     </button>

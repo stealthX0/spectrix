@@ -61,17 +61,21 @@ function useIndex(): { index: SetIndex | null | undefined; error: string | null 
   return { index, error };
 }
 
-function useSet(set: SetId): { data: SetFile | null; error: DataError | Error | null; retry: () => void } {
+function useSet(set: SetId): { data: SetFile | null; error: DataError | Error | null } {
   const [data, setData] = useState<SetFile | null>(null);
   const [error, setError] = useState<DataError | Error | null>(null);
-  const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
     setError(null);
     loadSet(set).then((d) => live && setData(d)).catch((e) => live && setError(e instanceof Error ? e : new Error(String(e))));
     return () => { live = false; };
-  }, [set, n]);
-  return { data, error, retry: () => setN((x) => x + 1) };
+  }, [set]);
+  return { data, error };
+}
+
+/** Load failures are retried with a page reload: after a deploy the old data chunks no longer exist. */
+function LoadError({ message }: { message: string }) {
+  return <ErrorBox error={{ message }} onRetry={() => window.location.reload()} />;
 }
 
 function NotInstalled() {
@@ -102,7 +106,7 @@ function Landing() {
   return (
     <Shell wide>
       {header}
-      {error && <ErrorBox error={{ message: `Could not load the quiz list: ${error}` }} />}
+      {error && <LoadError message={error} />}
       {index === undefined && !error && <Spinner label="Loading quizzes" />}
       {index === null && <NotInstalled />}
       {index && (
@@ -201,7 +205,7 @@ function Setup({ set }: { set: SetId }) {
     <Shell>
       <Link to="/cysa" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-teal hover:underline"><Icon name="arrow" size={14} className="rotate-180" /> CySA+ Study</Link>
       <h1 className="mb-1 text-xl font-semibold">{SET_TITLES[set]}</h1>
-      {error && <ErrorBox error={{ message: error }} />}
+      {error && <LoadError message={error} />}
       {index === undefined && !error && <Spinner label="Loading" />}
       {index === null && <NotInstalled />}
       {index && !entry && <NotInstalled />}
@@ -236,7 +240,7 @@ function Setup({ set }: { set: SetId }) {
               <input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} className="size-6 accent-teal" />
             </label>
           )}
-          {startError && <div className="mb-4"><ErrorBox error={{ message: startError }} /></div>}
+          {startError && <div className="mb-4"><LoadError message={startError} /></div>}
           <button type="button" disabled={starting} onClick={() => (resumable ? setConfirmNew(true) : void start())}
             className={`min-h-12 w-full touch-manipulation rounded-xl px-4 text-base disabled:opacity-50 sm:w-auto sm:min-w-40 sm:px-8 ${resumable ? 'border border-line2 text-fg hover:bg-white/[.04]' : 'bg-teal font-semibold text-[#04202a]'}`}>
             {starting ? 'Loading questions…' : resumable ? 'Start new attempt' : 'Start'}
@@ -287,7 +291,7 @@ function scrollToQuestion(el: HTMLElement | null) {
 }
 
 function Runner({ set }: { set: SetId }) {
-  const { data, error, retry } = useSet(set);
+  const { data, error } = useSet(set);
   const byId = useQuestionMap(data);
   const [attempt, setAttempt] = useState<Attempt | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
@@ -450,7 +454,7 @@ function Runner({ set }: { set: SetId }) {
   // Nothing in progress (finished, discarded or never started, e.g. Back from the results page): go to setup.
   useEffect(() => { if (attempt === null && !notice) navigate(`/cysa/${set}`, { replace: true }); }, [attempt, notice, set]);
 
-  if (error) return <Shell>{error instanceof DataError && error.kind === 'missing' ? <NotInstalled /> : <ErrorBox error={{ message: `Could not load the questions: ${error.message}` }} onRetry={retry} />}</Shell>;
+  if (error) return <Shell>{error instanceof DataError && error.kind === 'missing' ? <NotInstalled /> : <LoadError message={error.message} />}</Shell>;
   if (!data || attempt === undefined) return <Shell><Spinner label="Loading questions" /></Shell>;
   if (attempt === null && !notice) return null; // redirecting to setup
   if (attempt === null || !q || !c) {
@@ -465,6 +469,7 @@ function Runner({ set }: { set: SetId }) {
   const states = attempt.questionIds.map((id) => { const x = byId.get(id); return x ? questionState(attempt, x) : 'unvisited'; });
   return (
     <Shell>
+      <h1 className="sr-only">{data.title}</h1>
       <Link to="/cysa" className="mb-2 inline-flex min-h-10 items-center gap-1 text-sm text-teal hover:underline">
         <Icon name="arrow" size={14} className="rotate-180" /> Exit{!degraded && <span className="text-muted">· progress is saved</span>}
       </Link>
@@ -542,7 +547,7 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
         <p className="mt-3 text-xs text-muted">Score = correct ÷ all questions; unanswered count as incorrect. CompTIA uses scaled scoring, so the pass mark here is only a rough guide.</p>
       </section>
 
-      {error && <ErrorBox error={{ message: error.message }} />}
+      {error && <div className="mb-5"><LoadError message={error.message} /></div>}
       {data && !current && <p role="status" className="mb-5 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">The question data has changed since this attempt, so it can no longer be reviewed or retaken. Its score is kept.</p>}
       {rows.length > 0 && (
         <Card title={isPracticeSet(set) ? 'By domain' : 'By objective'} className="mb-5">
@@ -624,7 +629,7 @@ function Review({ set, attemptId }: { set: SetId; attemptId: string }) {
   }, [ids.length, grid]);
 
   if (!entry || !a) return <Shell><Empty>That result is no longer saved. <Link to="/cysa" className="text-teal hover:underline">Back to CySA+ Study</Link></Empty></Shell>;
-  if (error) return <Shell><ErrorBox error={{ message: error.message }} /></Shell>;
+  if (error) return <Shell><LoadError message={error.message} /></Shell>;
   if (!data) return <Shell><Spinner label="Loading questions" /></Shell>;
   if (data.version !== a.version) return <Shell><Empty>The question data has changed since this attempt, so it cannot be reviewed.</Empty></Shell>;
   if (!ids.length) return <Shell><Empty>Nothing to review: every question was answered correctly. <Link to={`/cysa/${set}/results/${a.id}`} className="text-teal hover:underline">Back to results</Link></Empty></Shell>;
@@ -637,6 +642,7 @@ function Review({ set, attemptId }: { set: SetId; attemptId: string }) {
 
   return (
     <Shell>
+      <h1 className="sr-only">Review: {data.title}</h1>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Link to={`/cysa/${set}/results/${a.id}`} className="inline-flex min-h-10 items-center gap-1 text-sm text-teal hover:underline"><Icon name="arrow" size={14} className="rotate-180" /> Results</Link>
         <div role="group" aria-label="Filter" className="flex gap-1 rounded-xl border border-line2 p-1 text-sm">

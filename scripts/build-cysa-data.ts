@@ -5,9 +5,9 @@
  *   npx tsx scripts/build-cysa-data.ts --show <set> <from> <to>   print a batch for writing explanations
  *   npx tsx scripts/build-cysa-data.ts                     full build: parse, merge explanations, check, write src/data/cysa/
  *
- * Inputs live in the gitignored private/cysa/ folder: QUESTION_BANK.pdf, NOTES_1.pdf, NOTES_2.pdf, authored/<set>.json
+ * Inputs live in the gitignored private/cysa/ folder: QUESTION_BANK.pdf, NOTES_1.pdf, NOTES_2.pdf, authored/<set>/*.txt
  * (explanations, objective tags, flags) and overrides.json (exhibit splits and transcriptions). Needs `pdftotext`
- * (poppler-utils). Output goes to src/data/cysa/, which is also gitignored. Never prints question content in a full build.
+ * (poppler-utils). Output goes to src/data/cysa/ (committed so the git-based deploy ships it). Never prints question content in a full build.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

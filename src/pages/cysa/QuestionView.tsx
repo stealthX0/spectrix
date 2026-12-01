@@ -72,7 +72,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
                 aria-checked={chosen}
                 aria-disabled={revealed || undefined}
                 onClick={() => !revealed && onChoose?.(c.key)}
-                className="flex min-h-12 w-full touch-manipulation items-start gap-3 rounded-xl p-3 text-left [overflow-wrap:anywhere]"
+                className={`flex min-h-12 w-full touch-manipulation items-start gap-3 rounded-xl p-3 text-left [-webkit-tap-highlight-color:transparent] [overflow-wrap:anywhere] ${revealed ? '' : 'active:bg-white/[.06]'}`}
               >
                 <span className={`grid size-7 shrink-0 place-items-center rounded-full border font-mono text-sm ${chosen ? 'border-teal text-teal' : 'border-line2 text-muted'}`}>{c.key}</span>
                 <span className="min-w-0 flex-1 pt-0.5">
@@ -118,7 +118,7 @@ function Exhibit({ name, url: given, load }: { name: string; url?: string | null
     return () => { live = false; };
   }, [name, given, load]);
   if (url === undefined) return <div className="mb-3 h-32 animate-pulse rounded-lg bg-panel2 motion-reduce:animate-none" aria-label="Loading exhibit" />;
-  if (url === null) return <p className="mb-3 rounded-lg border border-dashed border-line2 p-3 text-sm text-muted">The exhibit image for this question is not part of this build.</p>;
+  if (url === null) return <p className="mb-3 rounded-lg border border-dashed border-line2 p-3 text-sm text-muted">The exhibit image for this question could not be loaded. Reload the page to try again.</p>;
   return (
     <figure className="mb-3 overflow-hidden rounded-lg border border-line bg-white">
       <img src={url} alt="Exhibit from the question bank (no text version available)" loading="lazy" className="block h-auto w-full" />

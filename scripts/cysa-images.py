@@ -5,7 +5,7 @@ Extracts the exhibit images of the CySA+ question bank (one-off data build; see 
 
 Reads private/cysa/QUESTION_BANK.pdf and private/cysa/parsed.json (written by `build-cysa-data.ts --dump`), finds every
 raster image on the question pages, assigns it to the question whose number appears last above it, crops it out of a
-150 dpi page render, and writes src/data/cysa/img/<id>-<n>.webp (gitignored) plus private/cysa/images.json
+150 dpi page render, and writes src/data/cysa/img/<id>-<n>.webp plus private/cysa/images.json
 ({id: [file, ...]}). Requires pdfplumber and Pillow. Prints only ids and counts, never question text.
 """
 import json

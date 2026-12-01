@@ -15,6 +15,9 @@ export class DataError extends Error {
   constructor(message: string, readonly kind: 'missing' | 'invalid' | 'load') { super(message); }
 }
 
+/** A chunk that fails to load is usually a deploy that replaced it while the page was open (or a dropped connection). */
+const LOAD_FAILED = 'Could not load the question data. The site may have been updated or the connection dropped: reload the page to try again.';
+
 export const dataInstalled = () => path('index.json') in SETS;
 
 let indexPromise: Promise<SetIndex | null> | null = null;
@@ -24,7 +27,7 @@ export function loadIndex(): Promise<SetIndex | null> {
   if (!indexPromise) {
     const load = SETS[path('index.json')];
     indexPromise = load
-      ? load().then((m) => m.default as unknown as SetIndex).catch((e) => { indexPromise = null; throw new DataError(String(e?.message ?? e), 'load'); })
+      ? load().then((m) => m.default as unknown as SetIndex).catch(() => { indexPromise = null; throw new DataError(LOAD_FAILED, 'load'); })
       : Promise.resolve(null);
   }
   return indexPromise;
@@ -45,7 +48,7 @@ export function loadSet(set: SetId): Promise<SetFile> {
         const errs = validateSet(data);
         if (errs.length) throw new DataError(`The ${set} data failed validation (${errs.length} problem${errs.length === 1 ? '' : 's'}).`, 'invalid');
         return data;
-      });
+      }, () => { throw new DataError(LOAD_FAILED, 'load'); });
     p.catch(() => setCache.delete(set));
     setCache.set(set, p);
   }

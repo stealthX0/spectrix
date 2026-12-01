@@ -2,8 +2,8 @@ export const SITE_NAME = 'Spectrix';
 export const TAGLINE = 'Network Intelligence & CyberSec Toolkit';
 
 /**
- * CySA+ Study (quiz on a locally installed question bank). One switch for its nav entry and routes. The question data is
- * gitignored (src/data/cysa/); without it the page explains that the data is not installed. See docs/cysa-study.md.
+ * CySA+ Study (quiz on the generated question bank in src/data/cysa/). One switch for its nav entry and routes. Without
+ * the data the page explains that it is not installed. See docs/cysa-study.md.
  */
 export const CYSA_STUDY_ENABLED = true;
 
