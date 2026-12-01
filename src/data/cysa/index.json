@@ -1,17 +1,17 @@
 {
-  "generated": "2026-12-01T14:34:45.414Z",
+  "generated": "2026-12-01T20:21:15.926Z",
   "sets": [
     {
       "set": "domain-1",
       "title": "Domain 1 Quiz: Security Operations",
       "count": 249,
-      "version": "7f8ceaf99e9b2311"
+      "version": "8320ae414638f20b"
     },
     {
       "set": "domain-2",
       "title": "Domain 2 Quiz: Vulnerability Management",
       "count": 333,
-      "version": "9a8fef550e27bffa"
+      "version": "2ddd0249210b7c49"
     },
     {
       "set": "domain-3",
@@ -23,7 +23,7 @@
       "set": "domain-4",
       "title": "Domain 4 Quiz: Reporting and Communication",
       "count": 90,
-      "version": "0e82da390948c779"
+      "version": "7744451a7dff48be"
     },
     {
       "set": "practice-1",

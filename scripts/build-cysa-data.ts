@@ -362,6 +362,25 @@ function readAuthored(set: SetId): Record<string, AuthoredQuestion> {
   return out;
 }
 
+/**
+ * Concise correct-answer explanations: private/cysa/concise/<set>.txt, one line per question, "#17 text". Each is the
+ * appendix explanation condensed to why the answer is right (the other choices have their own explanations); it adds
+ * nothing the appendix does not say, so the source stays "appendix".
+ */
+function readConcise(set: SetId): Record<string, string> {
+  const f = join(PRIV, 'concise', `${set}.txt`);
+  if (!existsSync(f)) return {};
+  const out: Record<string, string> = {};
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('//')) continue;
+    const m = /^#(\d+)\s+(.+)$/.exec(t);
+    if (!m) throw new Error(`bad concise line: ${t.slice(0, 40)}`);
+    out[m[1]] = m[2];
+  }
+  return out;
+}
+
 const idOf = (set: SetId, n: number) => `${PREFIX[set]}-${String(n).padStart(3, '0')}`;
 
 function stemText(p: ParsedQuestion, ov: Override | undefined): string | null {
@@ -370,7 +389,7 @@ function stemText(p: ParsedQuestion, ov: Override | undefined): string | null {
   return joinProse(p.stem.lines.filter((_, i) => isProse(i))) || null;
 }
 
-function assemble(p: ParsedQuestion, authored: AuthoredQuestion | undefined, ov: Override | undefined, images: string[] = [], stemOv?: Override): Question {
+function assemble(p: ParsedQuestion, authored: AuthoredQuestion | undefined, ov: Override | undefined, images: string[] = [], stemOv?: Override, concise?: string): Question {
   const inCode = (i: number) => (ov?.code ?? []).some(([a, b]) => i >= a && i <= b);
   const dropped = (i: number) => (ov?.drop ?? []).some(([a, b]) => i >= a && i <= b);
   const isProse = (i: number) => (ov?.prose ? ov.prose.some(([a, b]) => i >= a && i <= b) : !inCode(i) && !dropped(i));
@@ -386,6 +405,7 @@ function assemble(p: ParsedQuestion, authored: AuthoredQuestion | undefined, ov:
     if (a) explanations[k] = { text: cleanProse(a.t), source: a.s, ...(a.u ? { url: a.u } : {}) };
     else if (correct.includes(k) && p.appendix) explanations[k] = { text: p.appendix, source: 'appendix' };
     else explanations[k] = { text: '', source: 'model' };
+    if (concise && correct.length === 1 && correct[0] === k) explanations[k] = { text: cleanProse(concise), source: 'appendix' };
   }
   const flags = [...new Set([...(ov?.flags ?? []), ...(authored?.f ?? [])])];
   if ((ov?.codeText || stemOv?.codeText) && !flags.includes('transcribed-exhibit')) flags.push('transcribed-exhibit');
@@ -580,18 +600,21 @@ function build(parsed: Parsed) {
   let failed = false;
   for (const set of SET_IDS) {
     const authored = readAuthored(set);
+    const concise = readConcise(set);
     const textOf = (id: string) => { const n = Number(id.slice(3)); const q = parsed.sets[set][n - 1]; return joinProse(q.body.filter((_, i) => { const o = overrides[id]; return o?.prose ? o.prose.some(([a, b]) => i >= a && i <= b) : true; })); };
     for (const [id, o] of Object.entries(overrides)) if (o.stemFrom && id.startsWith(PREFIX[set])) o.stem = textOf(o.stemFrom);
     const excluded = parsed.sets[set].filter((p) => overrides[idOf(set, p.number)]?.exclude).map((p) => p.number);
     const questions = parsed.sets[set].filter((p) => !excluded.includes(p.number)).map((p) => {
       const stemKey = p.stem ? `stem:${p.stem.key}` : '';
       const imgs = [...(stemKey ? images[stemKey] ?? [] : []), ...(images[idOf(set, p.number)] ?? [])];
-      return assemble(p, authored[String(p.number)], overrides[idOf(set, p.number)], imgs, stemKey ? overrides[stemKey] : undefined);
+      return assemble(p, authored[String(p.number)], overrides[idOf(set, p.number)], imgs, stemKey ? overrides[stemKey] : undefined, concise[String(p.number)]);
     });
     const file: SetFile = { set, title: SET_TITLES[set], version: hash(questions), ...(excluded.length ? { excluded } : {}), questions };
     const errs = validateSet(file, { expectedCount: parsed.appendix.filter((e) => e.set === set).length - excluded.length });
     const verbatim = verbatimFailures(questions, raw, overrides);
     const dist = keyDistribution(file);
+    const long = questions.filter((q) => q.explanations[q.correct[0]].text.split(/\s+/).length > 40).length;
+    report.push(`${set}: ${long} correct-answer explanations over 40 words`);
     report.push(`${set}: ${questions.length} questions${excluded.length ? ` (${excluded.length} excluded)` : ''}, ${errs.length} schema problems, ${verbatim.length} verbatim mismatches, keys ${JSON.stringify(dist)}${skewedKeys(file).length ? ' SKEWED' : ''}`);
     if (args.includes('--verbose')) {
       for (const e of errs.slice(0, 400)) report.push(`  ${e}`);
