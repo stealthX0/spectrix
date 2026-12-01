@@ -4,18 +4,18 @@ A static quiz for CompTIA CySA+ (CS0-003) under **Library → CySA+ Study** (`/c
 tests, with an explanation for every choice. It makes no network calls besides loading the app's own bundled data and
 images, keeps progress only in the browser's `localStorage`, and has no timer or time limit.
 
-## The question data is not in the repository
+## Where the data lives
 
-The questions come from a licensed question-bank PDF, so neither the PDFs nor the generated data are committed:
+The questions come from a licensed question-bank PDF. The generated data is committed so the git-based deploy
+(Cloudflare Workers Builds) ships it; the source PDFs and working files are not. **Keep this repository private** while
+`src/data/cysa/` is in it.
 
 | Path | Contents | In git? |
 |---|---|---|
 | `private/cysa/` | Source PDFs, raw text, the explanations written for each choice (`authored/`), exhibit overrides, progress, reports | No (gitignored) |
-| `src/data/cysa/` | Generated JSON per set, `index.json`, exhibit images (`img/`) | No (gitignored) |
+| `src/data/cysa/` | Generated JSON per set, `index.json`, exhibit images (`img/`) | Yes |
 
-Without `src/data/cysa/` the app still builds and the CySA+ page shows **"Question data not installed on this build"**. A
-git-based deploy (for example Cloudflare's Git integration) therefore ships without questions: **deploy from a machine that
-has the data** (`npm run deploy`).
+Without `src/data/cysa/` the app still builds and the CySA+ page shows **"Question data not installed on this build"**.
 
 ## Rebuilding the data
 
@@ -54,12 +54,13 @@ the appendix explanation unless a line is given for it (a lightly tightened appe
 `prose` (body lines that are question text), `code` (line ranges kept as a monospace exhibit), `codeText` (exhibit
 re-flowed by hand; every token is checked against the PDF), `renderExhibit` (+ `pageOverride`, `cropTop`, `cropBottom`,
 `cropUntilText`, `afterChoices`), `stem` / `stemFrom`, `textFixes` (hand-fixed extraction artifacts), `trimChoice`,
-`flags`, `note`, `verbatimExempt`.
+`flags`, `note`, `verbatimExempt`, `exclude` (leave a question out; its number stays as a gap, listed in the set's
+`excluded`), `imagesTo` (move images the PDF prints under the wrong question).
 
 ## Data schema
 
 Each `src/data/cysa/<set>.json` is a `SetFile` (`src/lib/cysa/types.ts`): `{ set, title, version, questions }`, where
-`version` is a hash of the set's content. A question has `id` (`d1-017`), `set`, `number`, `stem` (shared scenario or
+`version` is a hash of the set's content and `excluded` (optional) lists question numbers left out. A question has `id` (`d1-017`), `set`, `number`, `stem` (shared scenario or
 null), `question`, `code` (monospace exhibit or null), `images`, four `choices` (`{ key: 'A'..'D', text }`), `correct`
 (array of keys, from the PDF's appendix only), `explanations` (per key: `text`, `source`
 `appendix|notes|web|model`, `url` for web), `objective` (`"2.3"` or null), `domain` (1–4 or null), `flags` and `page`

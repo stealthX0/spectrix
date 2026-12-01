@@ -4,12 +4,12 @@ import { describe, it } from 'node:test';
 import { SET_IDS, type SetFile, type SetIndex } from '../src/lib/cysa/types';
 import { noiseIn, skewedKeys, validateSet } from '../src/lib/cysa/validate';
 
-// The generated question data is gitignored (src/data/cysa/). When it is installed, every set must pass the Stage A schema
+// The generated question data lives in src/data/cysa/. When it is installed, every set must pass the Stage A schema
 // checks; on a fresh clone the tests are skipped, not failed. Only counts and ids are ever printed, never question text.
 const DIR = new URL('../src/data/cysa/', import.meta.url);
 const installed = existsSync(new URL('index.json', DIR));
 
-describe('CySA+ question data', { skip: installed ? false : 'question data not installed (src/data/cysa/ is gitignored)' }, () => {
+describe('CySA+ question data', { skip: installed ? false : 'question data not installed (src/data/cysa/ is missing)' }, () => {
   const index = installed ? (JSON.parse(readFileSync(new URL('index.json', DIR), 'utf8')) as SetIndex) : { generated: '', sets: [] };
   it('has an index entry for every set', () => {
     assert.deepEqual(index.sets.map((s) => s.set).sort(), [...SET_IDS].sort());
@@ -35,5 +35,11 @@ describe('CySA+ validator', () => {
     const bad = { set: 'domain-1', title: 't', version: 'v', questions: [{ id: 'd1-001', set: 'domain-1', number: 2, stem: null, question: 'Fake?', code: null, images: [], choices: [{ key: 'A', text: 'x' }], correct: ['E'], explanations: {}, objective: '9', domain: 1, flags: [], page: 1 }] } as unknown as SetFile;
     const errs = validateSet(bad, { expectedCount: 2 }).join('\n');
     for (const want of ['expected 2 questions', 'not contiguous', 'exactly 4 choices', 'correct key E', 'missing explanation for A', 'bad objective']) assert.match(errs, new RegExp(want));
+  });
+  it('accepts a numbering gap only where the set lists the question as excluded', () => {
+    const q = (n: number) => ({ id: `d1-00${n}`, set: 'domain-1', number: n, stem: null, question: 'Fake?', code: null, images: [], choices: (['A', 'B', 'C', 'D'] as const).map((key) => ({ key, text: 'x' })), correct: ['A'], explanations: Object.fromEntries((['A', 'B', 'C', 'D'] as const).map((k) => [k, { text: 'x', source: 'model' }])), objective: null, domain: 1, flags: [], page: 1 });
+    const gap = { set: 'domain-1', title: 't', version: 'v', questions: [q(1), q(3)] } as unknown as SetFile;
+    assert.match(validateSet(gap).join('\n'), /not contiguous/);
+    assert.deepEqual(validateSet({ ...gap, excluded: [2] }, { expectedCount: 2 }), []);
   });
 });

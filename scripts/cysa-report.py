@@ -18,6 +18,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATA = os.path.join(ROOT, 'src', 'data', 'cysa')
 PRIV = os.path.join(ROOT, 'private', 'cysa')
 SETS = ['domain-1', 'domain-2', 'domain-3', 'domain-4', 'practice-1', 'practice-2']
+PREFIX = {s: ('d' + s[-1]) if s.startswith('domain') else ('p' + s[-1]) for s in SETS}
 CHAPTER = {s: i + 1 for i, s in enumerate(SETS)}
 
 sets = {s: json.load(open(os.path.join(DATA, f'{s}.json'))) for s in SETS}
@@ -42,7 +43,9 @@ for s in SETS:
     total += len(qs)
     pages = f"{qs[0]['page']}–{qs[-1]['page']}"
     w(f"| {s} | {len(qs)} | {len(qs)} | {pages} | {sum(1 for q in qs if q['images'])} | {sum(1 for q in qs if q['code'])} | {sum(1 for q in qs if q['stem'])} |")
-w(f'\nTotal: **{total} questions**, every one with an appendix answer (counts matched in the inventory step; numbering contiguous). '
+excl = [f"{PREFIX[s]}-{n:03d}" for s in SETS for n in sets[s].get('excluded', [])]
+w(f'\nTotal: **{total} questions**, every one with an appendix answer (counts matched in the inventory step; numbering contiguous'
+  + (f' apart from excluded {", ".join(excl)}' if excl else '') + '). '
   'No question in the bank has more than one correct answer (no multi-select).\n')
 
 # --- sources
@@ -243,7 +246,10 @@ w(f'- Correct-choice explanations over 75 words: {len(corr_long)}. These are the
 
 # --- gaps
 w('## 10. Could not extract or verify\n')
-w('- **d1-210 / d1-211**: the PDF prints an unrelated buffer-overflow diagram under Q210, and the graph under Q211 matches Q210. Kept as printed; both flagged.')
+w('- **d1-210 / d1-211**: the PDF prints an unrelated buffer-overflow diagram under Q210, and the graph under Q211 belongs to Q210. '
+  'The graph was moved to d1-210 (diagram dropped) and d1-211 was excluded from the data, since its own yearlong graph is not in the PDF.')
+w('- **d2-286**: the appendix\'s last sentence calls the control "two-person control", contradicting its answer. Answer B (separation of duties) '
+  'was checked and is correct; the explanation uses only the appendix\'s first sentence.')
 w('- **d1-148**: the permission string\'s glyphs are damaged in the PDF text layer ("r&—"); transcribed as `r--` from the page and the appendix.')
 w('- **Objective tags**: domain questions are tagged with a CS0-003 objective where the mapping was clear to me from the notes\' objective lists; '
   f'{sum(1 for q in allq if q["set"].startswith("domain") and not q["objective"])} domain questions are left `null`. Practice-test questions carry a `domain` tag (all were assignable) but no objective.')

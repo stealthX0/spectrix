@@ -162,6 +162,22 @@ for key, ov in overrides.items():
     page.crop((col_left - 6, top, right + 6, bottom)).to_image(resolution=DPI).original.convert('RGB').save(os.path.join(OUT, name), 'WEBP', quality=82, method=6)
     images.setdefault(key, []).append(name)
 
+# Images the PDF prints under the wrong question ("imagesTo": "<id>") are moved and renamed to that question; images of
+# excluded questions ("exclude") are deleted.
+for key, ov in overrides.items():
+    tgt = ov.get('imagesTo')
+    if not tgt or key not in images:
+        continue
+    for f in images.pop(key):
+        files = images.setdefault(tgt, [])
+        name = f'{tgt}-{len(files) + 1}.webp'
+        os.replace(os.path.join(OUT, f), os.path.join(OUT, name))
+        files.append(name)
+for key, ov in overrides.items():
+    if ov.get('exclude'):
+        for f in images.pop(key, []):
+            os.remove(os.path.join(OUT, f))
+
 json.dump(images, open(os.path.join(PRIV, 'images.json'), 'w'), indent=1)
 total = sum(len(v) for v in images.values())
 size = sum(os.path.getsize(os.path.join(OUT, f)) for v in images.values() for f in v)

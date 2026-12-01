@@ -30,6 +30,11 @@ export function validateSet(data: SetFile, opts: ValidateOptions = {}): string[]
   if (opts.expectedCount !== undefined && data.questions.length !== opts.expectedCount) {
     errs.push(`expected ${opts.expectedCount} questions, found ${data.questions.length}`);
   }
+  const excluded = Array.isArray(data.excluded) ? data.excluded : [];
+  if (excluded.some((n) => !Number.isInteger(n) || n < 1)) errs.push('bad excluded list');
+  // Numbers run 1, 2, 3… with the excluded numbers skipped.
+  const numbers: number[] = [];
+  for (let n = 1; numbers.length < data.questions.length; n++) if (!excluded.includes(n)) numbers.push(n);
   const ids = new Set<string>();
   data.questions.forEach((q, i) => {
     const at = q?.id ?? `#${i}`;
@@ -37,7 +42,7 @@ export function validateSet(data: SetFile, opts: ValidateOptions = {}): string[]
     if (ids.has(q.id)) e('duplicate id');
     ids.add(q.id);
     if (q.set !== data.set) e('set mismatch');
-    if (q.number !== i + 1) e(`numbering not contiguous (expected ${i + 1}, got ${q.number})`);
+    if (q.number !== numbers[i]) e(`numbering not contiguous (expected ${numbers[i]}, got ${q.number})`);
     if (typeof q.question !== 'string' || !q.question.trim()) e('empty question');
     if (!Array.isArray(q.choices) || q.choices.length !== 4) e('does not have exactly 4 choices');
     else q.choices.forEach((c, j) => {

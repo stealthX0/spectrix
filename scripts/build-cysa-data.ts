@@ -310,6 +310,10 @@ interface Override {
   trimChoice?: Partial<Record<ChoiceKey, number>>;
   /** Why a transcription cannot match the extracted text (for example a damaged glyph); listed in the report. */
   verbatimExempt?: string;
+  /** Leave the question out of the quiz entirely (why, listed in the report). Its number is kept as a gap. */
+  exclude?: string;
+  /** Exhibit images printed under this question that belong to another question: moved there by cysa-images.py. */
+  imagesTo?: string;
 }
 
 function readJSON<T>(path: string, fallback: T): T {
@@ -578,16 +582,17 @@ function build(parsed: Parsed) {
     const authored = readAuthored(set);
     const textOf = (id: string) => { const n = Number(id.slice(3)); const q = parsed.sets[set][n - 1]; return joinProse(q.body.filter((_, i) => { const o = overrides[id]; return o?.prose ? o.prose.some(([a, b]) => i >= a && i <= b) : true; })); };
     for (const [id, o] of Object.entries(overrides)) if (o.stemFrom && id.startsWith(PREFIX[set])) o.stem = textOf(o.stemFrom);
-    const questions = parsed.sets[set].map((p) => {
+    const excluded = parsed.sets[set].filter((p) => overrides[idOf(set, p.number)]?.exclude).map((p) => p.number);
+    const questions = parsed.sets[set].filter((p) => !excluded.includes(p.number)).map((p) => {
       const stemKey = p.stem ? `stem:${p.stem.key}` : '';
       const imgs = [...(stemKey ? images[stemKey] ?? [] : []), ...(images[idOf(set, p.number)] ?? [])];
       return assemble(p, authored[String(p.number)], overrides[idOf(set, p.number)], imgs, stemKey ? overrides[stemKey] : undefined);
     });
-    const file: SetFile = { set, title: SET_TITLES[set], version: hash(questions), questions };
-    const errs = validateSet(file, { expectedCount: parsed.appendix.filter((e) => e.set === set).length });
+    const file: SetFile = { set, title: SET_TITLES[set], version: hash(questions), ...(excluded.length ? { excluded } : {}), questions };
+    const errs = validateSet(file, { expectedCount: parsed.appendix.filter((e) => e.set === set).length - excluded.length });
     const verbatim = verbatimFailures(questions, raw, overrides);
     const dist = keyDistribution(file);
-    report.push(`${set}: ${questions.length} questions, ${errs.length} schema problems, ${verbatim.length} verbatim mismatches, keys ${JSON.stringify(dist)}${skewedKeys(file).length ? ' SKEWED' : ''}`);
+    report.push(`${set}: ${questions.length} questions${excluded.length ? ` (${excluded.length} excluded)` : ''}, ${errs.length} schema problems, ${verbatim.length} verbatim mismatches, keys ${JSON.stringify(dist)}${skewedKeys(file).length ? ' SKEWED' : ''}`);
     if (args.includes('--verbose')) {
       for (const e of errs.slice(0, 400)) report.push(`  ${e}`);
       for (const v of verbatim) report.push(`  verbatim: ${v}`);

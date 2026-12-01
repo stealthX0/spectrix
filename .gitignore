@@ -9,4 +9,3 @@ dist/
 
 # CySA+ Study: source PDFs, working files and the generated question data are never committed
 private/
-src/data/cysa/

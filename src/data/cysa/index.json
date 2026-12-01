@@ -1,0 +1,41 @@
+{
+  "generated": "2026-12-01T14:34:45.414Z",
+  "sets": [
+    {
+      "set": "domain-1",
+      "title": "Domain 1 Quiz: Security Operations",
+      "count": 249,
+      "version": "7f8ceaf99e9b2311"
+    },
+    {
+      "set": "domain-2",
+      "title": "Domain 2 Quiz: Vulnerability Management",
+      "count": 333,
+      "version": "9a8fef550e27bffa"
+    },
+    {
+      "set": "domain-3",
+      "title": "Domain 3 Quiz: Incident Response and Management",
+      "count": 150,
+      "version": "53a25b64cebad653"
+    },
+    {
+      "set": "domain-4",
+      "title": "Domain 4 Quiz: Reporting and Communication",
+      "count": 90,
+      "version": "0e82da390948c779"
+    },
+    {
+      "set": "practice-1",
+      "title": "Practice Test 1",
+      "count": 85,
+      "version": "bfd3e3c750c3439c"
+    },
+    {
+      "set": "practice-2",
+      "title": "Practice Test 2",
+      "count": 85,
+      "version": "83e247cd29f51e66"
+    }
+  ]
+}
