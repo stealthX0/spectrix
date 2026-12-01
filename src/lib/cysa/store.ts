@@ -14,15 +14,16 @@ export const historyKey = (set: SetId) => `${KEY_PREFIX}history.${set}`;
 
 export interface RawStore {
   get(key: string): string | null;
-  set(key: string, value: string): void;
+  /** Returns false when the value could not be stored (storage blocked or full). */
+  set(key: string, value: string): boolean;
   remove(key: string): void;
   keys(): string[];
 }
 
-/** window.localStorage behind try/catch (private mode, blocked storage and quota errors are all ignored). */
-export const browserStore: RawStore = {
+/** window.localStorage behind try/catch (private mode, blocked storage and quota errors never throw). */
+export const localStore: RawStore = {
   get: (k) => { try { return window.localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { window.localStorage.setItem(k, v); } catch { /* ignore */ } },
+  set: (k, v) => { try { window.localStorage.setItem(k, v); return true; } catch { return false; } },
   remove: (k) => { try { window.localStorage.removeItem(k); } catch { /* ignore */ } },
   keys: () => {
     try {
@@ -38,11 +39,35 @@ export function memoryStore(init: Record<string, string> = {}): RawStore & { dat
   return {
     data,
     get: (k) => (k in data ? data[k] : null),
-    set: (k, v) => { data[k] = v; },
+    set: (k, v) => { data[k] = v; return true; },
     remove: (k) => { delete data[k]; },
     keys: () => Object.keys(data),
   };
 }
+
+/**
+ * A store that falls back to memory for any write the primary store refuses (blocked storage, private mode, quota full),
+ * so a quiz still works for the life of the tab. `degraded()` tells the UI that progress is not being kept.
+ */
+export function fallbackStore(primary: RawStore): RawStore & { degraded: () => boolean } {
+  const mem = memoryStore();
+  let failed = false;
+  return {
+    degraded: () => failed,
+    get: (k) => (k in mem.data ? mem.data[k] : primary.get(k)),
+    set: (k, v) => {
+      if (primary.set(k, v)) { mem.remove(k); return true; }
+      failed = true;
+      mem.set(k, v);
+      return false;
+    },
+    remove: (k) => { mem.remove(k); primary.remove(k); },
+    keys: () => [...new Set([...primary.keys(), ...mem.keys()])],
+  };
+}
+
+/** The store the app uses: localStorage, with a per-tab memory fallback. */
+export const browserStore = fallbackStore(localStore);
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isKeyList = (v: unknown): v is ChoiceKey[] => Array.isArray(v) && v.length > 0 && v.every((k) => CHOICE_KEYS.includes(k as ChoiceKey));

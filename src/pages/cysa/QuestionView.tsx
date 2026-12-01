@@ -43,7 +43,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
       </div>
 
       {q.stem && <p className="mb-3 whitespace-pre-line rounded-lg border border-line bg-panel2/60 p-3 text-base text-muted [overflow-wrap:anywhere]">{q.stem}</p>}
-      <h2 id={`q-${q.id}`} className="mb-3 whitespace-pre-line font-medium text-fg [overflow-wrap:anywhere]">{q.question}</h2>
+      <h2 id={`q-${q.id}`} tabIndex={-1} className="mb-3 outline-none whitespace-pre-line font-medium text-fg [overflow-wrap:anywhere]">{q.question}</h2>
       {q.code && (
         <pre tabIndex={0} aria-label="Exhibit" className="mb-3 max-h-[60dvh] overflow-auto rounded-lg border border-line bg-bg2 p-3 font-mono text-[13px] leading-snug whitespace-pre text-fg">{q.code}</pre>
       )}

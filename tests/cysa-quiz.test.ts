@@ -5,7 +5,7 @@ import {
   pickQuestions, questionState, retryIds, scorePct, seededRandom, toHistory, type Attempt,
 } from '../src/lib/cysa/quiz';
 import {
-  HISTORY_MAX, attemptKey, clearAllProgress, historyKey, loadAttempt, loadHistory, memoryStore, peekAttempt, recordFinished, saveAttempt,
+  HISTORY_MAX, attemptKey, clearAllProgress, fallbackStore, historyKey, loadAttempt, loadHistory, memoryStore, peekAttempt, recordFinished, saveAttempt,
 } from '../src/lib/cysa/store';
 import type { ChoiceKey, Question } from '../src/lib/cysa/types';
 
@@ -154,6 +154,16 @@ describe('persistence', () => {
     const s = memoryStore();
     recordFinished(s, toHistory(finish(mk(), 50), byId));
     assert.equal(loadHistory(s, 'domain-1')[0].attempt.version, 'v1');
+  });
+  it('keeps working in memory when the browser refuses to store progress', () => {
+    const refusing = { ...memoryStore(), set: () => false };
+    const s = fallbackStore(refusing);
+    assert.equal(s.degraded(), false);
+    assert.equal(saveAttempt(s, mk()), false);
+    assert.equal(s.degraded(), true);
+    assert.equal(loadAttempt(s, 'domain-1', 'v1').status, 'ok', 'the attempt is still there for this tab');
+    clearAllProgress(s);
+    assert.equal(loadAttempt(s, 'domain-1', 'v1').status, 'none');
   });
   it('clears only CySA+ keys', () => {
     const s = memoryStore({ 'spectrix.cysa.attempt.domain-1': '{}', 'spectrix.cysa.history.domain-2': '[]', 'spectrix.recent.enabled': 'true' });

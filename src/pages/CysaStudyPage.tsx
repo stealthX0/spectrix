@@ -8,7 +8,7 @@ import {
   lastAttempt, newAttempt, passed, pickQuestions, questionState, retryIds, toHistory, type Attempt,
 } from '../lib/cysa/quiz';
 import {
-  browserStore, clearAllProgress, clearAttempt, findHistory, loadAttempt, loadHistory, peekAttempt, recordFinished, saveAttempt,
+  attemptKey, browserStore, clearAllProgress, clearAttempt, findHistory, loadAttempt, loadHistory, peekAttempt, recordFinished, saveAttempt,
 } from '../lib/cysa/store';
 import { SET_IDS, SET_TITLES, isPracticeSet, type ChoiceKey, type Question, type SetFile, type SetId, type SetIndex } from '../lib/cysa/types';
 import { QuestionView } from './cysa/QuestionView';
@@ -27,6 +27,8 @@ const store = browserStore;
 const isSet = (s: string | undefined): s is SetId => !!s && (SET_IDS as readonly string[]).includes(s);
 const dateFmt = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const pctFmt = (p: number) => `${Math.round(p * 100)}%`;
+/** No input for this long and the clock stops counting active time. */
+const IDLE_MS = 5 * 60_000;
 
 export default function CysaStudyPage({ set, view, attempt }: { set?: string; view?: string; attempt?: string }) {
   if (!set) return <Landing />;
@@ -124,12 +126,12 @@ function Landing() {
                     </dl>
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                       {resumable && (
-                        <Link to={`/cysa/${s}/quiz`} className="flex min-h-12 flex-1 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">
+                        <Link to={`/cysa/${s}/quiz`} className="flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">
                           Resume ({resumable.position + 1}/{resumable.questionIds.length})
                         </Link>
                       )}
                       {entry && (
-                        <Link to={`/cysa/${s}`} className={`flex min-h-12 flex-1 touch-manipulation items-center justify-center rounded-xl px-4 font-medium ${resumable ? 'border border-line2 text-fg' : 'bg-teal font-semibold text-[#04202a]'}`}>
+                        <Link to={`/cysa/${s}`} className={`flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl px-4 font-medium ${resumable ? 'border border-line2 text-fg' : 'bg-teal font-semibold text-[#04202a]'}`}>
                           {resumable ? 'New attempt' : 'Start'}
                         </Link>
                       )}
@@ -143,7 +145,7 @@ function Landing() {
             <button type="button" onClick={() => setConfirmClear(true)} className="min-h-12 touch-manipulation rounded-xl border border-line2 px-4 text-fg hover:bg-white/[.04]">Clear CySA+ progress</button>
             {cleared !== null && <span role="status">Cleared {cleared} saved item{cleared === 1 ? '' : 's'}.</span>}
           </div>
-          <p className="mt-3 text-xs text-faint">No timer and no time limit. Progress, history and best scores are kept only in this browser&apos;s local storage.</p>
+          <p className="mt-3 text-sm text-muted">No timer and no time limit. Progress, history and best scores are kept only in this browser&apos;s local storage.</p>
         </>
       )}
       {confirmClear && (
@@ -211,8 +213,8 @@ function Setup({ set }: { set: SetId }) {
             <Card title="In progress" className="mb-5">
               <p className="mb-3 text-base">You have an unfinished attempt: question {resumable.position + 1} of {resumable.questionIds.length}, {Object.keys(resumable.answers).length} answered.</p>
               <div className="flex flex-wrap gap-2">
-                <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 flex-1 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">Resume</Link>
-                <button type="button" onClick={() => setConfirmNew(true)} className="min-h-12 flex-1 touch-manipulation rounded-xl border border-line2 px-4 text-fg">Start new</button>
+                <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">Resume</Link>
+                <button type="button" onClick={() => setConfirmNew(true)} className="min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation rounded-xl border border-line2 px-4 text-fg">Start new</button>
               </div>
             </Card>
           )}
@@ -237,7 +239,7 @@ function Setup({ set }: { set: SetId }) {
           )}
           {startError && <div className="mb-4"><ErrorBox error={{ message: startError }} /></div>}
           <button type="button" disabled={starting} onClick={() => (resumable ? setConfirmNew(true) : void start())}
-            className="min-h-12 w-full touch-manipulation rounded-xl bg-teal px-4 text-base font-semibold text-[#04202a] disabled:opacity-50">
+            className="min-h-12 w-full sm:w-auto sm:min-w-40 sm:px-8 touch-manipulation rounded-xl bg-teal px-4 text-base font-semibold text-[#04202a] disabled:opacity-50">
             {starting ? 'Loading questions…' : resumable ? 'Start new attempt' : 'Start'}
           </button>
         </>
@@ -297,6 +299,8 @@ function Runner({ set }: { set: SetId }) {
   const top = useRef<HTMLDivElement>(null);
   const attemptRef = useRef<Attempt | null>(null);
   const lastTick = useRef<number>(Date.now());
+  const lastInput = useRef<number>(Date.now());
+  const [degraded, setDegraded] = useState(store.degraded());
 
   // Load (or reject) the saved attempt once the data is here.
   useEffect(() => {
@@ -316,16 +320,39 @@ function Runner({ set }: { set: SetId }) {
   const commit = useCallback((next: Attempt) => {
     attemptRef.current = next;
     setAttempt(next);
-    saveAttempt(store, next);
+    if (!saveAttempt(store, next)) setDegraded(true);
   }, []);
 
-  // Active time: counted only while the page is visible, saved with the attempt.
+  /** Time since the last tick that counts as active: the page was visible and the user did something in the last 5 minutes. */
+  const activeSince = (now: number) => Math.max(0, Math.min(now, lastInput.current + IDLE_MS) - lastTick.current);
+
+  // Active time: counted only while the page is visible and in use, saved with the attempt.
   const flushTime = useCallback(() => {
     const now = Date.now();
     const a = attemptRef.current;
-    if (a && document.visibilityState === 'visible') commit(addActiveTime(a, now - lastTick.current));
+    const ms = activeSince(now);
+    if (a && document.visibilityState === 'visible' && ms > 0) commit(addActiveTime(a, ms));
     lastTick.current = now;
   }, [commit]);
+  useEffect(() => {
+    const touch = () => { lastInput.current = Date.now(); };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'] as const;
+    for (const e of evs) window.addEventListener(e, touch, { passive: true });
+    return () => { for (const e of evs) window.removeEventListener(e, touch); };
+  }, []);
+
+  // Another tab changed this quiz: follow it instead of overwriting it with this tab's older copy.
+  useEffect(() => {
+    if (!data) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== attemptKey(set)) return;
+      const l = loadAttempt(store, set, data.version);
+      if (l.status === 'ok' && l.attempt.questionIds.every((id) => byId.has(id))) { attemptRef.current = l.attempt; setAttempt(l.attempt); }
+      else { attemptRef.current = null; setNotice('This quiz was finished or replaced in another tab.'); setAttempt(null); }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [data, set, byId]);
   useEffect(() => { attemptRef.current = attempt ?? null; }, [attempt]);
   useEffect(() => {
     if (!attempt) return;
@@ -334,11 +361,11 @@ function Runner({ set }: { set: SetId }) {
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
         const a = attemptRef.current;
-        if (a) commit(addActiveTime(a, Date.now() - lastTick.current));
-      }
+        if (a) commit(addActiveTime(a, activeSince(Date.now())));
+      } else lastInput.current = Date.now();
       lastTick.current = Date.now();
     };
-    const onHide = () => { const a = attemptRef.current; if (a) saveAttempt(store, addActiveTime(a, Date.now() - lastTick.current)); };
+    const onHide = () => { const a = attemptRef.current; if (a && document.visibilityState === 'visible') saveAttempt(store, addActiveTime(a, activeSince(Date.now()))); };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pagehide', onHide);
     return () => { window.clearInterval(iv); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onHide); flushTime(); };
@@ -364,6 +391,7 @@ function Runner({ set }: { set: SetId }) {
     setPending([]);
     if (firstRender.current) { firstRender.current = false; return; }
     scrollToQuestion(top.current);
+    top.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [pos]);
 
   const move = useCallback((to: number) => { const a = attemptRef.current; if (a) commit(goTo(a, to)); }, [commit]);
@@ -389,7 +417,7 @@ function Runner({ set }: { set: SetId }) {
   const doFinish = useCallback(() => {
     const a = attemptRef.current;
     if (!a) return;
-    const done = finish(addActiveTime(a, Date.now() - lastTick.current), Date.now());
+    const done = finish(addActiveTime(a, activeSince(Date.now())), Date.now());
     recordFinished(store, toHistory(done, byId));
     attemptRef.current = null;
     navigate(`/cysa/${set}/results/${done.id}`, { replace: true });
@@ -438,6 +466,10 @@ function Runner({ set }: { set: SetId }) {
   const states = attempt.questionIds.map((id) => { const x = byId.get(id); return x ? questionState(attempt, x) : 'unvisited'; });
   return (
     <Shell>
+      <Link to="/cysa" className="mb-2 inline-flex min-h-10 items-center gap-1 text-sm text-teal hover:underline">
+        <Icon name="arrow" size={14} className="rotate-180" /> Exit{!degraded && <span className="text-muted">· progress is saved</span>}
+      </Link>
+      {degraded && <p role="status" className="mb-4 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">This browser is not letting the page save progress (private mode, blocked or full storage). The quiz works, but closing this tab loses it.</p>}
       <div ref={top} className="scroll-mt-20 pb-28 lg:pb-0">
         <QuestionView q={q} position={pos} total={attempt.questionIds.length} setTitle={data.title} answer={attempt.answers[q.id]} pending={pending}
           onChoose={choose} onSubmit={() => lock(pending)} loadImage={imageUrl} />
@@ -507,7 +539,7 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
           <Stat label="Unanswered" value={unanswered} />
           <Stat label="Active time" value={formatDuration(a.activeMs)} wide />
         </dl>
-        <p className="mt-3 text-xs text-faint">Score = correct ÷ all questions; unanswered count as incorrect. CompTIA uses scaled scoring, so the pass mark here is only a rough guide.</p>
+        <p className="mt-3 text-xs text-muted">Score = correct ÷ all questions; unanswered count as incorrect. CompTIA uses scaled scoring, so the pass mark here is only a rough guide.</p>
       </section>
 
       {error && <ErrorBox error={{ message: error.message }} />}
@@ -533,7 +565,7 @@ function Results({ set, attemptId }: { set: SetId; attemptId: string }) {
         <ActionButton onClick={() => startWith(retry, 'retry')} disabled={!current || retry.length === 0}>Retry incorrect and unanswered ({retry.length})</ActionButton>
         <ActionLink to="/cysa">Back to CySA+ Study</ActionLink>
       </div>
-      {a.mode === 'retry' && <p className="mt-3 text-xs text-faint">Retry attempts are saved to history but do not count towards best scores.</p>}
+      {a.mode === 'retry' && <p className="mt-3 text-sm text-muted">Retry attempts are saved to history but do not count towards best scores.</p>}
       {pendingStart && (
         <ConfirmDialog title="Discard the unfinished attempt?" confirmLabel="Discard and start" danger onCancel={() => setPendingStart(null)}
           onConfirm={() => { const p = pendingStart; setPendingStart(null); startWith(p.ids, p.mode, true); }}>
@@ -569,7 +601,11 @@ function Review({ set, attemptId }: { set: SetId; attemptId: string }) {
   const [grid, setGrid] = useQueryParam('grid');
   const top = useRef<HTMLDivElement>(null);
   const first = useRef(true);
-  useEffect(() => { if (first.current) { first.current = false; return; } scrollToQuestion(top.current); }, [pos]);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    scrollToQuestion(top.current);
+    top.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [pos]);
 
   const a = entry?.attempt;
   const ids = useMemo(() => (a ? (onlyWrong ? retryIds(a, byId) : a.questionIds) : []), [a, onlyWrong, byId]);
