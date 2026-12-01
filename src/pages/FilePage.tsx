@@ -5,7 +5,7 @@ import { Result } from '../components/Result';
 import { NotAvailable } from '../components/NotAvailable';
 import { useApi } from '../lib/hooks';
 import { api, ApiClientError } from '../lib/api';
-import { uploadFile, submitHybrid, uploadBazaar, fmtBytes, MAX_LOCAL_BYTES, MAX_UPLOAD_BYTES } from '../lib/fileApi';
+import { uploadFile, submitHybrid, fmtBytes, MAX_LOCAL_BYTES, MAX_UPLOAD_BYTES } from '../lib/fileApi';
 import { navigate, useLocation } from '../lib/router';
 import { pushRecent } from '../lib/storage';
 import { analyzeFile, type FileAnalysis, type Severity } from '../../shared/fileAnalysis';
@@ -23,7 +23,7 @@ import { useContentAnalysis } from './file/useContentAnalysis';
 import { StageProgress } from '../components/StageProgress';
 import { fileStages, fileReportReady } from './file/fileProgress';
 import { vtPlan } from './file/scanPlan';
-import type { BazaarUploadResult, FileAnalysisReport, FileReanalyseResult, FileReputation, HybridReport, HybridSubmitResult } from '../../shared/types';
+import type { FileAnalysisReport, FileReputation, HybridReport, HybridSubmitResult } from '../../shared/types';
 
 const SEV_TONE: Record<Severity, Tone> = { high: 'bad', medium: 'warn', low: 'info', info: 'neutral' };
 const LEVEL: Record<FileAnalysis['level'], { tone: Tone; label: string }> = {
@@ -217,9 +217,9 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, re
   signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
 });
 
-/** VirusTotal: uploads an unknown file, re-analyses a copy whose last scan is over a month old, else keeps the recent result. */
+/** VirusTotal: uploads a file it has never seen; a hash it already has keeps its existing result (no re-scan). */
 function VtScan({ file, rep }: { file: File | null; rep: FileReputation }) {
-  const plan = useMemo(() => vtPlan(rep, file, MAX_UPLOAD_BYTES, Date.now()), [rep, file]);
+  const plan = useMemo(() => vtPlan(rep, file, MAX_UPLOAD_BYTES), [rep, file]);
   const [analysisId, setAnalysisId] = useState<string | null>(null);
   const [report, setReport] = useState<FileAnalysisReport | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
@@ -227,15 +227,13 @@ function VtScan({ file, rep }: { file: File | null; rep: FileReputation }) {
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    if (plan.kind !== 'upload' && plan.kind !== 'reanalyse') return;
+    if (plan.kind !== 'upload') return;
     const c = new AbortController();
     void (async () => {
       let id: string;
       try {
-        id = plan.kind === 'upload'
-          ? (await uploadFile(file!, c.signal)).analysisId
-          : (await api<FileReanalyseResult>('/api/file/reanalyse', { method: 'POST', body: { hash: rep.hash }, signal: c.signal })).data.analysisId;
-      } catch (e) { if (!isAbort(e)) setError(asErr(e, plan.kind === 'upload' ? 'The upload to VirusTotal failed.' : 'VirusTotal could not start the re-analysis.')); return; }
+        id = (await uploadFile(file!, c.signal)).analysisId;
+      } catch (e) { if (!isAbort(e)) setError(asErr(e, 'The upload to VirusTotal failed.')); return; }
       setAnalysisId(id);
       // Back off between polls: every poll spends one request of the site-wide VirusTotal quota (4/min on the free tier).
       try {
@@ -262,8 +260,8 @@ function VtScan({ file, rep }: { file: File | null; rep: FileReputation }) {
   };
 
   const s = report?.stats;
-  const title = plan.kind === 'reanalyse' ? 'VirusTotal re-analysis' : 'VirusTotal scan';
-  if (plan.kind === 'recent') return <Card title={title}><p className="text-sm text-muted">VirusTotal last analysed this file on {fmtDate(plan.lastAnalysis)}, within the last month, so that result (above) is used and the file was not sent again.</p></Card>;
+  const title = 'VirusTotal scan';
+  if (plan.kind === 'known') return <Card title={title}><p className="text-sm text-muted">VirusTotal already has a file with this hash{plan.lastAnalysis ? ` (last analysed ${fmtDate(plan.lastAnalysis)})` : ''}, so its existing result above is used and the file was not uploaded or re-scanned.</p></Card>;
   if (plan.kind === 'unavailable') return <Card title={title}><p className="text-sm text-amber">Not scanned: {plan.why}.</p></Card>;
   if (plan.kind === 'no-file') return <Card title={title}><p className="text-sm text-muted">VirusTotal has never seen this file. Drop the file itself above to upload it for a scan.</p></Card>;
   if (plan.kind === 'too-big') return <Card title={title}><p className="text-sm text-amber">Not uploaded: this file is {fmtBytes(file!.size)}, over the {fmtBytes(MAX_UPLOAD_BYTES)} upload limit. The hash lookup above still applies.</p></Card>;
@@ -271,8 +269,8 @@ function VtScan({ file, rep }: { file: File | null; rep: FileReputation }) {
     <Card title={title}>
       <div className="space-y-3">
         <p className="text-sm text-muted">
-          {plan.kind === 'upload' ? 'VirusTotal had never seen this file, so it was uploaded for a fresh multi-engine scan.' : `VirusTotal's last analysis of this file is from ${plan.lastAnalysis ? fmtDate(plan.lastAnalysis) : 'an unknown date'}, over a month ago, so it was asked to scan its copy again.`}
-          {' '}{!analysisId && !error ? (plan.kind === 'upload' ? 'Uploading…' : 'Starting…') : report?.status === 'completed' ? 'Scan complete.' : analysisId ? 'Waiting for VirusTotal to finish. This usually takes under a minute.' : ''}
+          VirusTotal had never seen this file (no file with this hash), so it was uploaded for a fresh multi-engine scan.
+          {' '}{!analysisId && !error ? 'Uploading…' : report?.status === 'completed' ? 'Scan complete.' : analysisId ? 'Waiting for VirusTotal to finish. This usually takes under a minute.' : ''}
         </p>
         {analysisId && report?.status !== 'completed' && (
           <div className="flex flex-wrap items-center gap-3">
@@ -281,7 +279,7 @@ function VtScan({ file, rep }: { file: File | null; rep: FileReputation }) {
             <button onClick={() => void checkNow()} disabled={checking} className="text-sm text-teal hover:underline disabled:opacity-50">Check now</button>
           </div>
         )}
-        {!analysisId && !error && <Spinner label={plan.kind === 'upload' ? 'Uploading' : 'Starting'} />}
+        {!analysisId && !error && <Spinner label="Uploading" />}
         {error && <ErrorBox error={error} />}
         {report?.status === 'completed' && s && (
           <div className="space-y-3">
@@ -372,30 +370,6 @@ function HybridScan({ file }: { file: File }) {
   );
 }
 
-/** MalwareBazaar: uploads the file once; the answer is immediate (inserted, or already known). */
-function BazaarUpload({ file }: { file: File }) {
-  const [res, setRes] = useState<BazaarUploadResult | null>(null);
-  const [error, setError] = useState<ApiClientError | null>(null);
-  useEffect(() => {
-    if (file.size > MAX_UPLOAD_BYTES) return;
-    const c = new AbortController();
-    uploadBazaar(file, c.signal).then(setRes, (e) => { if (!isAbort(e)) setError(asErr(e, 'The upload to MalwareBazaar failed.')); });
-    return () => c.abort();
-  }, [file]);
-  const title = 'MalwareBazaar upload';
-  if (file.size > MAX_UPLOAD_BYTES) return <Card title={title}><p className="text-sm text-amber">Not uploaded: this file is {fmtBytes(file.size)}, over the {fmtBytes(MAX_UPLOAD_BYTES)} upload limit.</p></Card>;
-  return (
-    <Card title={title}>
-      <div className="space-y-3">
-        {!res && !error && <Spinner label="Uploading" />}
-        {error && <ErrorBox error={error} />}
-        {res && <p className="text-sm text-muted">{res.status === 'inserted' ? 'Uploaded: MalwareBazaar added this file as a new sample.' : 'MalwareBazaar already had this file, so it was not added again.'} It is listed publicly as a malware sample.</p>}
-        {res && <a href={res.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-teal hover:underline">Open in MalwareBazaar <Icon name="ext" size={13} /></a>}
-      </div>
-    </Card>
-  );
-}
-
 export default function FilePage() {
   const { params } = useLocation();
   const hash = (params.get('hash') ?? '').trim().toLowerCase();
@@ -477,13 +451,12 @@ export default function FilePage() {
     <div key={d.hash} className="space-y-4">
       <VtScan file={scanFile} rep={d} />
       {scanFile && <HybridScan file={scanFile} />}
-      {scanFile && <BazaarUpload file={scanFile} />}
     </div>
   );
 
   return (
     <div className="max-w-5xl">
-      <PageHeader icon="file" title="File Analysis" blurb="Triage a file in your browser, read what is inside documents, archives and scripts (macros, links, forms, embedded files), then upload it to VirusTotal, the Hybrid Analysis sandbox and MalwareBazaar for scanning, and check its hashes and links against those and other sources." badge={<Badge tone="warn">file is uploaded to 3 services</Badge>} />
+      <PageHeader icon="file" title="File Analysis" blurb="Triage a file in your browser, read what is inside documents, archives and scripts (macros, links, forms, embedded files), then upload it to VirusTotal and the Hybrid Analysis sandbox for scanning, and check its hashes and links against VirusTotal, MalwareBazaar and other sources." badge={<Badge tone="warn">file is uploaded to 2 services</Badge>} />
 
       <div
         onDragOver={(e: DragEvent) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
@@ -493,8 +466,9 @@ export default function FilePage() {
         <p className="mt-2 text-sm">Drop a file here, or</p>
         <button type="button" onClick={() => input.current?.click()} disabled={analyzing} className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Choose a file</button>
         <input ref={input} type="file" className="sr-only" aria-label="Choose a file to analyse" onChange={(e) => void handleFile(e.target.files?.[0])} />
-        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}), including the inside of documents, archives and scripts. The file itself (up to {fmtBytes(MAX_UPLOAD_BYTES)}) is then uploaded automatically to VirusTotal, the Hybrid Analysis sandbox and MalwareBazaar. When VirusTotal already holds the file, it is asked to scan it again only if its last analysis is over a month old. Links found inside are sent to the URL lookups and up to three are opened in a remote browser, hashes of embedded files go to the hash lookups, and wording in another language is sent as text to Azure Translator.</p>
-        <p className="mt-2 text-xs text-amber">All three services make uploaded files available to other researchers, and MalwareBazaar publishes every upload as a malware sample. Do not drop internal, personal or confidential files.</p>        {analyzing && <div className="mt-3 flex justify-center"><Spinner label="Analysing" /></div>}
+        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}), including the inside of documents, archives and scripts. The file itself (up to {fmtBytes(MAX_UPLOAD_BYTES)}) is then uploaded automatically to VirusTotal and the Hybrid Analysis sandbox. When VirusTotal already has a file with the same hash, its existing result is used and the file is not uploaded to it again. MalwareBazaar and the other reputation sources get only the hash. Links found inside are sent to the URL lookups and up to three are opened in a remote browser, hashes of embedded files go to the hash lookups, and wording in another language is sent as text to Azure Translator.</p>
+        <p className="mt-2 text-xs text-amber">Both services make uploaded files available to other researchers. Do not drop internal, personal or confidential files.</p>
+        {analyzing && <div className="mt-3 flex justify-center"><Spinner label="Analysing" /></div>}
         {localErr && <p role="alert" className="mt-3 text-sm text-rose">{localErr}</p>}
       </div>
 
@@ -528,7 +502,7 @@ export default function FilePage() {
         </div>
       )}
 
-      {(!local || showFileReport) && <Result state={rep} idle={local ? null : <Empty>Choose a file to analyse it and upload it to VirusTotal, Hybrid Analysis and MalwareBazaar, or paste a hash to look up only the hash.</Empty>}>
+      {(!local || showFileReport) && <Result state={rep} idle={local ? null : <Empty>Choose a file to analyse it and upload it to VirusTotal and Hybrid Analysis, or paste a hash to look up only the hash.</Empty>}>
         {(d) => (
           <div className="space-y-4">
             <Reputation d={d} />

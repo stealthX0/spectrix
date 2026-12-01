@@ -22,7 +22,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 
 * Pasted e-mail bodies, raw headers, subjects, display names, file names and attachment bytes are not sent to any
   provider, except: non-English wording is sent to the translator below; a file dropped on the File Analysis page is
-  uploaded automatically to VirusTotal, Hybrid Analysis and MalwareBazaar; and on the phishing page a file goes to
+  uploaded automatically to VirusTotal (unless it already has a file with that hash) and Hybrid Analysis; and on the phishing page a file goes to
   VirusTotal only when the analyst ticks the upload box.
 * The File Analysis page opens documents, archives and scripts locally. What it sends on from the contents are the URLs
   it finds inside (ranked, ten to the passive URL lookup, and up to three to the rendered-page capture, never a link
@@ -49,7 +49,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | Shodan InternetDB | IP address | IP lookup | none | Keyless |
 | AbuseIPDB | IP address | IP lookup, phishing sender | `ABUSEIPDB_API_KEY` | Unset the key |
 | Pulsedive | IP, URL | IP and URL lookup | `PULSEDIVE_API_KEY` | Unset the key |
-| VirusTotal (Google) | IP, domain, URL (report lookup only), file hash; the file itself (every file dropped on the File page; on the phishing page only with consent) | IP, URL, file, phishing, graph pivots | `VIRUSTOTAL_API_KEY` | Unset the key. Uploaded files are shared with VirusTotal's partners and can be downloaded by its subscribers. |
+| VirusTotal (Google) | IP, domain, URL (report lookup only), file hash; the file itself (a file dropped on the File page that VirusTotal has never seen; on the phishing page only with consent) | IP, URL, file, phishing, graph pivots | `VIRUSTOTAL_API_KEY` | Unset the key. Uploaded files are shared with VirusTotal's partners and can be downloaded by its subscribers. |
 | Cloudflare DNS-over-HTTPS (1.1.1.1 and 1.1.1.2 security resolver) | Domain / hostname | DNS, e-mail auth, URL lookup | none | Part of the hosting provider |
 | Google Public DNS (dns.google) | Domain / hostname | DNS and propagation | none | Keyless |
 | rdap.org and the registries it redirects to | Domain | Domain WHOIS | none | Keyless |
@@ -59,7 +59,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | Mozilla HTTP Observatory | Domain | Domain HTTP check (active) | none | Keyless |
 | urlscan.io | Domain, URL (search only, no submission) | URL lookup, graph pivots | `URLSCAN_API_KEY` (optional) | Keyless search; unset the key to lower use |
 | AlienVault OTX (LevelBlue) | Domain, hostname, IP | Graph pivots | `OTX_API_KEY` | Unset the key |
-| abuse.ch: URLhaus, ThreatFox, MalwareBazaar | URL, domain, IP, file hash; every file dropped on the File page (uploaded anonymously to MalwareBazaar, which publishes it as a malware sample) | URL, file, phishing, graph pivots | `ABUSECH_AUTH_KEY` | Unset the key |
+| abuse.ch: URLhaus, ThreatFox, MalwareBazaar | URL, domain, IP, file hash | URL, file, phishing, graph pivots | `ABUSECH_AUTH_KEY` | Unset the key |
 | Google Safe Browsing | URL | URL lookup, phishing links | `GOOGLE_SAFE_BROWSING_API_KEY` | Unset the key |
 | OpenPhish | Nothing: the public feed is downloaded and matched locally | URL lookup, phishing links | none | Not a processor |
 | IPQualityScore | Sender e-mail address; IPQS also probes the address's mail server | E-mail reputation, phishing sender | `IPQS_API_KEY` or `IPQS_RELAY_URL` + `IPQS_RELAY_SECRET` | Unset the key / relay |

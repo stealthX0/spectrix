@@ -1,6 +1,6 @@
 import { ApiClientError, retryAfterOf } from './api';
 import { sessionFetch } from './session';
-import type { ApiResponse, BazaarUploadResult, FileUploadResult, HybridSubmitResult } from '../../shared/types';
+import type { ApiResponse, FileUploadResult, HybridSubmitResult } from '../../shared/types';
 
 /** Largest file the site will forward to VirusTotal (its direct-upload limit is just under 32 MB). */
 export const MAX_UPLOAD_BYTES = 32_000_000;
@@ -31,5 +31,3 @@ async function postFile<T>(path: string, file: File, signal?: AbortSignal): Prom
 export const uploadFile = (file: File, signal?: AbortSignal) => postFile<FileUploadResult>('/api/file/upload?confirm=1', file, signal);
 /** Sends the raw file to the Hybrid Analysis sandbox through /api/file/hybrid/submit. */
 export const submitHybrid = (file: File, signal?: AbortSignal) => postFile<HybridSubmitResult>('/api/file/hybrid/submit', file, signal);
-/** Sends the raw file to MalwareBazaar through /api/file/bazaar. */
-export const uploadBazaar = (file: File, signal?: AbortSignal) => postFile<BazaarUploadResult>('/api/file/bazaar', file, signal);
