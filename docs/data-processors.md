@@ -21,8 +21,9 @@ internal or confidential documents (see the usage note on the phishing form and 
 ## What is not sent
 
 * Pasted e-mail bodies, raw headers, subjects, display names, file names and attachment bytes are not sent to any
-  provider, except: non-English wording is sent to the translator below, and a file goes to VirusTotal only when the
-  analyst ticks the upload box.
+  provider, except: non-English wording is sent to the translator below; a file dropped on the File Analysis page is
+  uploaded automatically to VirusTotal (unless it already has a file with that hash) and Hybrid Analysis; and on the phishing page a file goes to
+  VirusTotal only when the analyst ticks the upload box.
 * The File Analysis page opens documents, archives and scripts locally. What it sends on from the contents are the URLs
   it finds inside (ranked, ten to the passive URL lookup, and up to three to the rendered-page capture, never a link
   that carries a token or e-mail address) and the SHA-256 of embedded files (top six, to the hash lookup). Extracted
@@ -48,7 +49,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | Shodan InternetDB | IP address | IP lookup | none | Keyless |
 | AbuseIPDB | IP address | IP lookup, phishing sender | `ABUSEIPDB_API_KEY` | Unset the key |
 | Pulsedive | IP, URL | IP and URL lookup | `PULSEDIVE_API_KEY` | Unset the key |
-| VirusTotal (Google) | IP, domain, URL (report lookup only), file hash; the file itself only with consent | IP, URL, file, phishing, graph pivots | `VIRUSTOTAL_API_KEY` | Unset the key. Uploaded files are shared with VirusTotal's partners and can be downloaded by its subscribers. |
+| VirusTotal (Google) | IP, domain, URL (report lookup only), file hash; the file itself (a file dropped on the File page that VirusTotal has never seen; on the phishing page only with consent) | IP, URL, file, phishing, graph pivots | `VIRUSTOTAL_API_KEY` | Unset the key. Uploaded files are shared with VirusTotal's partners and can be downloaded by its subscribers. |
 | Cloudflare DNS-over-HTTPS (1.1.1.1 and 1.1.1.2 security resolver) | Domain / hostname | DNS, e-mail auth, URL lookup | none | Part of the hosting provider |
 | Google Public DNS (dns.google) | Domain / hostname | DNS and propagation | none | Keyless |
 | rdap.org and the registries it redirects to | Domain | Domain WHOIS | none | Keyless |
@@ -64,7 +65,7 @@ internal or confidential documents (see the usage note on the phishing form and 
 | IPQualityScore | Sender e-mail address; IPQS also probes the address's mail server | E-mail reputation, phishing sender | `IPQS_API_KEY` or `IPQS_RELAY_URL` + `IPQS_RELAY_SECRET` | Unset the key / relay |
 | UserCheck.com | Sender e-mail address | Fallback for IPQS | `USERCHECK_API_KEY` | Unset the key |
 | CIRCL hashlookup | File hash | File analysis | none | Keyless |
-| Hybrid Analysis (CrowdStrike) | File hash (SHA-256) | File analysis | `HYBRID_ANALYSIS_API_KEY` | Unset the key |
+| Hybrid Analysis (CrowdStrike) | File hash (SHA-256); every file dropped on the File page (submitted to the sandbox; public on a free key) | File analysis | `HYBRID_ANALYSIS_API_KEY` | Unset the key |
 | Browserless.io | URL (and anything the analyst does in the live view); Browserless's browser visits the page | URL sandbox (opt-in per URL); automatic capture after a URL lookup; File page (up to 3 extracted URLs); phishing page (only when "Visit the links" is ticked; up to 4 pages per message: top attachment link, sender domain, Reply-To / contact-address domain at another organisation, top body link; recipient-specific links included, without Outlook's xsdata/sdata parameters) | `BROWSERLESS_API_KEY` | Unset the key. Request logs searchable for 8 hours on the Free plan; session replay is not enabled. See docs/url-sandbox.md |
 | The investigated site itself | A request to the link (headers only, up to 8 redirects) | URL page always; phishing and graph only when the analyst opts in | none | Active check, labelled in the UI |
 

@@ -74,6 +74,15 @@ export interface FileReputation {
 }
 
 export interface FileUploadResult { analysisId: string; sha256: string; size: number; link: string }
+/** A Hybrid Analysis sandbox submission. */
+export interface HybridSubmitResult { jobId: string; sha256: string | null; link: string | null }
+/** A Hybrid Analysis sandbox run: its state, and the verdict once completed. */
+export interface HybridReport {
+  id: string;
+  state: 'queued' | 'in-progress' | 'completed' | 'error';
+  error: string | null;
+  verdict: string | null; threatScore: number | null; avDetect: number | null; family: string | null; environment: string | null; link: string | null;
+}
 
 export interface FileAnalysisReport {
   id: string;

@@ -192,9 +192,9 @@ when another file is loaded or the page is left, and a late result is dropped by
 | Up to 3 URLs (not recipient-specific ones) | The existing remote-browser capture |
 | SHA-256 of embedded executables, scripts, macro documents, archives (top 6) | `/api/file/hash` |
 | The extracted prose, only when it is not English (up to 20,000 characters) | `/api/file/translate`: Azure Translator (see data-processors.md) |
-| The whole file | Only if the analyst ticks the consent box for the existing VirusTotal upload |
+| The whole file (up to 32 MB) | Automatically, once the report is shown: VirusTotal (`/api/file/upload`, only when VirusTotal has no file with that hash) and Hybrid Analysis (`/api/file/hybrid/submit`). MalwareBazaar gets only the hash |
 
-File bytes, macro source and the report's excerpt are never sent, stored or exported; extracted text is sent only to the
+Apart from those uploads, file bytes, macro source and the report's excerpt are never sent, stored or exported; extracted text is sent only to the
 translator, as above, and is not kept in the report. The Markdown
 summary and the investigation graph contain derived data (findings, URLs, hashes, entry names, types, sizes). The
 summary's evidence lines are short excerpts (at most 120 characters) put in code spans, with URLs defanged and stripped

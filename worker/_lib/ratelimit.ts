@@ -64,6 +64,7 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/dns/propagation')) return 2;
   if (pathname.startsWith('/api/ip/lookup')) return 2;
   if (pathname.startsWith('/api/file/upload')) return 15;
+  if (pathname.startsWith('/api/file/hybrid/submit')) return 15; // the whole file, forwarded to the sandbox
   if (pathname.startsWith('/api/file/translate')) return 2; // one translator call (Azure's character budget applies on top)
   if (pathname.startsWith('/api/file/')) return 3;
   if (pathname.startsWith('/api/url/lookup')) return 3;

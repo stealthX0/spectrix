@@ -23,6 +23,8 @@ import * as ipRange from './api/util/ip-range';
 import * as fileHash from './api/file/hash';
 import * as fileUpload from './api/file/upload';
 import * as fileAnalysis from './api/file/analysis';
+import * as fileHybridSubmit from './api/file/hybrid/submit';
+import * as fileHybridReport from './api/file/hybrid/report';
 import * as fileTranslate from './api/file/translate';
 import * as phishingParse from './api/phishing/parse';
 import * as phishingSender from './api/phishing/sender';
@@ -58,6 +60,8 @@ export const ROUTES: Record<string, Methods> = {
   '/api/file/hash': fileHash,
   '/api/file/upload': fileUpload,
   '/api/file/analysis': fileAnalysis,
+  '/api/file/hybrid/submit': fileHybridSubmit,
+  '/api/file/hybrid/report': fileHybridReport,
   '/api/file/translate': fileTranslate,
   '/api/phishing/parse': phishingParse,
   '/api/phishing/sender': phishingSender,
