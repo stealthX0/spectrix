@@ -371,7 +371,7 @@ export default function FilePage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader icon="file" title="File Analysis" blurb="Triage a file locally in your browser, read what is inside documents, archives and scripts (macros, links, forms, embedded files), then check hashes and links against VirusTotal, MalwareBazaar and other sources." badge={<Badge tone="good">file stays on your device</Badge>} />
+      <PageHeader icon="file" title="File Analysis" blurb="Triage a file in your browser, read what is inside documents, archives and scripts (macros, links, forms, embedded files), then check its hashes and links against VirusTotal, MalwareBazaar and other sources. The file itself is uploaded only if you choose to scan it with VirusTotal." badge={<Badge tone="good">analysed in your browser</Badge>} />
 
       <div
         onDragOver={(e: DragEvent) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
@@ -381,7 +381,7 @@ export default function FilePage() {
         <p className="mt-2 text-sm">Drop a file here, or</p>
         <button type="button" onClick={() => input.current?.click()} disabled={analyzing} className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Choose a file</button>
         <input ref={input} type="file" className="sr-only" aria-label="Choose a file to analyse" onChange={(e) => void handleFile(e.target.files?.[0])} />
-        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}), including the inside of documents, archives and scripts. File contents are never uploaded. Only the links found inside and the hashes of embedded files are sent to the URL and hash lookups, and wording in another language is sent as text to the translator (Azure Translator).</p>
+        <p className="mt-3 text-xs text-faint">Analysed in memory in your browser (up to {fmtBytes(MAX_LOCAL_BYTES)}), including the inside of documents, archives and scripts. File contents are not uploaded unless you choose a VirusTotal scan. Otherwise only the links found inside and the hashes of embedded files are sent to the URL and hash lookups, and wording in another language is sent as text to the translator (Azure Translator).</p>
         {analyzing && <div className="mt-3 flex justify-center"><Spinner label="Analysing" /></div>}
         {localErr && <p role="alert" className="mt-3 text-sm text-rose">{localErr}</p>}
       </div>
