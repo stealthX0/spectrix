@@ -11,6 +11,7 @@
  *   trick; the one that names a malicious lookup result scores nothing itself, so nothing counts twice.
  */
 import { parseTargetUrl } from '../url';
+import { fragmentCarriesEmail } from '../aitmUrl';
 import { check, makeFinding } from './findings';
 import type { CheckResult, Finding } from './types';
 
@@ -52,15 +53,23 @@ export function qrUrlOf(text: string): string | null {
   return p.ok ? p.value.lookupUrl : null;
 }
 
-/** One link-stage entry per distinct decoded URL, best first (the order the codes were found). */
-export function qrLinks(codes: QrCode[]): { url: string; source: string }[] {
-  const out = new Map<string, string>();
+/**
+ * One link-stage entry per distinct decoded URL, best first (the order the codes were found). `url` is the lookup URL
+ * (no fragment); `fragmentEmail` says the code's own link carried an e-mail address in its `#fragment`, which quishing
+ * kits use to pre-fill the victim's address. The address itself is never kept.
+ */
+export function qrLinks(codes: QrCode[]): { url: string; source: string; fragmentEmail: boolean }[] {
+  const out = new Map<string, { source: string; fragmentEmail: boolean }>();
   for (const c of codes) {
     const u = qrUrlOf(c.text);
-    if (u && !out.has(u)) out.set(u, where(c));
+    if (!u) continue;
+    const frag = (() => { const p = parseTargetUrl(String(c.text).trim().slice(0, 2048)); return p.ok && fragmentCarriesEmail(p.value.fragment); })();
+    const cur = out.get(u);
+    if (cur) { cur.fragmentEmail ||= frag; continue; }
     if (out.size >= MAX_QR_LINKS) break;
+    out.set(u, { source: where(c), fragmentEmail: frag });
   }
-  return [...out].map(([url, source]) => ({ url, source }));
+  return [...out].map(([url, v]) => ({ url, ...v }));
 }
 
 export interface QrFindingContext {

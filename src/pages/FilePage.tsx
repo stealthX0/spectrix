@@ -137,7 +137,7 @@ function Reputation({ d }: { d: FileReputation }) {
       <Card>
         <div className="flex flex-wrap items-center gap-2">
           <code className="break-all font-mono text-[13px]">{d.hash}</code><CopyButton text={d.hash} /><Badge>{d.algo.toUpperCase()}</Badge>
-          {d.flags.map((f) => <Badge key={f} tone={/malicious|MalwareBazaar|abuser/i.test(f) ? 'bad' : /CIRCL/.test(f) ? 'good' : 'warn'}>{f}</Badge>)}
+          {d.flags.map((f) => <Badge key={f} tone={/malicious|MalwareBazaar|ThreatFox|abuser/i.test(f) ? 'bad' : /CIRCL/.test(f) ? 'good' : 'warn'}>{f}</Badge>)}
           {d.flags.length === 0 && <Badge tone="neutral">no source flags this file</Badge>}
         </div>
         <p className="mt-2 text-[11px] text-faint">Only the hash is sent to these services, never the file. Unknown to a source does not mean safe: new or rare malware is often unlisted.</p>

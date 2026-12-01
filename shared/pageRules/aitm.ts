@@ -24,14 +24,28 @@ const GATE_HOSTS: readonly string[] = ['challenges.cloudflare.com', 'hcaptcha.co
  */
 export const MS_SIGNIN_PATHS = /^\/(?:common|organizations|consumers|[0-9a-f-]{36}|[a-z0-9-]+\.onmicrosoft\.com)\/(?:oauth2\/(?:v2\.0\/)?(?:authorize|token)|login|reprocess|SAS\/(?:BeginAuth|EndAuth|ProcessAuth)|GetCredentialType)\b|^\/(?:common\/)?GetCredentialType\b|^\/kmsi\b|^\/appverify\b/i;
 
-const offMicrosoft = (host: string | null | undefined): host is string => !!host && !isMicrosoftHost(host) && !isMsIdentityHost(host);
+/**
+ * Microsoft-run customer sign-in hosts (Azure AD B2C and Entra External ID): every tenant's page lives on a sub-domain and
+ * legitimately answers /{tenant}.onmicrosoft.com/oauth2/... paths, so they are never "a third party relaying Microsoft".
+ */
+const MS_CUSTOMER_IDENTITY: readonly string[] = ['b2clogin.com', 'ciamlogin.com'];
+const isCustomerIdentityHost = (h: string): boolean => MS_CUSTOMER_IDENTITY.some((d) => h === d || h.endsWith(`.${d}`));
+const offMicrosoft = (host: string | null | undefined): host is string => !!host && !isMicrosoftHost(host) && !isMsIdentityHost(host) && !isCustomerIdentityHost(host.toLowerCase());
+/** A B2C user-flow request (`p=B2C_1_…` or a policy segment): a custom-domain B2C sign-in, not a relay of Microsoft's. */
+const isB2cFlow = (u: URL): boolean => /^b2c_1a?_/i.test(u.searchParams.get('p') ?? '') || /\/b2c_1a?_[^/]+\//i.test(u.pathname);
 const isGateHost = (h: string): boolean => GATE_HOSTS.some((g) => h === g || h.endsWith(`.${g}`));
 
-/** Microsoft sign-in field names and element ids present on the page. */
+/**
+ * Names too generic to point at Microsoft's sign-in on their own ("displayName" is a common profile field, "lightbox" a
+ * common UI class). The broader clone rule may use them; these AiTM rules need names only Microsoft's page uses.
+ */
+const GENERIC_KIT_NAMES: ReadonlySet<string> = new Set(['displayName', 'lightbox']);
+
+/** Microsoft sign-in field names and element ids present on the page (generic ones left out). */
 function kitNames(ctx: PageContext): string[] {
   const p = pageOf(ctx);
   const fields = ctx.capture.forms.flatMap((f) => [...f.inputs.map((i) => i.name ?? ''), ...f.hiddenNames]);
-  return [...new Set([...p.kit, ...fields].filter((n) => MS_KIT_NAMES.includes(n)))];
+  return [...new Set([...p.kit, ...fields].filter((n) => MS_KIT_NAMES.includes(n) && !GENERIC_KIT_NAMES.has(n)))];
 }
 
 /** 1. A Cloudflare Turnstile or hCaptcha gate on a page that carries Microsoft sign-in kit names, off Microsoft. */
@@ -60,7 +74,7 @@ export function aitmProxy(ctx: PageContext): UrlSignal[] {
   const urls = [c.finalUrl ?? '', ...c.documents.map((d) => d.url), ...c.requests.map((r) => r.url)];
   for (const raw of urls.slice(0, 500)) {
     const u = safeUrl(raw);
-    if (!u || u.hostname !== host) continue;
+    if (!u || u.hostname !== host || isB2cFlow(u)) continue;
     if (MS_SIGNIN_PATHS.test(u.pathname)) seen.add(u.pathname.slice(0, 120));
   }
   if (!seen.size) return [];
@@ -85,10 +99,11 @@ export function aitmCredentialPost(ctx: PageContext): UrlSignal[] {
   if (!offMicrosoft(host)) return [];
   const forms = c.forms.filter((f) => {
     const names = [...f.inputs.map((i) => i.name ?? ''), ...f.hiddenNames];
-    return f.actionHost === host && names.some((n) => n === 'loginfmt' || n === 'passwd') && (names.includes('flowToken') || names.includes('canary') || names.includes('passwd'));
+    // loginfmt / passwd plus a second Microsoft-only name; "passwd" alone is a common password-field name on any site.
+    return f.actionHost === host && names.some((n) => n === 'loginfmt' || n === 'passwd') && (names.includes('flowToken') || names.includes('canary') || (names.includes('loginfmt') && names.includes('passwd')));
   });
   // Script-sent credentials: a POST to the page's own host on a Microsoft sign-in path (GetCredentialType, /login).
-  const posts = c.requests.filter((r) => r.method.toUpperCase() === 'POST' && r.host === host && (() => { const u = safeUrl(r.url); return !!u && MS_SIGNIN_PATHS.test(u.pathname); })());
+  const posts = c.requests.filter((r) => r.method.toUpperCase() === 'POST' && r.host === host && (() => { const u = safeUrl(r.url); return !!u && !isB2cFlow(u) && MS_SIGNIN_PATHS.test(u.pathname); })());
   if (!forms.length && !posts.length) return [];
   return [sig('aitm-cred-post', 'high', 'high', `Microsoft sign-in fields are sent to ${host}, not to Microsoft`,
     `The page uses Microsoft’s own sign-in field names (loginfmt, passwd, flowToken) but sends them to ${host}. Microsoft’s real page posts only to its own sign-in hosts; a clone that posts to itself collects the password, and a proxy forwards it on to Microsoft to obtain the session.`,

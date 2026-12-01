@@ -12,7 +12,7 @@
  * reach private networks from Cloudflare's edge, which bounds the impact; keep this guard anyway.
  */
 import { ApiError } from './errors';
-import { resolve } from './doh';
+import { resolveMemo } from './doh';
 import { classifyIP, parseIP } from '../../shared/ip';
 import { isValidHostname } from '../../shared/domain';
 
@@ -21,8 +21,8 @@ const BLOCKED_SUFFIX = /\.(local|localhost|internal|lan|home|corp|intranet|priva
 
 export const USER_AGENT = 'Spectrix/1.0 (passive-network-diagnostics)';
 
-export async function resolveAddresses(host: string): Promise<string[]> {
-  const [a, aaaa] = await Promise.allSettled([resolve(host, 'A'), resolve(host, 'AAAA')]);
+export async function resolveAddresses(host: string, memo?: Map<string, Promise<unknown>>): Promise<string[]> {
+  const [a, aaaa] = await Promise.allSettled([resolveMemo(host, 'A', memo), resolveMemo(host, 'AAAA', memo)]);
   const out: string[] = [];
   for (const r of [a, aaaa]) {
     if (r.status === 'fulfilled') {
@@ -35,7 +35,7 @@ export async function resolveAddresses(host: string): Promise<string[]> {
   return out;
 }
 
-export async function assertPublicTarget(rawUrl: string): Promise<{ url: URL; addresses: string[] }> {
+export async function assertPublicTarget(rawUrl: string, memo?: Map<string, Promise<unknown>>): Promise<{ url: URL; addresses: string[] }> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -56,7 +56,7 @@ export async function assertPublicTarget(rawUrl: string): Promise<{ url: URL; ad
   if (host === 'localhost' || BLOCKED_SUFFIX.test(host) || !host.includes('.') || !isValidHostname(host)) {
     throw new ApiError(403, 'TARGET_NOT_ALLOWED', 'Target hostname is not a public internet name.');
   }
-  const addresses = await resolveAddresses(host);
+  const addresses = await resolveAddresses(host, memo);
   if (!addresses.length) throw new ApiError(422, 'DOES_NOT_RESOLVE', `${host} has no A/AAAA records.`);
   if (addresses.some((a) => !classifyIP(a)?.public)) {
     throw new ApiError(403, 'TARGET_NOT_ALLOWED', `${host} resolves to a private or reserved address.`);

@@ -35,12 +35,30 @@ export async function threatfoxHash(env: Env, hash: string): Promise<ThreatfoxIo
 
 /** ThreatFox IOCs at or above this confidence count as confirmation in a lookup (abuse.ch's own scale, 0 to 100). */
 export const THREATFOX_CONFIRMED = 75;
+/**
+ * An IOC last active longer ago than this is history, not confirmation: C2 domains are dropped, re-registered and parked,
+ * and IPs are reassigned (ThreatFox itself expires IOCs after about six months).
+ */
+export const THREATFOX_MAX_AGE_DAYS = 180;
 
-/** A one-line summary of IOCs for a finding: families, threat types and the highest confidence. */
-export function threatfoxSummary(iocs: ThreatfoxIoc[]): { families: string[]; types: string[]; confidence: number | null; reference: string | null } {
+/** ThreatFox timestamps look like "2026-11-21 10:00:00 UTC"; null when absent or unreadable. */
+export function threatfoxTime(s: unknown): number | null {
+  if (typeof s !== 'string' || !s.trim()) return null;
+  const t = Date.parse(s.trim().replace(/ UTC$/i, 'Z').replace(' ', 'T'));
+  return Number.isFinite(t) ? t : null;
+}
+
+/** A one-line summary of IOCs for a finding: families, threat types, the highest confidence and the newest activity. */
+export function threatfoxSummary(iocs: ThreatfoxIoc[], now = Date.now()): { families: string[]; types: string[]; confidence: number | null; reference: string | null; lastSeen: string | null; ageDays: number | null } {
   const families = [...new Set(iocs.map((i) => (typeof i.malware_printable === 'string' ? i.malware_printable.trim() : '')).filter((f) => f && !/^unknown( malware)?$/i.test(f)))].slice(0, 5);
   const types = [...new Set(iocs.map((i) => (typeof i.threat_type_desc === 'string' ? i.threat_type_desc.trim() : '')).filter(Boolean))].slice(0, 4);
   const levels = iocs.map((i) => i.confidence_level).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
   const id = iocs.find((i) => (typeof i.id === 'string' || typeof i.id === 'number') && /^\d{1,12}$/.test(String(i.id)))?.id;
-  return { families, types, confidence: levels.length ? Math.max(...levels) : null, reference: id !== undefined ? `https://threatfox.abuse.ch/ioc/${id}/` : null };
+  const times = iocs.map((i) => threatfoxTime(i.last_seen) ?? threatfoxTime(i.first_seen)).filter((t): t is number => t !== null);
+  const newest = times.length ? Math.max(...times) : null;
+  return {
+    families, types, confidence: levels.length ? Math.max(...levels) : null, reference: id !== undefined ? `https://threatfox.abuse.ch/ioc/${id}/` : null,
+    lastSeen: newest !== null ? new Date(newest).toISOString() : null,
+    ageDays: newest !== null ? Math.max(0, Math.floor((now - newest) / 86_400_000)) : null,
+  };
 }

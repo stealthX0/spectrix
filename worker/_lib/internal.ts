@@ -18,7 +18,7 @@ type Params = Record<string, string | number | boolean | null | undefined>;
 export async function callInternal<T>(
   ctx: Pick<Ctx, 'request' | 'env' | 'waitUntil'>,
   path: string,
-  opts: { params?: Params; body?: unknown } = {},
+  opts: { params?: Params; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<InternalResult<T>> {
   // Only the public lookup endpoints; never recurse into the workflow endpoints themselves.
   if (!path.startsWith('/api/') || path.startsWith('/api/phishing/') || path.startsWith('/api/graph/') || path.includes('..')) {
@@ -32,6 +32,7 @@ export async function callInternal<T>(
   const ip = ctx.request.headers.get('cf-connecting-ip');
   if (ip) headers.set('cf-connecting-ip', ip);
   if (opts.body !== undefined) headers.set('content-type', 'application/json');
+  for (const [k, v] of Object.entries(opts.headers ?? {})) headers.set(k, v);
   const request = new Request(url, { method, headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
 
   const { resolve } = await import('../routes'); // lazy: routes.ts imports the workflow endpoints that import this file

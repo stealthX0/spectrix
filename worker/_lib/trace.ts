@@ -14,7 +14,12 @@ import type { UrlTraceHop } from '../../shared/types';
  */
 export interface TraceResult { hops: UrlTraceHop[]; finalUrl: string | null; error?: string; hopLimitReached?: boolean }
 
-export async function traceUrl(start: string, opts: { maxHops?: number; timeoutMs?: number } = {}): Promise<TraceResult> {
+/**
+ * `dns`: answers shared with the rest of the invocation (see worker/_lib/subrequests.ts). `beforeHop(host)`: asked before
+ * each hop is requested; false stops the trace there like the hop limit (the caller's subrequest allowance ran out), and
+ * the unrequested URL is returned as `finalUrl` with `hopLimitReached`.
+ */
+export async function traceUrl(start: string, opts: { maxHops?: number; timeoutMs?: number; dns?: Map<string, Promise<unknown>>; beforeHop?: (host: string) => boolean } = {}): Promise<TraceResult> {
   const { maxHops = 8, timeoutMs = 10_000 } = opts;
   const deadline = Date.now() + timeoutMs;
   const hops: UrlTraceHop[] = [];
@@ -24,10 +29,15 @@ export async function traceUrl(start: string, opts: { maxHops?: number; timeoutM
   for (let i = 0; i < maxHops; i++) {
     if (seen.has(current)) return { hops, finalUrl: current, error: 'Redirect loop detected.' };
     seen.add(current);
+    if (opts.beforeHop) {
+      let host = '';
+      try { host = new URL(current).hostname; } catch { /* assertPublicTarget reports it */ }
+      if (!opts.beforeHop(host)) return { hops, finalUrl: current, error: 'Stopped early: this request’s subrequest allowance is used up (the next URL was not requested).', hopLimitReached: true };
+    }
 
     let target: { url: URL; addresses: string[] };
     try {
-      target = await assertPublicTarget(current);
+      target = await assertPublicTarget(current, opts.dns);
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Target not allowed.';
       hops.push({ url: current, status: null, location: null, ip: null, ms: 0, contentType: null, download: false, error: msg });

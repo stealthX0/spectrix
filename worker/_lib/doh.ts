@@ -82,6 +82,22 @@ export async function resolve(name: string, type: RecordType, order: Resolver['i
   throw last instanceof ApiError ? last : new ApiError(502, 'UPSTREAM_ERROR', 'All DNS resolvers failed.');
 }
 
+/**
+ * resolve(), memoised per invocation when a memo is given (keyed by type and name): the URL lookup's DNS source and the
+ * redirect trace's private-address check share answers instead of spending two subrequests on the same question.
+ */
+export function resolveMemo(name: string, type: RecordType, memo?: Map<string, Promise<unknown>>): Promise<DnsAnswer> {
+  if (!memo) return resolve(name, type);
+  const key = `${type}:${name.toLowerCase()}`;
+  let p = memo.get(key) as Promise<DnsAnswer> | undefined;
+  if (!p) {
+    p = resolve(name, type);
+    memo.set(key, p);
+    p.catch(() => memo.delete(key)); // a failed answer may be retried
+  }
+  return p;
+}
+
 /** Convenience: resolve to a list of data strings; NXDOMAIN/NOERROR-empty give []. */
 export async function resolveData(name: string, type: RecordType): Promise<string[]> {
   const r = await resolve(name, type);

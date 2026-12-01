@@ -13,7 +13,9 @@ BROWSERLESS_API_KEY_2=
 BROWSERLESS_API_KEY_3=
 # abuse.ch Auth-Key (free): URLhaus, MalwareBazaar and ThreatFox.
 ABUSECH_AUTH_KEY=
-# Threat feeds need no key. Switch lists off with a comma-separated list (feodo, spamhausdrop, torexit, phishdb, m365endpoints).
+# Threat feeds need no key. Switch lists off with a comma-separated list (feodo, spamhausdrop, torexit, m365endpoints).
 FEEDS_DISABLED=
-# Optional GUID identifying this deployment to Microsoft's 365 endpoint web service.
+# Optional GUID identifying this deployment to Microsoft's 365 endpoint web service (otherwise generated once, kept in KV).
 M365_CLIENT_REQUEST_ID=
+# Subrequests per request: 50 on the Workers Free plan (default); raise on a paid plan, e.g. 1000.
+SUBREQUEST_LIMIT=

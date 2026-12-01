@@ -16,6 +16,7 @@ import { onRequestPost as ipRange } from '../worker/api/util/ip-range';
 import { onRequest as middleware } from '../worker/middleware';
 import { resetRateLimitMemory } from '../worker/_lib/ratelimit';
 import { feedWorld } from './fixtures/feeds';
+import { resetFeedMemory } from '../worker/_lib/feeds';
 
 type Fn = (c: never) => Response | Promise<Response>;
 const call = async (fn: unknown, path: string, init?: RequestInit & { env?: Record<string, unknown> }) => {
@@ -29,6 +30,7 @@ let mf: ReturnType<typeof mockFetch> | undefined;
 afterEach(() => {
   mf?.restore();
   resetRateLimitMemory(); // provider quota budgets live in module memory; keep tests independent
+  resetFeedMemory(); // so does the feed hub's copy and its failure back-off
 });
 
 describe('error envelope', () => {

@@ -3,12 +3,13 @@ import { dmyUtc } from '../../../shared/dates';
 import { ApiError, badInput } from '../../_lib/errors';
 import { bodyParams, param } from '../../_lib/input';
 import { USER_AGENT, fetchJson } from '../../_lib/safeFetch';
-import { SECURITY_RESOLVER, dohQuery, queryEndpoint } from '../../_lib/doh';
+import { SECURITY_RESOLVER, dohQuery, queryEndpoint, resolveMemo } from '../../_lib/doh';
 import { base64Url, postForm, postJson, skipped, track } from '../../_lib/providers';
 import { budgetClientOf, takeProviderBudget } from '../../_lib/ratelimit';
 import { traceUrl } from '../../_lib/trace';
-import { checkFeeds, feedSignals } from '../../_lib/feeds';
-import { THREATFOX_CONFIRMED, threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
+import { checkFeeds, feedLoadCost, feedSignals, feedsToCheck } from '../../_lib/feeds';
+import { ALLOWANCE_REASON, HOP_COST, SOURCE_COST, SubrequestBudget, budgetFor, type DnsMemo } from '../../_lib/subrequests';
+import { THREATFOX_CONFIRMED, THREATFOX_MAX_AGE_DAYS, threatfoxIocs, threatfoxSummary } from '../../_lib/intel/threatfox';
 import { oauthUrlSignals } from '../../../shared/oauthMs';
 import { aitmUrlSignals } from '../../../shared/aitmUrl';
 import type { Env } from '../../_lib/env';
@@ -248,11 +249,12 @@ async function urlscan(env: Env, p: ParsedUrl): Promise<{ data: NonNullable<Inte
   return { data, signals };
 }
 
-async function cloudflareDns(p: ParsedUrl): Promise<{ data: NonNullable<Intel['cloudflareDns']>; domain: { resolves: boolean | null; addresses: string[] }; signals: UrlSignal[] }> {
+async function cloudflareDns(p: ParsedUrl, dns?: DnsMemo): Promise<{ data: NonNullable<Intel['cloudflareDns']>; domain: { resolves: boolean | null; addresses: string[] }; signals: UrlSignal[] }> {
+  // The normal answers are shared with the redirect trace's private-address check (same questions, asked once).
   const [nA, sA, nAAAA, sAAAA] = await Promise.allSettled([
-    dohQuery(p.host, 'A', 'cloudflare'),
+    resolveMemo(p.host, 'A', dns),
     queryEndpoint(SECURITY_RESOLVER, p.host, 'A'),
-    dohQuery(p.host, 'AAAA', 'cloudflare'),
+    resolveMemo(p.host, 'AAAA', dns),
     queryEndpoint(SECURITY_RESOLVER, p.host, 'AAAA'),
   ]);
   if (nA.status === 'rejected' && sA.status === 'rejected') throw nA.reason;
@@ -324,18 +326,23 @@ async function trancoRank(domain: string): Promise<{ rank: number | null; date: 
   return latest ? { rank: latest.rank!, date: latest.date! } : { rank: null, date: null };
 }
 
-/** ThreatFox IOCs for the URL's host (domain or IP). A listing at or above THREATFOX_CONFIRMED confidence is confirmation. */
+/**
+ * ThreatFox IOCs for the URL's host (domain or IP). A listing at or above THREATFOX_CONFIRMED confidence that was active
+ * within THREATFOX_MAX_AGE_DAYS is confirmation; an older or less certain one is a high signal only.
+ */
 async function threatfox(env: Env, p: ParsedUrl): Promise<{ listed: boolean; signals: UrlSignal[] }> {
   const iocs = await threatfoxIocs(env, { type: p.isIp ? 'ip' : 'domain', value: p.host });
   if (!iocs.length) return { listed: false, signals: [] };
   const t = threatfoxSummary(iocs);
-  const strong = (t.confidence ?? 0) >= THREATFOX_CONFIRMED;
-  const detail = [t.families.length && `Malware: ${t.families.join(', ')}`, t.types.length && `Type: ${t.types.join(', ')}`, t.confidence !== null && `Confidence ${t.confidence}%`].filter(Boolean).join(' · ');
+  const old = t.ageDays !== null && t.ageDays > THREATFOX_MAX_AGE_DAYS;
+  const strong = (t.confidence ?? 0) >= THREATFOX_CONFIRMED && !old;
+  const detail = [t.families.length && `Malware: ${t.families.join(', ')}`, t.types.length && `Type: ${t.types.join(', ')}`, t.confidence !== null && `Confidence ${t.confidence}%`, t.lastSeen && `Last active ${t.lastSeen.slice(0, 10)}`].filter(Boolean).join(' · ');
+  const why = strong ? '' : old ? ` · Last active more than ${THREATFOX_MAX_AGE_DAYS} days ago: the host may have changed hands since, so this is history, not confirmation.` : ' · Below the confidence ThreatFox needs to count as confirmation.';
   return {
     listed: true,
     signals: [sig('threatfox', strong ? 'threatfox-listed' : 'threatfox-listed-low', strong ? 'critical' : 'high',
       `ThreatFox lists ${p.isIp ? 'this address' : `the host ${p.host}`} as malware infrastructure`,
-      `${detail}${strong ? '' : ' · Below the confidence ThreatFox needs to count as confirmation.'}`, { ...(strong ? { confirmed: true } : {}), ...(t.reference ? { link: t.reference } : {}) })],
+      `${detail}${why}`, { ...(strong ? { confirmed: true } : {}), ...(t.reference ? { link: t.reference } : {}) })],
   };
 }
 
@@ -343,8 +350,14 @@ async function threatfox(env: Env, p: ParsedUrl): Promise<{ listed: boolean; sig
 
 interface Gathered { signals: UrlSignal[]; intel: Intel; domain: Domain | null; providers: ProviderStatus[] }
 
-/** Runs every available source for one URL. `suffix` tags provider names for the final-destination pass. */
-async function gather(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, p: ParsedUrl, suffix = '', clientId: string | null = null): Promise<Gathered> {
+/**
+ * Runs every available source for one URL. `suffix` tags provider names for the final-destination pass.
+ *
+ * `budget`: the invocation's subrequest allowance (worker/_lib/subrequests.ts). Sources are funded in priority order:
+ * the reputation lists, DNS and the threat feeds first; urlscan, Pulsedive, RDAP and Tranco only from what is left after
+ * the feeds are covered. A source that does not fit is a visible skipped step.
+ */
+async function gather(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, p: ParsedUrl, suffix = '', clientId: string | null = null, budget: SubrequestBudget = new SubrequestBudget(Infinity), dnsMemo?: DnsMemo): Promise<Gathered> {
   const env = ctx.env;
   const providers: ProviderStatus[] = [];
   const intel: Intel = { urlhaus: null, safeBrowsing: null, cloudflareDns: null, virustotal: null, pulsedive: null, urlscan: null };
@@ -360,16 +373,29 @@ async function gather(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, p
     return track(providers, label, fn);
   };
 
+  // Which sources run, decided up front in priority order against the subrequest allowance.
+  const domainHost = !p.isIp && !p.platform && !!p.registrableDomain;
+  const wanted: Record<keyof typeof SOURCE_COST, boolean> = {
+    urlhaus: !!env.ABUSECH_AUTH_KEY, safebrowsing: !!env.GOOGLE_SAFE_BROWSING_API_KEY, virustotal: !!env.VIRUSTOTAL_API_KEY,
+    threatfox: !!env.ABUSECH_AUTH_KEY, cfdns: !p.isIp, urlscan: !p.isIp, pulsedive: !!env.PULSEDIVE_API_KEY, rdap: domainHost, tranco: domainHost,
+  };
+  const funded = new Set<keyof typeof SOURCE_COST>();
+  for (const k of ['urlhaus', 'safebrowsing', 'virustotal', 'threatfox', 'cfdns'] as const) if (wanted[k] && budget.take(SOURCE_COST[k])) funded.add(k);
+  // The threat feeds come next (checked after the sources below, so their cost is held back here).
+  const feedNeed = feedsToCheck(p.isIp ? { ip: p.host, anyResolved: false } : { domain: p.host, anyResolved: true }).reduce((n, d) => n + feedLoadCost(d, env), 0);
+  for (const k of ['urlscan', 'pulsedive', 'rdap', 'tranco'] as const) if (wanted[k] && budget.left - feedNeed >= SOURCE_COST[k] && budget.take(SOURCE_COST[k])) funded.add(k);
+  const run = <T>(k: keyof typeof SOURCE_COST, label: string, go: () => Promise<T | null>): Promise<T | null> | null => (funded.has(k) ? go() : skipped(providers, name(label), ALLOWANCE_REASON));
+
   const [uh, gsb, vt, pd, us, dns, age, rank, tf] = await Promise.all([
-    env.ABUSECH_AUTH_KEY ? track(providers, name(N.urlhaus), () => urlhaus(env, p)) : skipped(providers, name(N.urlhaus), 'No ABUSECH_AUTH_KEY configured'),
-    env.GOOGLE_SAFE_BROWSING_API_KEY ? budgeted('safebrowsing', name(N.gsb), () => safeBrowsing(env, p)) : skipped(providers, name(N.gsb), 'No GOOGLE_SAFE_BROWSING_API_KEY configured'),
-    env.VIRUSTOTAL_API_KEY ? budgeted('virustotal', name(N.vt), () => virusTotal(env, p)) : skipped(providers, name(N.vt), 'No VIRUSTOTAL_API_KEY configured'),
-    env.PULSEDIVE_API_KEY ? budgeted('pulsedive', name(N.pd), () => pulsedive(env, p)) : skipped(providers, name(N.pd), 'No PULSEDIVE_API_KEY configured'),
-    p.isIp ? null : budgeted('urlscan', name(N.urlscan), () => urlscan(env, p)),
-    p.isIp ? null : track(providers, name(N.cfdns), () => cloudflareDns(p)),
-    p.isIp || p.platform || !p.registrableDomain ? null : track(providers, name(N.rdap), () => rdapAge(p.registrableDomain!)),
-    p.isIp || p.platform || !p.registrableDomain ? null : budgeted('tranco', name(N.tranco), () => trancoRank(p.registrableDomain!)),
-    env.ABUSECH_AUTH_KEY ? budgeted('threatfoxlookup', name(N.threatfox), () => threatfox(env, p)) : skipped(providers, name(N.threatfox), 'No ABUSECH_AUTH_KEY configured'),
+    env.ABUSECH_AUTH_KEY ? run('urlhaus', N.urlhaus, () => track(providers, name(N.urlhaus), () => urlhaus(env, p))) : skipped(providers, name(N.urlhaus), 'No ABUSECH_AUTH_KEY configured'),
+    env.GOOGLE_SAFE_BROWSING_API_KEY ? run('safebrowsing', N.gsb, () => budgeted('safebrowsing', name(N.gsb), () => safeBrowsing(env, p))) : skipped(providers, name(N.gsb), 'No GOOGLE_SAFE_BROWSING_API_KEY configured'),
+    env.VIRUSTOTAL_API_KEY ? run('virustotal', N.vt, () => budgeted('virustotal', name(N.vt), () => virusTotal(env, p))) : skipped(providers, name(N.vt), 'No VIRUSTOTAL_API_KEY configured'),
+    env.PULSEDIVE_API_KEY ? run('pulsedive', N.pd, () => budgeted('pulsedive', name(N.pd), () => pulsedive(env, p))) : skipped(providers, name(N.pd), 'No PULSEDIVE_API_KEY configured'),
+    p.isIp ? null : run('urlscan', N.urlscan, () => budgeted('urlscan', name(N.urlscan), () => urlscan(env, p))),
+    p.isIp ? null : run('cfdns', N.cfdns, () => track(providers, name(N.cfdns), () => cloudflareDns(p, dnsMemo))),
+    !domainHost ? null : run('rdap', N.rdap, () => track(providers, name(N.rdap), () => rdapAge(p.registrableDomain!))),
+    !domainHost ? null : run('tranco', N.tranco, () => budgeted('tranco', name(N.tranco), () => trancoRank(p.registrableDomain!))),
+    env.ABUSECH_AUTH_KEY ? run('threatfox', N.threatfox, () => budgeted('threatfoxlookup', name(N.threatfox), () => threatfox(env, p))) : skipped(providers, name(N.threatfox), 'No ABUSECH_AUTH_KEY configured'),
   ]);
 
   if (uh) { intel.urlhaus = uh.data; signals.push(...uh.signals); }
@@ -381,7 +407,7 @@ async function gather(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, p
   if (tf) signals.push(...tf.signals);
 
   // Public block and context lists (worker/_lib/feeds): the host itself, and for a domain the addresses it resolves to.
-  const feedHits = await checkFeeds(ctx, providers, p.isIp ? { ip: p.host } : { domain: p.host, registrable: p.registrableDomain, resolved: dns?.domain.addresses ?? [] }, { suffix });
+  const feedHits = await checkFeeds(ctx, providers, p.isIp ? { ip: p.host } : { domain: p.host, registrable: p.registrableDomain, resolved: dns?.domain.addresses ?? [] }, { suffix, budget });
   signals.push(...feedSignals(feedHits));
 
   if (!p.isIp) {
@@ -424,7 +450,9 @@ export const onRequestPost = route(async (ctx) => {
   const value = await (async () => {
     const heur = [...analyzeUrlHeuristics(p), ...aitmUrlSignals(p)];
     const clientId = budgetClientOf(ctx.request);
-    const main = await gather(ctx, p, '', clientId);
+    const budget = budgetFor(env, ctx.request);
+    const dnsMemo: DnsMemo = new Map();
+    const main = await gather(ctx, p, '', clientId, budget, dnsMemo);
     const signals: UrlSignal[] = [...heur, ...main.signals];
     const providers: ProviderStatus[] = [...main.providers];
     let traceOut: UrlLookup['trace'] = null;
@@ -437,7 +465,17 @@ export const onRequestPost = route(async (ctx) => {
       traceOut = { performed: false, hops: [], finalUrl: null, error: PASSIVE_TRACE_REASON };
     } else {
       const t0 = Date.now();
-      const tr = await traceUrl(p.lookupUrl);
+      // Up to TRACE_MAX_HOPS redirects (default 5), and only while the final destination's core checks stay affordable.
+      const keys = Number(!!env.ABUSECH_AUTH_KEY) * (SOURCE_COST.urlhaus + SOURCE_COST.threatfox) + Number(!!env.GOOGLE_SAFE_BROWSING_API_KEY) + Number(!!env.VIRUSTOTAL_API_KEY);
+      const finalCore = keys + SOURCE_COST.cfdns;
+      const maxHops = Math.min(8, Math.max(1, Number(env.TRACE_MAX_HOPS) || 5));
+      const tr = await traceUrl(p.lookupUrl, {
+        maxHops, dns: dnsMemo,
+        beforeHop: (host) => {
+          const cost = HOP_COST - (dnsMemo.has(`A:${host.toLowerCase()}`) ? 1 : 0) - (dnsMemo.has(`AAAA:${host.toLowerCase()}`) ? 1 : 0);
+          return budget.left - cost >= finalCore && budget.take(cost);
+        },
+      });
       providers.push({ name: N.trace, ok: !tr.error || tr.hops.length > 0, ms: Date.now() - t0, ...(tr.error ? { error: tr.error } : {}) });
       traceOut = { performed: true, hops: tr.hops, finalUrl: tr.finalUrl, ...(tr.error ? { error: tr.error } : {}) };
 
@@ -458,11 +496,12 @@ export const onRequestPost = route(async (ctx) => {
 
       // The destination is what the victim actually reaches, so check it as well (one level only, never recursive).
       if (fp && fp.lookupUrl !== p.lookupUrl) {
-        const fin = await gather(ctx, fp, FINAL, clientId);
+        const fin = await gather(ctx, fp, FINAL, clientId, budget, dnsMemo);
         const prefix = (s: UrlSignal): UrlSignal => ({ ...s, id: `final-${s.id}`, title: `Final destination: ${s.title}` });
         signals.push(...[...analyzeUrlHeuristics(fp), ...aitmUrlSignals(fp)].filter((s) => s.severity !== 'info').map(prefix), ...fin.signals.filter((s) => s.severity !== 'info').map(prefix));
         // keep the final-URL results, but not the "no key configured" noise a second time
-        providers.push(...fin.providers.filter((x) => !(x.skipped && /No \w+ configured/.test(x.error ?? ''))));
+        // (nor a feed switched off for the deployment, which says the same thing twice)
+        providers.push(...fin.providers.filter((x) => !(x.skipped && /No \w+ configured|FEEDS_(?:DISABLED|ENABLED)/.test(x.error ?? ''))));
       }
     }
 
@@ -484,13 +523,16 @@ export const onRequestPost = route(async (ctx) => {
       threatfox: okOf(N.threatfox),
     };
     const checked = Object.values(checkedBy).filter(Boolean).length;
-    const a = assessUrl(signals, checked, attempted, Number(checkedBy.urlhaus) + Number(checkedBy.safebrowsing) + Number(checkedBy.threatfox));
+    // Authoritative = lists that judge this exact URL. ThreatFox only knows hosts (malware C2 and payload hosts), so a clean
+    // answer from it counts as a check, not as an authoritative all-clear for the URL.
+    const a = assessUrl(signals, checked, attempted, Number(checkedBy.urlhaus) + Number(checkedBy.safebrowsing));
 
     const out: UrlLookup = {
       input: p.input, url: p.url, lookupUrl: p.lookupUrl,
       parts: { scheme: p.scheme, host: p.host, hostUnicode: p.hostUnicode, isIp: p.isIp, ipObfuscated: p.ipObfuscated, port: p.port, path: p.path, query: p.query.slice(0, 300), hasUserinfo: p.hasUserinfo, registrableDomain: p.registrableDomain, tld: p.tld, platform: p.platform },
       verdict: a.verdict, score: a.score, confidence: a.confidence, summary: a.summary, checked, attempted,
       signals: sortSignals(signals), intel: main.intel, domain: main.domain, trace: traceOut, providers,
+      subrequests: { used: budget.used, limit: budget.limit },
     };
     return out;
   })();

@@ -508,7 +508,10 @@ const PROVIDERS = [
   { id: 'malwarebazaar', label: 'MalwareBazaar', match: /^MalwareBazaar/i },
   { id: 'circl', label: 'CIRCL hashlookup', match: /^CIRCL/i },
   { id: 'hybrid', label: 'Hybrid Analysis', match: /^Hybrid/i },
+  { id: 'threatfox', label: 'ThreatFox', match: /^ThreatFox/i },
 ] as const;
+/** ThreatFox links a payload hash to a malware family; at this confidence (abuse.ch's scale) it counts like a MalwareBazaar listing. */
+const THREATFOX_HASH_CONFIRMED = 75;
 
 export interface ReputationContext { index: number; filename?: string | null }
 
@@ -526,6 +529,8 @@ export function convertFileReputation(rep: FileReputation, ctx: ReputationContex
   const mb = rep.malwarebazaar?.observed ? rep.malwarebazaar : null;
   const hy = rep.hybrid?.observed ? rep.hybrid : null;
   const ci = rep.circl;
+  const tf = rep.threatfox?.listed ? rep.threatfox : null;
+  const tfStrong = !!tf && (tf.confidence ?? 0) >= THREATFOX_HASH_CONFIRMED;
   const base = { dimension: 'attachment' as const, exactness: 'exact' as const, trust: 'independently_verified' as const, indicator: { type: 'hash' as const, value: hash } };
 
   const hyVerdict = hy?.verdict ?? '';
@@ -534,29 +539,30 @@ export function convertFileReputation(rep: FileReputation, ctx: ReputationContex
   const evidence: string[] = [];
   if (mb) evidence.push(`MalwareBazaar: listed${mb.signature ? ` as ${mb.signature}` : ''}${mb.firstSeen ? `, first seen ${mb.firstSeen}` : ''}`);
   if (vt && (vt.malicious > 0 || vt.suspicious > 0)) evidence.push(`VirusTotal: ${vt.malicious} of ${vtTotal(vt)} engines flag it as malicious${vt.suspicious ? `, ${vt.suspicious} as suspicious` : ''}${vt.threatLabel ? `; threat label ${vt.threatLabel}` : ''}`);
+  if (tf) evidence.push(`ThreatFox: linked to ${tf.families.length ? tf.families.join(', ') : 'malware'}${tf.confidence !== null ? ` (confidence ${tf.confidence}%)` : ''}${tf.reference ? ` · ${tf.reference}` : ''}`);
   if (hy && (hyMalicious || hySuspicious)) evidence.push(`Hybrid Analysis: ${hyVerdict}${hy.threatScore !== null ? ` (threat score ${hy.threatScore})` : ''}${hy.family ? `, family ${hy.family}` : ''}`);
-  const threatNames = [...new Set([vt?.threatLabel, mb?.signature, hy?.family].filter(Boolean) as string[])];
+  const threatNames = [...new Set([vt?.threatLabel, mb?.signature, hy?.family, ...(tf?.families ?? [])].filter(Boolean) as string[])];
   const observedAt = isoDate(vt?.lastAnalysis) ?? isoDate(mb?.firstSeen);
 
   const findings: Finding[] = [];
-  const critical = !!mb || (vt?.malicious ?? 0) >= 10 || ((vt?.malicious ?? 0) >= 5 && !!vt?.threatLabel) || hyMalicious;
+  const critical = !!mb || (vt?.malicious ?? 0) >= 10 || ((vt?.malicious ?? 0) >= 5 && !!vt?.threatLabel) || hyMalicious || tfStrong;
   const high = !critical && !!vt && vt.malicious >= 3 && vt.malicious <= 9;
-  const suspicious = !critical && !high && (((vt?.malicious ?? 0) >= 1) || (vt?.suspicious ?? 0) >= 3 || hySuspicious || !!ci?.knownMalicious);
+  const suspicious = !critical && !high && (((vt?.malicious ?? 0) >= 1) || (vt?.suspicious ?? 0) >= 3 || hySuspicious || !!ci?.knownMalicious || !!tf);
 
   if (critical || high) {
     const multiEngine = !!vt && vt.malicious >= 3;
     findings.push(makeFinding({
       ...base, id: 'attachment_hash_malicious', severity: critical ? 'critical' : 'high', observedAt,
-      source: mb ? 'MalwareBazaar' : multiEngine ? 'VirusTotal' : 'Hybrid Analysis', reliability: mb || multiEngine ? 'high' : 'medium',
-      title: mb ? `This exact file is a known malware sample${mb.signature ? ` (${mb.signature})` : ''}` : multiEngine ? `${vt!.malicious} of ${vtTotal(vt!)} antivirus engines flag this exact file as malicious` : `Sandbox verdict for this exact file: ${hyVerdict}`,
+      source: mb ? 'MalwareBazaar' : multiEngine ? 'VirusTotal' : tfStrong ? 'ThreatFox' : 'Hybrid Analysis', reliability: mb || multiEngine || tfStrong ? 'high' : 'medium',
+      title: mb ? `This exact file is a known malware sample${mb.signature ? ` (${mb.signature})` : ''}` : multiEngine ? `${vt!.malicious} of ${vtTotal(vt!)} antivirus engines flag this exact file as malicious` : tfStrong ? `This exact file is a known malware payload${tf!.families.length ? ` (${tf!.families.join(', ')})` : ''}` : `Sandbox verdict for this exact file: ${hyVerdict}`,
       detail: `The file ${label} matches a hash that threat-intelligence sources report as malware${threatNames.length ? ` (${threatNames.join(', ')})` : ''}. This describes the file; whether the email is malicious is decided separately.`,
       evidence,
     }));
   } else if (suspicious) {
     findings.push(makeFinding({
       ...base, id: 'attachment_hash_suspicious', severity: 'medium', observedAt, reliability: 'medium',
-      source: vt && (vt.malicious > 0 || vt.suspicious >= 3) ? 'VirusTotal' : hy ? 'Hybrid Analysis' : 'CIRCL hashlookup',
-      title: vt && vt.malicious > 0 ? `${vt.malicious} of ${vtTotal(vt)} antivirus engine${vt.malicious === 1 ? '' : 's'} flag this exact file` : vt && vt.suspicious >= 3 ? `${vt.suspicious} of ${vtTotal(vt)} antivirus engines flag this exact file as suspicious` : hySuspicious ? `Sandbox verdict for this exact file: ${hyVerdict}` : 'CIRCL hashlookup flags this exact file',
+      source: vt && (vt.malicious > 0 || vt.suspicious >= 3) ? 'VirusTotal' : hySuspicious ? 'Hybrid Analysis' : tf ? 'ThreatFox' : 'CIRCL hashlookup',
+      title: vt && vt.malicious > 0 ? `${vt.malicious} of ${vtTotal(vt)} antivirus engine${vt.malicious === 1 ? '' : 's'} flag this exact file` : vt && vt.suspicious >= 3 ? `${vt.suspicious} of ${vtTotal(vt)} antivirus engines flag this exact file as suspicious` : hySuspicious ? `Sandbox verdict for this exact file: ${hyVerdict}` : tf ? `ThreatFox links this exact file to ${tf.families.length ? tf.families.join(', ') : 'malware'} (below its confirmation confidence)` : 'CIRCL hashlookup flags this exact file',
       detail: 'One or two detections can be generic heuristics or false positives; look at which engines flagged it before drawing conclusions.',
       evidence: ci?.knownMalicious ? [...evidence, `CIRCL hashlookup: ${ci.knownMalicious}`] : evidence,
     }));
@@ -567,7 +573,7 @@ export function convertFileReputation(rep: FileReputation, ctx: ReputationContex
       detail: `It matches a file seen in software and reference collections${ci.fileName ? ` (${ci.fileName})` : ''}. That is mitigating context only: it does not prove this attachment is harmless here, since attackers also send genuine files.`,
       evidence: [hash],
     }));
-  } else if (!vt && !mb && !hy) {
+  } else if (!vt && !mb && !hy && !tf) {
     const responded = rep.providers.filter((p) => p.ok && !p.skipped).length;
     const unavailable = rep.providers.filter((p) => !p.ok).length;
     if (responded > 0) {
@@ -590,6 +596,7 @@ export function convertFileReputation(rep: FileReputation, ctx: ReputationContex
       if (def.id === 'virustotal') result = rep.virustotal?.observed ? `${rep.virustotal.malicious} of ${vtTotal(rep.virustotal)} engines flag it` : 'not seen';
       else if (def.id === 'malwarebazaar') result = rep.malwarebazaar?.observed ? 'listed as a malware sample' : 'not listed';
       else if (def.id === 'circl') result = rep.circl?.known ? (rep.circl.knownMalicious ? 'flagged as known malicious' : 'known file') : 'not in the known-files database';
+      else if (def.id === 'threatfox') result = rep.threatfox?.listed ? `linked to ${rep.threatfox.families.join(', ') || 'malware'}${rep.threatfox.confidence !== null ? ` (${rep.threatfox.confidence}%)` : ''}` : 'not listed';
       else result = rep.hybrid?.observed ? (rep.hybrid.verdict ?? 'report found') : 'no report';
     }
     checks.push({ ...check(`attach.${ctx.index}.hash.${def.id}`, 'attachments', `${def.label} hash lookup: ${label}`, status, result, p.error ? p.error.slice(0, 200) : undefined), ...(p.ms ? { ms: p.ms } : {}) });
@@ -597,7 +604,7 @@ export function convertFileReputation(rep: FileReputation, ctx: ReputationContex
   return { findings, checks };
 }
 
-/** All four provider rows marked failed, for when the lookup as a whole could not run. Never a clean result. */
+/** Every provider's row marked failed, for when the lookup as a whole could not run. Never a clean result. */
 export const failedReputationChecks = (ctx: ReputationContext, message: string): CheckResult[] =>
   PROVIDERS.map((p) => check(`attach.${ctx.index}.hash.${p.id}`, 'attachments', `${p.label} hash lookup: ${ctx.filename ?? `attachment ${ctx.index + 1}`}`, 'failed', null, message.slice(0, 200)));
 

@@ -140,17 +140,20 @@ export default function IpPage() {
                 <Card title="Threat feeds" className="md:col-span-2">
                   {(() => {
                     const feedSteps = d.providers.filter((p) => /^(Feodo Tracker|Spamhaus DROP|Tor exit nodes|Microsoft 365 IP ranges|ThreatFox)/.test(p.name));
-                    const failed = feedSteps.filter((p) => !p.ok);
+                    // A stale copy still answered (its hit, if any, is listed above): only feeds with no answer at all are "not checked".
+                    const failed = feedSteps.filter((p) => !p.ok && !/^Checked against a copy/.test(p.error ?? ''));
+                    const stale = feedSteps.filter((p) => !p.ok && /^Checked against a copy/.test(p.error ?? ''));
                     return (
                       <div className="space-y-2">
                         {d.threatfox?.listed && (
-                          <p className="text-sm"><Badge tone={(d.threatfox.confidence ?? 0) >= 75 ? 'bad' : 'warn'}>ThreatFox</Badge> Listed as malware infrastructure{d.threatfox.families.length ? `: ${d.threatfox.families.join(', ')}` : ''}{d.threatfox.confidence !== null ? ` (confidence ${d.threatfox.confidence}%)` : ''}{d.threatfox.reference && <> · <a href={d.threatfox.reference} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">open</a></>}</p>
+                          <p className="text-sm"><Badge tone={(d.threatfox.confidence ?? 0) >= 75 && (d.threatfox.ageDays ?? 0) <= 180 ? 'bad' : 'warn'}>ThreatFox</Badge> Listed as malware infrastructure{d.threatfox.families.length ? `: ${d.threatfox.families.join(', ')}` : ''}{d.threatfox.confidence !== null ? ` (confidence ${d.threatfox.confidence}%)` : ''}{d.threatfox.lastSeen ? `, last active ${d.threatfox.lastSeen.slice(0, 10)}${(d.threatfox.ageDays ?? 0) > 180 ? ' (old listing: the address may have been reassigned)' : ''}` : ''}{d.threatfox.reference && <> · <a href={d.threatfox.reference} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">open</a></>}</p>
                         )}
                         {(d.feeds ?? []).map((f) => (
                           <p key={f.id} className="text-sm"><Badge tone={f.weight === 'confirmed' ? 'bad' : f.weight === 'strong' ? 'bad' : f.weight === 'weak' ? 'warn' : 'info'}>{f.label}</Badge> {f.means}{f.stale ? ' (matched a cached copy: the refresh failed)' : ''}</p>
                         ))}
                         {!d.threatfox?.listed && !(d.feeds ?? []).length && <p className="text-sm text-muted">Not on any of the {feedSteps.length - failed.length} feed{feedSteps.length - failed.length === 1 ? '' : 's'} that answered. That is not a clean verdict: these lists only hold known infrastructure.</p>}
                         {failed.length > 0 && <p className="text-[11px] text-amber">Not checked: {failed.map((p) => `${p.name} (${p.error ?? 'failed'})`).join('; ')}</p>}
+                        {stale.length > 0 && <p className="text-[11px] text-amber">Checked against an older copy (the refresh failed): {stale.map((p) => p.name).join(', ')}</p>}
                       </div>
                     );
                   })()}

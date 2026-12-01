@@ -98,6 +98,9 @@ async function download(env: Env): Promise<string[]> {
   return lines;
 }
 
+/** Subrequests loadFeed may make now: none with a fresh copy, else the shared-cache read and write and the download. */
+export const openPhishLoadCost = (now = Date.now()): number => (memo && now - memo.fetchedAt < FRESH_MS ? 0 : 3);
+
 export async function loadFeed(ctx: { env: Env; waitUntil(p: Promise<unknown>): void }, now = Date.now()): Promise<OpenPhishFeed> {
   if (memo && now - memo.fetchedAt < FRESH_MS) return { index: memo, stale: false };
   try {
