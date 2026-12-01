@@ -74,6 +74,19 @@ export interface FileReputation {
 }
 
 export interface FileUploadResult { analysisId: string; sha256: string; size: number; link: string }
+/** A VirusTotal re-analysis of a file it already holds (no bytes sent). */
+export interface FileReanalyseResult { analysisId: string; link: string }
+/** A Hybrid Analysis sandbox submission. */
+export interface HybridSubmitResult { jobId: string; sha256: string | null; link: string | null }
+/** A Hybrid Analysis sandbox run: its state, and the verdict once completed. */
+export interface HybridReport {
+  id: string;
+  state: 'queued' | 'in-progress' | 'completed' | 'error';
+  error: string | null;
+  verdict: string | null; threatScore: number | null; avDetect: number | null; family: string | null; environment: string | null; link: string | null;
+}
+/** A MalwareBazaar upload: newly inserted, or already in the database. */
+export interface BazaarUploadResult { status: 'inserted' | 'known'; sha256: string; link: string }
 
 export interface FileAnalysisReport {
   id: string;

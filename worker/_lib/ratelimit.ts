@@ -64,6 +64,8 @@ export function costFor(pathname: string): number {
   if (pathname.startsWith('/api/dns/propagation')) return 2;
   if (pathname.startsWith('/api/ip/lookup')) return 2;
   if (pathname.startsWith('/api/file/upload')) return 15;
+  if (pathname.startsWith('/api/file/hybrid/submit')) return 15; // the whole file, forwarded to the sandbox
+  if (pathname.startsWith('/api/file/bazaar')) return 10; // the whole file, forwarded to MalwareBazaar
   if (pathname.startsWith('/api/file/translate')) return 2; // one translator call (Azure's character budget applies on top)
   if (pathname.startsWith('/api/file/')) return 3;
   if (pathname.startsWith('/api/url/lookup')) return 3;
@@ -179,6 +181,8 @@ const PROVIDER_BUDGETS: Record<string, { rpm?: number; daily?: number; unit?: st
   pulsedive: {},
   apilayer: {}, // WHOIS fallback: no built-in cap (free plan is 3,000/month); set APILAYER_DAILY to add one
   hybridanalysis: { daily: 180 }, // conservative: Hybrid Analysis free keys are quota-limited and vary by account
+  // MalwareBazaar uploads from the File page (every dropped file); a courtesy cap, abuse.ch publishes none
+  mbupload: { daily: 200, clientDaily: 50 },
   safebrowsing: { daily: 9000 }, // Lookup API: 10,000 requests/day
   // Search quota of a free key (GET /api/v1/quotas, checked 2026-11-21): 120/min, 1,000/hour, 1,000/day, shared by the URL
   // lookup and the graph pivot. 20/min also stays under the lower anonymous limit; 900/day leaves headroom for the
