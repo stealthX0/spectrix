@@ -1,0 +1,59 @@
+/**
+ * IR judgment rules. Keys of judgment tasks are produced by these rules; every distractor violates one of them, and the
+ * explanation cites the rule id. Documented in docs/pbq-rules.md.
+ */
+export interface Rule { id: string; text: string }
+
+export const IR_RULES: readonly Rule[] = [
+  { id: 'IR-1', text: 'Contain before you eradicate: stop the spread before removing the cause.' },
+  { id: 'IR-2', text: 'Eradicate before you recover: restoring a system that still has persistence reinfects it.' },
+  { id: 'IR-3', text: 'Preserve volatile evidence (memory, network state) before any action that destroys it (power off, reimage).' },
+  { id: 'IR-4', text: 'An active threat (ongoing C2 or spread) requires containment now; monitoring alone is not enough.' },
+  { id: 'IR-5', text: 'Prefer the least disruptive containment that fully stops the threat (isolate one host before segmenting a whole site).' },
+  { id: 'IR-6', text: 'Lessons learned and report writing belong to post-incident activity, after recovery.' },
+  { id: 'IR-7', text: 'Collect evidence in order of volatility: most volatile first.' },
+  { id: 'IR-8', text: 'Every evidence transfer is logged with who, when and a matching hash (chain of custody).' },
+];
+
+export type ActionId = 'isolate' | 'poweroff' | 'reimage' | 'monitor' | 'segment-site' | 'disable-account' | 'block-ip' | 'memory' | 'remove-persist' | 'restore' | 'lessons' | 'patch';
+
+export interface IrAction { id: ActionId; text: string; phase: 'contain' | 'eradicate' | 'recover' | 'post' | 'evidence' | 'none'; destroysVolatile?: boolean; disruptive?: boolean }
+
+export const IR_ACTIONS: Record<ActionId, IrAction> = {
+  memory: { id: 'memory', text: 'Capture a memory image of the host', phase: 'evidence' },
+  isolate: { id: 'isolate', text: 'Isolate the host from the network with the EDR agent', phase: 'contain' },
+  'disable-account': { id: 'disable-account', text: 'Disable the affected user account', phase: 'contain' },
+  'block-ip': { id: 'block-ip', text: 'Block the external IP at the perimeter firewall', phase: 'contain' },
+  'remove-persist': { id: 'remove-persist', text: 'Remove the persistence mechanism and the dropped files', phase: 'eradicate' },
+  patch: { id: 'patch', text: 'Patch the exploited vulnerability', phase: 'eradicate' },
+  restore: { id: 'restore', text: 'Restore the host to service and monitor it closely', phase: 'recover' },
+  lessons: { id: 'lessons', text: 'Hold a lessons-learned review and update the playbook', phase: 'post' },
+  poweroff: { id: 'poweroff', text: 'Power off the host immediately', phase: 'contain', destroysVolatile: true },
+  reimage: { id: 'reimage', text: 'Reimage the host from the gold image right away', phase: 'recover', destroysVolatile: true },
+  monitor: { id: 'monitor', text: 'Keep monitoring the host and wait for more activity', phase: 'none' },
+  'segment-site': { id: 'segment-site', text: 'Disconnect the whole site network from the WAN', phase: 'contain', disruptive: true },
+};
+
+/** The correct first containment action when a host shows active C2 and evidence has not been collected. */
+export function bestContainment(candidates: readonly ActionId[], ctx: { activeThreat: boolean }): { best: ActionId | null; violations: Record<string, string> } {
+  const violations: Record<string, string> = {};
+  for (const c of candidates) {
+    const a = IR_ACTIONS[c];
+    if (a.destroysVolatile) violations[c] = 'IR-3';
+    else if (a.phase === 'recover' || a.phase === 'eradicate') violations[c] = 'IR-1';
+    else if (a.phase === 'none' && ctx.activeThreat) violations[c] = 'IR-4';
+    else if (a.disruptive) violations[c] = 'IR-5';
+    else if (a.phase === 'post') violations[c] = 'IR-6';
+  }
+  const ok = candidates.filter((c) => !violations[c] && IR_ACTIONS[c].phase === 'contain');
+  return { best: ok.length === 1 ? ok[0] : null, violations };
+}
+
+const PHASE_RANK: Record<IrAction['phase'], number> = { evidence: 0, contain: 1, eradicate: 2, recover: 3, post: 4, none: 9 };
+/** Lifecycle order of non-destructive actions (evidence -> contain -> eradicate -> recover -> post). */
+export function lifecycleOrder(ids: readonly ActionId[]): ActionId[] {
+  return [...ids].sort((a, b) => PHASE_RANK[IR_ACTIONS[a].phase] - PHASE_RANK[IR_ACTIONS[b].phase] || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** Order of volatility (most volatile first). */
+export const VOLATILITY = ['CPU registers and cache', 'RAM contents', 'Network connections and running processes', 'Temporary files and swap', 'Local disk image', 'Remote logs and backups'] as const;
