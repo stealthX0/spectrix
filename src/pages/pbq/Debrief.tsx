@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { conceptCard } from '../../../shared/pbq/concepts';
 import { answerText, debriefMarkdown } from '../../../shared/pbq/debriefText';
 import { DIFFICULTY } from '../../../shared/pbq/difficulty';
-import { addFlag, NOTE_MAX, type Settings } from '../../../shared/pbq/lists';
+import { addFlag, contentVersion, FLAG_CATEGORY_LABEL, NOTE_MAX, type FlagCategory, type Settings } from '../../../shared/pbq/lists';
 import { adaptiveSuggestion, ATTEMPTS, confidenceBuckets, AGGREGATES, weakestTopics, CONCEPT_SLOT, weakConcepts } from '../../../shared/pbq/progress';
 import { toPublicTask } from '../../../shared/pbq/public';
 import { pctText } from '../../../shared/pbq/scoring';
@@ -28,7 +28,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
   const [view, setView] = useState(0);
   const [exhibit, setExhibit] = useState(0);
   const [hl, setHl] = useState<Record<string, Highlight> | undefined>(undefined);
-  const [report, setReport] = useState<{ taskIdx: number } | null>(null);
+  const [report, setReport] = useState<{ taskIdx: number; category: FlagCategory } | null>(null);
   const [copied, setCopied] = useState('');
   const [reported, setReported] = useState<Set<string>>(() => new Set());
   /** Task the reader jumped from to the exhibits, for the "Back to task" link. */
@@ -104,6 +104,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span>Code:</span><code className="break-all rounded bg-bg2 px-2 py-1 font-mono">{pbq.code}</code>
         <Btn kind="ghost" onClick={() => copy(pbq.code, 'Code')}>Copy code</Btn>
+        <span className="text-muted">Content version: <span className="font-mono">{contentVersion(pbq.code) || 'unknown'}</span></span>
       </div>
 
       <div className="mt-4 lg:grid lg:grid-cols-2 lg:gap-4">
@@ -140,7 +141,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
                 </details>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {t.evidenceRefs.length > 0 && <Btn kind="ghost" onClick={() => { setFrom(j); showEvidence(t.evidenceRefs, `Evidence T${j + 1}`); }}>Show evidence</Btn>}
-                  {reported.has(`${view}-${t.id}`) ? <span className="self-center text-sm text-green">✓ Reported (saved on this device)</span> : <Btn kind="ghost" onClick={() => setReport({ taskIdx: j })}>Report a bad question</Btn>}
+                  {reported.has(`${view}-${t.id}`) ? <span className="self-center text-sm text-green">✓ Reported (saved on this device)</span> : <><Btn kind="ghost" onClick={() => setReport({ taskIdx: j, category: 'bad-question' })}>Report a bad question</Btn><Btn kind="ghost" onClick={() => setReport({ taskIdx: j, category: 'inaccuracy' })}>Report inaccuracy</Btn></>}
                 </div>
               </article>
             );
@@ -166,7 +167,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
           </div>
         </section>
       </div>
-      {report && <ReportDialog code={pbq.code} task={pbq.tasks[report.taskIdx]} answer={answerText(pbq.tasks[report.taskIdx], st.answers[pbq.tasks[report.taskIdx].id])} onClose={() => setReport(null)} onSaved={() => { const id = `${view}-${pbq.tasks[report.taskIdx].id}`; setReport(null); setReported((r) => new Set(r).add(id)); }} />}
+      {report && <ReportDialog code={pbq.code} category={report.category} task={pbq.tasks[report.taskIdx]} answer={answerText(pbq.tasks[report.taskIdx], st.answers[pbq.tasks[report.taskIdx].id])} onClose={() => setReport(null)} onSaved={() => { const id = `${view}-${pbq.tasks[report.taskIdx].id}`; setReport(null); setReported((r) => new Set(r).add(id)); }} />}
     </div>
   );
 }
@@ -195,15 +196,17 @@ function SessionReview() {
   );
 }
 
-function ReportDialog({ code, task, answer, onClose, onSaved }: { code: string; task: import('../../../shared/pbq/types').Task; answer: string; onClose: () => void; onSaved: () => void }) {
+function ReportDialog({ code, category, task, answer, onClose, onSaved }: { code: string; category: FlagCategory; task: import('../../../shared/pbq/types').Task; answer: string; onClose: () => void; onSaved: () => void }) {
   const [note, setNote] = useState('');
   const save = () => {
-    addFlag(kv, { id: uid('flag'), at: now(), code, taskId: task.id, taskText: task.prompt, answer, key: answerText(task, task.key), note });
+    addFlag(kv, { id: uid('flag'), at: now(), code, taskId: task.id, taskText: task.prompt, answer, key: answerText(task, task.key), note, category, content: contentVersion(code) });
     onSaved();
   };
   return (
-    <Modal title="Report a bad question" onClose={onClose}>
-      <p className="mb-2 text-sm text-muted">Saved on this device only. Download reported items from History to hand them to a maintainer.</p>
+    <Modal title={category === 'inaccuracy' ? 'Report inaccuracy' : 'Report a bad question'} onClose={onClose}>
+      <p className="mb-2 text-sm text-muted">{category === 'inaccuracy'
+        ? 'For a technical or factual error: a wrong event ID, port, ATT&CK mapping, tool format or explanation. Say what is wrong and, if you can, which official source says otherwise.'
+        : 'For a task that is unclear, unfair, has more than one defensible answer, or a wrong key.'} Saved on this device only ({FLAG_CATEGORY_LABEL[category]}, content version {contentVersion(code) || 'unknown'}). Download reported items from History to hand them to a maintainer.</p>
       <label className="block text-sm">What is wrong?
         <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} rows={4} className="mt-1 w-full rounded-lg border border-line2 bg-bg2 p-2 text-base text-fg" />
       </label>

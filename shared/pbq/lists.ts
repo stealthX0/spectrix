@@ -1,5 +1,6 @@
 /** Small capped lists and settings: recent fingerprints, reported questions, self-check failures, settings. */
 import { isLevel } from './difficulty';
+import { parseCode } from './code';
 import { isMode } from './params';
 import { PBQ_KEYS } from './storeKeys';
 import { isObj, updateSlot, type KV, type Slot } from './storage';
@@ -23,14 +24,30 @@ export function fingerprintCollides(recent: readonly RecentEntry[], fp: readonly
 }
 export const pushRecent = (kv: KV, e: RecentEntry) => updateSlot(kv, RECENT, (l) => [...l, e].slice(-RECENT_CAP));
 
-export interface FlagReport { id: string; at: number; code: string; taskId: string; taskText: string; answer: string; key: string; note: string }
+/** "bad-question": unclear, unfair or broken task; "inaccuracy": a technical or factual error in the content. */
+export type FlagCategory = 'bad-question' | 'inaccuracy';
+export const FLAG_CATEGORIES: readonly FlagCategory[] = ['bad-question', 'inaccuracy'];
+export const FLAG_CATEGORY_LABEL: Record<FlagCategory, string> = { 'bad-question': 'Bad question', inaccuracy: 'Inaccuracy' };
+export interface FlagReport {
+  id: string; at: number; code: string; taskId: string; taskText: string; answer: string; key: string; note: string;
+  /** Older reports (before categories) read as "bad-question". */
+  category: FlagCategory;
+  /** Content version: template ids and versions, e.g. "siem-auth v4". */
+  content: string;
+}
+/** "siem-auth v4 + win-ps v3" from a PBQ code. */
+export function contentVersion(code: string): string {
+  const parsed = parseCode(code);
+  return parsed.ok ? parsed.code.templates.map((t) => `${t.id} v${t.version}`).join(' + ') : '';
+}
 export const FLAGS: Slot<FlagReport[]> = {
   key: PBQ_KEYS.flags, version: 1, empty: () => [],
   validate: (x) => (Array.isArray(x) ? x.flatMap((f) => {
     if (!isObj(f)) return [];
     const s = (k: string, max: number) => (typeof f[k] === 'string' ? (f[k] as string).slice(0, max) : '');
     if (typeof f.at !== 'number' || !s('code', 200) || !s('taskId', 40)) return [];
-    return [{ id: s('id', 64), at: f.at, code: s('code', 200), taskId: s('taskId', 40), taskText: s('taskText', 2000), answer: s('answer', 1000), key: s('key', 1000), note: s('note', NOTE_MAX) }];
+    const category: FlagCategory = f.category === 'inaccuracy' ? 'inaccuracy' : 'bad-question';
+    return [{ id: s('id', 64), at: f.at, code: s('code', 200), taskId: s('taskId', 40), taskText: s('taskText', 2000), answer: s('answer', 1000), key: s('key', 1000), note: s('note', NOTE_MAX), category, content: s('content', 200) || contentVersion(s('code', 200)) }];
   }).slice(-FLAGS_CAP) : null),
 };
 export const addFlag = (kv: KV, f: FlagReport) => updateSlot(kv, FLAGS, (l) => [...l.filter((x) => x.id !== f.id), { ...f, note: f.note.slice(0, NOTE_MAX) }].slice(-FLAGS_CAP));

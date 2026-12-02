@@ -5,7 +5,7 @@ import { AGGREGATES, ATTEMPTS, ATTEMPT_CAP, CONCEPT_SLOT, adaptiveSuggestion, ap
 import { exportProgress, importProgress } from '../shared/pbq/importExport';
 import { DRAFT_TTL, loadDraft, newRun, runReducer, saveDraft } from '../shared/pbq/run';
 import { pbqReducer, initPbqState } from '../shared/pbq/state';
-import { addFlag, FLAGS, fingerprintCollides, NOTE_MAX, SETTINGS, DEFAULT_SETTINGS } from '../shared/pbq/lists';
+import { addFlag, contentVersion, FLAGS, fingerprintCollides, NOTE_MAX, SETTINGS, DEFAULT_SETTINGS } from '../shared/pbq/lists';
 import { PBQ_KEYS } from '../shared/pbq/storeKeys';
 
 let n = 0;
@@ -223,9 +223,21 @@ describe('drafts and runs', () => {
 });
 
 describe('lists and settings', () => {
+  it('stores the report category and content version; older reports read as bad questions', () => {
+    const kv = memoryKV();
+    addFlag(kv, { id: 'f2', at: 2, code: 'win-ps@3/7/2', taskId: 't', taskText: 'x', answer: 'a', key: 'b', note: 'wrong event id', category: 'inaccuracy', content: contentVersion('win-ps@3/7/2') });
+    kv.set(PBQ_KEYS.flags, JSON.stringify({ v: 1, data: [...readSlot(kv, FLAGS), { id: 'old', at: 1, code: 'siem-auth@1/1/1', taskId: 't', taskText: 'x', answer: 'a', key: 'b', note: '', category: '<script>' }] }));
+    const flags = readSlot(kv, FLAGS);
+    assert.equal(flags[0].category, 'inaccuracy');
+    assert.equal(flags[0].content, 'win-ps v3');
+    assert.equal(flags[1].category, 'bad-question');
+    assert.equal(flags[1].content, 'siem-auth v1');
+    assert.equal(contentVersion('siem-auth@3+win-ps@2/5/1'), 'siem-auth v3 + win-ps v2');
+    assert.equal(contentVersion('garbage'), '');
+  });
   it('caps report notes and validates settings', () => {
     const kv = memoryKV();
-    addFlag(kv, { id: 'f1', at: 1, code: 'siem-auth@1/1/1', taskId: 't', taskText: 'x', answer: 'a', key: 'b', note: 'n'.repeat(2000) });
+    addFlag(kv, { id: 'f1', at: 1, code: 'siem-auth@1/1/1', taskId: 't', taskText: 'x', answer: 'a', key: 'b', note: 'n'.repeat(2000), category: 'bad-question', content: 'siem-auth v1' });
     assert.equal(readSlot(kv, FLAGS)[0].note.length, NOTE_MAX);
     kv.set(PBQ_KEYS.settings, JSON.stringify({ v: 1, data: { fontStep: 99, mode: 'god', wrap: true } }));
     const s = readSlot(kv, SETTINGS);
