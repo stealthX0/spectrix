@@ -6,10 +6,11 @@
  */
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
-import { interimVerdict, type InterimAction } from '../../rules/vuln';
+import { classifyInterim, interimVerdict, type InterimAction } from '../../rules/vuln';
+import { choiceByLabel } from '../../solverView';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal' | 'frame';
@@ -82,11 +83,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const vRow = rows.find((x) => x.kind === vendorFind)!;
   const acts: InterimAction[] = ['compensate', 'rescore', 'wait', 'accept-silent'];
   const v = interimVerdict(acts);
-  const actText: Record<InterimAction, string> = { compensate: `WAF virtual patch for ${vRow.path}; track the fix`, rescore: `Lower ${vRow.id}’s score to Low until the vendor ships`, wait: 'Leave it open until the vendor’s release next quarter arrives', 'accept-silent': `Close ${vRow.id} as “vendor issue” without approval` };
-  const actWhy: Record<InterimAction, string> = { compensate: 'Correct: a virtual patch reduces the risk now, and tracking it ensures the real fix lands (VM-6).', rescore: 'Violates VM-7: editing the score hides the risk instead of reducing it.', wait: 'Violates VM-8: a known, exposed flaw stays open for months.', 'accept-silent': 'Violates VM-6: risk acceptance needs a documented, approved exception.' };
-  tasks.push(single({ ...tag, id: 'interim', exhibitRefs: ['A', 'B'], domain: 'Vulnerability Management', concept: 'compensating-control', prompt: `${vRow.id} is in the vendor module. What should happen now?`,
+  // A WAF can filter injection, traversal and SSRF payloads and rewrite response headers; it cannot decide object
+  // ownership or add anti-CSRF tokens, so for those the compensating control is disabling the feature.
+  const noWaf = vendorFind === 'idor' || vendorFind === 'csrf';
+  const actText: Record<InterimAction, string> = { compensate: noWaf ? `Disable the ${vRow.path} feature until the vendor fix ships; track it` : `WAF virtual patch for ${vRow.path}; track the fix`, rescore: `Lower ${vRow.id}’s score to Low until the vendor ships`, wait: 'Leave it open until the vendor’s release next quarter arrives', 'accept-silent': `Close ${vRow.id} as “vendor issue” without approval` };
+  const actWhy: Record<InterimAction, string> = { compensate: noWaf ? 'Correct: a WAF cannot check ownership or tokens, so disabling the feature is the compensating control that removes the risk now; tracking it ensures the real fix lands (VM-6).' : 'Correct: a virtual patch reduces the risk now, and tracking it ensures the real fix lands (VM-6).', rescore: 'Violates VM-7: editing the score hides the risk instead of reducing it.', wait: 'Violates VM-8: a known, exposed flaw stays open for months.', 'accept-silent': 'Violates VM-6: risk acceptance needs a documented, approved exception.' };
+  tasks.push(single({ ...tag, id: 'interim', exhibitRefs: ['A', 'B'], domain: 'Vulnerability Management', concept: 'compensating-control', prompt: `${vRow.id} is in the vendor module, which cannot be patched until next quarter. What should happen now?`,
     options: acts.map((a) => ({ id: `ia-${a}`, text: actText[a], why: actWhy[a] })), correct: `ia-${v.best}`, rules: ['VM-6', 'VM-7', 'VM-8'],
-    reason: 'When the code cannot be fixed yet, a compensating control such as a WAF virtual patch reduces risk until the vendor fix arrives; the finding stays open and tracked.',
+    reason: 'When the code cannot be fixed yet, a compensating control (a WAF virtual patch, or disabling the feature) reduces risk until the vendor fix arrives; the finding stays open and tracked (VM-6). Editing the score (VM-7), waiting (VM-8) or closing it without an approved exception (VM-6) changes only the paperwork.',
     takeaway: 'Can’t patch yet? Compensate and track.',
     hints: ['Which option lowers the actual risk?', 'Which options only change paperwork?'],
     evidence: [ev('A', aL((x) => x === vRow)), ev('B', [2, 3, 4])], plausible: ['ia-rescore'] }, o));
@@ -102,20 +106,28 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Did the payload come back encoded?', 'Is the error from the database or from the WAF?'],
     evidence: [ev('A', aL((x) => fpRows.includes(x)))], plausible: real.filter((x) => x.kind === 'xss' || x.kind === 'sqli').map((x) => `p-${x.id}`).slice(0, 1) }, o));
 
-  const first = [...real].sort((a, b) => b.cvss - a.cvss)[0];
+  // Same app, same exposure and criticality, so VM-5 decides: highest CVSS base score among the real findings the
+  // developers can change. A real finding that ties with it is left out of the options, so exactly one is best.
+  const fixable = real.filter((x) => x !== vRow).sort((a, b) => b.cvss - a.cvss);
+  const first = fixable[0];
   const fpTop = [...fpRows].sort((a, b) => b.cvss - a.cvss)[0];
-  const prOpts = [first, ...real.filter((x) => x !== first).slice(0, 2), fpTop];
-  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: 'Which finding should be fixed first?',
-    options: prOpts.map((x) => ({ id: `o-${x.id}`, text: x.id, why: x === first ? `Correct: the highest-scoring real finding (${x.cvss.toFixed(1)}) on an internet-facing app.` : x === fpTop ? `${x.id} is a false positive, whatever its score.` : `${x.id} is real but scores lower (${x.cvss.toFixed(1)}).` })),
+  const prOpts = [first, vRow, ...fixable.slice(1).filter((x) => x.cvss < first.cvss).slice(0, 1), fpTop];
+  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', rules: ['VM-1', 'VM-5', 'VM-6'],
+    prompt: 'Your developers can change everything except /vendor-module. All findings are on the same internet-facing app. Which finding should they fix first?',
+    options: prOpts.map((x) => ({ id: `o-${x.id}`, text: x.id, why: x === first ? `Correct: the highest-scoring real finding (${x.cvss.toFixed(1)}) the developers can change (VM-5).` : x === fpTop ? `${x.id} is a false positive, whatever its score (VM-1).` : x === vRow ? `${x.id} is in the vendor module, which the developers cannot change; it gets a compensating control instead (VM-6).` : `${x.id} is real but scores lower (${x.cvss.toFixed(1)}), so it comes later (VM-5).` })),
     correct: `o-${first.id}`,
-    reason: `Among real findings on the same internet-facing app, the highest CVSS goes first: ${first.id} (${first.cvss.toFixed(1)}). A false positive is never first, even with a 9.8.`,
+    reason: `Drop false positives (VM-1) and the vendor finding the developers cannot change (VM-6). Among the rest, all on the same internet-facing app, the highest CVSS base score goes first (VM-5): ${first.id} (${first.cvss.toFixed(1)}).`,
     takeaway: 'Drop false positives, then rank what is real.',
     hints: ['Remove the false positives first.', 'Then compare scores.'],
     evidence: [ev('A', aL((x) => x === first))], plausible: [`o-${fpTop.id}`] }, o));
 
-  const ask = real[fa.ask % real.length];
+  // Clickjacking is left out: OWASP 2021 maps CWE-1021 to Insecure Design, but A05's text also names missing security
+  // headers, so two categories are defensible. For the cookie finding, Cryptographic Failures (cleartext transmission)
+  // is arguable, so it is not offered as a distractor.
+  const askable = real.filter((x) => x.kind !== 'frame');
+  const ask = askable[fa.ask % askable.length];
   const cat = F[ask.kind as Find].owasp;
-  const others = o.sample(OWASP.filter((x) => x !== cat), 3);
+  const others = o.sample(OWASP.filter((x) => x !== cat && !(ask.kind === 'cookie' && x === 'Cryptographic Failures')), 3);
   tasks.push(single({ ...tag, id: 'owasp', exhibitRefs: ['A'], concept: 'web-remediation', prompt: `Which OWASP Top 10 (2021) category does ${ask.id} belong to?`,
     options: [cat, ...others].map((c) => ({ id: `w-${c.replace(/\W+/g, '-').toLowerCase()}`, text: c, why: c === cat ? `Correct: ${ask.title.toLowerCase()} falls under ${c}.` : `${c} does not describe ${ask.title.toLowerCase()}.` })),
     correct: `w-${cat.replace(/\W+/g, '-').toLowerCase()}`,
@@ -145,7 +157,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     walkthrough: [
       { text: 'Read the evidence of every finding: did the attack actually work?', evidenceRefs: [ev('A', aL(() => true))] },
       { text: `False positives: ${fpRows.map((x) => x.id).join(', ')}.`, evidenceRefs: [ev('A', aL((x) => fpRows.includes(x)))] },
-      { text: `Fix the rest at the root cause; ${vRow.id} needs a WAF virtual patch until the vendor ships.`, evidenceRefs: [ev('B', [2, 3])] },
+      { text: `Fix the rest at the root cause; ${vRow.id} needs a compensating control (${noWaf ? 'disable the feature' : 'a WAF virtual patch'}) until the vendor ships.`, evidenceRefs: [ev('B', [2, 3])] },
       { text: 'Candidates lose points by fixing a 9.8 false positive first or by lowering a score instead of reducing risk.' },
     ],
     meta: { falsePositives: fpRows.length, mixedFormat: level === 3 },
@@ -153,26 +165,48 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
+/** Root-cause fix per finding title (the remediation table an analyst applies). */
+const FIX_BY_TITLE = new Map((Object.keys(F) as Find[]).map((k) => [F[k].title, FIXES.find((x) => x.id === F[k].fix)!.text]));
+const OWASP_BY_TITLE = new Map((Object.keys(F) as Find[]).map((k) => [F[k].title, F[k].owasp]));
+
 function solve(seg: SolverView): SolverResult {
-  const [A] = seg.artifacts;
+  const problems: string[] = [];
+  const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], title: c[1], path: c[2], cvss: Number(c[3]), evidence: decodeURIComponent(c[4].replace(/%(?![0-9A-F]{2})/g, '%25')) }));
-  const isFp = (x: { evidence: string; path: string }) => /&lt;script&gt;/.test(x.evidence) || /blocked by WAF/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));
+  // The evidence decides: encoded output, a WAF block page, or a frame header missing on a JSON-only endpoint.
+  const isFp = (x: { evidence: string }) => /&lt;script&gt;/.test(x.evidence) || /blocked by WAF/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));
+  const vendorPath = /under (\/\S+) is a licensed vendor component/.exec(B.lines.join('\n'))?.[1] ?? '/vendor-module';
   const real = rows.filter((x) => !isFp(x));
-  const kindOf = (title: string): Find => (Object.keys(F) as Find[]).find((k) => F[k].title === title)!;
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const fx = t('fixes'); if (fx) keys.fixes = { rows: Object.fromEntries((fx.rows ?? []).map((row) => [row.id, F[kindOf(row.label.slice(row.label.indexOf(': ') + 2))].fix])) };
-  const ia = t('interim'); if (ia) { const v = interimVerdict(ia.options.map((op) => op.id.replace(/^ia-/, '') as InterimAction)); if (v.best) keys.interim = { ids: [`ia-${v.best}`] }; }
+  const fx = t('fixes');
+  if (fx) keys.fixes = { rows: Object.fromEntries((fx.rows ?? []).map((row) => [row.id, choiceByLabel(fx, FIX_BY_TITLE.get(row.label.slice(row.label.indexOf(': ') + 2)) ?? '') ?? '?'])) };
+  const ia = t('interim');
+  if (ia) {
+    const acts = ia.options.map((op) => ({ id: op.id, a: classifyInterim(op.text) }));
+    if (acts.some((x) => !x.a)) problems.push('interim: an option reads as no known interim action');
+    const v = interimVerdict(acts.map((x) => x.a as InterimAction));
+    keys.interim = { ids: v.best ? acts.filter((x) => x.a === v.best).map((x) => x.id) : [] };
+  }
   const fp = t('falsepos'); if (fp) keys.falsepos = { ids: fp.options.filter((op) => { const r = rows.find((x) => x.id === op.text.split(':')[0])!; return isFp(r); }).map((op) => op.id) };
-  const fi = t('first'); if (fi) { const best = [...real].sort((a, b) => b.cvss - a.cvss)[0]; keys.first = { ids: fi.options.filter((op) => op.text === best.id).map((op) => op.id) }; }
-  const ow = t('owasp'); if (ow) { const id = /does (W-\d+) belong/.exec(ow.prompt)![1]; const cat = F[kindOf(rows.find((x) => x.id === id)!.title)].owasp; keys.owasp = { ids: ow.options.filter((op) => op.text === cat).map((op) => op.id) }; }
-  const ve = t('verify'); if (ve) keys.verify = { ids: [ve.options.find((op) => /^Retest/.test(op.text))!.id] };
-  return { keys, problems: [] };
+  const fi = t('first');
+  if (fi) {
+    const cands = fi.options.map((op) => ({ op, r: rows.find((x) => x.id === op.text)! })).filter((x) => !isFp(x.r) && !x.r.path.startsWith(vendorPath));
+    const top = Math.max(...cands.map((x) => x.r.cvss));
+    const best = cands.filter((x) => x.r.cvss === top);
+    if (best.length !== 1) problems.push('first: no single highest-scoring fixable finding');
+    keys.first = { ids: best.map((x) => x.op.id) };
+  }
+  const ow = t('owasp');
+  if (ow) { const id = /does (W-\d+) belong/.exec(ow.prompt)![1]; const cat = OWASP_BY_TITLE.get(rows.find((x) => x.id === id)!.title); keys.owasp = { ids: ow.options.filter((op) => op.text === cat).map((op) => op.id) }; }
+  const ve = t('verify'); if (ve) keys.verify = { ids: ve.options.filter((op) => /^Retest each finding/.test(op.text)).map((op) => op.id) };
+  if (!real.length) problems.push('no real findings');
+  return { keys, problems };
 }
 
 export const remediation: PbqTemplate<Facts> = {
-  id: 'web-remed', version: 3, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  id: 'web-remed', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
   concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
-  variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal'], provides: [], accepts: [],
+  variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal', 'vendor-frame'], provides: [], accepts: [],
   drawFacts, build, solve,
 };
