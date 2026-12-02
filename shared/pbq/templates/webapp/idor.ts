@@ -107,7 +107,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', aL((q) => q.kind === 'enum' || q.kind === 'miss' || q.kind === 'own')), ev('B', [ownLine])], plausible: [String(exposed + 1)] }));
 
   const allD: Decoy[] = ['crawler', 'health', 'paging'];
-  const dText: Record<Decoy, string> = { crawler: `${fa.crawler} requesting /blog/page/1, 2, 3`, health: `${fa.mon} requesting /health repeatedly`, paging: `${fa.users[0]} requesting /api/invoices?page=1, 2, 3` };
+  // A decoy that is not in this log is offered under the address of a customer who IS in the log (users[1], users[2]),
+  // so the option cannot be dismissed just because its address appears nowhere: the candidate must check the traffic.
+  const has = (d: Decoy) => fa.decoys.includes(d);
+  const dText: Record<Decoy, string> = {
+    crawler: `${has('crawler') ? fa.crawler : fa.users[2]} requesting /blog/page/1, 2, 3`,
+    health: `${fa.mon} requesting /health repeatedly`,
+    paging: `${has('paging') ? fa.users[0] : fa.users[1]} requesting /api/invoices?page=1, 2, 3`,
+  };
   tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', prompt: `A sequential-request rule also fired on other traffic. Which of it is expected? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dText[d], why: `Correct: Exhibit B explains it (${d === 'crawler' ? 'the approved crawler on public pages' : d === 'health' ? 'load balancer health checks' : 'paging through the customer’s own list'}).` })),
