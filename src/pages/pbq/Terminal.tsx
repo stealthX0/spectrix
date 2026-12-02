@@ -2,17 +2,30 @@
  * Simulated terminal over the task's exhibits (shared/pbq/terminal.ts). Output is rendered as text only; nothing is
  * evaluated and no real shell exists. History is per task and kept in component state.
  */
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { fileName, runCommand, TERM_HELP, type TermFile } from '../../../shared/pbq/terminal';
 import type { Artifact } from '../../../shared/pbq/types';
 
 interface Entry { cmd: string; out: string[]; error?: string }
+interface Session { hist: Entry[]; past: string[] }
+
+/**
+ * Output and command history survive moving to another task and back (the task card remounts). Kept in memory only, for
+ * the last few terminals, keyed by task id plus a fingerprint of its exhibits so two PBQs with the same task id differ.
+ */
+const SESSIONS = new Map<string, Session>();
+const keyFor = (taskId: string, files: TermFile[]) => `${taskId}|${files.map((f) => `${f.name}:${f.lines.length}:${f.lines[0] ?? ''}:${f.lines[f.lines.length - 1] ?? ''}`).join('|')}`;
+const remember = (k: string, v: Session) => { SESSIONS.delete(k); SESSIONS.set(k, v); while (SESSIONS.size > 12) SESSIONS.delete(SESSIONS.keys().next().value!); };
 
 export function Terminal({ taskId, exhibits }: { taskId: string; exhibits: readonly Artifact[] }) {
   const files: TermFile[] = exhibits.map((a) => ({ name: fileName(a.id), lines: a.lines }));
-  const [hist, setHist] = useState<Entry[]>([{ cmd: '', out: [`Files: ${files.map((f) => f.name).join(', ') || '(none)'}`, 'Type help for the supported commands.'] }]);
+  const key = keyFor(taskId, files);
+  const saved = SESSIONS.get(key);
+  const [hist, setHist] = useState<Entry[]>(() => saved?.hist ?? [{ cmd: '', out: [`Files: ${files.map((f) => f.name).join(', ') || '(none)'}`, 'Type help for the supported commands.'] }]);
   const [line, setLine] = useState('');
-  const [past, setPast] = useState<string[]>([]);
+  const [past, setPast] = useState<string[]>(() => saved?.past ?? []);
+  useEffect(() => { remember(key, { hist, past }); }, [key, hist, past]);
+  useEffect(() => { if (outRef.current) outRef.current.scrollTop = outRef.current.scrollHeight; }, []);
   const [cursor, setCursor] = useState<number | null>(null);
   const outRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
@@ -40,7 +53,7 @@ export function Terminal({ taskId, exhibits }: { taskId: string; exhibits: reado
       <div ref={outRef} role="log" aria-live="polite" aria-label="Terminal output" className="max-h-72 overflow-auto p-2 font-mono text-[13px] leading-relaxed">
         {hist.map((e, i) => (
           <div key={`${taskId}-${i}`}>
-            {e.cmd && <div className="text-teal"><span aria-hidden="true">$ </span>{e.cmd}</div>}
+            {e.cmd && <div className="whitespace-pre-wrap break-all text-teal"><span aria-hidden="true">$ </span>{e.cmd}</div>}
             {e.error && <div className="text-rose">{e.error}</div>}
             {e.out.map((l, j) => <div key={j} className="whitespace-pre break-normal text-fg">{l || ' '}</div>)}
           </div>

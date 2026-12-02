@@ -251,3 +251,19 @@ input). Fixes:
 - Modals focus the first field (e.g. the quick-reference filter) and stop the page behind from scrolling.
 - Import validation rejects attempts with impossible numbers (score outside 0-100%, earned above possible, negative time)
   or a code that does not parse.
+
+## Second review pass (2 December 2026)
+
+- Terminal: `grep -n`, options after TEXT and `--` (as in GNU grep), `sort -u`, `sort -t CHAR -k N`, `uniq -d`,
+  `cut -f N-M` and `awk -F CHAR`. Unsupported options (`grep -E`, `grep -w`, `sort -z`, `head -5x` …) now give a clear
+  error instead of being read as search text or file names or silently ignored. Output and command history survive
+  moving to another task and back.
+- Checked over 4,500 PBQs per terminal template that each hint's pipeline, run through the terminal, gives the key.
+- Checked 33,300 Mixed-chain PBQs: every "Exhibit X" mention points at an exhibit that exists after re-lettering.
+- Safety check flags more public TLDs (.gov, .edu, .ai, country codes …); file extensions such as .zip stay excluded.
+- The answer-position leak test uses a sample-size-aware margin (1/n + 10 points + 3 standard deviations), so it stays
+  strict on large samples without failing by chance on tasks that appear in only some PBQs (it failed at PBQ_SEEDS=100).
+  A 3,000-seed check found no single-answer task more than 8 points above an even spread.
+- Markdown exports: debrief fields are list items (viewers no longer merge them into one paragraph); report notes are
+  quoted so free text cannot add headings.
+- Navigator: the answered/unanswered marker is a separate small dot (it read as "10", "20" on phones).

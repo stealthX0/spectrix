@@ -52,5 +52,8 @@ describe('debrief text', () => {
     assert.ok(!plain.includes('# '));
     assert.equal(answerText(SAMPLE_PBQ.tasks[2], undefined), '(not answered)');
     assert.match(flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: '' }]), /x@1\/1\/1 \/ t1/);
+    const quoted = flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: 'line one\n# not a heading' }]);
+    assert.match(quoted, /^> # not a heading$/m);
+    assert.doesNotMatch(quoted, /^# not a heading$/m);
   });
 });

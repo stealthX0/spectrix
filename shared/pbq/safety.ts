@@ -28,7 +28,9 @@ export function badIpv6(text: string): string[] {
     .filter((t) => (t.includes('::') || t.split(':').length >= 5 || /[a-f]/i.test(t)) && !/^\d{4}(:\d{2}){3}$/.test(t) && !/^2001:db8:/i.test(t));
 }
 
-const REAL_TLDS = ['com', 'net', 'org', 'io', 'ru', 'cn', 'info', 'biz', 'xyz', 'top', 'co', 'uk', 'de', 'us', 'me', 'cc', 'tk', 'online', 'site', 'app', 'dev', 'ly', 'su'];
+/** Public TLDs flagged in generated text (file extensions such as .zip and .mov are left out: they match file names). */
+const REAL_TLDS = ['com', 'net', 'org', 'io', 'ru', 'cn', 'info', 'biz', 'xyz', 'top', 'co', 'uk', 'de', 'us', 'me', 'cc', 'tk', 'online', 'site', 'app', 'dev', 'ly', 'su',
+  'gov', 'edu', 'mil', 'int', 'ai', 'ca', 'au', 'in', 'jp', 'fr', 'nl', 'es', 'it', 'br', 'ir', 'kp', 'eu', 'ch', 'se', 'pl', 'tv', 'cloud', 'shop', 'live', 'club', 'store', 'tech'];
 const ALLOWED_SUFFIX = /(^|\.)(example\.(com|net|org)|[a-z0-9-]+\.(test|example|invalid)|test|example|invalid)$/i;
 const DOMAIN = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24})\b/gi;
 

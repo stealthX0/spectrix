@@ -57,6 +57,25 @@ describe('terminal commands', () => {
     assert.equal(big.out.length, TERM_LIMITS.outLines + 1);
     assert.match(big.out.at(-1)!, /more lines/);
   });
+  it('grep -n, options after TEXT and --, and clear errors for unsupported options', () => {
+    assert.deepEqual(run(`grep -n POST exhibit_a.txt`).out, ['4:10.0.0.7 POST /login 302']);
+    assert.deepEqual(run(`grep 200 -v exhibit_a.txt | wc -l`).out, ['2']);
+    assert.deepEqual(runCommand('grep -- -x f', [{ name: 'f', lines: ['a -x', 'b'] }]).out, ['a -x']);
+    assert.match(run(`grep -E 'a|b' exhibit_a.txt`).error ?? '', /plain text/);
+    assert.match(run(`grep -w a exhibit_a.txt`).error ?? '', /unsupported option -w/);
+    assert.match(run(`head -5x exhibit_a.txt`).error ?? '', /unsupported option/);
+    assert.match(run(`sort -z exhibit_a.txt`).error ?? '', /unsupported option -z/);
+  });
+  it('sort -t/-k/-u, uniq -d, cut ranges and awk -F', () => {
+    const f = [{ name: 'f', lines: ['a,1,x', 'b,3,y', 'a,2,z', 'a,2,z'] }];
+    const r = (c: string) => runCommand(c, f).out;
+    assert.deepEqual(r('sort -t, -k2 -n f'), ['a,1,x', 'a,2,z', 'a,2,z', 'b,3,y']);
+    assert.deepEqual(r('sort -u f'), ['a,1,x', 'a,2,z', 'b,3,y']);
+    assert.deepEqual(r('uniq -d f'), ['a,2,z']);
+    assert.deepEqual(r('uniq -cd f'), ['      2 a,2,z']);
+    assert.deepEqual(r('cut -d, -f1-2 f | head -1'), ['a,1']);
+    assert.deepEqual(r(`awk -F, '{print $3}' f | sort -u`), ['x', 'y', 'z']);
+  });
   it('names exhibit files predictably', () => assert.equal(fileName('C'), 'exhibit_c.txt'));
 });
 

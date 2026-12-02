@@ -96,7 +96,10 @@ for (const tpl of templates) {
       }
       for (const [id, c] of count) {
         if (c < 30) continue;
-        const limit = 1 / nOpts.get(id)! + 0.15;
+        // 1/n plus a 10-point margin plus three standard deviations of a fair shuffle at this sample size: strict on
+        // large samples, and not flaky for tasks that appear in only some PBQs (small c at low PBQ_SEEDS).
+        const p0 = 1 / nOpts.get(id)!;
+        const limit = p0 + 0.1 + 3 * Math.sqrt((p0 * (1 - p0)) / c);
         const maxPos = Math.max(...pos.get(id)!) / c;
         assert.ok(maxPos <= limit, `${tpl.id}/${id}: correct in one position ${(maxPos * 100).toFixed(0)}%`);
         const l = (longest.get(id) ?? 0) / c;

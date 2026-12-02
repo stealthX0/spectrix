@@ -121,7 +121,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
               {i === run.index && tasks.map((t, j) => {
                 const done = isAnswered(t, st.answers[t.id]);
                 const fl = st.flags.includes(t.id);
-                return <Btn key={t.id} kind={j === st.active ? 'primary' : 'ghost'} aria-current={j === st.active ? 'step' : undefined} aria-label={`Task ${j + 1}, ${done ? 'answered' : 'unanswered'}${fl ? ', flagged' : ''}`} onClick={() => goTask(j)}>{j + 1}{done ? '●' : '○'}{fl ? '⚑' : ''}</Btn>;
+                return <Btn key={t.id} kind={j === st.active ? 'primary' : 'ghost'} aria-current={j === st.active ? 'step' : undefined} aria-label={`Task ${j + 1}, ${done ? 'answered' : 'unanswered'}${fl ? ', flagged' : ''}`} onClick={() => goTask(j)}>{j + 1}<span aria-hidden="true" className={`text-[10px] ${done ? 'text-teal' : 'opacity-50'} ${j === st.active ? 'text-current' : ''}`}>{done ? '●' : '○'}</span>{fl ? <span aria-hidden="true" className="text-amber">⚑</span> : null}</Btn>;
               })}
             </div>
           ))}

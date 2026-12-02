@@ -25,9 +25,11 @@ export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly 
     p.tasks.forEach((t, j) => {
       const s = scores[i].tasks[j];
       out.push(h(3, `Task ${j + 1} (${pctText(s.fraction)}${s.hintsUsed ? `, ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}): ${t.prompt}`));
-      out.push(`Your answer: ${answerText(t, answers[i][t.id])}`, `Correct: ${answerText(t, t.key)}`, `Why: ${t.reason}`, `Takeaway: ${t.takeaway}`);
-      out.push(`Topic: ${topicInfo(t.topic as TopicId).name} | Domain: ${t.domain}`);
-      if (!s.correct) { const c = conceptCard(t.concept); if (c) out.push(`Review: ${c.title}. ${c.body}`); }
+      // List items, so Markdown viewers keep one line per field instead of merging them into a paragraph.
+      const li = (s: string) => (md ? `- ${s}` : s);
+      out.push(li(`Your answer: ${answerText(t, answers[i][t.id])}`), li(`Correct: ${answerText(t, t.key)}`), li(`Why: ${t.reason}`), li(`Takeaway: ${t.takeaway}`));
+      out.push(li(`Topic: ${topicInfo(t.topic as TopicId).name} | Domain: ${t.domain}`));
+      if (!s.correct) { const c = conceptCard(t.concept); if (c) out.push(li(`Review: ${c.title}. ${c.body}`)); }
       out.push('');
     });
     out.push(h(3, 'Analyst walkthrough'), ...p.walkthrough.map((w, k) => `${k + 1}. ${w.text}`), '');
@@ -37,6 +39,8 @@ export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly 
 
 export function flagsMarkdown(flags: readonly FlagReport[]): string {
   const out = ['# Reported PBQ questions', '', 'Each entry names the code that regenerates the PBQ exactly (see docs/pbq-maintenance.md).', ''];
-  for (const f of flags) out.push(`## ${f.code} / ${f.taskId}`, `Task: ${f.taskText}`, `My answer: ${f.answer}`, `Key: ${f.key}`, `Note: ${f.note || '(none)'}`, '');
+  // The note is free text: quote every line so it cannot add headings or break the list.
+  const note = (s: string) => (s.trim() ? s.split(/\r?\n/).map((l) => `> ${l}`).join('\n') : '> (none)');
+  for (const f of flags) out.push(`## ${f.code} / ${f.taskId}`, '', `- Task: ${f.taskText}`, `- My answer: ${f.answer}`, `- Key: ${f.key}`, '', 'Note:', '', note(f.note), '');
   return out.join('\n');
 }
