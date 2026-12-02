@@ -90,7 +90,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   Au.push({ t: tOk + 30 * MIN + jit(), seq: s2++, ip: atkIp, act: 'Searched mailbox for "invoice" and "payment"', kind: 'search' });
   Au.push({ t: tOk + 35 * MIN + jit(), seq: s2++, ip: homeIp(v), act: n.pick(NORMAL_ACTS.filter((x) => !Au.some((y) => y.act === x))), kind: 'normal' });
   Au.sort((a, b) => a.t - b.t || a.seq - b.seq);
-  const B = { id: 'B', kind: 'table' as const, title: fa.offset ? `Audit log for ${fa.users[v]} (tenant local time, offset shown)` : `Audit log for ${fa.users[v]} (UTC)`, source: 'Cloud tenant audit log',
+  const B = { id: 'B', kind: 'table' as const, title: fa.offset ? 'Tenant audit log for the account under review (tenant local time, offset shown)' : 'Tenant audit log for the account under review (UTC)', source: 'Cloud tenant audit log',
     lines: table(['time', 'ip', 'action'], Au.map((x) => [iso(x.t, fa.offset), x.ip, x.act])) };
   const C = { id: 'C', kind: 'table' as const, title: 'Known egress points and travel', source: 'Network and HR notes', ordered: false, lines: table(['Item', 'Note'], [
     [vpnIp, 'Corporate VPN egress (Frankfurt, DE)'], [proxyIp, 'Cloud security proxy egress (Singapore, SG)'],
