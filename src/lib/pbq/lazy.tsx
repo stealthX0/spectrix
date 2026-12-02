@@ -5,7 +5,7 @@ export function LoadFailed() {
   return (
     <div className="py-16 text-center">
       <p className="text-lg font-semibold">Could not load this page.</p>
-      <button type="button" onClick={() => window.location.reload()} className="mt-3 min-h-11 rounded-xl bg-teal px-4 font-semibold text-[#04202a]">Could not load, tap to reload</button>
+      <button type="button" onClick={() => window.location.reload()} className="mt-3 min-h-11 rounded-xl bg-teal px-4 font-semibold text-on-accent">Could not load, tap to reload</button>
     </div>
   );
 }

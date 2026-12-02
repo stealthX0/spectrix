@@ -28,7 +28,7 @@ function Choices({ task, answer, onAnswer, disabled, feedback }: QProps) {
         const isKey = keyIds.has(o.id);
         return (
           <div key={o.id}>
-            <label className={`flex min-h-11 cursor-pointer touch-manipulation items-start gap-3 rounded-xl border px-3 py-2.5 ${on ? 'border-teal bg-teal/10' : 'border-line2'} ${disabled ? 'cursor-default' : 'hover:bg-white/[.03]'}`}>
+            <label className={`flex min-h-11 cursor-pointer touch-manipulation items-start gap-3 rounded-xl border px-3 py-2.5 ${on ? 'border-teal bg-teal/10' : 'border-line2'} ${disabled ? 'cursor-default' : 'hover:bg-overlay/[.03]'}`}>
               <input type={multi ? 'checkbox' : 'radio'} name={`q-${task.id}`} checked={on} onChange={() => toggle(o.id)} className="mt-1 size-5 shrink-0 accent-teal" />
               <span className="min-w-0 flex-1 break-words text-[15px]">{o.text}</span>
               {feedback && (isKey || on) && (
@@ -167,7 +167,7 @@ function Ordering({ task, answer, onAnswer, disabled, feedback }: QProps) {
                 onPointerMove={(e) => { if (drag) { const to = targetAt(e.clientY, drag.from); if (to !== drag.to) setDrag({ from: drag.from, to }); } }}
                 onPointerUp={() => { if (drag) { moveTo(drag.from, drag.to); setDrag(null); } }}
                 onPointerCancel={() => setDrag(null)}
-                className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-lg text-muted hover:bg-white/[.05] active:cursor-grabbing"
+                className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-lg text-muted hover:bg-overlay/[.05] active:cursor-grabbing"
               >⠿</span>
             )}
             <span aria-hidden="true" className="w-6 text-center font-mono text-muted">{i + 1}</span>

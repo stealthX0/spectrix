@@ -141,7 +141,7 @@ export function InputForm({ f, setF, files, setFiles, emailFiles, setEmailFiles,
       </Section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onSubmit} disabled={empty || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-5 text-sm font-semibold text-[#04202a] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyse email</button>
+        <button type="button" onClick={onSubmit} disabled={empty || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-5 text-sm font-semibold text-on-accent hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyse email</button>
         <button type="button" onClick={() => { setF(() => EMPTY_FORM); setFiles(() => []); setScan(() => NO_ACTIVE_SCANS); setEmailFiles(new Set()); setInlineImages?.([]); setAttachErr([]); setEmlMsg(null); }} className="text-sm text-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">Clear</button>
         <span className="text-xs text-faint">Analyse runs every lookup (sender IP, domains and address, links and file hashes) and shows the verdict only when all of them have finished. Links are opened and files uploaded to VirusTotal only if you ticked those boxes above; the message text is not shared with any third party. Saved history is controlled in the History panel.</span>
       </div>

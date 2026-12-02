@@ -72,7 +72,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
                 aria-checked={chosen}
                 aria-disabled={revealed || undefined}
                 onClick={() => !revealed && onChoose?.(c.key)}
-                className={`flex min-h-12 w-full touch-manipulation items-start gap-3 rounded-xl p-3 text-left [-webkit-tap-highlight-color:transparent] [overflow-wrap:anywhere] ${revealed ? '' : 'active:bg-white/[.06]'}`}
+                className={`flex min-h-12 w-full touch-manipulation items-start gap-3 rounded-xl p-3 text-left [-webkit-tap-highlight-color:transparent] [overflow-wrap:anywhere] ${revealed ? '' : 'active:bg-overlay/[.06]'}`}
               >
                 <span className={`grid size-7 shrink-0 place-items-center rounded-full border font-mono text-sm ${chosen ? 'border-teal text-teal' : 'border-line2 text-muted'}`}>{c.key}</span>
                 <span className="min-w-0 flex-1 pt-0.5">
@@ -100,7 +100,7 @@ export function QuestionView({ q, position, total, setTitle, answer, pending, re
           type="button"
           disabled={pending.length !== need}
           onClick={onSubmit}
-          className="mt-4 min-h-12 w-full touch-manipulation rounded-xl bg-teal px-4 font-semibold text-[#04202a] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-4 min-h-12 w-full touch-manipulation rounded-xl bg-teal px-4 font-semibold text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           Submit ({pending.length}/{need})
         </button>

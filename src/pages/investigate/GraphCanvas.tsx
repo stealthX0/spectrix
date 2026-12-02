@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import cytoscape from 'cytoscape';
+import { cssColor, useTheme } from '../../lib/theme';
 import { confidenceLevel } from '../../../shared/graph/confidence';
 import type { Bundle } from '../../../shared/graph/query';
 import type { Edge, Entity, EntityType, Graph } from '../../../shared/graph/types';
@@ -9,9 +10,10 @@ import type { Edge, Entity, EntityType, Graph } from '../../../shared/graph/type
  * hue that stays distinguishable (also for colour-blind readers) on this surface, three families can.
  */
 export const FAMILY = {
-  infrastructure: { label: 'Infrastructure', color: '#3987e5' },
-  artifact: { label: 'Artifact', color: '#199e70' },
-  threat: { label: 'Threat', color: '#d95926' },
+  // Dark enough for white glyphs and legend labels (at least 4.5:1), and readable on both the light and dark canvas.
+  infrastructure: { label: 'Infrastructure', color: '#2f6fc4' },
+  artifact: { label: 'Artifact', color: '#13805a' },
+  threat: { label: 'Threat', color: '#b8461a' },
 } as const;
 type Family = keyof typeof FAMILY;
 
@@ -29,16 +31,14 @@ export const TYPE_STYLE: Record<EntityType, { label: string; family: Family; sha
   campaign: { label: 'Campaign', family: 'threat', shape: 'round-octagon', glyph: 'Ca' },
 };
 
-const INK = '#d8e2f6';
-const MUTED = '#8193b8';
-const SURFACE = '#0b1325';
-const ACCENT = '#2dd4bf';
 const SHARED = '#f5b84a';
+/** Canvas colours from the current theme (cytoscape needs literal colours, so they are read when the style is built). */
+const themeColors = () => ({ INK: cssColor('fg', '#d8e2f6'), MUTED: cssColor('muted', '#8193b8'), SURFACE: cssColor('bg2', '#0b1325'), ACCENT: cssColor('teal', '#2dd4bf'), BUNDLE: cssColor('line2', '#26375a') });
 
 const glyphUri = (glyph: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text x="16" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${glyph.length > 1 ? 12 : 15}" font-weight="700" fill="#ffffff">${glyph}</text></svg>`)}`;
 
-const STYLE = [
+const graphStyle = () => { const { INK, MUTED, SURFACE, ACCENT, BUNDLE } = themeColors(); return [
   {
     selector: 'node',
     style: {
@@ -50,7 +50,7 @@ const STYLE = [
   },
   {
     selector: 'node.bundle',
-    style: { shape: 'round-rectangle', width: 34, height: 22, 'background-color': '#26375a', 'background-image': 'none', 'border-style': 'dashed', 'border-color': MUTED, 'border-width': 1, 'text-valign': 'center', 'text-margin-y': 0, 'text-background-opacity': 0, color: INK, 'font-weight': 700 },
+    style: { shape: 'round-rectangle', width: 34, height: 22, 'background-color': BUNDLE, 'background-image': 'none', 'border-style': 'dashed', 'border-color': MUTED, 'border-width': 1, 'text-valign': 'center', 'text-margin-y': 0, 'text-background-opacity': 0, color: INK, 'font-weight': 700 },
   },
   // A halo marks an indicator that another saved investigation also contains.
   { selector: 'node.shared', style: { 'underlay-color': SHARED, 'underlay-opacity': 0.45, 'underlay-padding': 6, 'underlay-shape': 'ellipse' } },
@@ -61,7 +61,7 @@ const STYLE = [
   },
   { selector: 'edge.bundle', style: { 'line-style': 'dotted', 'target-arrow-shape': 'none', opacity: 0.5 } },
   { selector: 'edge.path', style: { 'line-color': ACCENT, 'target-arrow-color': ACCENT, width: 3, opacity: 1 } },
-] as unknown as cytoscape.StylesheetJson;
+] as unknown as cytoscape.StylesheetJson; };
 
 const nodeData = (e: Entity) => {
   const t = TYPE_STYLE[e.type];
@@ -111,6 +111,9 @@ export function GraphCanvas({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
+  const theme = useTheme();
+  // Restyle the canvas when the theme changes (its colours are literal values read from the theme variables).
+  useEffect(() => { cyRef.current?.style(graphStyle()); }, [theme]);
   const [tip, setTip] = useState<Tip | null>(null);
   // The handlers are registered once; these refs let them see the latest props.
   const latest = useRef({ graph, bundles, shared, onSelect, onOpenBundle });
@@ -118,7 +121,7 @@ export function GraphCanvas({
 
   useEffect(() => {
     if (!host.current) return;
-    const cy = cytoscape({ container: host.current, style: STYLE, minZoom: 0.2, maxZoom: 3, selectionType: 'additive', boxSelectionEnabled: false, autounselectify: true });
+    const cy = cytoscape({ container: host.current, style: graphStyle(), minZoom: 0.2, maxZoom: 3, selectionType: 'additive', boxSelectionEnabled: false, autounselectify: true });
     cyRef.current = cy;
     cy.on('tap', (ev) => {
       const additive = !!(ev.originalEvent && ((ev.originalEvent as MouseEvent).shiftKey || (ev.originalEvent as MouseEvent).ctrlKey || (ev.originalEvent as MouseEvent).metaKey));
@@ -155,7 +158,7 @@ export function GraphCanvas({
       pngRef.current = async () => {
         if (cy.elements().empty()) return null;
         try {
-          return await cy.png({ output: 'blob-promise', bg: SURFACE, full: true, scale: 2, maxWidth: 4000, maxHeight: 4000 });
+          return await cy.png({ output: 'blob-promise', bg: themeColors().SURFACE, full: true, scale: 2, maxWidth: 4000, maxHeight: 4000 });
         } catch {
           return null;
         }

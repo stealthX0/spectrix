@@ -49,7 +49,7 @@ export function Terminal({ taskId, exhibits }: { taskId: string; exhibits: reado
     setLine(past[i]);
   };
   return (
-    <div className="rounded-xl border border-line2 bg-black/40">
+    <div className="rounded-xl border border-line2 bg-bg2">
       <div ref={outRef} role="log" aria-live="polite" aria-label="Terminal output" className="max-h-72 overflow-auto p-2 font-mono text-[13px] leading-relaxed">
         {hist.map((e, i) => (
           <div key={`${taskId}-${i}`}>
@@ -74,7 +74,7 @@ export function Terminal({ taskId, exhibits }: { taskId: string; exhibits: reado
           onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); recall(-1); } if (e.key === 'ArrowDown') { e.preventDefault(); recall(1); } }}
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-line2 bg-bg2 px-2 font-mono text-base text-fg"
         />
-        <button type="submit" className="min-h-11 rounded-lg border border-line2 px-3 text-sm font-semibold hover:bg-white/[.05]">Run</button>
+        <button type="submit" className="min-h-11 rounded-lg border border-line2 px-3 text-sm font-semibold hover:bg-overlay/[.05]">Run</button>
       </form>
     </div>
   );

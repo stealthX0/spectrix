@@ -33,7 +33,7 @@ export function TranslatePrompt({ request, detail, onTranslate, onSkip }: {
           {progress !== null && <p className="text-xs text-muted">Downloading… {Math.round(progress * 100)}%</p>}
           {error && <p className="rounded-lg border border-amber/30 bg-amber/10 p-2 text-amber">{error}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" onClick={go} disabled={busy} className={`${btn} bg-teal font-semibold text-[#04202a] hover:brightness-110`}>
+            <button type="button" onClick={go} disabled={busy} className={`${btn} bg-teal font-semibold text-on-accent hover:brightness-110`}>
               {busy ? 'Translating…' : `Download and translate in ${browserLabel()}`}
             </button>
             <button type="button" onClick={onSkip} disabled={busy} className={`${btn} border border-line2 text-fg hover:border-teal/50`}>Continue without translation</button>

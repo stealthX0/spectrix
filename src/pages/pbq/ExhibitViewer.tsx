@@ -116,7 +116,8 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
         </label>
       )}
       {q && <p className="mb-1 text-xs text-muted" aria-live="polite">{shown.length} of {rows.length} lines match. ▸ marks a match.</p>}
-      <div ref={pre} className={`overflow-x-auto rounded-lg border border-line bg-bg2 py-1 font-mono ${FONT_CLASSES[fontStep] ?? 'text-[13px]'}`}>
+      {/* Focusable so keyboard users can scroll long lines sideways (in the debrief nothing inside is focusable). */}
+      <div ref={pre} tabIndex={0} role="region" aria-label={`Exhibit ${a.id} lines`} className={`overflow-x-auto rounded-lg border border-line bg-bg2 py-1 font-mono ${FONT_CLASSES[fontStep] ?? 'text-[13px]'}`}>
         {shown.map((r) => {
           const isMark = marked.has(r.n);
           const isEv = hl?.lines.has(r.n) ?? false;
@@ -129,7 +130,7 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
                   disabled={!onMark}
                   aria-pressed={onMark ? isMark : undefined}
                   aria-label={`Line ${r.n}${isMark ? ', marked' : ''}. ${onMark ? 'Toggle mark' : ''}`}
-                  className="sticky left-0 flex min-h-6 w-14 shrink-0 select-none items-start justify-end gap-1 bg-bg2 pr-2 text-right text-faint touch-manipulation"
+                  className="sticky left-0 flex min-h-6 w-14 shrink-0 select-none items-start justify-end gap-1 bg-bg2 pr-2 text-right text-muted touch-manipulation"
                 >
                   <span aria-hidden="true" className="w-3 text-amber">{isMark ? '◆' : ''}</span>
                   <span aria-hidden="true">{lineNumbers ? r.n : ''}</span>
@@ -138,7 +139,7 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
               <span className={`min-w-0 flex-1 pr-3 ${wrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'} ${isEv ? 'underline decoration-amber decoration-2 underline-offset-2' : ''}`}>
                 {r.match ? <span aria-hidden="true" className="text-teal">▸ </span> : null}
                 {r.text}
-                {isEv ? <span className="ml-2 rounded bg-amber/20 px-1 text-[10px] font-sans font-semibold uppercase text-amber">{hl!.label}</span> : null}
+                {isEv ? <span className="ml-2 rounded bg-amber px-1 text-[10px] font-sans font-semibold uppercase text-on-accent">{hl!.label}</span> : null}
               </span>
             </div>
           );

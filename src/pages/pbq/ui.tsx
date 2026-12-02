@@ -2,9 +2,9 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 const BTN = {
-  primary: 'bg-teal text-[#04202a] font-semibold hover:bg-teal/90',
-  secondary: 'border border-line2 text-fg hover:bg-white/[.04]',
-  ghost: 'text-muted hover:text-fg hover:bg-white/[.04]',
+  primary: 'bg-teal text-on-accent font-semibold hover:bg-teal/90',
+  secondary: 'border border-line2 text-fg hover:bg-overlay/[.04]',
+  ghost: 'text-muted hover:text-fg hover:bg-overlay/[.04]',
   danger: 'border border-rose/50 text-rose hover:bg-rose/10',
 } as const;
 
@@ -31,7 +31,7 @@ export const Tag = ({ tone = 'muted', children }: { tone?: TagTone; children: Re
 
 export const Skeleton = ({ lines = 6 }: { lines?: number }) => (
   <div aria-hidden="true" className="space-y-2">
-    {Array.from({ length: lines }, (_, i) => <div key={i} className={`h-4 rounded bg-white/[.06] motion-safe:animate-pulse ${i % 3 === 2 ? 'w-2/3' : 'w-full'}`} />)}
+    {Array.from({ length: lines }, (_, i) => <div key={i} className={`h-4 rounded bg-overlay/[.06] motion-safe:animate-pulse ${i % 3 === 2 ? 'w-2/3' : 'w-full'}`} />)}
   </div>
 );
 

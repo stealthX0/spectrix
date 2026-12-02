@@ -35,7 +35,7 @@ export function areaStates(verdict: Verdict, findings: Finding[]): AreaState[] {
 }
 
 const glanceIcon: Record<Dimension, IconName> = { authentication: 'mail', infrastructure: 'globe', url: 'link', attachment: 'file', content: 'warn' };
-const glanceColor: Record<Tone, string> = { bad: 'text-[#ef4444]', warn: 'text-[#facc15]', good: 'text-green', info: 'text-sky', accent: 'text-teal', neutral: 'text-muted' };
+const glanceColor: Record<Tone, string> = { bad: 'text-danger', warn: 'text-warn', good: 'text-green', info: 'text-sky', accent: 'text-teal', neutral: 'text-muted' };
 
 /** Wide screens: every card on one row (at most five areas). Literal class names so Tailwind generates them. */
 const oneRow: Record<number, string> = { 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' };
@@ -55,7 +55,7 @@ export function KeyFindings({ areas, checks = [], malicious = false, onOpen }: {
         const quiet = a.tone === 'neutral';
         return (
           <button key={a.dim} type="button" onClick={() => onOpen(AREA_TAB[a.dim])} title={`Open ${AREA_LABEL[a.dim]} details`}
-            className={`flex min-w-0 items-start gap-2.5 rounded-xl border border-line/60 bg-[#0f1a31] px-3.5 py-3 text-left transition-colors hover:border-line2 hover:bg-[#13203b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky ${quiet ? 'opacity-75' : ''}`}>
+            className={`flex min-w-0 items-start gap-2.5 rounded-xl border border-line/60 bg-panel px-3.5 py-3 text-left transition-colors hover:border-line2 hover:bg-panel2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky ${quiet ? 'opacity-75' : ''}`}>
             <span className={`mt-0.5 shrink-0 ${glanceColor[a.tone]}`}><Icon name={a.dim === 'content' && (quiet || a.tone === 'good') ? 'eye' : glanceIcon[a.dim]} size={22} strokeWidth={1.8} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold leading-snug text-fg">{g.headline}</span>
@@ -68,12 +68,12 @@ export function KeyFindings({ areas, checks = [], malicious = false, onOpen }: {
   );
 }
 
-const barFill: Record<Tone, string> = { bad: 'bg-[#ef4444]', warn: 'bg-[#facc15]', good: 'bg-green', info: 'bg-sky', accent: 'bg-teal', neutral: 'bg-line2' };
+const barFill: Record<Tone, string> = { bad: 'bg-danger', warn: 'bg-warn', good: 'bg-green', info: 'bg-sky', accent: 'bg-teal', neutral: 'bg-line2' };
 
 /** How much each area contributed: the dimension scores behind the overall risk score. */
 export function RiskByArea({ areas, onOpen }: { areas: AreaState[]; onOpen: (tab: AnalysisTab) => void }) {
   return (
-    <div className="rounded-xl border border-line/60 bg-[#0f1a31] p-4">
+    <div className="rounded-xl border border-line/60 bg-panel p-4">
       <h4 className="text-base font-bold text-fg">Risk by Area</h4>
       <p className="mt-0.5 text-xs text-muted">Score of each area (0–100). The overall score weighs these together.</p>
       <ul className="mt-3 space-y-2.5">
@@ -81,7 +81,7 @@ export function RiskByArea({ areas, onOpen }: { areas: AreaState[]; onOpen: (tab
           <li key={a.dim}>
             <button type="button" onClick={() => onOpen(AREA_TAB[a.dim])} className="grid w-full grid-cols-[110px_1fr_88px] items-center gap-3 text-left text-sm hover:text-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky">
               <span className="text-fg/85">{AREA_LABEL[a.dim]}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-[#1b2844]" aria-hidden>
+              <span className="h-2 overflow-hidden rounded-full bg-line" aria-hidden>
                 <span className={`block h-full rounded-full ${barFill[a.tone]}`} style={{ width: `${a.active && a.score > 0 ? Math.max(2, Math.min(100, a.score)) : 0}%` }} />
               </span>
               <span className="text-right text-xs tabular-nums">
@@ -105,14 +105,14 @@ export function ReasoningCard({ verdict }: { verdict: Verdict }) {
   const gaps = [...verdict.gaps].sort((a, b) => Number(b.critical) - Number(a.critical)).slice(0, 4);
   const showConflict = verdict.conflicts.length > 0 && verdict.label !== 'malicious';
   return (
-    <div className="w-full rounded-xl border border-line/60 bg-[#0f1a31] p-5">
+    <div className="w-full rounded-xl border border-line/60 bg-panel p-5">
       <h4 className="text-base font-bold text-fg">Reasoning</h4>
       <p className="mt-1.5 text-[15px] leading-relaxed text-fg/90">{x.summary}</p>
 
       {x.points.length > 0 && (
         <div className="mt-4">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">Key evidence</div>
-          <ul className="divide-y divide-line/40 rounded-lg border border-line/50 bg-[#0b1426]">
+          <ul className="divide-y divide-line/40 rounded-lg border border-line/50 bg-bg2">
             {x.points.map((pt) => (
               <li key={pt.text} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="w-[62px] shrink-0"><Badge tone={sevTone[pt.severity]}>{SEV_WORD[pt.severity]}</Badge></span>

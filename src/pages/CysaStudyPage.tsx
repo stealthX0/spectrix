@@ -131,12 +131,12 @@ function Landing() {
                     </dl>
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                       {resumable && (
-                        <Link to={`/cysa/${s}/quiz`} className="flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a]">
+                        <Link to={`/cysa/${s}/quiz`} className="flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-on-accent">
                           Resume ({resumable.position + 1}/{resumable.questionIds.length})
                         </Link>
                       )}
                       {entry && (
-                        <Link to={`/cysa/${s}`} className={`flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl px-4 font-medium ${resumable ? 'border border-line2 text-fg' : 'bg-teal font-semibold text-[#04202a]'}`}>
+                        <Link to={`/cysa/${s}`} className={`flex min-h-12 flex-1 sm:flex-none sm:min-w-32 sm:px-6 touch-manipulation items-center justify-center rounded-xl px-4 font-medium ${resumable ? 'border border-line2 text-fg' : 'bg-teal font-semibold text-on-accent'}`}>
                           {resumable ? 'New attempt' : 'Start'}
                         </Link>
                       )}
@@ -147,7 +147,7 @@ function Landing() {
             })}
           </ul>
           <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted">
-            <button type="button" onClick={() => setConfirmClear(true)} className="min-h-12 touch-manipulation rounded-xl border border-line2 px-4 text-fg hover:bg-white/[.04]">Clear CySA+ progress</button>
+            <button type="button" onClick={() => setConfirmClear(true)} className="min-h-12 touch-manipulation rounded-xl border border-line2 px-4 text-fg hover:bg-overlay/[.04]">Clear CySA+ progress</button>
             {cleared !== null && <span role="status">Cleared {cleared} saved item{cleared === 1 ? '' : 's'}.</span>}
           </div>
           <p className="mt-3 text-sm text-muted">No timer and no time limit. Progress, history and best scores are kept only in this browser&apos;s local storage.</p>
@@ -217,7 +217,7 @@ function Setup({ set }: { set: SetId }) {
           {resumable && (
             <Card title="In progress" className="mb-5">
               <p className="mb-3 text-base">You have an unfinished attempt: question {resumable.position + 1} of {resumable.questionIds.length}, {Object.keys(resumable.answers).length} answered.</p>
-              <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 w-full touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-[#04202a] sm:inline-flex sm:w-auto sm:min-w-32 sm:px-6">Resume</Link>
+              <Link to={`/cysa/${set}/quiz`} className="flex min-h-12 w-full touch-manipulation items-center justify-center rounded-xl bg-teal px-4 font-semibold text-on-accent sm:inline-flex sm:w-auto sm:min-w-32 sm:px-6">Resume</Link>
               <p className="mt-3 text-sm text-muted">{practice ? 'Or start again from question 1' : 'Or choose new settings below and start a new attempt'} (the unfinished attempt is discarded).</p>
             </Card>
           )}
@@ -242,7 +242,7 @@ function Setup({ set }: { set: SetId }) {
           )}
           {startError && <div className="mb-4"><LoadError message={startError} /></div>}
           <button type="button" disabled={starting} onClick={() => (resumable ? setConfirmNew(true) : void start())}
-            className={`min-h-12 w-full touch-manipulation rounded-xl px-4 text-base disabled:opacity-50 sm:w-auto sm:min-w-40 sm:px-8 ${resumable ? 'border border-line2 text-fg hover:bg-white/[.04]' : 'bg-teal font-semibold text-[#04202a]'}`}>
+            className={`min-h-12 w-full touch-manipulation rounded-xl px-4 text-base disabled:opacity-50 sm:w-auto sm:min-w-40 sm:px-8 ${resumable ? 'border border-line2 text-fg hover:bg-overlay/[.04]' : 'bg-teal font-semibold text-on-accent'}`}>
             {starting ? 'Loading questions…' : resumable ? 'Start new attempt' : 'Start'}
           </button>
         </>
@@ -253,7 +253,7 @@ function Setup({ set }: { set: SetId }) {
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
             {history.map((h) => (
               <li key={h.attempt.id}>
-                <Link to={`/cysa/${set}/results/${h.attempt.id}`} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base hover:bg-white/[.04]">
+                <Link to={`/cysa/${set}/results/${h.attempt.id}`} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base hover:bg-overlay/[.04]">
                   <span className={`w-14 shrink-0 font-mono font-semibold ${passed(h.pct) ? 'text-green' : 'text-fg'}`}>{pctFmt(h.pct)}</span>
                   <span className="min-w-0 flex-1 text-sm text-muted">
                     {h.attempt.finishedAt ? dateTimeFmt(h.attempt.finishedAt) : ''} · {h.correct}/{h.total}{h.attempt.mode === 'retry' ? ' · retry' : ''}{h.attempt.version !== entry.version ? ' · older data' : ''}
@@ -587,7 +587,7 @@ const rowName = (key: string, byDomain: boolean): string | undefined =>
 const Stat = ({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) => (
   <div className={`${wide ? 'col-span-2 sm:col-span-1 ' : ''}rounded-lg border border-line bg-panel2/50 p-2`}><dt className="text-xs text-muted">{label}</dt><dd className="font-mono text-lg">{value}</dd></div>
 );
-const actionCls = 'flex min-h-12 touch-manipulation items-center justify-center rounded-xl border border-line2 px-4 text-center text-base text-fg hover:bg-white/[.04]';
+const actionCls = 'flex min-h-12 touch-manipulation items-center justify-center rounded-xl border border-line2 px-4 text-center text-base text-fg hover:bg-overlay/[.04]';
 function ActionLink({ to, children, disabled }: { to: string; children: ReactNode; disabled?: boolean }) {
   if (disabled) return <span aria-disabled="true" className={`${actionCls} opacity-40`}>{children}</span>;
   return <Link to={to} className={actionCls}>{children}</Link>;

@@ -8,7 +8,7 @@ import { defang } from '../../shared/domain';
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info' | 'accent';
 
 const TONES: Record<Tone, string> = {
-  neutral: 'border-line2 bg-white/[.03] text-muted',
+  neutral: 'border-line2 bg-overlay/[.03] text-muted',
   good: 'border-green/30 bg-green/10 text-green',
   warn: 'border-amber/30 bg-amber/10 text-amber',
   bad: 'border-rose/30 bg-rose/10 text-rose',
@@ -23,7 +23,7 @@ export const Badge = ({ tone = 'neutral', children, title }: { tone?: Tone; chil
 );
 
 export const Card = ({ title, action, children, className = '', pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) => (
-  <section className={`rounded-xl border border-line bg-panel/90 shadow-[0_1px_0_rgba(255,255,255,.03)_inset] ${className}`}>
+  <section className={`rounded-xl border border-line bg-panel/90 shadow-[0_1px_0_color-mix(in_srgb,var(--color-overlay)_3%,transparent)_inset] ${className}`}>
     {(title || action) && (
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <h2 className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted">{title}</h2>
@@ -192,7 +192,7 @@ export function LookupForm({
           )}
         </div>
       ))}
-      <button type="submit" disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] transition hover:brightness-110 disabled:opacity-60">
+      <button type="submit" disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent transition hover:brightness-110 disabled:opacity-60">
         <Icon name="search" size={15} strokeWidth={2.4} /> {busy ? 'Working…' : submitLabel}
       </button>
       {extra}

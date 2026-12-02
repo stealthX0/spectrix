@@ -1,7 +1,7 @@
 /* Phishing Investigation: dashboard layout, fullpage mode, print layout, visible focus and reduced motion. */
 
 .ph-page :focus-visible {
-  outline: 2px solid #2dd4bf;
+  outline: 2px solid var(--color-teal);
   outline-offset: 2px;
 }
 
@@ -64,7 +64,7 @@ body.ph-fullpage > div > .border-b.sm\:hidden {
   max-height: 40vh;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #26375a transparent;
+  scrollbar-color: var(--color-line2) transparent;
 }
 
 /* Timeline: constrained scroll */
@@ -72,13 +72,13 @@ body.ph-fullpage > div > .border-b.sm\:hidden {
   max-height: 28vh;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #26375a transparent;
+  scrollbar-color: var(--color-line2) transparent;
 }
 
 /* Sidebar scroll in fullpage dashboard */
 .ph-db-sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #26375a transparent;
+  scrollbar-color: var(--color-line2) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -305,7 +305,7 @@ export function useAttachmentStage(r: ParseStageResult, files: File[] = [], from
       {rows.length > 0 && (
         <div className="rounded-xl border border-line bg-bg2/60 p-3 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => void checkAll()} disabled={!hashed || anyLoading} className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={14} strokeWidth={2.4} /> Check hash reputation</button>
+            <button onClick={() => void checkAll()} disabled={!hashed || anyLoading} className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent hover:brightness-110 disabled:opacity-50"><Icon name="search" size={14} strokeWidth={2.4} /> Check hash reputation</button>
             {anyLoading && <Spinner label="Looking up hashes" />}
             {!hashed && <span className="text-xs text-muted">No hashes yet: paste one in the attachments box or drop the file here.</span>}
           </div>

@@ -56,8 +56,8 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Ca
         <h2 id="cysa-dialog-title" className="mb-2 text-lg font-semibold">{title}</h2>
         <div className="mb-5 text-base text-muted">{children}</div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button ref={cancel} type="button" onClick={onCancel} className="min-h-12 touch-manipulation rounded-xl border border-line2 px-4 text-fg hover:bg-white/[.04]">{cancelLabel}</button>
-          <button type="button" onClick={onConfirm} className={`min-h-12 touch-manipulation rounded-xl px-4 font-semibold ${danger ? 'bg-rose text-[#2a0a0a]' : 'bg-teal text-[#04202a]'}`}>{confirmLabel}</button>
+          <button ref={cancel} type="button" onClick={onCancel} className="min-h-12 touch-manipulation rounded-xl border border-line2 px-4 text-fg hover:bg-overlay/[.04]">{cancelLabel}</button>
+          <button type="button" onClick={onConfirm} className={`min-h-12 touch-manipulation rounded-xl px-4 font-semibold ${danger ? 'bg-rose text-on-accent' : 'bg-teal text-on-accent'}`}>{confirmLabel}</button>
         </div>
       </div>
     </div>
@@ -123,7 +123,7 @@ export function GridSheet({ states, current, counts, onJump, onClose, onFinish, 
         </div>
         {onFinish && (
           <div className="border-t border-line p-3">
-            <button type="button" onClick={onFinish} className="min-h-12 w-full touch-manipulation rounded-xl bg-teal font-semibold text-[#04202a]">{finishLabel}</button>
+            <button type="button" onClick={onFinish} className="min-h-12 w-full touch-manipulation rounded-xl bg-teal font-semibold text-on-accent">{finishLabel}</button>
           </div>
         )}
       </div>
@@ -150,7 +150,7 @@ export function BarButton({ children, onClick, disabled, primary, label }: { chi
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`flex min-h-12 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-4 text-base font-medium [-webkit-tap-highlight-color:transparent] active:brightness-90 disabled:opacity-35 ${primary ? 'flex-1 bg-teal font-semibold text-[#04202a]' : 'border border-line2 text-fg hover:bg-white/[.04]'}`}
+      className={`flex min-h-12 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-4 text-base font-medium [-webkit-tap-highlight-color:transparent] active:brightness-90 disabled:opacity-35 ${primary ? 'flex-1 bg-teal font-semibold text-on-accent' : 'border border-line2 text-fg hover:bg-overlay/[.04]'}`}
     >
       {children}
     </button>
