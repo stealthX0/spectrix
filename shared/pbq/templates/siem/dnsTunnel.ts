@@ -11,7 +11,7 @@ import { bestContainment, type ActionId } from '../../rules/ir';
 import type { Rng, Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
-import { ev, multi, single } from '../helpers';
+import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'rep' | 'tele' | 'probe';
 type RType = 'TXT' | 'NULL' | 'CNAME';
@@ -108,6 +108,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Long names alone are not enough: check Exhibit B.', 'Which long-label domain has no documented purpose?'],
     evidence: [ev('A', tl)], plausible: ['d-rep'] }, o));
 
+  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: `Use the terminal: how many queries did ${th.ip} send under ${fa.domain}?`, answer: String(nTun), answerHint: 'a number',
+    why: `Every one of the ${nTun} lookups from ${th.ip} under ${fa.domain} carries a new chunk of encoded data; the count helps size what may have left.`,
+    reason: `Filtering Exhibit A for the client and the domain gives ${nTun} queries, each with a unique label: the volume of the channel in this window.`,
+    takeaway: 'Quantify a channel before you report it.',
+    hints: [`Try: grep '${th.ip}' exhibit_a.txt | grep '${fa.domain}' | wc -l`, 'Each matching line is one query.'],
+    evidence: [ev('A', tl)], plausible: [String(nTun + 1)] }));
+
   const tooLong = fa.rtype === 'CNAME' ? 'CNAME' : fa.rtype;
   tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: 'Which characteristics of the suspect queries indicate tunneling? Select 3.',
     options: [
@@ -195,6 +202,7 @@ function solve(seg: PbqSegment): SolverResult {
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const h = t('host'); if (h) keys.host = { ids: [h.options.find((op) => op.text.endsWith(`(${ip})`))!.id] };
   const d = t('domain'); if (d) keys.domain = { ids: [d.options.find((op) => op.text === dom)!.id] };
+  if (t('count')) keys.count = { text: String(xs.length) };
   const s = t('signals'); if (s) keys.signals = { ids: s.options.filter((op) => /random-looking|is different|record type/.test(op.text)).map((op) => op.id) };
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => {

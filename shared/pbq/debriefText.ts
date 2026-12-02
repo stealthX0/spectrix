@@ -10,6 +10,7 @@ export function answerText(t: Task, a: Answer | undefined): string {
   if (t.type === 'dropdown' || t.type === 'match') {
     return (t.rows ?? []).map((r) => `${r.label} -> ${a?.rows?.[r.id] ? opt(a.rows[r.id]) : '(none)'}`).join('; ');
   }
+  if (t.type === 'terminal') return a?.text?.trim() ? a.text.trim() : '(not answered)';
   if (!a?.ids?.length) return '(not answered)';
   return a.ids.map(opt).join(t.type === 'order' ? ' > ' : ', ');
 }

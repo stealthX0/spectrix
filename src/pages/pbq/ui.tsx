@@ -73,4 +73,4 @@ export const FONT_CLASSES = ['text-[11px]', 'text-xs', 'text-[13px]', 'text-sm',
 export const MODE_LABEL = { practice: 'Practice', exam: 'Exam', mock: 'Mock exam' } as const;
 export const MODE_TONE = { practice: 'teal', exam: 'amber', mock: 'rose' } as const;
 export const LEVEL_TONE = { 1: 'green', 2: 'sky', 3: 'amber' } as const;
-export const TYPE_LABEL = { single: 'Single choice', multi: 'Multiple choice', dropdown: 'Dropdown per row', order: 'Put in order', match: 'Match items', hotspot: 'Select on diagram' } as const;
+export const TYPE_LABEL = { single: 'Single choice', multi: 'Multiple choice', dropdown: 'Dropdown per row', order: 'Put in order', match: 'Match items', hotspot: 'Select on diagram', terminal: 'Terminal: type the answer' } as const;

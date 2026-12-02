@@ -124,7 +124,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
                   {st.confidence[t.id] && <span className="text-muted">You marked: {st.confidence[t.id]}</span>}
                 </header>
                 <p className="mb-2 break-words font-medium">{t.prompt}</p>
-                <QuestionBody task={toPublicTask(t)} answer={st.answers[t.id]} onAnswer={() => undefined} disabled feedback={{ key: t.key, explanations: t.explanations }} />
+                <QuestionBody task={toPublicTask(t)} answer={st.answers[t.id]} onAnswer={() => undefined} disabled feedback={{ key: t.key, explanations: t.explanations }} exhibits={pbq.artifacts} />
                 <p className="mt-2 text-sm"><b>Why:</b> {t.reason}</p>
                 <p className="mt-1 text-sm"><b>Takeaway:</b> {t.takeaway}</p>
                 {card && <div className="mt-2 rounded-xl border border-indigo/40 bg-indigo/5 p-2 text-sm"><b>Concept: {card.title}.</b> {card.body}</div>}

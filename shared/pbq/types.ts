@@ -5,7 +5,7 @@ export type TopicId = 'siem' | 'recon' | 'windows' | 'vuln' | 'intel' | 'ir' | '
 export type DomainName = 'Security Operations' | 'Vulnerability Management' | 'Incident Response and Management';
 export type Level = 1 | 2 | 3;
 export type Mode = 'practice' | 'exam' | 'mock';
-export type TaskType = 'single' | 'multi' | 'dropdown' | 'order' | 'match' | 'hotspot';
+export type TaskType = 'single' | 'multi' | 'dropdown' | 'order' | 'match' | 'hotspot' | 'terminal';
 export type ArtifactKind = 'log' | 'table' | 'diagram' | 'email' | 'report' | 'terminal';
 
 export interface Artifact {
@@ -33,6 +33,8 @@ export interface AnswerKey {
   ids?: string[];
   /** dropdown / match: rowId -> optionId. */
   rows?: Record<string, string>;
+  /** terminal: the typed answer (compared after normalizeAnswer). */
+  text?: string;
 }
 
 /** What the UI may render before submit. */
@@ -52,6 +54,8 @@ export interface PublicTask {
   /** multi: "Select N" (undefined: select all that apply). */
   selectCount?: number;
   diagram?: Diagram;
+  /** terminal: what kind of answer to type, e.g. "a number". */
+  answerHint?: string;
   hintCount: number;
 }
 
@@ -66,7 +70,7 @@ export interface Task extends Omit<PublicTask, 'hintCount'> {
   evidenceRefs: EvidenceRef[];
   /** "Explain more" text. */
   more?: string;
-  /** Distractor ids that are deliberately plausible (difficulty knob). */
+  /** Distractor ids that are deliberately plausible (difficulty knob); for terminal tasks, a plausible wrong value. */
   plausible?: string[];
   /** Rule ids the key was derived from (judgment tasks). */
   rules?: string[];

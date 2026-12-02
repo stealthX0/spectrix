@@ -10,7 +10,7 @@ import { drawBaseTime, parseClf, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
-import { ev, multi, single } from '../helpers';
+import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'crawler' | 'health' | 'paging';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
@@ -91,16 +91,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['What changes between requests?', 'What should the server have checked?'],
     evidence: [ev('A', aL((q) => q.kind === 'enum')), ev('B', [3])], plausible: ['v-brute'] }, o));
 
-  const vals = [exposed, exposed + 1, exposed + misses, fa.n + 1];
-  const uniq = [...new Set(vals)];
-  while (uniq.length < 4) uniq.push(uniq[uniq.length - 1] + 2);
-  const cw = ['Correct: 200 responses for IDs other than its own invoice.', 'That counts the client’s own invoice too, which it may see.', 'That includes 404s, where no invoice existed.', 'That is every request the client made, including the login.'];
-  tasks.push(single({ ...tag, id: 'count', exhibitRefs: ['A', 'B'], concept: 'idor', prompt: 'How many other customers’ invoices were exposed?',
-    options: uniq.map((v, i) => ({ id: `n-${i}`, text: String(v), why: cw[vals.indexOf(v)] ?? `${v} does not match any count in Exhibit A.` })), correct: 'n-0',
+  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A', 'B'], concept: 'idor', prompt: `Use the terminal: how many other customers’ invoices did ${fa.att} receive?`, answer: String(exposed), answerHint: 'a number',
+    why: `Count ${fa.att}’s /api/invoices/<id> requests that returned 200, then leave out invoice ${fa.own}, which is its own: ${exposed}. The ${misses} requests that returned 404 exposed nothing.`,
     reason: `Of the invoice requests, ${exposed} returned 200 for IDs that are not ${fa.own}; ${misses} returned 404 because no such invoice exists. Each 200 is a disclosure to report.`,
     takeaway: 'Scope the exposure: count successful responses for objects the client does not own.',
-    hints: [`Exclude invoice ${fa.own}, which belongs to the client.`, 'Count only status 200.'],
-    evidence: [ev('A', aL((q) => q.kind === 'enum' || q.kind === 'miss'))], plausible: ['n-1'] }, o));
+    hints: [`Try: grep '${fa.att} - ' exhibit_a.txt | grep '/api/invoices/' | grep '" 200 ' | wc -l`, `Then subtract invoice ${fa.own}, which belongs to the client.`],
+    evidence: [ev('A', aL((q) => q.kind === 'enum' || q.kind === 'miss'))], plausible: [String(exposed + 1)] }));
 
   const allD: Decoy[] = ['crawler', 'health', 'paging'];
   const dText: Record<Decoy, string> = { crawler: `${fa.crawler} requesting /blog/page/1, 2, 3`, health: `${fa.mon} requesting /health repeatedly`, paging: `${fa.users[0]} requesting /api/invoices?page=1, 2, 3` };
@@ -171,7 +167,7 @@ function solve(seg: PbqSegment): SolverResult {
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const cl = t('client'); if (cl) keys.client = { ids: cl.options.filter((op) => op.text === att).map((op) => op.id) };
   const fl = t('flaw'); if (fl) keys.flaw = { ids: [fl.options.find((op) => /direct object reference/.test(op.text))!.id] };
-  const co = t('count'); if (co) keys.count = { ids: co.options.filter((op) => Number(op.text) === exposed).map((op) => op.id) };
+  if (t('count')) keys.count = { text: String(exposed) };
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const ip = op.text.split(' ')[0]; if (ip === att) return false; const mine = reqs.filter((q) => q.ip === ip); if (/\/blog\/page/.test(op.text)) return mine.some((q) => q.path.startsWith('/blog/page/') && /ExampleBot/.test(q.ua)); if (/\/health/.test(op.text)) return mine.some((q) => q.path === '/health') && notes.includes(ip); return mine.some((q) => /\?page=2/.test(q.path)); }).map((op) => op.id) };
   const fx = t('fix'); if (fx) keys.fix = { ids: [fx.options.find((op) => /ownership/.test(op.text))!.id] };

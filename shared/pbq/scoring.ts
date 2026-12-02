@@ -1,4 +1,5 @@
 /** Partial-credit scoring. Fractions are exact; rounding is for display only. */
+import { normalizeAnswer } from './terminal';
 import type { Answer, Mode, Task } from './types';
 
 export const HINT_COST = 0.1;
@@ -45,6 +46,10 @@ export function taskFraction(task: Pick<Task, 'type' | 'key'>, answer: Answer | 
       }
       return ok / (want.length - 1);
     }
+    case 'terminal': {
+      const want = normalizeAnswer(key.text);
+      return want !== '' && normalizeAnswer(answer?.text) === want ? 1 : 0;
+    }
   }
 }
 
@@ -54,6 +59,7 @@ export function isAnswered(task: Pick<Task, 'type' | 'rows'>, answer: Answer | u
     const rows = task.rows ?? [];
     return rows.length > 0 && rows.every((r) => !!answer.rows?.[r.id]);
   }
+  if (task.type === 'terminal') return normalizeAnswer(answer.text) !== '';
   return (answer.ids?.length ?? 0) > 0;
 }
 

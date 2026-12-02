@@ -4,6 +4,7 @@
  */
 import { assemble, buildSegments, mixedTaskBudget } from './generate';
 import { deriveSeed } from './rng';
+import { normalizeAnswer } from './terminal';
 import type { AnswerKey, GeneratedPbq, Level, PbqTemplate, TaskType } from './types';
 import { validatePbq } from './validate';
 
@@ -17,6 +18,7 @@ export function keysEqual(type: TaskType, a: AnswerKey, b: AnswerKey | undefined
     const ka = Object.keys(ra).sort();
     return ka.length === Object.keys(rb).length && ka.every((k) => ra[k] === rb[k]);
   }
+  if (type === 'terminal') return normalizeAnswer(a.text) !== '' && normalizeAnswer(a.text) === normalizeAnswer(b.text);
   const ia = a.ids ?? [];
   const ib = b.ids ?? [];
   if (ia.length !== ib.length) return false;

@@ -9,6 +9,7 @@ export function toPublicTask(t: Task): PublicTask {
   if (t.rows) out.rows = t.rows.map((r) => ({ id: r.id, label: r.label }));
   if (t.selectCount !== undefined) out.selectCount = t.selectCount;
   if (t.diagram) out.diagram = t.diagram;
+  if (t.answerHint) out.answerHint = t.answerHint;
   return out;
 }
 

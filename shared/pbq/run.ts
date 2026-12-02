@@ -77,6 +77,7 @@ function cleanPbqState(x: unknown): PbqState | null {
   for (const [k, v] of Object.entries(rec(x.answers))) {
     if (!isObj(v)) continue;
     if (Array.isArray(v.ids)) answers[k] = { ids: v.ids.filter((i): i is string => typeof i === 'string').slice(0, 30) };
+    else if (typeof v.text === 'string') answers[k] = { text: v.text.slice(0, 200) };
     else if (isObj(v.rows)) answers[k] = { rows: Object.fromEntries(Object.entries(v.rows).filter(([, r]) => typeof r === 'string').slice(0, 30)) as Record<string, string> };
   }
   const hints: Record<string, number> = {};

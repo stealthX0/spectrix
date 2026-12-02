@@ -1,10 +1,12 @@
 /** Answer controls for each question type. They receive PublicTask data only (no key) until feedback is passed. */
 import { useState } from 'react';
-import type { Answer, Diagram, PublicTask } from '../../../shared/pbq/types';
+import type { Answer, Artifact, Diagram, PublicTask } from '../../../shared/pbq/types';
 import { Btn } from './ui';
+import { normalizeAnswer } from '../../../shared/pbq/terminal';
+import { Terminal } from './Terminal';
 
 export interface Feedback { key: Answer; explanations: Record<string, string> }
-interface QProps { task: PublicTask; answer?: Answer; onAnswer: (a: Answer) => void; disabled: boolean; feedback?: Feedback }
+interface QProps { task: PublicTask; answer?: Answer; onAnswer: (a: Answer) => void; disabled: boolean; feedback?: Feedback; exhibits?: readonly Artifact[] }
 
 const mark = (ok: boolean) => (ok ? '✓' : '✗');
 
@@ -199,6 +201,35 @@ function Hotspots(p: QProps) {
   );
 }
 
+function TerminalAnswer({ task, answer, onAnswer, disabled, feedback, exhibits }: QProps) {
+  const files = (exhibits ?? []).filter((a) => task.exhibitRefs.includes(a.id));
+  const ok = !!feedback && normalizeAnswer(answer?.text) === normalizeAnswer(feedback.key.text);
+  return (
+    <div className="space-y-3">
+      {!disabled && <Terminal taskId={task.id} exhibits={files} />}
+      <label className="block">
+        <span className="mb-1.5 block text-sm text-muted">Your answer ({task.answerHint ?? 'text'})</span>
+        <input
+          type="text"
+          inputMode={task.answerHint === 'a number' ? 'numeric' : 'text'}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          value={answer?.text ?? ''}
+          disabled={disabled}
+          onChange={(e) => onAnswer({ text: e.target.value })}
+          className="min-h-11 w-full rounded-lg border border-line2 bg-bg2 px-3 font-mono text-base text-fg"
+        />
+      </label>
+      {feedback && (
+        <p className={`text-sm ${ok ? 'text-green' : 'text-rose'}`}>
+          {mark(ok)} {ok ? 'Correct' : `Correct answer: ${feedback.key.text ?? ''}`}. <span className="text-muted">{feedback.explanations.answer}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function QuestionBody(p: QProps) {
   switch (p.task.type) {
     case 'single':
@@ -207,5 +238,6 @@ export function QuestionBody(p: QProps) {
     case 'match': return <Matcher {...p} />;
     case 'order': return <Ordering {...p} />;
     case 'hotspot': return <Hotspots {...p} />;
+    case 'terminal': return <TerminalAnswer {...p} />;
   }
 }

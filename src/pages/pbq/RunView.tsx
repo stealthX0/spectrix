@@ -151,7 +151,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
             onFlag={() => lab.dispatch({ type: 'pbq', action: { type: 'flag', taskId: task.id } })}
             onConfidence={(v) => lab.dispatch({ type: 'pbq', action: { type: 'confidence', taskId: task.id, value: v } })}
             onHint={() => lab.dispatch({ type: 'pbq', action: { type: 'hint', taskId: task.id, max: task.hintCount } })}
-            onOpenExhibit={openExhibit} onFocusTask={() => lab.touch(task.id)}
+            onOpenExhibit={openExhibit} onFocusTask={() => lab.touch(task.id)} exhibits={pbq.artifacts}
           />
         </div>
       </div>

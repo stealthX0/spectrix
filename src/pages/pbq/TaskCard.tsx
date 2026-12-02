@@ -1,6 +1,6 @@
 /** One task: type label, prompt, answer control, flag, Sure/Unsure, hints (practice), reset, exhibit shortcuts. */
 import { useState } from 'react';
-import type { Answer, Mode, PublicTask } from '../../../shared/pbq/types';
+import type { Answer, Artifact, Mode, PublicTask } from '../../../shared/pbq/types';
 import { ConfirmDialog } from '../cysa/Overlays';
 import { QuestionBody, type Feedback } from './Questions';
 import { Btn, TYPE_LABEL } from './ui';
@@ -18,6 +18,8 @@ export interface TaskCardProps {
   /** Hint texts already revealed (requested deliberately, PRACTICE only). */
   hintTexts: string[];
   feedback?: Feedback;
+  /** Exhibits, for the simulated terminal. */
+  exhibits?: readonly Artifact[];
   onAnswer: (a: Answer) => void;
   onReset: () => void;
   onFlag: () => void;
@@ -47,7 +49,7 @@ export function TaskCard(p: TaskCardProps) {
           {t.exhibitRefs.map((id) => <Btn key={id} kind="ghost" onClick={() => p.onOpenExhibit!(id)}>Open Exhibit {id}</Btn>)}
         </div>
       )}
-      <QuestionBody task={t} answer={p.answer} onAnswer={p.onAnswer} disabled={p.readOnly} feedback={p.feedback} />
+      <QuestionBody task={t} answer={p.answer} onAnswer={p.onAnswer} disabled={p.readOnly} feedback={p.feedback} exhibits={p.exhibits} />
       {p.hintTexts.length > 0 && (
         <div className="mt-3 space-y-1 rounded-xl border border-sky/30 bg-sky/5 p-3 text-sm">
           {p.hintTexts.map((h, i) => <p key={i}><span className="font-semibold text-sky">Hint {i + 1}:</span> {h}</p>)}

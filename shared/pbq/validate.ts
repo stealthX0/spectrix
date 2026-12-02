@@ -5,7 +5,7 @@ import { normalize } from './text';
 import { DOMAINS, isTopic } from './topics';
 import type { GeneratedPbq, Level, Task } from './types';
 
-const TYPES = ['single', 'multi', 'dropdown', 'order', 'match', 'hotspot'];
+const TYPES = ['single', 'multi', 'dropdown', 'order', 'match', 'hotspot', 'terminal'];
 const PROSE_BAD = /\{|\bundefined\b|\bNaN\b/;
 const ART_BAD = /\$\{|\{\{|\bundefined\b|\bNaN\b/;
 
@@ -41,7 +41,13 @@ export function validateTask(t: Task, artifactIds: Set<string>, lineCounts: Map<
   if (new Set(norm).size !== norm.length) p.push(`${where}: duplicate option text`);
   const has = (id: string) => optIds.includes(id);
 
-  if (t.type === 'dropdown' || t.type === 'match') {
+  if (t.type === 'terminal') {
+    if (!t.key.text || !t.key.text.trim()) p.push(`${where}: terminal needs a typed answer key`);
+    if (t.options.length) p.push(`${where}: terminal takes no options`);
+    if (!t.exhibitRefs.length) p.push(`${where}: terminal needs an exhibit to search`);
+    if (!t.answerHint) p.push(`${where}: terminal needs an answer hint`);
+    if (!t.explanations.answer || t.explanations.answer.length < 25) p.push(`${where}: terminal explanation missing`);
+  } else if (t.type === 'dropdown' || t.type === 'match') {
     const rows = t.rows ?? [];
     if (rows.length < 2) p.push(`${where}: needs 2+ rows`);
     if (t.options.length < 2) p.push(`${where}: needs 2+ choices`);

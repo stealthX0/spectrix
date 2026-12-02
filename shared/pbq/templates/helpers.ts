@@ -46,6 +46,11 @@ export function rowsTask(type: 'dropdown' | 'match', b: Base & { rows: RowSpec[]
   };
 }
 
+/** Typed-answer task solved with the simulated terminal over the named exhibits. */
+export function terminalTask(b: Base & { answer: string; answerHint: string; why: string }): Task {
+  return { ...common(b), type: 'terminal', options: [], key: { text: b.answer }, explanations: { answer: b.why }, answerHint: b.answerHint };
+}
+
 export function hotspot(b: Base & { diagram: Diagram; targets: Opt[]; correct: string[] }, order: Rng): Task {
   const options = order.shuffle(b.targets);
   return { ...common(b), type: 'hotspot', diagram: b.diagram, options: optList(options), key: { ids: [...b.correct] }, explanations: whyMap(options), selectCount: b.correct.length };
