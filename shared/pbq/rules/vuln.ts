@@ -9,7 +9,22 @@ export const VM_RULES = [
   { id: 'VM-4', text: 'Then asset criticality: critical before high before low.' },
   { id: 'VM-5', text: 'Then the CVSS base score, highest first.' },
   { id: 'VM-6', text: 'When a patch cannot be applied yet, apply a compensating control (segmentation, WAF rule, disable the feature) and track it.' },
+  { id: 'VM-7', text: 'Never edit scanner results to hide a finding: the score describes the vulnerability, and exceptions need documented approval.' },
+  { id: 'VM-8', text: 'Doing nothing until the next scan leaves a known risk open; accepting risk requires a documented, approved exception, not silence.' },
 ] as const;
+
+export type InterimAction = 'compensate' | 'rescore' | 'wait' | 'accept-silent';
+/** The one acceptable interim action when a patch cannot be applied yet; the others violate VM-6/7/8. */
+export function interimVerdict(ids: readonly InterimAction[]): { best: InterimAction | null; violations: Partial<Record<InterimAction, string>> } {
+  const violations: Partial<Record<InterimAction, string>> = {};
+  for (const id of ids) {
+    if (id === 'rescore') violations[id] = 'VM-7';
+    else if (id === 'wait') violations[id] = 'VM-8';
+    else if (id === 'accept-silent') violations[id] = 'VM-6';
+  }
+  const ok = ids.filter((i) => !violations[i]);
+  return { best: ok.length === 1 ? ok[0] : null, violations };
+}
 
 export type Exposure = 'internet' | 'internal' | 'isolated';
 export type Criticality = 'critical' | 'high' | 'low';
