@@ -48,7 +48,9 @@ export function fmix32(h: number): number {
 }
 
 export function createRng(seed: number): Rng {
-  const gen = mulberry32(fmix32(seed >>> 0));
+  const gen = mulberry32(fmix32(fmix32(seed >>> 0) ^ 0x5bd1e995));
+  // Warm-up: the first outputs of nearby seeds are less independent.
+  for (let i = 0; i < 4; i++) gen();
   const next = () => gen() / 4294967296;
   const int = (min: number, max: number) => {
     if (max < min) throw new Error(`rng.int: empty range ${min}..${max}`);

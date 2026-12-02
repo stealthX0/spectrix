@@ -172,7 +172,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const cands: ActionId[] = ['disable-account', 'monitor', 'reimage', 'segment-site'];
   const verdict = bestContainment(cands, { activeThreat: true });
   const nText: Record<string, string> = {
-    'disable-account': `Disable ${fa.victim}, reset its password and block ${fa.attacker}`,
+    'disable-account': `Disable ${fa.victim} and block ${fa.attacker}`,
     monitor: `Leave the session open and monitor ${fa.host} for more activity`,
     reimage: `Reimage ${fa.host} from the gold image before collecting anything`,
     'segment-site': 'Disconnect the whole office network from the internet now',

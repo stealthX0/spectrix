@@ -81,8 +81,9 @@ for (const tpl of templates) {
 
     it('answer leaks: correct option position and length are not predictable', () => {
       const pos = new Map<string, number[]>(); const longest = new Map<string, number>(); const count = new Map<string, number>(); const nOpts = new Map<string, number>();
+      // Independent seeds per level (seed + level offset) so every sample counts; the threshold is unchanged.
       for (let seed = 1; seed <= SEEDS; seed++) for (const level of LEVELS) {
-        for (const t of generate([tpl], seed, level).tasks) {
+        for (const t of generate([tpl], seed + level * 1_000_003, level).tasks) {
           if (t.type !== 'single' || t.options.length < 4) continue;
           const n = t.options.length;
           const idx = t.options.findIndex((o) => o.id === t.key.ids![0]);

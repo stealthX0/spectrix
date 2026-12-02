@@ -10,8 +10,8 @@ Spec: `docs/pbq-spec.md` (verbatim). This log records progress, decisions and th
 | 1 Foundation | done |
 | 2 Breadth (1 template per topic) | done |
 | 3 Modes and flow | done |
-| 4 Depth (2nd/3rd templates) | in progress |
-| 5 Hardening and docs | not started |
+| 4 Depth (2nd/3rd templates) | partial: 1 of 20 extra templates (siem-beacon); see Remaining |
+| 5 Hardening and docs | done |
 
 ## Baseline (before any change, 2026-12-02)
 
@@ -108,3 +108,68 @@ tests/pbq-*.test.ts, scripts/pbq-sample.ts
   codes and URL params, replays, History (scoreboards, weak concepts, SVG trend, empty state), shortcuts, export/import
   (Merge/Replace), flagged-question export, debrief copy/download were wired in phase 1 and covered by tests in phases 1-3.
 - `tests/pbq-flow.test.ts` covers selection (retry weak, mock topics, mixed chains) and debrief/flag export text.
+
+### Phase 4 (partial, stopped by the budget rule)
+- Added `siem-beacon` (C2 beaconing in flow logs, 4 interval variants). Mixed chains with three segments can need up to 7
+  exhibits, so mixed PBQs may show up to 8 (A-H); single PBQs stay at 1-3.
+- Not done: the second and third templates for the other topics (19 templates). The architecture, helpers, engines and
+  test suite make each one a self-contained file plus a manifest entry (docs/pbq-architecture.md, "Adding a template").
+
+### Phase 5 (done)
+- Headless Chromium smoke run of the built app (one-shot script that serves `dist/` and exits; not committed): landing,
+  sample, topic, Mixed, exit/resume, exam via URL params, review, History, mock start at 360 px and 1280 px. No console
+  errors, no external requests, no horizontal scroll. Screenshots looked correct; the mobile bottom bar was compacted.
+- Quick mode (`PBQ_SEEDS=50`) exposed sampling noise in the answer-leak test: every level reused the same seed, so 150
+  samples were really 50. The test now uses an independent seed per level (threshold unchanged), and `createRng` mixes
+  the seed twice and discards 4 warm-up outputs. One real leak found this way was fixed (siem-auth "next" option length).
+- Docs: README section, `docs/pbq-architecture.md`, `docs/pbq-rules.md`, `docs/pbq-maintenance.md`,
+  `docs/pbq-content-review.md`, `docs/pbq-manual-qa.md`, `docs/pbq-samples/`.
+
+## Final report
+
+**Built.** An offline CySA+ PBQ lab at `/pbq` (Library → CySA+ PBQ Lab, cross-linked with CySA+ Study): seeded procedural
+generation with four independent rng streams, 11 templates across all 10 topics, each with an independent text-parsing
+solver and a runtime self-check guard; three difficulty levels driven by numeric knobs; Practice / Exam / Mock modes with
+navigator, review screen, leave guards and mock persistence; Mixed chains through shared CoreFacts; partial-credit scoring;
+debrief with per-option explanations, concept cards, pacing, walkthrough and evidence highlighting; History with
+scoreboards, weak concepts and an SVG trend; drafts with 24 h expiry and version checks; export/import (Merge/Replace);
+flagged-question export; settings; keyboard shortcuts; codes and URL params; adaptive suggestions; Retry weak.
+
+**Topics and templates.** 1 SIEM: siem-auth, siem-beacon. 2 Recon: recon-nmap. 3 Windows/EDR: win-ps. 4 Vulnerability:
+vuln-triage. 5 Threat intel: intel-attack. 6 IR: ir-p0. 7 Firewall: fw-rules. 8 Malware: malware-sandbox.
+9 Phishing: phish-headers. 10 Web app: web-attacks. Valid Mixed chains: computed by `validChains()` from provides/accepts.
+
+**Files added.** `shared/pbq/**` (core, engines, constants, rules, templates), `src/pages/PbqPage.tsx`, `src/pages/pbq/*`,
+`src/lib/pbq/*`, `tests/pbq-*.test.ts` (+ `tests/pbq-support.ts`), `scripts/pbq-sample.ts`, `docs/pbq-*.md`, `docs/pbq-samples/`.
+**Files changed.** `src/App.tsx` (lazy route with retry), `src/config.ts` (PBQ_LAB_ENABLED + NAV entry), `package.json`
+(scripts `test:pbq`, `pbq:sample`), `README.md` (section). No dependency changes; `package-lock.json` untouched.
+
+**Tests.** `npm test`: 2240 tests, 2236 pass, 0 fail, 4 todo (pre-existing), ~22 s. `npm run test:pbq`: 239 tests pass
+with 300 seeds (~8 s) and with `PBQ_SEEDS=50` (~3 s). `npm run build` (typecheck of app, worker and test tsconfigs +
+vite build) passes; `shared/pbq` compiles under the worker tsconfig.
+
+**Chunk sizes (gzip).** PbqPage 43.8 KB (shared PBQ core + UI); topic chunks: siem 13.0 KB (two templates), firewall 7.9,
+recon 7.5, vuln 7.3, windows 7.0, phishing 6.9, intel 6.8, webapp 6.7, malware 6.6, ir 6.0. All under the 60 KB target.
+
+**Decisions and assumptions.** See "Spec self-review" and "Decisions" above and the per-phase notes. Notably: no push
+(the spec forbids it; CLAUDE.md's "push to main" and the cloud branch were not used); single dark theme; PBQ-only clear
+button; option texts rebalanced to pass the answer-leak tests; Nmap banner line omitted (reserved domains only); generic
+labelled tables instead of product imitations; mixed PBQs up to 8 exhibits.
+
+**Not verified.** No real phone, tablet, screen reader or manual keyboard pass (only scripted headless Chromium at 360 and
+1280 px, plus react-dom/server render tests). Light mode does not exist in the app. Constants, formats and concept cards
+were written without browsing and are listed for review in `docs/pbq-content-review.md`. Use `docs/pbq-manual-qa.md`.
+
+**Known limitations.** One template for nine of the ten topics (depth phase unfinished). No simulated terminal question
+type and no quick-reference panel (both optional/stretch). Ordering uses Up/Down buttons and Alt+Arrow keys, without
+pointer drag. Mixed chains only include templates marked mixable. Hints cost 10% each; there is no partial hint undo.
+
+**How to run.** `npm install`, `npm run build`, then serve as usual (`npm run dev` for the UI); open `/pbq`.
+`npm run test:pbq` (or `PBQ_SEEDS=50 npm run test:pbq`) for the PBQ tests; `npm run pbq:sample` to regenerate samples.
+
+## Remaining (for a later session)
+1. Phase 4: second and third templates for each topic (Phase 2 order), each with 2+ structural variants, phrasing pools,
+   solver and manifest entry; candidates from the spec's topic bank (password spray already a variant; impossible travel,
+   cloud console anomaly, DNS tunneling, credentialed vs non-credentialed scan diff, service persistence, IOC feed-only,
+   order of volatility drills, segmentation design, attachment-based phishing, remediation choice for web findings).
+2. Optional: simulated terminal question type; PRACTICE quick-reference panel; pointer drag for ordering.

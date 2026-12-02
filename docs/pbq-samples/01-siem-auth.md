@@ -1,151 +1,153 @@
-# 1. SIEM & Log Correlation: Authentication anomaly on app-07
+# 1. SIEM & Log Correlation: Authentication anomaly on SRV-RDS-05
 
-Code: `siem-auth@1/20251/2` · template siem-auth@1 · variant spray-linux · self-check: passed
+Code: `siem-auth@1/20251/2` · template siem-auth@1 · variant bruteforce-windows · self-check: passed
 
-Your on-call shift starts with an authentication anomaly alert on app-07. Pinecrest University recently moved remote staff onto this system, and failed logons are common after password resets.
+Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Meridian Retail Group has a change freeze this week, so any new privileged activity is unexpected.
 
-## Exhibit A: /var/log/auth.log on app-07 (times UTC)
+## Exhibit A: SIEM search: EventCode IN (4624, 4625) host=SRV-RDS-05 (times UTC)
 
 ```text
- 1  Dec 16 14:15:29 app-07 sshd[7529]: Failed password for zoe.nguyen from 10.40.12.156 port 40185 ssh2
- 2  Dec 16 14:15:31 app-07 sshd[7531]: Accepted publickey for ben.lindqvist from 10.40.12.87 port 40444 ssh2
- 3  Dec 16 14:15:42 app-07 sshd[7542]: Failed password for zoe.nguyen from 10.40.12.156 port 40222 ssh2
- 4  Dec 16 14:15:53 app-07 sshd[7553]: Accepted password for zoe.nguyen from 10.40.12.156 port 40259 ssh2
- 5  Dec 16 14:29:53 app-07 sshd[8393]: Accepted password for elif.petrov from 10.40.12.130 port 40370 ssh2
- 6  Dec 16 14:35:50 app-07 sshd[8750]: Accepted password for amara.lindqvist from 10.40.12.96 port 40629 ssh2
- 7  Dec 16 14:41:29 app-07 sshd[1089]: Failed password for farid.haddad from 10.40.12.28 port 40296 ssh2
- 8  Dec 16 14:41:34 app-07 sshd[1094]: Accepted password for farid.haddad from 10.40.12.28 port 40333 ssh2
- 9  Dec 16 14:41:51 app-07 sshd[1111]: Accepted password for amara.lindqvist from 10.40.12.96 port 40407 ssh2
-10  Dec 16 14:43:33 app-07 sshd[1213]: Accepted password for elif.petrov from 10.40.12.130 port 40481 ssh2
-11  Dec 16 14:47:42 app-07 sshd[1462]: Failed password for ubuntu from 192.0.2.129 port 40000 ssh2
-12  Dec 16 14:47:56 app-07 sshd[1476]: Failed password for admin from 192.0.2.129 port 40037 ssh2
-13  Dec 16 14:48:10 app-07 sshd[1490]: Failed password for root from 192.0.2.129 port 40074 ssh2
-14  Dec 16 14:48:16 app-07 sshd[1496]: Failed password for elif.olsen from 192.0.2.129 port 40111 ssh2
-15  Dec 16 14:48:29 app-07 sshd[1509]: Accepted password for zoe.moreau from 192.0.2.129 port 40148 ssh2
-16  Dec 16 14:50:17 app-07 sshd[1617]: Accepted publickey for elif.petrov from 10.40.12.130 port 40592 ssh2
-17  Dec 16 15:01:03 app-07 sshd[2263]: Accepted password for ben.lindqvist from 10.40.12.87 port 40555 ssh2
-18  Dec 16 15:24:22 app-07 sshd[3662]: Accepted publickey for ben.lindqvist from 10.40.12.87 port 40666 ssh2
-19  Dec 16 15:27:42 app-07 sshd[3862]: Accepted publickey for amara.lindqvist from 10.40.12.96 port 40518 ssh2
+ 1  _time                host        EventCode  Account_Name   Source_Network_Address  Logon_Type
+ 2  -------------------  ----------  ---------  -------------  ----------------------  ----------
+ 3  2025-02-20 09:45:29  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
+ 4  2025-02-20 09:51:04  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            3
+ 5  2025-02-20 10:16:09  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
+ 6  2025-02-20 10:24:16  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            10
+ 7  2025-02-20 10:24:55  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+ 8  2025-02-20 10:24:58  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+ 9  2025-02-20 10:25:00  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+10  2025-02-20 10:25:03  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+11  2025-02-20 10:25:06  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+12  2025-02-20 10:25:10  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+13  2025-02-20 10:25:12  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
+14  2025-02-20 10:25:14  SRV-RDS-05  4624       ines.petrov    198.51.100.62           10
+15  2025-02-20 10:30:25  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            2
+16  2025-02-20 10:31:53  SRV-RDS-05  4625       viktor.nguyen  10.20.30.217            10
+17  2025-02-20 10:31:59  SRV-RDS-05  4624       viktor.nguyen  10.20.30.217            10
+18  2025-02-20 10:44:27  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
+19  2025-02-20 10:55:31  SRV-RDS-05  4624       uma.castillo   10.20.30.44             10
+20  2025-02-20 10:56:07  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
+21  2025-02-20 11:04:37  SRV-RDS-05  4624       priya.mensah   10.20.30.202            2
 ```
 
-## Exhibit B: Shell audit (auditd) summary for app-07 (times UTC)
+## Exhibit B: EDR process timeline for SRV-RDS-05 (times UTC)
 
 ```text
- 1  time                 host    user             activity
- 2  -------------------  ------  ---------------  -----------------------------------
- 3  2025-12-16 12:58:29  app-07  zoe.moreau       tail -n 50 /var/log/nginx/error.log
- 4  2025-12-16 14:21:29  app-07  ben.lindqvist    df -h
- 5  2025-12-16 14:25:29  app-07  amara.lindqvist  git pull origin main
- 6  2025-12-16 14:49:16  app-07  zoe.moreau       id
- 7  2025-12-16 14:50:41  app-07  zoe.moreau       crontab -l
- 8  2025-12-16 14:51:55  app-07  zoe.moreau       sudo -l
- 9  2025-12-16 15:17:29  app-07  elif.petrov      vim /etc/app/app.conf
+ 1  time                 host        user          activity
+ 2  -------------------  ----------  ------------  --------------------------
+ 3  2025-02-20 08:27:14  SRV-RDS-05  ines.petrov   WINWORD.EXE
+ 4  2025-02-20 09:57:53  SRV-RDS-05  quinn.tanaka  WINWORD.EXE
+ 5  2025-02-20 10:14:53  SRV-RDS-05  priya.mensah  Teams.exe
+ 6  2025-02-20 10:25:53  SRV-RDS-05  ines.petrov   quser
+ 7  2025-02-20 10:26:27  SRV-RDS-05  ines.petrov   net user /domain
+ 8  2025-02-20 10:26:45  SRV-RDS-05  ines.petrov   whoami /all
+ 9  2025-02-20 10:33:53  SRV-RDS-05  uma.castillo  EXCEL.EXE Q3-forecast.xlsx
 ```
 
 ## Task 1 (single, 1 pt, Brute force followed by success)
 
-Based on Exhibit A, which source IP address is responsible for the attack against app-07?
+Based on Exhibit A, which source IP address is responsible for the attack against SRV-RDS-05?
 
-- 192.0.2.129
-- 10.40.12.156
-- 203.0.113.232
-- 10.40.12.130
+- 198.51.100.62
+- 10.20.30.217
+- 10.20.30.44
+- 203.0.113.66
 
-**Key:** 192.0.2.129
+**Key:** 198.51.100.62
 
-**Why:** 192.0.2.129 generated the failed attempts and then succeeded as zoe.moreau. Many failures followed by a success from the same source is the pattern of guessed credentials.
+**Why:** 198.51.100.62 generated the failed attempts and then succeeded as ines.petrov. Many failures followed by a success from the same source is the pattern of guessed credentials.
 
 **Per option / row:**
-- 192.0.2.129: Correct: 192.0.2.129 produced the burst of failures and then the successful logon for zoe.moreau.
-- 10.40.12.156: 10.40.12.156 is internal and shows only zoe.nguyen mistyping a password before signing in, a false positive.
-- 203.0.113.232: 203.0.113.232 never appears in Exhibit A, so nothing links it to the logon activity.
-- 10.40.12.130: 10.40.12.130 is the internal workstation of elif.petrov with clean successful logons.
+- 198.51.100.62: Correct: 198.51.100.62 produced the burst of failures and then the successful logon for ines.petrov.
+- 10.20.30.217: 10.20.30.217 is internal and shows only viktor.nguyen mistyping a password before signing in, a false positive.
+- 10.20.30.44: 10.20.30.44 is the internal workstation of uma.castillo with clean successful logons.
+- 203.0.113.66: 203.0.113.66 never appears in Exhibit A, so nothing links it to the logon activity.
 
 **Hints:** 1) Group the failures in Exhibit A by source address. 2) Which source has both failures and a later success?
 
 **Takeaway:** Group failures by source address, then look for a success from that same source.
 
-Evidence: A:11,12,13,14,15
+Evidence: A:7,8,9,10,11,12,13,14
 
-## Task 2 (single, 1 pt, Password spraying)
+## Task 2 (single, 1 pt, Brute force followed by success)
 
 Which technique best describes the activity from the attacking source in Exhibit A?
 
-- Exploitation of an sshd vulnerability
 - Password spraying across many accounts
-- Reuse of a stolen SSH private key
+- Kerberoasting of service account tickets
 - Brute-force guessing against one account
+- Pass-the-hash with a stolen NTLM hash
 
-**Key:** Password spraying across many accounts
+**Key:** Brute-force guessing against one account
 
-**Why:** The attacking source tried 4 different usernames with one attempt each before one succeeded. Few attempts per account across many accounts is password spraying.
+**Why:** Every failure from the attacking source names the same account, ines.petrov, in quick succession. Many attempts against one account is brute-force password guessing.
 
 **Per option / row:**
-- Exploitation of an sshd vulnerability: An sshd exploit would not need dozens of password failures or end in a normal password login.
-- Password spraying across many accounts: Correct: 192.0.2.129 tried 4 different accounts once each, which stays under lockout thresholds.
-- Reuse of a stolen SSH private key: A stolen key would show "Accepted publickey" with no password failures before it.
-- Brute-force guessing against one account: Brute force hammers one account; here each failure names a different account.
+- Password spraying across many accounts: Spraying tries many accounts a few times each; here one account (ines.petrov) was tried repeatedly.
+- Kerberoasting of service account tickets: Kerberoasting shows up as service ticket requests (4769), not as 4625 logon failures.
+- Brute-force guessing against one account: Correct: 7 rapid failures all name ines.petrov before the success.
+- Pass-the-hash with a stolen NTLM hash: Pass-the-hash produces successful network logons without a run of password failures before them.
 
 **Hints:** 1) Look at the account names on the attacking source’s failures. 2) Count attempts per account, not just the total.
 
 **Takeaway:** Many accounts, few tries each: spraying. One account, many tries: brute force.
 
-Evidence: A:11,12,13,14,15
+Evidence: A:7,8,9,10,11,12,13,14
 
 ## Task 3 (single, 1 pt, Brute force followed by success)
 
 Which account should be treated as compromised?
 
-- admin
-- ubuntu
-- zoe.moreau
-- zoe.nguyen
+- quinn.tanaka
+- ines.petrov
+- viktor.nguyen
+- priya.mensah
 
-**Key:** zoe.moreau
+**Key:** ines.petrov
 
-**Why:** zoe.moreau is the account in the successful logon from 192.0.2.129. Accounts that were only tried and failed are targeted, not compromised.
+**Why:** ines.petrov is the account in the successful logon from 198.51.100.62. Accounts that were only tried and failed are targeted, not compromised.
 
 **Per option / row:**
-- admin: admin was also tried once and failed.
-- ubuntu: ubuntu was targeted by the spray but its attempt failed.
-- zoe.moreau: Correct: the only successful logon from 192.0.2.129 is for zoe.moreau.
-- zoe.nguyen: zoe.nguyen signed in from an internal address after a typo, not from the attacking source.
+- quinn.tanaka: quinn.tanaka logs on from its usual internal address; no attempt from the attacker names it.
+- ines.petrov: Correct: the only successful logon from 198.51.100.62 is for ines.petrov.
+- viktor.nguyen: viktor.nguyen signed in from an internal address after a typo, not from the attacking source.
+- priya.mensah: priya.mensah only appears in ordinary internal logons.
 
 **Hints:** 1) Find the successful logons in Exhibit A. 2) Which success shares its source with the failures?
 
 **Takeaway:** Targeted is not compromised: look for the success.
 
-Evidence: A:15
+Evidence: A:14
 
 ## Task 4 (single, 1 pt, Prioritizing alerts)
 
 The attacker’s session is still active. What should the analyst do first?
 
-- Leave the session open and monitor app-07 for more activity
-- Disable zoe.moreau, reset its password and block 192.0.2.129
-- Reimage app-07 from the gold image before collecting anything
+- Disable ines.petrov and block 198.51.100.62
+- Reimage SRV-RDS-05 from the gold image before collecting anything
+- Leave the session open and monitor SRV-RDS-05 for more activity
 - Disconnect the whole office network from the internet now
 
-**Key:** Disable zoe.moreau, reset its password and block 192.0.2.129
+**Key:** Disable ines.petrov and block 198.51.100.62
 
-**Why:** Disabling zoe.moreau and blocking 192.0.2.129 contains the intrusion without wider disruption. Containment comes before eradication and recovery, and volatile evidence on app-07 is preserved.
+**Why:** Disabling ines.petrov and blocking 198.51.100.62 contains the intrusion without wider disruption. Containment comes before eradication and recovery, and volatile evidence on SRV-RDS-05 is preserved.
 
 **Per option / row:**
-- Leave the session open and monitor app-07 for more activity: Violates IR-4: the attacker holds working credentials and is active, so monitoring alone lets the intrusion continue.
-- Disable zoe.moreau, reset its password and block 192.0.2.129: Correct (containment): it stops the attacker using the stolen credentials with minimal disruption (IR-5).
-- Reimage app-07 from the gold image before collecting anything: Violates IR-3: reimaging destroys volatile evidence and skips containment of the stolen credentials.
+- Disable ines.petrov and block 198.51.100.62: Correct (containment): it stops the attacker using the stolen credentials with minimal disruption (IR-5).
+- Reimage SRV-RDS-05 from the gold image before collecting anything: Violates IR-3: reimaging destroys volatile evidence and skips containment of the stolen credentials.
+- Leave the session open and monitor SRV-RDS-05 for more activity: Violates IR-4: the attacker holds working credentials and is active, so monitoring alone lets the intrusion continue.
 - Disconnect the whole office network from the internet now: Violates IR-5: cutting a whole site off is far more disruptive than disabling one account and blocking one address.
 
 **Hints:** 1) Which phase of the IR lifecycle are you in? 2) Pick the least disruptive action that fully stops the active session.
 
 **Takeaway:** Contain stolen credentials first: disable the account and block the source.
 
-Evidence: A:15 · rules IR-4, IR-5, IR-3
+Evidence: A:14 · rules IR-4, IR-5, IR-3
 
 ## Walkthrough
 
-1. Start with Exhibit A and group failures by source. 192.0.2.129 stands out with 4 failures in seconds.
-2. The success for zoe.moreau from the same source at 14:48:29 UTC is the key line: access, not just an attempt.
-3. Ignore 10.40.12.156 and 10.40.12.28: internal users mistyping before a normal sign-in (false positives).
-4. Pivot to Exhibit B and follow zoe.moreau forward from the success.
+1. Start with Exhibit A and group failures by source. 198.51.100.62 stands out with 7 failures in seconds.
+2. The success for ines.petrov from the same source at 10:25:14 UTC is the key line: access, not just an attempt.
+3. Ignore 10.20.30.217: internal users mistyping before a normal sign-in (false positives).
+4. Pivot to Exhibit B and follow ines.petrov forward from the success.
 5. Candidates lose points by picking the first failure as the access time, or by reimaging before containing the stolen account.
