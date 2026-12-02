@@ -36,7 +36,8 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const k = DIFFICULTY[level];
   const nTrue = level === 1 ? 3 : 4;
   const nFp = Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]));
-  const base = core?.baseTime ?? drawBaseTime(f);
+  // Whole minutes: a ticket tracker records minutes, and every metric here is a whole number of minutes.
+  const base = Math.floor((core?.baseTime ?? drawBaseTime(f)) / MIN) * MIN;
   const breach = f.int(0, nTrue - 1);
   const ttds = f.shuffle([f.int(20, 90), f.int(120, 600), f.int(700, 2000), f.int(2100, 4000)]).slice(0, nTrue);
   const incs: Inc[] = [];
@@ -184,7 +185,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const metrics: PbqTemplate<Facts> = {
-  id: 'ir-metrics', version: 1, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
+  id: 'ir-metrics', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
   concepts: ['ir-metrics', 'ir-reporting'],
   variants: ['fp-1', 'fp-2', 'fp-3', 'mixed-zones'], provides: [], accepts: [],
   drawFacts, build, solve,

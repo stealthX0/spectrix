@@ -78,7 +78,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   L.push({ t, seq: seq++, ok: true, user: fa.victim, ip: fa.attacker });
   // False positives: 1-2 failures then a success, internal.
   for (const s of fa.fps) {
-    let ft = fa.base + n.int(-35, 35) * MIN;
+    let ft = fa.base + n.int(-35, 35) * MIN + n.int(0, 59) * SEC;
     for (let i = n.int(1, 2); i > 0; i--) { L.push({ t: ft, seq: seq++, ok: false, user: s.user, ip: s.ip }); ft += n.int(4, 20) * SEC; }
     L.push({ t: ft, seq: seq++, ok: true, user: s.user, ip: s.ip });
   }
@@ -106,8 +106,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   let bt = success + n.int(20, 60) * SEC;
   const badActs = n.sample(acts.bad, 3);
   badActs.forEach((a) => { B.push({ t: bt, seq: seq++, user: fa.victim, act: a, bad: true }); bt += n.int(15, 90) * SEC; });
-  if (level >= 2) B.push({ t: success - n.int(50, 120) * MIN, seq: seq++, user: fa.victim, act: n.pick(acts.good), bad: false });
-  for (let i = 0; i < 3; i++) B.push({ t: fa.base + n.int(-30, 40) * MIN, seq: seq++, user: fa.normals[i].user, act: n.pick(acts.good), bad: false });
+  if (level >= 2) B.push({ t: success - n.int(50, 120) * MIN - n.int(0, 59) * SEC, seq: seq++, user: fa.victim, act: n.pick(acts.good), bad: false });
+  // Own seconds for benign rows, so they do not share the base time's seconds (a pattern the bad rows would break).
+  for (let i = 0; i < 3; i++) B.push({ t: fa.base + n.int(-30, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, user: fa.normals[i].user, act: n.pick(acts.good), bad: false });
   B.sort(byTime);
   const fmtT = (x: number) => (off ? iso(x, off) : dt(x));
   const bLines = table(['time', 'host', 'user', 'activity'], B.map((b) => [fmtT(b.t), fa.host, b.user, b.act]));
@@ -311,7 +312,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const authAttack: PbqTemplate<Facts> = {
-  id: 'siem-auth', version: 1, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
+  id: 'siem-auth', version: 2, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
   concepts: ['brute-force-success', 'password-spray', 'false-positive-triage', 'log-correlation', 'time-normalization', 'alert-priority'],
   variants: ['bruteforce-linux', 'bruteforce-windows', 'spray-linux', 'spray-windows'],
   provides: ['compromised-account', 'attacker-ip'], accepts: ['phish-credentials'],

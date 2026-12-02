@@ -125,7 +125,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Hashes change with one recompile and addresses with a new server, but tools and especially TTPs take real effort to replace. Detections higher on the pyramid last longer.',
     takeaway: 'Hash < IP < domain < artifacts < tools < TTPs.',
     hints: ['Which is trivial for an attacker to change?', 'Behaviour (TTPs) is the hardest to change.'],
-    evidence: [ev('A', aL((x) => x.role === 'action'))] }, o));
+    // The indicator types come from Exhibit A, but no single line answers the ordering: no evidence lines to highlight.
+    evidence: [] }, o));
 
   const tlpOpts: Tlp[] = [fa.tlp, ...o.sample((['RED', 'AMBER+STRICT', 'AMBER', 'GREEN', 'CLEAR'] as Tlp[]).filter((x) => x !== fa.tlp), 3)];
   tasks.push(single({ ...tag, id: 'tlp', exhibitRefs: ['C'], concept: 'tlp', prompt: 'Who may you share the analyst report with?',
@@ -192,7 +193,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 1, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 2, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -1,31 +1,31 @@
 # 3. Windows, EDR & PowerShell Investigation: Process tree review
 
-Code: `win-proc@2/20251/2` · template win-proc@2 · variant webshell · self-check: passed
+Code: `win-proc@3/20251/2` · template win-proc@3 · variant webshell · self-check: passed
 
 The vendor asked for a crash dump from SRV-APP-04 this week, and alerts followed. Northwind Health lets admins run Sysinternals tools under change control.
 
 ## Exhibit A: Process list from SRV-APP-04 (start times UTC)
 
 ```text
- 1  PID   PPID  User                Started               Image                                                         CommandLine
- 2  ----  ----  ------------------  --------------------  ------------------------------------------------------------  -------------------------------------------------
- 3  896   8472  SYSTEM              2025-04-08T15:14:35Z  C:\Windows\System32\lsass.exe                                 lsass.exe
- 4  1541  3881  grace.duarte        2025-04-08T15:16:02Z  C:\Windows\System32\taskhostw.exe                             taskhostw.exe
- 5  2070  4660  grace.duarte        2025-04-11T11:52:32Z  C:\Tools\Sysinternals\procdump64.exe                          procdump64.exe -ma 8088 C:\Dumps\portal.dmp
- 6  2725  4     SYSTEM              2025-04-08T15:14:32Z  C:\Windows\System32\smss.exe                                  smss.exe
- 7  3120  7138  SYSTEM              2025-04-08T15:14:40Z  C:\Windows\System32\svchost.exe                               svchost.exe -k iissvcs
- 8  3711  4660  grace.duarte        2025-04-11T13:22:32Z  C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe  msedge.exe
- 9  3794  1103  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\winlogon.exe                              winlogon.exe
-10  3881  7138  SYSTEM              2025-04-08T15:14:37Z  C:\Windows\System32\svchost.exe                               svchost.exe -k netsvcs -p
-11  4660  7482  grace.duarte        2025-04-11T13:31:32Z  C:\Windows\explorer.exe                                       explorer.exe
-12  6060  4660  grace.duarte        2025-04-11T15:35:32Z  C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe  msedge.exe
-13  6252  7138  NETWORK SERVICE     2025-04-08T15:14:38Z  C:\Windows\System32\svchost.exe                               svchost.exe -k NetworkService -p
-14  6542  8088  IIS APPPOOL\Portal  2025-04-11T15:14:32Z  C:\Windows\System32\cmd.exe                                   cmd.exe /c whoami & net localgroup administrators
-15  7138  8472  SYSTEM              2025-04-08T15:14:35Z  C:\Windows\System32\services.exe                              services.exe
-16  7540  4660  grace.duarte        2025-04-11T15:02:32Z  C:\Windows\System32\notepad.exe                               notepad.exe
-17  8088  3120  IIS APPPOOL\Portal  2025-04-08T15:15:32Z  C:\Windows\System32\inetsrv\w3wp.exe                          w3wp.exe -ap "Portal"
-18  8410  4660  grace.duarte        2025-04-11T11:23:32Z  C:\Windows\System32\notepad.exe                               notepad.exe
-19  8472  5243  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\wininit.exe                               wininit.exe
+ 1  PID   PPID  User                Started               Image                                 CommandLine
+ 2  ----  ----  ------------------  --------------------  ------------------------------------  -------------------------------------------------
+ 3  896   8472  SYSTEM              2025-04-08T15:14:35Z  C:\Windows\System32\lsass.exe         lsass.exe
+ 4  1541  3881  grace.duarte        2025-04-08T15:16:02Z  C:\Windows\System32\taskhostw.exe     taskhostw.exe
+ 5  2070  4660  grace.duarte        2025-04-11T13:57:07Z  C:\Tools\Sysinternals\procdump64.exe  procdump64.exe -ma 8088 C:\Dumps\portal.dmp
+ 6  2725  4     SYSTEM              2025-04-08T15:14:32Z  C:\Windows\System32\smss.exe          smss.exe
+ 7  3120  7138  SYSTEM              2025-04-08T15:14:40Z  C:\Windows\System32\svchost.exe       svchost.exe -k iissvcs
+ 8  3711  4660  grace.duarte        2025-04-11T12:26:32Z  C:\Windows\System32\mmc.exe           mmc.exe
+ 9  3794  1103  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\winlogon.exe      winlogon.exe
+10  3881  7138  SYSTEM              2025-04-08T15:14:37Z  C:\Windows\System32\svchost.exe       svchost.exe -k netsvcs -p
+11  4660  7482  grace.duarte        2025-04-11T13:31:24Z  C:\Windows\explorer.exe               explorer.exe
+12  6060  4660  grace.duarte        2025-04-11T11:24:07Z  C:\Windows\System32\notepad.exe       notepad.exe
+13  6252  7138  NETWORK SERVICE     2025-04-08T15:14:38Z  C:\Windows\System32\svchost.exe       svchost.exe -k NetworkService -p
+14  6542  8088  IIS APPPOOL\Portal  2025-04-11T15:14:32Z  C:\Windows\System32\cmd.exe           cmd.exe /c whoami & net localgroup administrators
+15  7138  8472  SYSTEM              2025-04-08T15:14:35Z  C:\Windows\System32\services.exe      services.exe
+16  7540  4660  grace.duarte        2025-04-11T13:02:30Z  C:\Windows\System32\mmc.exe           mmc.exe
+17  8088  3120  IIS APPPOOL\Portal  2025-04-08T15:15:32Z  C:\Windows\System32\inetsrv\w3wp.exe  w3wp.exe -ap "Portal"
+18  8410  4660  grace.duarte        2025-04-11T11:48:22Z  C:\Windows\System32\mmc.exe           mmc.exe
+19  8472  5243  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\wininit.exe       wininit.exe
 ```
 
 ## Exhibit B: Documented administrative tooling

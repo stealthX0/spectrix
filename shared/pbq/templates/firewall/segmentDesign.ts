@@ -7,7 +7,7 @@ import { DIFFICULTY } from '../../difficulty';
 import { inCidr, type Flow } from '../../engines/firewall';
 import { cells } from '../../engines/log';
 import { DOC_NETS, distinct } from '../../engines/pools';
-import { drawBaseTime, iso, MIN } from '../../engines/time';
+import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
@@ -73,11 +73,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const E: Ob[] = [];
   let seq = 0;
   const h = (z: Zone, i = 0) => fa.hosts[z][i % fa.hosts[z].length];
-  for (const v of fa.viols) { const x = VIOL[v]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN, seq: seq++, src: h(x.from, 1), dst: h(x.to, 2), port: x.port, proto: x.proto, count: n.int(3, 40), kind: v, site: x.from === 'guest' ? 'wifi' : 'core' }); }
-  for (const d of fa.decoys) { const x = DECOY[d]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN, seq: seq++, src: h(x.from, 0), dst: h(x.to, 0), port: x.port, proto: x.proto, count: n.int(50, 900), kind: d, site: 'core' }); }
+  for (const v of fa.viols) { const x = VIOL[v]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(x.from, 1), dst: h(x.to, 2), port: x.port, proto: x.proto, count: n.int(3, 40), kind: v, site: x.from === 'guest' ? 'wifi' : 'core' }); }
+  for (const d of fa.decoys) { const x = DECOY[d]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(x.from, 0), dst: h(x.to, 0), port: x.port, proto: x.proto, count: n.int(50, 900), kind: d, site: 'core' }); }
   const normal = [REQS[0], REQS[1], REQS[3], REQS[8]];
   const nNoise = Math.max(3, Math.min(k.maxLogLines - E.length - 2, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) { const q = n.pick(normal); E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN, seq: seq++, src: h(q.from, n.int(0, 2)), dst: h(q.to, n.int(0, 2)), port: Number(q.ports.split(',')[0]), proto: q.proto, count: n.int(100, 9000), kind: 'normal', site: q.from === 'guest' ? 'wifi' : 'core' }); }
+  for (let i = 0; i < nNoise; i++) { const q = n.pick(normal); E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(q.from, n.int(0, 2)), dst: h(q.to, n.int(0, 2)), port: Number(q.ports.split(',')[0]), proto: q.proto, count: n.int(100, 9000), kind: 'normal', site: q.from === 'guest' ? 'wifi' : 'core' }); }
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const stamp = (e: Ob) => (fa.offset && e.site === 'wifi' ? iso(e.t, fa.offset) : iso(e.t));
   const C = { id: 'C', kind: 'table' as const, title: fa.offset ? 'Observed flows this week, first seen (core firewall in UTC; Wi-Fi controller in local time, offset shown)' : 'Observed flows this week, first seen (UTC)', source: 'Flow collector',
@@ -199,7 +199,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const segmentDesign: PbqTemplate<Facts> = {
-  id: 'fw-segment', version: 1, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
+  id: 'fw-segment', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
   concepts: ['segmentation', 'false-positive-triage'],
   variants: ['place-web', 'place-db'], provides: [], accepts: [],
   drawFacts, build, solve,

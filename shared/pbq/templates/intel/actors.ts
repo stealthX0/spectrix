@@ -6,7 +6,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { distinct, username } from '../../engines/pools';
-import { drawBaseTime, iso, MIN } from '../../engines/time';
+import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
@@ -62,8 +62,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   interface Row { t: number; user: string; role: string; act: string; ok: string; site: 'HQ' | 'Branch'; kind: string }
   const roles: Record<Sig, string> = { 'outside-role': 'Warehouse supervisor', 'bulk-resign': 'Design engineer', 'dlp-off': 'Sales manager', 'personal-mail': 'Account executive', usb: 'Lab technician' };
   const rows: Row[] = [
-    ...fa.sigs.map((s, i) => ({ t: fa.base + n.int(-600, 600) * MIN, user: fa.users[i], role: roles[s], act: SIG_TEXT[s], ok: '-', site: n.pick(['HQ', 'Branch'] as const), kind: s })),
-    ...fa.decoys.map((d, i) => ({ t: fa.base + n.int(-600, 600) * MIN, user: d === 'backup' ? 'svc_backup' : fa.users[3 + i], role: DECOY_TEXT[d].role, act: DECOY_TEXT[d].act, ok: DECOY_TEXT[d].ok, site: n.pick(['HQ', 'Branch'] as const), kind: d })),
+    ...fa.sigs.map((s, i) => ({ t: fa.base + n.int(-600, 600) * MIN + n.int(0, 59) * SEC, user: fa.users[i], role: roles[s], act: SIG_TEXT[s], ok: '-', site: n.pick(['HQ', 'Branch'] as const), kind: s })),
+    ...fa.decoys.map((d, i) => ({ t: fa.base + n.int(-600, 600) * MIN + n.int(0, 59) * SEC, user: d === 'backup' ? 'svc_backup' : fa.users[3 + i], role: DECOY_TEXT[d].role, act: DECOY_TEXT[d].act, ok: DECOY_TEXT[d].ok, site: n.pick(['HQ', 'Branch'] as const), kind: d })),
   ].sort((a, b) => a.t - b.t);
   const stamp = (x: Row) => (fa.offset && x.site === 'Branch' ? iso(x.t, fa.offset) : iso(x.t));
   const B = { id: 'B', kind: 'table' as const, title: fa.offset ? 'User activity flagged by analytics (HQ in UTC; Branch in local time, offset shown)' : 'User activity flagged by analytics (UTC)', source: 'User behaviour analytics',
@@ -168,7 +168,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const actors: PbqTemplate<Facts> = {
-  id: 'intel-actor', version: 1, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
+  id: 'intel-actor', version: 2, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
   concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'],
   variants: ['set-<initials of the four actor types shown>'], provides: [], accepts: [],
   drawFacts, build, solve,

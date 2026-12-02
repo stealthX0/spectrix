@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Suspicious Windows service
 
-Code: `win-service@1/20251/2` · template win-service@1 · variant dir-0 · self-check: passed
+Code: `win-service@2/20251/2` · template win-service@2 · variant dir-0 · self-check: passed
 
 Threat hunting for service-based persistence started with SRV-FS-04. Meridian Retail Group lets service desk staff use RDP to reach servers.
 
@@ -24,15 +24,15 @@ Threat hunting for service-based persistence started with SRV-FS-04. Meridian Re
 ```text
  1  time                 EventID  detail
  2  -------------------  -------  ----------------------------------------------------------------------------------------------
- 3  2025-11-10 04:26:12  7036     The Windows Event Log service entered the running state
- 4  2025-11-10 05:04:43  7036     The Windows Update service entered the stopped state
- 5  2025-11-10 08:22:45  7036     The Print Spooler service entered the stopped state
- 6  2025-11-10 10:56:05  4624     Logon type 3 | Account: svc_backup
- 7  2025-11-10 11:39:22  4697     Service installed: BkAgent | File: C:\ProgramData\BackupCo\bkagent.exe | Subject: grace.duarte
- 8  2025-11-10 12:42:00  7036     The Print Spooler service entered the stopped state
+ 3  2025-11-10 03:05:58  4624     Logon type 3 | Account: svc_web
+ 4  2025-11-10 03:42:26  4624     Logon type 3 | Account: svc_sql
+ 5  2025-11-10 05:45:47  4624     Logon type 3 | Account: svc_web
+ 6  2025-11-10 06:00:22  7036     The SQL Server (MSSQLSERVER) service entered the running state
+ 7  2025-11-10 06:40:54  4697     Service installed: BkAgent | File: C:\ProgramData\BackupCo\bkagent.exe | Subject: grace.duarte
+ 8  2025-11-10 09:12:54  4624     Logon type 3 | Account: svc_sql
  9  2025-11-10 13:03:22  4624     Logon type 10 (RDP) | Account: omar.nguyen
-10  2025-11-10 13:10:22  4697     Service installed: TelHost | File: C:\ProgramData\SyncCache\telhost.exe | Subject: omar.nguyen
-11  2025-11-10 13:17:22  7036     The Telemetry Host Service service entered the running state
+10  2025-11-10 13:11:19  4697     Service installed: TelHost | File: C:\ProgramData\SyncCache\telhost.exe | Subject: omar.nguyen
+11  2025-11-10 13:13:24  7036     The Telemetry Host Service service entered the running state
 ```
 
 ## Exhibit C: Approved changes this month

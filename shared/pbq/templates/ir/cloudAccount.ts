@@ -54,6 +54,8 @@ interface S { t: number; seq: number; user: string; ip: string; loc: string; app
 
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
+  /** Seconds within the minute, so minute-granular events do not all share the base time's seconds (a giveaway). */
+  const jit = () => n.int(0, 59) * SEC;
   const k = DIFFICULTY[level];
   const S: S[] = [];
   let seq = 0;
@@ -70,12 +72,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   S.push({ t: tOk, seq: seq++, user: fa.users[v], ip: atkIp, loc: fa.far, app: 'Web mail', result: 'Success (MFA push approved)', kind: 'attack' });
   // Decoys.
   const dUser: Record<Decoy, number> = { vpn: others[0], proxy: others[1], travel: others[2] };
-  if (fa.decoys.includes('vpn')) { const u = dUser.vpn; const t = t0 + n.int(-60, 20) * MIN; S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Web mail', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(20, 40) * MIN, seq: seq++, user: fa.users[u], ip: vpnIp, loc: 'Frankfurt, DE', app: 'File storage', result: 'Success (MFA)', kind: 'vpn' }); }
-  if (fa.decoys.includes('proxy')) { const u = dUser.proxy; const t = t0 + n.int(-50, 30) * MIN; S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Chat', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(15, 40) * MIN, seq: seq++, user: fa.users[u], ip: proxyIp, loc: 'Singapore, SG', app: 'Web mail', result: 'Success (MFA)', kind: 'proxy' }); }
-  if (fa.decoys.includes('travel')) { const u = dUser.travel; const t = t0 + n.int(-60, 20) * MIN; S.push({ t, seq: seq++, user: fa.users[u], ip: fa.ips[7], loc: 'Tokyo, JP', app: 'Web mail', result: 'Success (MFA)', kind: 'travel' }); S.push({ t: t + n.int(20, 50) * MIN, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Sync client (desktop)', result: 'Success (token refresh)', kind: 'd-sync' }); }
+  if (fa.decoys.includes('vpn')) { const u = dUser.vpn; const t = t0 + n.int(-60, 20) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Web mail', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(20, 40) * MIN + jit(), seq: seq++, user: fa.users[u], ip: vpnIp, loc: 'Frankfurt, DE', app: 'File storage', result: 'Success (MFA)', kind: 'vpn' }); }
+  if (fa.decoys.includes('proxy')) { const u = dUser.proxy; const t = t0 + n.int(-50, 30) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Chat', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(15, 40) * MIN + jit(), seq: seq++, user: fa.users[u], ip: proxyIp, loc: 'Singapore, SG', app: 'Web mail', result: 'Success (MFA)', kind: 'proxy' }); }
+  if (fa.decoys.includes('travel')) { const u = dUser.travel; const t = t0 + n.int(-60, 20) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: fa.ips[7], loc: 'Tokyo, JP', app: 'Web mail', result: 'Success (MFA)', kind: 'travel' }); S.push({ t: t + n.int(20, 50) * MIN + jit(), seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Sync client (desktop)', result: 'Success (token refresh)', kind: 'd-sync' }); }
   const nNoise = Math.max(2, Math.min(k.maxLogLines - S.length - 3, n.int(k.noise[0], k.noise[1])));
   const quiet = others.filter((x) => !fa.decoys.some((d) => dUser[d] === x));
-  for (let i = 0; i < nNoise; i++) { const u = quiet.length ? n.pick(quiet) : n.pick(others.filter((x) => x !== dUser.travel)); S.push({ t: t0 + n.int(-90, 90) * MIN, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: n.pick(['Web mail', 'Chat', 'File storage']), result: 'Success (MFA)', kind: 'noise' }); }
+  for (let i = 0; i < nNoise; i++) { const u = quiet.length ? n.pick(quiet) : n.pick(others.filter((x) => x !== dUser.travel)); S.push({ t: t0 + n.int(-90, 90) * MIN + jit(), seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: n.pick(['Web mail', 'Chat', 'File storage']), result: 'Success (MFA)', kind: 'noise' }); }
   S.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const A = { id: 'A', kind: 'table' as const, title: 'Cloud sign-in log (UTC)', source: 'Identity provider sign-in export',
     lines: table(['time', 'user', 'ip', 'location', 'app', 'result'], S.map((x) => [iso(x.t), x.user, x.ip, x.loc, x.app, x.result])) };
@@ -83,10 +85,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   interface Au { t: number; seq: number; ip: string; act: string; kind: string }
   const Au: Au[] = [];
   let s2 = 0;
-  for (const a of n.sample(NORMAL_ACTS, 2)) Au.push({ t: t0 + n.int(2, 25) * MIN, seq: s2++, ip: homeIp(v), act: a, kind: 'normal' });
-  fa.persist.forEach((p, i) => Au.push({ t: tOk + (i + 1) * n.int(2, 6) * MIN, seq: s2++, ip: atkIp, act: p === 'rule' ? `${PERSIST_TEXT[p]} (relay@${fa.ext})` : PERSIST_TEXT[p], kind: p }));
-  Au.push({ t: tOk + 30 * MIN, seq: s2++, ip: atkIp, act: 'Searched mailbox for "invoice" and "payment"', kind: 'search' });
-  Au.push({ t: tOk + 35 * MIN, seq: s2++, ip: homeIp(v), act: n.pick(NORMAL_ACTS.filter((x) => !Au.some((y) => y.act === x))), kind: 'normal' });
+  for (const a of n.sample(NORMAL_ACTS, 2)) Au.push({ t: t0 + n.int(2, 25) * MIN + jit(), seq: s2++, ip: homeIp(v), act: a, kind: 'normal' });
+  fa.persist.forEach((p, i) => Au.push({ t: tOk + (i + 1) * n.int(2, 6) * MIN + jit(), seq: s2++, ip: atkIp, act: p === 'rule' ? `${PERSIST_TEXT[p]} (relay@${fa.ext})` : PERSIST_TEXT[p], kind: p }));
+  Au.push({ t: tOk + 30 * MIN + jit(), seq: s2++, ip: atkIp, act: 'Searched mailbox for "invoice" and "payment"', kind: 'search' });
+  Au.push({ t: tOk + 35 * MIN + jit(), seq: s2++, ip: homeIp(v), act: n.pick(NORMAL_ACTS.filter((x) => !Au.some((y) => y.act === x))), kind: 'normal' });
   Au.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const B = { id: 'B', kind: 'table' as const, title: fa.offset ? `Audit log for ${fa.users[v]} (tenant local time, offset shown)` : `Audit log for ${fa.users[v]} (UTC)`, source: 'Cloud tenant audit log',
     lines: table(['time', 'ip', 'action'], Au.map((x) => [iso(x.t, fa.offset), x.ip, x.act])) };
@@ -226,7 +228,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 1, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -6,7 +6,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { EXT_DOMAINS, ORGS, distinct, username } from '../../engines/pools';
-import { drawBaseTime, iso, MIN } from '../../engines/time';
+import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
@@ -47,7 +47,7 @@ interface M { t: number; from: string; to: string; subject: string; file: string
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
   const M: M[] = [];
-  const at = () => fa.base + n.int(0, 300) * MIN;
+  const at = () => fa.base + n.int(0, 300) * MIN + n.int(0, 59) * SEC;
   const rc = (i: number) => `${fa.rcpts[i % fa.rcpts.length]}@${fa.domain}`;
   fa.techs.forEach((t, i) => M.push({ t: at(), from: fa.senders[i], to: rc(i), subject: BAD[t].subject, file: BAD[t].file, analysis: BAD[t].analysis, kind: t, relay: 'edge' }));
   fa.decoys.forEach((d, i) => M.push({ t: at(), from: d === 'finmacro' ? `finance.ops@${fa.domain}` : d === 'partnerzip' ? fa.partner : fa.travel, to: rc(i + 3), subject: DECOY[d].subject, file: DECOY[d].file, analysis: DECOY[d].analysis, kind: d, relay: d === 'finmacro' ? 'cloud' : 'edge' }));
@@ -182,7 +182,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attachments: PbqTemplate<Facts> = {
-  id: 'phish-attach', version: 1, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
+  id: 'phish-attach', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
   concepts: ['attachment-analysis', 'false-positive-triage'],
   variants: ['tech-<two or three of double, smuggle, zip, iso, macro>'], provides: [], accepts: [],
   drawFacts, build, solve,

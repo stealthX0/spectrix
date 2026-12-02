@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Authentication anomaly on SRV-RDS-05
 
-Code: `siem-auth@1/20251/2` · template siem-auth@1 · variant bruteforce-windows · self-check: passed
+Code: `siem-auth@2/20251/2` · template siem-auth@2 · variant bruteforce-windows · self-check: passed
 
 Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Meridian Retail Group has a change freeze this week, so any new privileged activity is unexpected.
 
@@ -9,10 +9,10 @@ Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Me
 ```text
  1  _time                host        EventCode  Account_Name   Source_Network_Address  Logon_Type
  2  -------------------  ----------  ---------  -------------  ----------------------  ----------
- 3  2025-02-20 09:45:29  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
- 4  2025-02-20 09:51:04  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            3
- 5  2025-02-20 10:16:09  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
- 6  2025-02-20 10:24:16  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            10
+ 3  2025-02-20 09:59:14  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            10
+ 4  2025-02-20 10:04:18  SRV-RDS-05  4624       priya.mensah   10.20.30.202            10
+ 5  2025-02-20 10:05:53  SRV-RDS-05  4624       uma.castillo   10.20.30.44             3
+ 6  2025-02-20 10:17:51  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            2
  7  2025-02-20 10:24:55  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
  8  2025-02-20 10:24:58  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
  9  2025-02-20 10:25:00  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
@@ -21,27 +21,24 @@ Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Me
 12  2025-02-20 10:25:10  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
 13  2025-02-20 10:25:12  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
 14  2025-02-20 10:25:14  SRV-RDS-05  4624       ines.petrov    198.51.100.62           10
-15  2025-02-20 10:30:25  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            2
-16  2025-02-20 10:31:53  SRV-RDS-05  4625       viktor.nguyen  10.20.30.217            10
-17  2025-02-20 10:31:59  SRV-RDS-05  4624       viktor.nguyen  10.20.30.217            10
-18  2025-02-20 10:44:27  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
-19  2025-02-20 10:55:31  SRV-RDS-05  4624       uma.castillo   10.20.30.44             10
-20  2025-02-20 10:56:07  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
-21  2025-02-20 11:04:37  SRV-RDS-05  4624       priya.mensah   10.20.30.202            2
+15  2025-02-20 10:30:56  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
+16  2025-02-20 10:32:21  SRV-RDS-05  4625       viktor.nguyen  10.20.30.217            10
+17  2025-02-20 10:32:39  SRV-RDS-05  4624       viktor.nguyen  10.20.30.217            10
+18  2025-02-20 10:34:35  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
 ```
 
 ## Exhibit B: EDR process timeline for SRV-RDS-05 (times UTC)
 
 ```text
  1  time                 host        user          activity
- 2  -------------------  ----------  ------------  --------------------------
- 3  2025-02-20 08:27:14  SRV-RDS-05  ines.petrov   WINWORD.EXE
- 4  2025-02-20 09:57:53  SRV-RDS-05  quinn.tanaka  WINWORD.EXE
- 5  2025-02-20 10:14:53  SRV-RDS-05  priya.mensah  Teams.exe
- 6  2025-02-20 10:25:53  SRV-RDS-05  ines.petrov   quser
- 7  2025-02-20 10:26:27  SRV-RDS-05  ines.petrov   net user /domain
- 8  2025-02-20 10:26:45  SRV-RDS-05  ines.petrov   whoami /all
- 9  2025-02-20 10:33:53  SRV-RDS-05  uma.castillo  EXCEL.EXE Q3-forecast.xlsx
+ 2  -------------------  ----------  ------------  ---------------------------------
+ 3  2025-02-20 09:02:00  SRV-RDS-05  ines.petrov   chrome.exe
+ 4  2025-02-20 09:57:56  SRV-RDS-05  quinn.tanaka  WINWORD.EXE
+ 5  2025-02-20 10:00:58  SRV-RDS-05  uma.castillo  Teams.exe
+ 6  2025-02-20 10:26:00  SRV-RDS-05  ines.petrov   net user /domain
+ 7  2025-02-20 10:27:30  SRV-RDS-05  ines.petrov   whoami /all
+ 8  2025-02-20 10:28:41  SRV-RDS-05  ines.petrov   net group "Domain Admins" /domain
+ 9  2025-02-20 11:01:26  SRV-RDS-05  priya.mensah  EXCEL.EXE Q3-forecast.xlsx
 ```
 
 ## Task 1 (single, 1 pt, Brute force followed by success)

@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Malicious attachments review
 
-Code: `phish-attach@1/20251/2` · template phish-attach@1 · variant tech-double-zip-macro · self-check: passed
+Code: `phish-attach@2/20251/2` · template phish-attach@2 · variant tech-double-zip-macro · self-check: passed
 
 The mail team asked which flagged attachments need action. Meridian Retail Group finance staff exchange macro workbooks every month.
 
@@ -9,12 +9,12 @@ The mail team asked which flagged attachments need action. Meridian Retail Group
 ```text
  1  time                  from                                to                                    subject                      attachment
  2  --------------------  ----------------------------------  ------------------------------------  ---------------------------  --------------------
- 3  2025-03-10T09:26:57Z  office@meridianretail.example       sam.moreau@meridianretail.example     New office floor plan        Floorplan.png
- 4  2025-03-10T09:58:57Z  logistics@docs-review.test          viktor.nguyen@meridianretail.example  Q3 bonus schedule            Bonus_Schedule.docm
- 5  2025-03-10T10:13:57Z  billing@mail-relay.test             lena.ferreira@meridianretail.example  Overdue invoice 7731         Invoice_7731.pdf.exe
- 6  2025-03-10T11:02:57Z  notice@acct-verify.test             elif.rahman@meridianretail.example    Payment details (protected)  Payment_Details.zip
- 7  2025-03-10T12:15:57Z  finance.ops@meridianretail.example  sam.moreau@meridianretail.example     FY budget template           Budget_Template.xlsm
- 8  2025-03-10T14:05:57Z  office@meridianretail.example       lena.ferreira@meridianretail.example  Meeting minutes              Minutes_0912.pdf
+ 3  2025-03-10T09:28:59Z  finance.ops@meridianretail.example  sam.moreau@meridianretail.example     FY budget template           Budget_Template.xlsm
+ 4  2025-03-10T09:59:32Z  notice@acct-verify.test             elif.rahman@meridianretail.example    Payment details (protected)  Payment_Details.zip
+ 5  2025-03-10T10:14:18Z  billing@mail-relay.test             lena.ferreira@meridianretail.example  Overdue invoice 7731         Invoice_7731.pdf.exe
+ 6  2025-03-10T11:11:13Z  office@meridianretail.example       lena.ferreira@meridianretail.example  New office floor plan        Floorplan.png
+ 7  2025-03-10T11:39:04Z  office@meridianretail.example       kofi.tanaka@meridianretail.example    Meeting minutes              Minutes_0912.pdf
+ 8  2025-03-10T12:14:54Z  logistics@docs-review.test          viktor.nguyen@meridianretail.example  Q3 bonus schedule            Bonus_Schedule.docm
 ```
 
 ## Exhibit B: Attachment analysis
@@ -22,12 +22,12 @@ The mail team asked which flagged attachments need action. Meridian Retail Group
 ```text
  1  attachment            analysis
  2  --------------------  -----------------------------------------------------------------
- 3  Floorplan.png         PNG image
- 4  Bonus_Schedule.docm   DOCM, unsigned VBA macro with AutoOpen launching powershell.exe
+ 3  Budget_Template.xlsm  XLSM, VBA macro signed with the company code-signing certificate
+ 4  Payment_Details.zip   ZIP, AES encrypted, cannot be scanned; body says “password: 4471”
  5  Invoice_7731.pdf.exe  PE executable (MZ header); icon copies a PDF reader icon
- 6  Budget_Template.xlsm  XLSM, VBA macro signed with the company code-signing certificate
- 7  Payment_Details.zip   ZIP, AES encrypted, cannot be scanned; body says “password: 4471”
- 8  Minutes_0912.pdf      PDF, no JavaScript, no embedded files
+ 6  Minutes_0912.pdf      PDF, no JavaScript, no embedded files
+ 7  Floorplan.png         PNG image
+ 8  Bonus_Schedule.docm   DOCM, unsigned VBA macro with AutoOpen launching powershell.exe
 ```
 
 ## Exhibit C: Approved attachment exceptions
@@ -44,34 +44,34 @@ The mail team asked which flagged attachments need action. Meridian Retail Group
 
 Which attachments are malicious? Select 3.
 
-- Bonus_Schedule.docm
+- Payment_Details.zip
 - Budget_Template.xlsm
 - Invoice_7731.pdf.exe
-- Payment_Details.zip
+- Bonus_Schedule.docm
 
-**Key:** Bonus_Schedule.docm, Invoice_7731.pdf.exe, Payment_Details.zip
+**Key:** Payment_Details.zip, Invoice_7731.pdf.exe, Bonus_Schedule.docm
 
 **Why:** Each malicious attachment hides or delivers executable content: an executable behind a second extension, script that builds a file in the browser, an unscannable archive with its password in the body, a disk image with a shortcut, or an unsigned macro.
 
 **Per option / row:**
-- Bonus_Schedule.docm: Correct: docm, unsigned vba macro with autoopen launching powershell.exe, from an unknown external sender.
+- Payment_Details.zip: Correct: zip, aes encrypted, cannot be scanned, from an unknown external sender.
 - Budget_Template.xlsm: Budget_Template.xlsm matches an approved exception in Exhibit C: xlsm, vba macro signed with the company code-signing certificate.
 - Invoice_7731.pdf.exe: Correct: pe executable (mz header), from an unknown external sender.
-- Payment_Details.zip: Correct: zip, aes encrypted, cannot be scanned, from an unknown external sender.
+- Bonus_Schedule.docm: Correct: docm, unsigned vba macro with autoopen launching powershell.exe, from an unknown external sender.
 
 **Hints:** 1) Read Exhibit B for what each file really is. 2) Check senders against the exceptions in Exhibit C.
 
 **Takeaway:** Judge an attachment by what it contains and who sent it, not by its name.
 
-Evidence: B:4,5,7
+Evidence: B:4,5,8
 
 ## Task 2 (dropdown, 1 pt, Malicious attachment techniques)
 
 Name the technique used by each malicious attachment.
 
 Rows:
-- Bonus_Schedule.docm
 - Payment_Details.zip
+- Bonus_Schedule.docm
 - Invoice_7731.pdf.exe
 
 Choices:
@@ -81,20 +81,20 @@ Choices:
 - Disk image hiding a shortcut
 - Macro-enabled document
 
-**Key:** Bonus_Schedule.docm -> Macro-enabled document; Payment_Details.zip -> Encrypted archive to dodge scanning; Invoice_7731.pdf.exe -> Double extension
+**Key:** Payment_Details.zip -> Encrypted archive to dodge scanning; Bonus_Schedule.docm -> Macro-enabled document; Invoice_7731.pdf.exe -> Double extension
 
 **Why:** Each technique gets past a different control: double extensions fool users, smuggling builds the file past the gateway, encrypted archives cannot be scanned, disk images drop the internet mark, and macros abuse a trusted application.
 
 **Per option / row:**
-- Bonus_Schedule.docm: Bonus_Schedule.docm: macro-enabled document (docm, unsigned vba macro with autoopen launching powershell.exe).
 - Payment_Details.zip: Payment_Details.zip: encrypted archive to dodge scanning (zip, aes encrypted, cannot be scanned).
+- Bonus_Schedule.docm: Bonus_Schedule.docm: macro-enabled document (docm, unsigned vba macro with autoopen launching powershell.exe).
 - Invoice_7731.pdf.exe: Invoice_7731.pdf.exe: double extension (pe executable (mz header)).
 
 **Hints:** 1) What does the analysis say is inside? 2) Which trick explains why the gateway delivered it?
 
 **Takeaway:** Know the common attachment delivery tricks.
 
-Evidence: B:4,5,7
+Evidence: B:4,5,8
 
 ## Task 3 (multi, 1 pt, True vs false positive)
 
@@ -119,7 +119,7 @@ Gateway rules also flagged other messages. Which are covered by an exception? Se
 
 **Takeaway:** Exceptions are narrow: right sender and right content.
 
-Evidence: A:7
+Evidence: A:3
 
 ## Task 4 (single, 1 pt, Malicious attachment techniques)
 
@@ -150,5 +150,5 @@ Evidence: C:4
 
 1. Read what each attachment really is in Exhibit B.
 2. Check every flagged sender against the exceptions in Exhibit C, including the conditions.
-3. Malicious: Bonus_Schedule.docm, Invoice_7731.pdf.exe, Payment_Details.zip.
+3. Malicious: Payment_Details.zip, Invoice_7731.pdf.exe, Bonus_Schedule.docm.
 4. Candidates lose points by trusting a file name, or by applying an exception to a different sender.

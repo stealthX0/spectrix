@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Threat actor profiling
 
-Code: `intel-actor@1/20251/2` · template intel-actor@1 · variant set-uinc · self-check: passed
+Code: `intel-actor@2/20251/2` · template intel-actor@2 · variant set-uinc · self-check: passed
 
 You are preparing a threat briefing and a hunt plan. Arcadia Software has staff at a head office and a branch in another time zone.
 
@@ -18,10 +18,10 @@ You are preparing a threat briefing and a hunt plan. Arcadia Software has staff 
 ```text
  1  time                  site    user           role                  activity                                                 approval or context
  2  --------------------  ------  -------------  --------------------  -------------------------------------------------------  -------------------
- 3  2025-03-03T02:04:14Z  HQ      elif.rahman    HR business partner   Opened 60 employee records                               Annual review cycle
- 4  2025-03-03T04:02:14Z  Branch  hiro.mensah    Warehouse supervisor  Opened 40 payroll files; role is warehouse supervisor    -
- 5  2025-03-03T05:04:14Z  HQ      priya.moreau   Account executive     Emailed the customer list to a personal webmail address  -
- 6  2025-03-03T13:02:14Z  Branch  lena.ferreira  Sales manager         Stopped the DLP agent service on their laptop            -
+ 3  2025-03-03T02:04:16Z  Branch  lena.ferreira  Sales manager         Stopped the DLP agent service on their laptop            -
+ 4  2025-03-03T05:04:35Z  HQ      priya.moreau   Account executive     Emailed the customer list to a personal webmail address  -
+ 5  2025-03-03T10:41:21Z  Branch  elif.rahman    HR business partner   Opened 60 employee records                               Annual review cycle
+ 6  2025-03-03T13:08:49Z  Branch  hiro.mensah    Warehouse supervisor  Opened 40 payroll files; role is warehouse supervisor    -
 ```
 
 ## Task 1 (dropdown, 1 pt, Threat actor types)
@@ -105,7 +105,7 @@ Which flagged activities are real insider-risk indicators? Select 3.
 
 **Takeaway:** Role, context and approvals separate insider risk from normal work.
 
-Evidence: B:4,5,6
+Evidence: B:3,4,6
 
 ## Task 4 (order, 1 pt, Threat actor types)
 

@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: IOC feed triage
 
-Code: `intel-feed@1/20251/2` · template intel-feed@1 · variant tlp-amber · self-check: passed
+Code: `intel-feed@2/20251/2` · template intel-feed@2 · variant tlp-amber · self-check: passed
 
 You are reviewing the intel team’s feed policy with a new analyst. Larkspur County Services shares intelligence with clients only where TLP allows.
 
@@ -120,7 +120,7 @@ Order these indicator types by how much pain blocking them causes the adversary,
 
 **Takeaway:** Hash < IP < domain < artifacts < tools < TTPs.
 
-Evidence: A:4,5,8
+Evidence: none
 
 ## Task 4 (single, 1 pt, Traffic Light Protocol (TLP 2.0))
 

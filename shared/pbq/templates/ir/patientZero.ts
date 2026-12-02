@@ -38,12 +38,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const p0 = fa.hosts[fa.p0];
   const t0 = fa.base;
   E.push({ t: t0, seq: seq++, host: fa.p0, text: `User ${fa.user} opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe`, role: 'initial' });
-  E.push({ t: t0 + n.int(1, 4) * MIN, seq: seq++, host: fa.p0, text: `Beacon to ${fa.c2} every 60 s started`, role: 'beacon' });
+  // Every event gets its own seconds (0-59 s): otherwise the attack chain shares t0's seconds while the false positives
+  // do not, which gives the answer away. Beacons stay after their logon (1+ min later, jitter under a minute).
+  const jit = () => n.int(0, 59) * SEC;
+  E.push({ t: t0 + n.int(1, 4) * MIN + jit(), seq: seq++, host: fa.p0, text: `Beacon to ${fa.c2} every 60 s started`, role: 'beacon' });
   let t = t0 + n.int(15, 30) * MIN;
   fa.hosts.forEach((h, i) => {
     if (i === fa.p0) return;
-    E.push({ t, seq: seq++, host: i, text: `Type 3 admin logon from ${p0.name}, then service install svcupd`, role: 'lateral' });
-    E.push({ t: t + n.int(1, 3) * MIN, seq: seq++, host: i, text: `Beacon to ${fa.c2} every 60 s started`, role: 'beacon' });
+    const tl = t + jit();
+    E.push({ t: tl, seq: seq++, host: i, text: `Type 3 admin logon from ${p0.name}, then service install svcupd`, role: 'lateral' });
+    E.push({ t: tl + n.int(1, 3) * MIN + jit(), seq: seq++, host: i, text: `Beacon to ${fa.c2} every 60 s started`, role: 'beacon' });
     t += n.int(10, 25) * MIN;
   });
   // False positives: benign alerts earlier than the real initial access.
@@ -185,7 +189,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

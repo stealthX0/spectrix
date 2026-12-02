@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Incident metrics review
 
-Code: `ir-metrics@1/20251/2` · template ir-metrics@1 · variant fp-2 · self-check: passed
+Code: `ir-metrics@2/20251/2` · template ir-metrics@2 · variant fp-2 · self-check: passed
 
 You are checking the incident tracker before the monthly report. Northwind Health must notify a regulator when customer data is exposed.
 
@@ -9,12 +9,12 @@ You are checking the incident tracker before the monthly report. Northwind Healt
 ```text
  1  ID        Severity  Status                  First malicious activity  Detected              Contained / closed    Resolved
  2  --------  --------  ----------------------  ------------------------  --------------------  --------------------  --------------------
- 3  INC-2404  High      Closed: false positive  -                         2025-05-12T23:54:15Z  2025-05-13T00:30:15Z  -
- 4  INC-2406  Critical  Resolved                2025-05-07T15:38:15Z      2025-05-07T16:08:15Z  2025-05-07T17:54:15Z  2025-05-08T10:49:15Z
- 5  INC-2409  Critical  Resolved                2025-05-13T16:48:15Z      2025-05-15T11:48:15Z  2025-05-15T13:41:15Z  2025-05-16T06:29:15Z
- 6  INC-2413  Medium    Resolved                2025-05-17T15:32:15Z      2025-05-17T20:40:15Z  2025-05-18T22:24:15Z  2025-05-19T11:16:15Z
- 7  INC-2417  Medium    Resolved                2025-05-12T16:11:15Z      2025-05-13T21:08:15Z  2025-05-14T09:53:15Z  2025-05-15T16:17:15Z
- 8  INC-2420  High      Closed: false positive  -                         2025-05-22T17:16:15Z  2025-05-22T17:46:15Z  -
+ 3  INC-2404  High      Closed: false positive  -                         2025-05-12T23:54:00Z  2025-05-13T00:30:00Z  -
+ 4  INC-2406  Critical  Resolved                2025-05-07T15:38:00Z      2025-05-07T16:08:00Z  2025-05-07T17:54:00Z  2025-05-08T10:49:00Z
+ 5  INC-2409  Critical  Resolved                2025-05-13T16:48:00Z      2025-05-15T11:48:00Z  2025-05-15T13:41:00Z  2025-05-16T06:29:00Z
+ 6  INC-2413  Medium    Resolved                2025-05-17T15:32:00Z      2025-05-17T20:40:00Z  2025-05-18T22:24:00Z  2025-05-19T11:16:00Z
+ 7  INC-2417  Medium    Resolved                2025-05-12T16:11:00Z      2025-05-13T21:08:00Z  2025-05-14T09:53:00Z  2025-05-15T16:17:00Z
+ 8  INC-2420  High      Closed: false positive  -                         2025-05-22T17:16:00Z  2025-05-22T17:46:00Z  -
 ```
 
 ## Exhibit B: IR metrics policy

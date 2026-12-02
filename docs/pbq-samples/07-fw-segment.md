@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Segmentation design review
 
-Code: `fw-segment@1/20251/2` · template fw-segment@1 · variant place-db · self-check: passed
+Code: `fw-segment@2/20251/2` · template fw-segment@2 · variant place-db · self-check: passed
 
 The network team wants a second opinion on the zone design. Pinecrest University requires all server administration to go through a jump host.
 
@@ -37,18 +37,20 @@ The network team wants a second opinion on the zone design. Pinecrest University
 ## Exhibit C: Observed flows this week, first seen (UTC)
 
 ```text
- 1  first seen            src             dst            service   sessions
- 2  --------------------  --------------  -------------  --------  --------
- 3  2025-04-21T18:08:53Z  10.39.33.92     172.16.43.180  UDP 161   81
- 4  2025-04-22T08:16:53Z  172.16.43.20    10.39.87.164   TCP 1433  25
- 5  2025-04-22T15:44:53Z  192.168.172.19  10.39.42.212   TCP 445   16
- 6  2025-04-23T18:50:53Z  192.168.172.54  192.0.2.100    TCP 80    4397
- 7  2025-04-24T22:27:53Z  10.39.42.50     10.39.31.157   TCP 443   1740
- 8  2025-04-25T00:59:53Z  203.0.113.65    10.39.31.77    TCP 8443  39
- 9  2025-04-25T01:33:53Z  10.39.33.92     10.39.87.204   TCP 3389  454
-10  2025-04-26T19:07:53Z  172.16.43.180   10.39.31.36    TCP 8443  7895
-11  2025-04-26T20:11:53Z  10.39.42.152    10.39.31.36    TCP 443   1025
-12  2025-04-27T07:32:53Z  172.16.43.180   10.39.31.36    TCP 8443  6464
+ 1  first seen            src              dst            service   sessions
+ 2  --------------------  ---------------  -------------  --------  --------
+ 3  2025-04-21T18:08:55Z  203.0.113.65     10.39.31.77    TCP 8443  25
+ 4  2025-04-21T20:05:57Z  10.39.42.50      10.39.31.36    TCP 443   7982
+ 5  2025-04-22T02:34:52Z  10.39.42.212     10.39.31.157   TCP 443   4324
+ 6  2025-04-22T15:45:14Z  192.168.172.19   10.39.42.212   TCP 445   8
+ 7  2025-04-23T05:50:10Z  192.168.172.105  203.0.113.65   TCP 80    2742
+ 8  2025-04-23T18:51:09Z  10.39.33.92      10.39.87.204   TCP 3389  64
+ 9  2025-04-24T00:26:45Z  203.0.113.65     172.16.43.96   TCP 443   5077
+10  2025-04-24T08:06:00Z  10.39.33.92      172.16.43.180  UDP 161   766
+11  2025-04-25T01:47:28Z  172.16.43.20     10.39.87.164   TCP 1433  39
+12  2025-04-25T05:21:58Z  192.0.2.100      172.16.43.180  TCP 443   557
+13  2025-04-27T05:51:49Z  203.0.113.65     172.16.43.20   TCP 443   530
+14  2025-04-27T07:32:53Z  172.16.43.20     10.39.31.77    TCP 8443  6588
 ```
 
 ## Task 1 (hotspot, 1 pt, Containment by segmentation)
@@ -112,28 +114,28 @@ Evidence: B:3,4,5,6,7,8,9,10,11
 
 Which observed flows break the design? Select 3.
 
-- 10.39.33.92 → 172.16.43.180 UDP 161
-- 172.16.43.20 → 10.39.87.164 TCP 1433
-- 203.0.113.65 → 10.39.31.77 TCP 8443
-- 192.168.172.19 → 10.39.42.212 TCP 445
 - 10.39.33.92 → 10.39.87.204 TCP 3389
+- 203.0.113.65 → 10.39.31.77 TCP 8443
+- 172.16.43.20 → 10.39.87.164 TCP 1433
+- 192.168.172.19 → 10.39.42.212 TCP 445
+- 10.39.33.92 → 172.16.43.180 UDP 161
 
-**Key:** 172.16.43.20 → 10.39.87.164 TCP 1433, 192.168.172.19 → 10.39.42.212 TCP 445, 203.0.113.65 → 10.39.31.77 TCP 8443
+**Key:** 203.0.113.65 → 10.39.31.77 TCP 8443, 192.168.172.19 → 10.39.42.212 TCP 445, 172.16.43.20 → 10.39.87.164 TCP 1433
 
 **Why:** Map each address to its zone with Exhibit A, then look for the zone pair and service in Exhibit B. Flows with no matching line mean the firewall does not enforce the design.
 
 **Per option / row:**
-- 10.39.33.92 → 172.16.43.180 UDP 161: Allowed: Exhibit B lists Management to DMZ on UDP 161.
-- 172.16.43.20 → 10.39.87.164 TCP 1433: Correct: the web tier skipping the app tier to reach the database; Exhibit B has no such flow.
-- 203.0.113.65 → 10.39.31.77 TCP 8443: Correct: the internet reaching the app API directly; Exhibit B has no such flow.
-- 192.168.172.19 → 10.39.42.212 TCP 445: Correct: a guest device reaching file sharing on the user LAN; Exhibit B has no such flow.
 - 10.39.33.92 → 10.39.87.204 TCP 3389: Allowed: Exhibit B lists Management to Database tier on TCP 3389.
+- 203.0.113.65 → 10.39.31.77 TCP 8443: Correct: the internet reaching the app API directly; Exhibit B has no such flow.
+- 172.16.43.20 → 10.39.87.164 TCP 1433: Correct: the web tier skipping the app tier to reach the database; Exhibit B has no such flow.
+- 192.168.172.19 → 10.39.42.212 TCP 445: Correct: a guest device reaching file sharing on the user LAN; Exhibit B has no such flow.
+- 10.39.33.92 → 172.16.43.180 UDP 161: Allowed: Exhibit B lists Management to DMZ on UDP 161.
 
 **Hints:** 1) Use the subnets in Exhibit A to name each zone. 2) Database access on 1433 is allowed from one zone only.
 
 **Takeaway:** Address → zone → approved flow? If not, it is a violation.
 
-Evidence: C:4,5,8
+Evidence: C:3,6,11
 
 ## Task 4 (single, 1 pt, Containment by segmentation)
 

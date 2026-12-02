@@ -67,9 +67,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   let seq = 0;
   const t0 = fa.base;
   E.push({ t: t0, seq: seq++, id: 4624, detail: `Logon type 10 (RDP) | Account: ${fa.user}`, kind: 'logon' });
-  E.push({ t: t0 + n.int(3, 9) * MIN, seq: seq++, id: 4697, detail: `Service installed: ${bad.name} | File: ${bad.path} | Subject: ${fa.user}`, kind: 'bad' });
-  E.push({ t: t0 + n.int(10, 14) * MIN, seq: seq++, id: 7036, detail: `The ${bad.display} service entered the running state`, kind: 'bad-run' });
-  fa.decoys.forEach((d) => E.push({ t: t0 - n.int(60, 600) * MIN, seq: seq++, id: 4697, detail: `Service installed: ${DECOYS[d].name} | File: ${DECOYS[d].path.replace(/"/g, '')} | Subject: ${fa.admin}`, kind: d }));
+  // Own seconds for every row: the noise rows already have them, so whole-minute bad/decoy rows would stand out.
+  E.push({ t: t0 + n.int(3, 9) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${bad.name} | File: ${bad.path} | Subject: ${fa.user}`, kind: 'bad' });
+  E.push({ t: t0 + n.int(10, 14) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 7036, detail: `The ${bad.display} service entered the running state`, kind: 'bad-run' });
+  fa.decoys.forEach((d) => E.push({ t: t0 - n.int(60, 600) * MIN - n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${DECOYS[d].name} | File: ${DECOYS[d].path.replace(/"/g, '')} | Subject: ${fa.admin}`, kind: d }));
   const nNoise = Math.max(2, Math.min(k.maxLogLines - 2 - E.length, n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) {
     const s = n.pick(BASE_SVCS);
@@ -207,7 +208,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 1, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,

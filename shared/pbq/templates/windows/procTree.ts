@@ -56,15 +56,15 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   add(svc1.pid, fa.admin, `${S32}\\taskhostw.exe`, 'taskhostw.exe', boot + 90 * SEC);
   const was = add(services.pid, 'SYSTEM', `${S32}\\svchost.exe`, 'svchost.exe -k iissvcs', boot + 8 * SEC);
   const w3wp = add(was.pid, 'IIS APPPOOL\\Portal', `${S32}\\inetsrv\\w3wp.exe`, 'w3wp.exe -ap "Portal"', boot + 60 * SEC);
-  const explorer = add(fa.pids[29], fa.admin, 'C:\\Windows\\explorer.exe', 'explorer.exe', fa.base - n.int(60, 180) * MIN);
+  const explorer = add(fa.pids[29], fa.admin, 'C:\\Windows\\explorer.exe', 'explorer.exe', fa.base - n.int(60, 180) * MIN - n.int(0, 59) * SEC);
   const t0 = fa.base;
   let bad: P;
   if (fa.kind === 'masq') bad = add(explorer.pid, fa.user, `C:\\Users\\${fa.user}\\AppData\\Roaming\\svchost.exe`, 'svchost.exe', t0, 'bad');
   else if (fa.kind === 'dump') {
-    const ps = add(explorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN, 'bad-parent');
+    const ps = add(explorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN - n.int(0, 59) * SEC, 'bad-parent');
     bad = add(ps.pid, fa.user, `${S32}\\rundll32.exe`, `rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump ${lsass.pid} C:\\Windows\\Temp\\d.dmp full`, t0, 'bad');
   } else bad = add(w3wp.pid, 'IIS APPPOOL\\Portal', `${S32}\\cmd.exe`, 'cmd.exe /c whoami & net localgroup administrators', t0, 'bad');
-  const at = () => t0 + n.int(-240, 30) * MIN;
+  const at = () => t0 + n.int(-240, 30) * MIN + n.int(0, 59) * SEC;
   let ccm: P | undefined; let bk: P | undefined;
   if (fa.decoys.includes('procdump')) add(explorer.pid, fa.admin, 'C:\\Tools\\Sysinternals\\procdump64.exe', `procdump64.exe -ma ${w3wp.pid} C:\\Dumps\\portal.dmp`, at(), 'procdump');
   if (fa.decoys.includes('sccm')) { ccm = add(services.pid, 'SYSTEM', 'C:\\Windows\\CCM\\CcmExec.exe', 'CcmExec.exe', boot + 20 * SEC); add(ccm.pid, 'SYSTEM', `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -ExecutionPolicy Bypass -File C:\\Windows\\CCM\\SystemTemp\\inventory.ps1', at(), 'sccm'); }
@@ -211,7 +211,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const procTree: PbqTemplate<Facts> = {
-  id: 'win-proc', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
+  id: 'win-proc', version: 3, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
   concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['masq', 'dump', 'webshell'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -107,6 +107,26 @@ for (const tpl of templates) {
       }
     });
 
+    it('answer leaks: timestamps do not share one seconds value (whole minutes, :00, are allowed)', () => {
+      // When events are placed at whole-minute offsets from one base time they all share its seconds, and the few rows
+      // built differently (often the attacker's) stand out. Average, per exhibit title, the share of the most common
+      // seconds value over seeds; a 6-line exhibit sharing two values by chance stays well under the limit.
+      const shares = new Map<string, number[]>();
+      for (let seed = 1; seed <= Math.min(SEEDS, 60); seed++) for (const level of LEVELS) {
+        for (const a of generate([tpl], seed + level * 7919, level).artifacts) {
+          const secs = a.lines.map((l) => /(?<!\d)\d{2}:\d{2}:(\d{2})(?!\d)/.exec(l)?.[1]).filter((x): x is string => !!x);
+          if (secs.length < 5 || secs.every((x) => x === '00')) continue;
+          const c = new Map<string, number>();
+          for (const x of secs) c.set(x, (c.get(x) ?? 0) + 1);
+          const key = a.title.replace(/[\d.:-]+/g, '#').replace(/ for \S+/, '');
+          (shares.get(key) ?? shares.set(key, []).get(key)!).push(Math.max(...c.values()) / secs.length);
+        }
+      }
+      for (const [title, v] of shares) {
+        const mean = v.reduce((x, y) => x + y, 0) / v.length;
+        assert.ok(mean <= 0.3, `${tpl.id} "${title}": ${(mean * 100).toFixed(0)}% of timestamps share one seconds value on average`);
+      }
+    });
     it('supports every level with the task counts of the difficulty knobs', () => {
       for (const level of LEVELS) {
         const p = generate([tpl], 5, level);
