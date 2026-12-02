@@ -42,7 +42,10 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
   close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>('button, [href], input, select, textarea')?.focus();
+    // First form field if there is one (e.g. a filter), otherwise the first button; keep the page behind from scrolling.
+    (panel.current?.querySelector<HTMLElement>('input, select, textarea') ?? panel.current?.querySelector<HTMLElement>('button, [href]'))?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); close.current(); return; }
       if (e.key !== 'Tab' || !panel.current) return;
@@ -53,7 +56,7 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); prev?.focus?.({ preventScroll: true }); };
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; prev?.focus?.({ preventScroll: true }); };
   }, []);
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-3" role="dialog" aria-modal="true" aria-labelledby="pbq-modal-title">

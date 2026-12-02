@@ -39,6 +39,7 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
   const [msg, setMsg] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
+  const [pendingReplace, setPendingReplace] = useState<File | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -55,9 +56,10 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
     const g = a.mockId ? groups.find((x) => x.mockId === a.mockId) : undefined;
     if (g) g.list.push(a); else groups.push({ mockId: a.mockId, list: [a] });
   }
-  const onFile = async (f: File | undefined) => {
+  const onFile = async (f: File | undefined, confirmed = false) => {
     if (!f) return;
-    if (f.size > 1_000_000) { setMsg('That file is larger than 1 MB, so it was not imported.'); return; }
+    if (f.size > 1_000_000) { setMsg('That file is larger than 1 MB, so it was not imported.'); if (file.current) file.current.value = ''; return; }
+    if (importMode === 'replace' && !confirmed) { setPendingReplace(f); return; }
     const r = importProgress(kv, await f.text(), importMode);
     setMsg(r.ok ? `Imported ${r.added} attempt${r.added === 1 ? '' : 's'}${r.skipped ? `, skipped ${r.skipped} already present` : ''}${r.rejected ? `, rejected ${r.rejected} invalid` : ''}.` : r.error);
     setTick((t) => t + 1);
@@ -83,7 +85,7 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
               <table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="py-1">Topic</th><th>Counted</th><th>Recent avg</th></tr></thead>
                 <tbody>{TOPICS.map((t) => { const a = aggs.topics[t.id]; const m = mean(a); return <tr key={t.id} className="border-t border-line"><td className="py-1.5 pr-2">{t.short}</td><td>{a?.count ?? 0}</td><td>{m === null ? '—' : pctText(m)}</td></tr>; })}</tbody></table>
               <h2 className="mb-2 mt-4 font-semibold">By domain</h2>
-              <table className="w-full text-sm"><tbody>{DOMAINS.map((d) => { const a = aggs.domains[d]; const m = mean(a); return <tr key={d} className="border-t border-line"><td className="py-1.5 pr-2">{d}</td><td>{a?.count ?? 0}</td><td>{m === null ? '—' : pctText(m)}</td></tr>; })}</tbody></table>
+              <table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="py-1">Domain</th><th>Counted</th><th>Recent avg</th></tr></thead><tbody>{DOMAINS.map((d) => { const a = aggs.domains[d]; const m = mean(a); return <tr key={d} className="border-t border-line"><td className="py-1.5 pr-2">{d}</td><td>{a?.count ?? 0}</td><td>{m === null ? '—' : pctText(m)}</td></tr>; })}</tbody></table>
             </div>
             <div className="rounded-2xl border border-line bg-panel/60 p-3">
               <h2 className="mb-2 font-semibold">Trend</h2>
@@ -124,8 +126,11 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
         <p className="mb-2 text-sm text-muted">Progress lives only in this browser. Export it to move devices; nothing is uploaded anywhere.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Btn onClick={() => downloadText(`spectrix-pbq-progress-${now()}.json`, exportProgress(kv, now()), 'application/json')}>Export progress (JSON)</Btn>
-          <label className="flex items-center gap-1 text-sm"><input type="radio" className="size-5 accent-teal" checked={importMode === 'merge'} onChange={() => setImportMode('merge')} /> Merge</label>
-          <label className="flex items-center gap-1 text-sm"><input type="radio" className="size-5 accent-teal" checked={importMode === 'replace'} onChange={() => setImportMode('replace')} /> Replace</label>
+          <fieldset className="flex items-center gap-3">
+            <legend className="sr-only">When importing</legend>
+            <label className="flex min-h-11 items-center gap-1 text-sm"><input type="radio" name="pbq-import-mode" className="size-5 accent-teal" checked={importMode === 'merge'} onChange={() => setImportMode('merge')} /> Merge</label>
+            <label className="flex min-h-11 items-center gap-1 text-sm"><input type="radio" name="pbq-import-mode" className="size-5 accent-teal" checked={importMode === 'replace'} onChange={() => setImportMode('replace')} /> Replace</label>
+          </fieldset>
           <Btn onClick={() => file.current?.click()}>Import progress…</Btn>
           <input ref={file} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
@@ -137,6 +142,11 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
         </div>
         <Btn kind="danger" className="mt-3" onClick={() => setConfirmClear(true)}>Clear all PBQ data</Btn>
       </section>
+      {pendingReplace && (
+        <ConfirmDialog title="Replace your progress?" confirmLabel="Replace" danger onConfirm={() => { const f = pendingReplace; setPendingReplace(null); void onFile(f, true); }} onCancel={() => { setPendingReplace(null); if (file.current) file.current.value = ''; }}>
+          Importing with Replace overwrites your attempts, scoreboards and concept weights on this device with the contents of {pendingReplace.name}. Use Merge to keep what you have.
+        </ConfirmDialog>
+      )}
       {confirmClear && (
         <ConfirmDialog title="Clear all PBQ data?" confirmLabel="Clear everything" danger onConfirm={() => { const n = clearAll(kv); setConfirmClear(false); setMsg(`Cleared ${n} stored item${n === 1 ? '' : 's'}.`); setTick((t) => t + 1); }} onCancel={() => setConfirmClear(false)}>
           This removes attempts, scoreboards, concept weights, settings, reports and any unfinished PBQ from this browser. It cannot be undone.

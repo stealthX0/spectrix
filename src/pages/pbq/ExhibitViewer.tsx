@@ -1,5 +1,5 @@
 /** Exhibit tabs (ARIA tablist with roving tabindex) and a monospace line viewer. All content renders as text nodes. */
-import { memo, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Artifact } from '../../../shared/pbq/types';
 import { copyText } from '../phishing/exportActions';
 import { Btn, FONT_CLASSES } from './ui';
@@ -56,6 +56,7 @@ function ExhibitViewerImpl(p: Props) {
             className={`min-h-11 shrink-0 touch-manipulation rounded-t-lg border-b-2 px-3 text-sm ${i === p.active ? 'border-teal font-semibold text-teal' : 'border-transparent text-muted hover:text-fg'}`}
           >
             Exhibit {x.id}
+            {p.highlight?.[x.id]?.lines.size ? <span className="ml-1 text-amber" aria-label=", has evidence">●</span> : null}
           </button>
         ))}
       </div>
@@ -75,6 +76,13 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
   const q = allowFilter ? filter.trim().toLowerCase() : '';
   const rows = a.lines.map((text, i) => ({ n: i + 1, text, match: q ? text.toLowerCase().includes(q) : false }));
   const shown = q ? rows.filter((r) => r.match) : rows;
+  // Debrief evidence: bring the first highlighted line into view.
+  useEffect(() => {
+    if (!hl?.lines.size) return;
+    const first = Math.min(...hl.lines);
+    pre.current?.querySelector(`[data-line="${first}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [hl]);
+  useEffect(() => { if (!copied) return; const h = window.setTimeout(() => setCopied(null), 3000); return () => window.clearTimeout(h); }, [copied]);
   const copy = async () => {
     const ok = await copyText(a.lines.join('\n'));
     if (ok) { setCopied('Copied'); return; }
@@ -113,7 +121,7 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
           const isMark = marked.has(r.n);
           const isEv = hl?.lines.has(r.n) ?? false;
           return (
-            <div key={r.n} className={`flex items-start ${isEv ? 'bg-amber/10' : ''}`}>
+            <div key={r.n} data-line={r.n} className={`flex items-start ${isEv ? 'bg-amber/10' : ''}`}>
               {lineNumbers || onMark ? (
                 <button
                   type="button"

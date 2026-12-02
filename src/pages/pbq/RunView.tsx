@@ -43,7 +43,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
   const name = (x: { i: number; j: number }) => (run.items.length > 1 ? `PBQ ${x.i + 1}, task ${x.j + 1}` : `task ${x.j + 1}`);
 
   const goTask = useCallback((j: number) => { lab.dispatch({ type: 'pbq', action: { type: 'goto', index: j, count: tasks.length } }); lab.touch(tasks[j]?.id); }, [lab, tasks]);
-  const go = (x: { i: number; j: number }) => { lab.dispatch({ type: 'item', index: x.i }); window.setTimeout(() => lab.dispatch({ type: 'pbq', action: { type: 'goto', index: x.j, count: lab.pbqs[x.i].tasks.length } }), 0); setPane('tasks'); };
+  const go = (x: { i: number; j: number }) => { lab.dispatch({ type: 'item', index: x.i }); window.setTimeout(() => { lab.dispatch({ type: 'pbq', action: { type: 'goto', index: x.j, count: lab.pbqs[x.i].tasks.length } }); lab.touch(lab.pbqs[x.i].tasks[x.j]?.id); }, 0); setPane('tasks'); };
 
   const onMark = useCallback((artifactId: string, line: number) => lab.dispatch({ type: 'pbq', action: { type: 'mark', artifactId, line } }), [lab]);
   const onFont = useCallback((n: number) => setSettings({ fontStep: n }), [setSettings]);
@@ -113,7 +113,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
     <div className="[&_*]:scroll-mt-32 [&_*]:scroll-mb-28">
       {header}
       <p className="mb-2 text-sm text-muted">{pbq.intro} {pbq.context}</p>
-      {examLike && (
+      {(examLike || tasks.length > 1) && (
         <nav aria-label="Question navigator" className="mb-3 flex flex-wrap gap-2 text-sm">
           {run.items.map((_, i) => (
             <div key={i} className="flex flex-wrap items-center gap-1 rounded-xl border border-line px-2 py-1">

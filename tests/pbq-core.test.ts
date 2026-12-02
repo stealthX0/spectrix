@@ -12,7 +12,7 @@ import { EVENTS, LOGON_TYPES } from '../shared/pbq/constants/windows';
 import { TACTICS, TECHNIQUES } from '../shared/pbq/constants/attack';
 import { PORTS } from '../shared/pbq/constants/ports';
 import { CONCEPTS } from '../shared/pbq/concepts';
-import { IDLE_MS, initTime, interact, setHidden, settle } from '../shared/pbq/timeTracker';
+import { IDLE_MS, initTime, interact, pause, setHidden, settle } from '../shared/pbq/timeTracker';
 import { toPublic, toPublicTask } from '../shared/pbq/public';
 import { SAMPLE_PBQ } from '../shared/pbq/sample';
 import { validatePbq } from '../shared/pbq/validate';
@@ -260,6 +260,16 @@ describe('time tracker (injected clock)', () => {
     s = setHidden(s, 100_000, false);
     s = settle(s, 110_000);
     assert.equal(s.total, 15_000);
+  });
+  it('a paused PBQ (another one in the mock is active) stops counting until its next interaction', () => {
+    let s = initTime(0, 't1');
+    s = pause(s, 10_000);
+    s = settle(s, 60_000);
+    assert.equal(s.total, 10_000);
+    s = interact(s, 60_000, 't2');
+    s = settle(s, 70_000);
+    assert.equal(s.total, 20_000);
+    assert.equal(s.perTask.t2, 10_000);
   });
 });
 

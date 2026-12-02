@@ -232,3 +232,22 @@ Content was checked against primary sources where they could be reached; the tab
 - Wording: Received headers are prepended by each hop; IR lifecycle card names NIST SP 800-61 Rev. 2 and notes Rev. 3.
 - Bug: the unquoted-path concept card showed "C:Program.exe" (missing escape).
 - Template versions bumped to 2 for win-proc, intel-attack, ir-p0, recon-nmap and phish-headers (their output changed for existing seeds, so old codes and drafts are not replayed with new content).
+
+## Review pass (2 December 2026)
+
+Several passes over the PBQ lab (state and timing, UI flows at 360 and 1280 px, accessibility, persistence, untrusted
+input). Fixes:
+
+- Timing: in a mock, switching PBQ now pauses the one being left (`pause` in timeTracker), so time was no longer counted
+  twice for up to the 3-minute idle limit; each PBQ starts its clock on its own first task; resume only runs the active one.
+- Persistence: the draft is also saved on `pagehide`, so answers and notes typed within the autosave debounce survive a
+  reload or closed tab.
+- Errors: a failed sample build is reported instead of doing nothing; the error banner offers "Try again" with the same
+  request instead of always starting a SIEM PBQ.
+- Practice mode shows the task navigator too (answered and flagged state per task).
+- Debrief: "Show only missed" says so when nothing was missed; reporting a question confirms on the task itself; evidence
+  tabs show a marker, the first evidence line scrolls into view, and phones get "Back to task N".
+- History: importing with Replace asks first; the Merge/Replace radios are a named group; the domain table has headers.
+- Modals focus the first field (e.g. the quick-reference filter) and stop the page behind from scrolling.
+- Import validation rejects attempts with impossible numbers (score outside 0-100%, earned above possible, negative time)
+  or a code that does not parse.

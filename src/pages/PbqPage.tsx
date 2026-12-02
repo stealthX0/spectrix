@@ -161,7 +161,7 @@ function PbqApp() {
           <p>{lab.error ?? lab.notice}</p>
           <div className="mt-1 flex gap-2">
             {lab.error === LOAD_FAILED && <Btn kind="primary" onClick={() => window.location.reload()}>Could not load, tap to reload</Btn>}
-            {lab.error && lab.error !== LOAD_FAILED && run === null && <Btn onClick={() => { lab.setError(null); lab.start({ kind: 'topic', topic: 'siem', mode: settings.mode === 'mock' ? 'exam' : settings.mode, level: settings.level }); }}>Try another</Btn>}
+            {lab.error && lab.error !== LOAD_FAILED && run === null && lab.failedSpec && lab.failedSpec.kind !== 'code' && lab.failedSpec.kind !== 'weak' && <Btn onClick={() => { const f = lab.failedSpec!; lab.setError(null); lab.start(f); }}>Try again</Btn>}
             <Btn kind="ghost" onClick={() => { lab.setError(null); lab.setNotice(null); }}>Dismiss</Btn>
           </div>
         </div>

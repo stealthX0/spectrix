@@ -1,4 +1,5 @@
 /** Attempts, aggregates and concept weights. Replays are saved but never counted. */
+import { parseCode } from './code';
 import { isLevel } from './difficulty';
 import { isMode } from './params';
 import { isSeed } from './rng';
@@ -30,7 +31,7 @@ const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 function cleanTask(x: unknown): TaskResult | null {
   if (!isObj(x)) return null;
   const id = str(x.id, 40); const concept = str(x.concept, 60); const earned = num(x.earned); const points = num(x.points);
-  if (!id || !concept || earned === null || points === null || !isTopic(x.topic) || !DOMAINS.includes(x.domain as DomainName) || typeof x.correct !== 'boolean') return null;
+  if (!id || !concept || earned === null || points === null || points < 0 || points > 100 || earned < 0 || earned > points + 1e-9 || !isTopic(x.topic) || !DOMAINS.includes(x.domain as DomainName) || typeof x.correct !== 'boolean') return null;
   const t: TaskResult = { id, topic: x.topic, domain: x.domain as DomainName, concept, earned, points, correct: x.correct };
   if (x.confidence === 'sure' || x.confidence === 'unsure') t.confidence = x.confidence;
   return t;
@@ -40,7 +41,8 @@ export function cleanAttempt(x: unknown): Attempt | null {
   if (!isObj(x)) return null;
   const id = str(x.id, 64); const code = str(x.code, 200); const at = num(x.at); const earned = num(x.earned); const possible = num(x.possible);
   const pct = num(x.pct); const elapsedMs = num(x.elapsedMs);
-  if (!id || !ID_RE.test(id) || !code || at === null || earned === null || possible === null || pct === null || elapsedMs === null) return null;
+  if (!id || !ID_RE.test(id) || !code || !parseCode(code).ok || at === null || earned === null || possible === null || pct === null || elapsedMs === null) return null;
+  if (possible < 0 || earned < 0 || earned > possible + 1e-9 || pct < 0 || pct > 1 + 1e-9 || elapsedMs < 0 || at < 0) return null;
   if (!(x.topic === 'mixed' || isTopic(x.topic)) || !isLevel(x.level) || !isMode(x.mode) || !isSeed(x.seed) || typeof x.isReplay !== 'boolean') return null;
   if (!Array.isArray(x.templateIds) || !Array.isArray(x.versions) || !Array.isArray(x.tasks) || x.tasks.length > 40) return null;
   const templateIds = x.templateIds.map((t) => str(t, 40)); const versions = x.versions.map(num);

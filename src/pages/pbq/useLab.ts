@@ -11,7 +11,7 @@ import { pickChain, pickMockTopics, pickTemplate, retryWeakTemplate } from '../.
 import { readSlot } from '../../../shared/pbq/storage';
 import { pushRecent } from '../../../shared/pbq/lists';
 import { createRng } from '../../../shared/pbq/rng';
-import { initTime, interact, setHidden, settle, type TimeState } from '../../../shared/pbq/timeTracker';
+import { initTime, interact, pause, setHidden, settle, type TimeState } from '../../../shared/pbq/timeTracker';
 import type { GeneratedPbq, Level, Mode, TopicId } from '../../../shared/pbq/types';
 import { cryptoEntropy, getSession, kv, noteSubmitted, now, uid } from '../../lib/pbq/browser';
 import { buildFromCode, buildPbq } from '../../lib/pbq/generateFor';
@@ -42,11 +42,18 @@ export function useLab() {
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [lastSpec, setLastSpec] = useState<StartSpec | null>(null);
+  /** The spec whose build failed, so the error banner can offer "Try again". */
+  const [failedSpec, setFailedSpec] = useState<StartSpec | null>(null);
   const times = useRef<TimeState[]>([]);
   const runRef = useRef(run);
   runRef.current = run;
 
-  const dispatch = useCallback((a: RunAction) => dispatchRaw(a), []);
+  const dispatch = useCallback((a: RunAction) => {
+    // Switching PBQ inside a mock: stop the clock of the one being left so time is not counted twice.
+    const r = runRef.current;
+    if (a.type === 'item' && r && a.index !== r.index && times.current[r.index]) times.current[r.index] = pause(times.current[r.index], now());
+    dispatchRaw(a);
+  }, []);
 
   /** Any interaction (answer, focus, navigation) resumes counting for the active task. */
   const touch = useCallback((taskId?: string) => {
@@ -72,6 +79,13 @@ export function useLab() {
     ...r, times: r.times.map((t, i) => { const s = times.current[i]; if (!s) return t; const x = settle(s, now()); times.current[i] = x; return { total: x.total, perTask: x.perTask }; }),
   });
 
+  // Closing or backgrounding the tab can beat the debounce: save immediately (with settled time) on pagehide.
+  useEffect(() => {
+    const onHide = () => { const r = runRef.current; if (r && r.phase !== 'done') saveDraft(kv, withTimes(r), versionsIn(r), now()); };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Debounced autosave of the single resume slot.
   useEffect(() => {
     if (!run) return;
@@ -82,7 +96,7 @@ export function useLab() {
 
   const begin = useCallback((mode: Mode, level: Level, built: { item: RunItem; pbq: GeneratedPbq }[], spec: StartSpec) => {
     const r = newRun(uid(mode === 'mock' ? 'mock' : 'run'), mode, level, built.map((b) => b.item), built.map(() => uid('att')));
-    times.current = built.map(() => initTime(now(), built[0].pbq.tasks[0]?.id ?? null));
+    times.current = built.map((b, i) => (i === 0 ? initTime(now(), b.pbq.tasks[0]?.id ?? null) : pause(initTime(now(), b.pbq.tasks[0]?.id ?? null), now())));
     for (const b of built) if (!b.item.isReplay && !b.item.fromEntered && !b.pbq.sample) pushRecent(kv, { templateId: b.pbq.templateIds.join('+'), parts: b.pbq.fingerprint });
     setPbqs(built.map((b) => b.pbq));
     setResult(null);
@@ -91,7 +105,7 @@ export function useLab() {
   }, []);
 
   const start = useCallback(async (spec: StartSpec) => {
-    setError(null); setNotice(null);
+    setError(null); setNotice(null); setFailedSpec(null);
     setLoading('Building your PBQ');
     try {
       const rng = createRng(cryptoEntropy());
@@ -103,7 +117,8 @@ export function useLab() {
       };
       if (spec.kind === 'sample') {
         const r = await buildFromCode(SAMPLE_CODE);
-        if (r.ok) begin('practice', 1, [{ item: { code: SAMPLE_CODE, topic: 'siem', isReplay: false, fromEntered: true }, pbq: r.pbq }], spec);
+        if (!r.ok) throw new Error(r.error);
+        begin('practice', 1, [{ item: { code: SAMPLE_CODE, topic: 'siem', isReplay: false, fromEntered: true }, pbq: r.pbq }], spec);
       } else if (spec.kind === 'topic') {
         const last = runRef.current?.items.length === 1 ? parseCode(runRef.current.items[0].code) : null;
         const e = pickTemplate(spec.topic, rng, last?.ok ? last.code.templates[0].id : undefined);
@@ -134,6 +149,7 @@ export function useLab() {
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build a PBQ. Try another.');
+      setFailedSpec(spec);
     } finally {
       setLoading(null);
     }
@@ -151,7 +167,7 @@ export function useLab() {
         if (!r.ok) throw new Error(r.error);
         built.push(r.pbq);
       }
-      times.current = d.draft.run.times.map((t) => initTime(now(), null, t));
+      times.current = d.draft.run.times.map((t, i) => (i === d.draft.run.index ? initTime(now(), null, t) : pause(initTime(now(), null, t), now())));
       setPbqs(built); setResult(null); setLastSpec(null);
       dispatchRaw({ type: 'set', run: d.draft.run });
     } catch (e) {
@@ -194,6 +210,6 @@ export function useLab() {
     dispatchRaw({ type: 'set', run: null }); setPbqs([]); setResult(null); }, []);
   const discard = useCallback(() => { exit(); clearDraft(kv); }, [exit]);
 
-  return { run, pbqs, loading, error, notice, result, lastSpec, dispatch, start, resume, submit, exit, discard, touch, times, setError, setNotice };
+  return { run, pbqs, loading, error, notice, result, lastSpec, failedSpec, dispatch, start, resume, submit, exit, discard, touch, times, setError, setNotice };
 }
 export type Lab = ReturnType<typeof useLab>;

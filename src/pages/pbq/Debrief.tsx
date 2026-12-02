@@ -30,6 +30,9 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
   const [hl, setHl] = useState<Record<string, Highlight> | undefined>(undefined);
   const [report, setReport] = useState<{ taskIdx: number } | null>(null);
   const [copied, setCopied] = useState('');
+  const [reported, setReported] = useState<Set<string>>(() => new Set());
+  /** Task the reader jumped from to the exhibits, for the "Back to task" link. */
+  const [from, setFrom] = useState<number | null>(null);
   useEffect(() => { heading.current?.focus(); }, []);
 
   const pbq = lab.pbqs[view];
@@ -94,7 +97,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
 
       {lab.pbqs.length > 1 && (
         <div role="group" aria-label="PBQ in this mock" className="mt-3 flex flex-wrap gap-2">
-          {lab.pbqs.map((p, i) => <Btn key={i} kind={i === view ? 'primary' : 'ghost'} aria-pressed={i === view} onClick={() => { setView(i); setHl(undefined); setExhibit(0); }}>PBQ {i + 1}: {pctText(res.scores[i].pct)}</Btn>)}
+          {lab.pbqs.map((p, i) => <Btn key={i} kind={i === view ? 'primary' : 'ghost'} aria-pressed={i === view} onClick={() => { setView(i); setHl(undefined); setFrom(null); setExhibit(0); }}>PBQ {i + 1}: {pctText(res.scores[i].pct)}</Btn>)}
         </div>
       )}
 
@@ -109,13 +112,14 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
             <h2 id="pbq-tasks-h" className="text-lg font-semibold">Tasks</h2>
             <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-teal" checked={onlyMissed} onChange={(e) => setOnlyMissed(e.target.checked)} /> Show only missed</label>
           </div>
+          {onlyMissed && score.tasks.every((x) => x.correct) && <p className="rounded-2xl border border-line bg-panel/60 p-3 text-sm text-muted">Nothing missed: every task in this PBQ is correct.</p>}
           {pbq.tasks.map((t, j) => {
             const s = score.tasks[j];
             if (onlyMissed && s.correct) return null;
             const card = !s.correct ? conceptCard(t.concept) : undefined;
             const spent = run.times[view]?.perTask[t.id] ?? 0;
             return (
-              <article key={t.id} className="mb-3 rounded-2xl border border-line bg-panel/60 p-3">
+              <article key={t.id} id={`pbq-debrief-task-${view}-${j}`} className="mb-3 rounded-2xl border border-line bg-panel/60 p-3">
                 <header className="mb-1 flex flex-wrap items-center gap-2 text-xs">
                   <b>Task {j + 1}</b>
                   <Tag tone={s.correct ? 'green' : s.fraction > 0 ? 'amber' : 'rose'}>{s.correct ? '✓ Correct' : s.fraction > 0 ? `◐ Partial ${pctText(s.fraction)}` : '✗ Missed'}</Tag>
@@ -135,8 +139,8 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
                   <p className="mt-1 text-muted">Pacing: about {formatMinutes(spent)} on this task; the practice target is roughly {formatMinutes(targetPerTask)} per task at this level.</p>
                 </details>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {t.evidenceRefs.length > 0 && <Btn kind="ghost" onClick={() => showEvidence(t.evidenceRefs, `Evidence T${j + 1}`)}>Show evidence</Btn>}
-                  <Btn kind="ghost" onClick={() => setReport({ taskIdx: j })}>Report a bad question</Btn>
+                  {t.evidenceRefs.length > 0 && <Btn kind="ghost" onClick={() => { setFrom(j); showEvidence(t.evidenceRefs, `Evidence T${j + 1}`); }}>Show evidence</Btn>}
+                  {reported.has(`${view}-${t.id}`) ? <span className="self-center text-sm text-green">✓ Reported (saved on this device)</span> : <Btn kind="ghost" onClick={() => setReport({ taskIdx: j })}>Report a bad question</Btn>}
                 </div>
               </article>
             );
@@ -154,12 +158,15 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
           </ol>
           <div id="pbq-debrief-exhibits">
             <h2 className="mb-2 text-lg font-semibold">Exhibits {hl ? '(evidence marked)' : ''}</h2>
-            {hl && <Btn kind="ghost" onClick={() => setHl(undefined)}>Clear markers</Btn>}
+            <div className="flex flex-wrap gap-2">
+              {hl && from !== null && <Btn kind="ghost" className="lg:hidden" onClick={() => { document.getElementById(`pbq-debrief-task-${view}-${from}`)?.scrollIntoView({ block: 'start' }); }}>← Back to task {from + 1}</Btn>}
+              {hl && <Btn kind="ghost" onClick={() => { setHl(undefined); setFrom(null); }}>Clear markers</Btn>}
+            </div>
             <ExhibitViewer artifacts={pbq.artifacts} active={exhibit} onActive={setExhibit} marks={st.marks} fontStep={settings.fontStep} onFont={(n) => setSettings({ fontStep: n })} wrap={settings.wrap} onWrap={(w) => setSettings({ wrap: w })} lineNumbers allowFilter={false} highlight={hl} attribution={pbq.attribution} />
           </div>
         </section>
       </div>
-      {report && <ReportDialog code={pbq.code} task={pbq.tasks[report.taskIdx]} answer={answerText(pbq.tasks[report.taskIdx], st.answers[pbq.tasks[report.taskIdx].id])} onClose={() => setReport(null)} />}
+      {report && <ReportDialog code={pbq.code} task={pbq.tasks[report.taskIdx]} answer={answerText(pbq.tasks[report.taskIdx], st.answers[pbq.tasks[report.taskIdx].id])} onClose={() => setReport(null)} onSaved={() => { const id = `${view}-${pbq.tasks[report.taskIdx].id}`; setReport(null); setReported((r) => new Set(r).add(id)); }} />}
     </div>
   );
 }
@@ -188,11 +195,11 @@ function SessionReview() {
   );
 }
 
-function ReportDialog({ code, task, answer, onClose }: { code: string; task: import('../../../shared/pbq/types').Task; answer: string; onClose: () => void }) {
+function ReportDialog({ code, task, answer, onClose, onSaved }: { code: string; task: import('../../../shared/pbq/types').Task; answer: string; onClose: () => void; onSaved: () => void }) {
   const [note, setNote] = useState('');
   const save = () => {
     addFlag(kv, { id: uid('flag'), at: now(), code, taskId: task.id, taskText: task.prompt, answer, key: answerText(task, task.key), note });
-    onClose();
+    onSaved();
   };
   return (
     <Modal title="Report a bad question" onClose={onClose}>

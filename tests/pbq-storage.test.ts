@@ -143,6 +143,14 @@ describe('import / export', () => {
     importProgress(kv, JSON.stringify(extra), 'merge');
     assert.ok(!JSON.stringify(readSlot(kv, ATTEMPTS)).includes('<script>'));
   });
+  it('rejects attempts with out-of-range scores or an unreadable code', () => {
+    const file = (attempts: unknown[]) => JSON.stringify({ ...JSON.parse(exportProgress(memoryKV(), 1)), attempts });
+    const bad = [att({ pct: 7 }), att({ earned: 5, possible: 2 }), att({ elapsedMs: -1 }), att({ code: 'not a code' }),
+      att({ tasks: [{ id: 'src', topic: 'siem', domain: 'Security Operations', concept: 'brute-force-success', earned: 3, points: 1, correct: true }] })];
+    const kv = memoryKV();
+    const r = importProgress(kv, file([...bad, att()]), 'merge');
+    assert.ok(r.ok && r.added === 1 && r.rejected === bad.length);
+  });
 });
 
 describe('drafts and runs', () => {

@@ -35,6 +35,11 @@ export function interact(s: TimeState, now: number, task?: string | null): TimeS
   return { ...t, activeTask: task === undefined ? t.activeTask : task, since: t.hidden ? null : now, lastInteraction: now };
 }
 
+/** Stops counting (another PBQ in the run became active); the next interaction resumes it. */
+export function pause(s: TimeState, now: number): TimeState {
+  return { ...settle(s, now), since: null };
+}
+
 export function setHidden(s: TimeState, now: number, hidden: boolean): TimeState {
   if (hidden) { const t = settle(s, now); return { ...t, hidden: true, since: null }; }
   return { ...s, hidden: false, since: now, lastInteraction: now };
