@@ -134,6 +134,14 @@ export function giveawayOptionProblems(pbq: GeneratedPbq): string[] {
       const f = factsIn(o.text).find((x) => x.kind !== 'time' && x.kind !== 'port' && o.text.trim().startsWith(x.value));
       if (f && !present(f, corpus)) p.push(`task ${t.id}: option "${o.text}" appears in no exhibit (eliminable without analysis)`);
     }
+    // Row-text options: when most options quote exhibit text verbatim, one that quotes nothing stands out.
+    // Single-select only: in a multi-select "which of these happened" task, checking each option against the log IS
+    // the skill, so absent-but-plausible options are fair there.
+    const long = t.type === 'single' ? t.options.filter((o) => o.text.length >= 20) : [];
+    const verbatim = long.filter((o) => corpus.includes(o.text));
+    if (long.length >= 3 && verbatim.length >= Math.ceil(long.length * 0.6) && verbatim.length < long.length) {
+      for (const o of long) if (!corpus.includes(o.text)) p.push(`task ${t.id}: option "${o.text.slice(0, 60)}" quotes no exhibit text while the other options do`);
+    }
   }
   return p;
 }
