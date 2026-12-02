@@ -9,7 +9,7 @@ import { drawBaseTime, dt, iso, parseIso, SEC } from '../../engines/time';
 import { bestContainment, type ActionId } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
 type Benign = 'monitor' | 'ntp' | 'backup';
@@ -180,7 +180,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, src: c[2], dst: c[3], port: Number(c[4]) }));

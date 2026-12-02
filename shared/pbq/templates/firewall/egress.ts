@@ -10,7 +10,7 @@ import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
 type Viol = 'smtp' | 'dns' | 'smb' | 'irc';
@@ -184,7 +184,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const rules = A.lines.slice(2).map((l) => parseRuleRow(cells(l))).filter((x): x is FwRule => !!x);
   const policy: FwRule[] = C.lines.slice(2).map(cells).map((c, i) => { const [proto, port] = c[2].split(' '); return { id: `p${i}`, action: 'ALLOW', src: c[0], dst: c[1], port, proto: proto as 'TCP' | 'UDP' }; });

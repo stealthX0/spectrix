@@ -7,7 +7,7 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
 interface Soft { finding: string; port: number; banner: string; pkg: string; base: string }
@@ -164,7 +164,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
 const rev = (v: string) => { const m = /^(.*)\.(\d+)$/.exec(v)!; return { base: m[1], n: Number(m[2]) }; };
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const net = A.lines.slice(2).map(cells).map((c) => ({ host: c[0], finding: c[2] }));
   const pk = B.lines.slice(2).map(cells).map((c) => ({ host: c[0], pkg: c[1], ok: rev(c[2]).n >= rev(c[3]).n, sameBase: rev(c[2]).base === rev(c[3]).base }));

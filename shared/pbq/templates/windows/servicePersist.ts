@@ -10,7 +10,7 @@ import { drawBaseTime, dt, iso, MIN, SEC } from '../../engines/time';
 import { lifecycleOrder } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, single } from '../helpers';
 
 type Decoy = 'inhouse' | 'vendor' | 'monitor';
@@ -202,7 +202,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const svcs = A.lines.slice(2).map(cells).map((c) => ({ name: c[0], signer: c[3], path: c[4] }));
   const changes = C.lines.slice(2).join('\n');

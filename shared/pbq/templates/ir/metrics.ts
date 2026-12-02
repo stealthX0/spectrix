@@ -8,7 +8,7 @@ import { cells } from '../../engines/log';
 import { drawBaseTime, iso, parseIso, MIN } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Sev = 'Critical' | 'High' | 'Medium';
@@ -169,7 +169,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const A = seg.artifacts[0];
   const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], sev: c[1] as Sev, fp: /false positive/.test(c[2]), start: parseIso(c[3]), det: parseIso(c[4])!, con: parseIso(c[5])!, res: parseIso(c[6]) }));
   const real = rows.filter((x) => !x.fp);

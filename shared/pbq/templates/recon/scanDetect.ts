@@ -9,7 +9,7 @@ import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, hms, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Decoy = 'vscan' | 'health' | 'backup';
@@ -232,7 +232,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
 const PRIV = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/;
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const rows = A.lines.flatMap((l) => {
     const m = /(ACCEPT|DROP): .*SRC=(\S+) DST=(\S+) .*DPT=(\d+)/.exec(l);

@@ -9,7 +9,7 @@ import { DOC_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, hotspot, multi, rowsTask, single, type Opt } from '../helpers';
 
 interface Facts {
@@ -234,7 +234,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B, C] = seg.artifacts;
   const rules = A.lines.slice(2).map((l) => parseRuleRow(cells(l))).filter((x): x is FwRule => !!x);

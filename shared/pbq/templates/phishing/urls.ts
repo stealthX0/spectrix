@@ -8,7 +8,7 @@ import { cells } from '../../engines/log';
 import { EXT_DOMAINS, ORGS } from '../../engines/pools';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Tech = 'typo' | 'combo' | 'subdomain' | 'puny' | 'redirect' | 'short';
@@ -156,7 +156,7 @@ function registered(href: string): string {
   return host.split('.').slice(-2).join('.');
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const links = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], text: c[1], href: c[2], reg: registered(c[2]) }));
   const approved = B.lines.slice(2).map(cells).map((c) => c[0]);

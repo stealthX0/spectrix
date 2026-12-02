@@ -10,7 +10,7 @@ import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import { bestContainment, type ActionId } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Kind = 'masq' | 'dump' | 'webshell';
@@ -180,7 +180,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ pid: Number(c[0]), ppid: Number(c[1]), image: c[4], cmd: c[5] ?? '' }));
   const byPid = new Map(rows.map((x) => [x.pid, x]));

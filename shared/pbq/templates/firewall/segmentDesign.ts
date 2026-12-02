@@ -10,7 +10,7 @@ import { DOC_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, hotspot, multi, rowsTask, single } from '../helpers';
 
 type Zone = 'inet' | 'dmz' | 'app' | 'db' | 'users' | 'mgmt' | 'guest';
@@ -179,7 +179,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const byName = Object.fromEntries((Object.keys(ZNAME) as Zone[]).map((z) => [ZNAME[z], z])) as Record<string, Zone>;
   const cidr = Object.fromEntries(A.lines.slice(2).map(cells).map((c) => [byName[c[0]], c[1] === 'any public address' ? '0.0.0.0/0' : c[1]])) as Record<Zone, string>;

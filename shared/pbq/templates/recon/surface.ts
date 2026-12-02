@@ -9,7 +9,7 @@ import { ORGS, distinct } from '../../engines/pools';
 import { drawBaseTime, day } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Provider = 'cloud' | 'pages' | 'cdn';
@@ -168,7 +168,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ host: c[0], type: c[1], value: c[2], status: c[3] }));
   const inv = new Map(B.lines.slice(2).map(cells).map((c) => [c[0], c[1]]));

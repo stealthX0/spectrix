@@ -9,7 +9,7 @@ import { BENIGN_DOMAINS, DOC_NETS, EXT_DOMAINS, distinct, fakeHash } from '../..
 import { day, drawBaseTime, iso, syslog, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, rowsTask, single } from '../helpers';
 
 type Decoy = 'stale' | 'shared' | 'lowconf';
@@ -172,7 +172,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const report = Date.parse(/report date (\d{4}-\d{2}-\d{2})/.exec(A.title)![1]);
   const inds = A.lines.slice(2).map(cells).map((c) => ({ value: c[0], type: c[1], conf: c[2] as 'High' | 'Medium' | 'Low', age: Math.round((report - Date.parse(c[3])) / 86_400_000), tag: c[4] }));

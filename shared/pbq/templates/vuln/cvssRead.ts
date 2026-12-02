@@ -8,7 +8,7 @@ import { baseScore, parseVector, severity, vectorString, type CvssVector } from 
 import { cells } from '../../engines/log';
 import type { Rng, Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 const PRODUCTS = ['Help desk app 4.2', 'VPN appliance 9.1', 'Print server 2.0', 'HR portal 7.3', 'Mail relay 3.8', 'Build agent 1.14', 'Wiki engine 5.5', 'Hypervisor 8.0', 'Badge reader firmware 2.1', 'Backup console 6.4', 'Router OS 15.2', 'Document viewer 11.0'];
@@ -157,7 +157,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const adv: Partial<CvssVector> = {};
   for (const l of A.lines) for (const m of METRICS) for (const [v, s] of Object.entries(SAY[m])) if (l === `- ${s}`) (adv as Record<string, string>)[m] = v;

@@ -10,7 +10,7 @@ import { drawBaseTime, iso, parseIso, SEC } from '../../engines/time';
 import { bestContainment, type ActionId } from '../../rules/ir';
 import type { Rng, Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'rep' | 'tele' | 'probe';
@@ -218,7 +218,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, ip: c[2], q: c[3], type: c[4], rcode: c[5] }));
   const docs = B.lines.slice(2).map(cells).map((c) => c[0]).filter((x) => /\./.test(x) && !/^\d/.test(x));

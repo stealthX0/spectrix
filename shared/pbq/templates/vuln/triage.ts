@@ -9,7 +9,7 @@ import { cells } from '../../engines/log';
 import { interimVerdict, priorityScore, type Criticality, type Exposure, type FindingRisk, type InterimAction } from '../../rules/vuln';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, rowsTask, single, type Opt } from '../helpers';
 
 interface Kind { title: string; v: string; banner?: boolean }
@@ -212,7 +212,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B, C] = seg.artifacts;
   const aHead = cells(A.lines[0]);

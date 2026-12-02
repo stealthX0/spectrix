@@ -9,7 +9,7 @@ import { nmapGrepable, nmapNormal, parseNmapGrepable, parseNmapNormal, type Port
 import { PRIVATE_NETS, distinct } from '../../engines/pools';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single, type Opt } from '../helpers';
 
 type Role = 'web' | 'file' | 'db' | 'printer' | 'mail' | 'ws';
@@ -193,7 +193,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const A = seg.artifacts.find((a) => a.id === 'A')!; const B = seg.artifacts.find((a) => a.id === 'B')!; const C = seg.artifacts.find((a) => a.id === 'C');
   const hosts = [...parseNmapNormal(A.lines), ...(C ? parseNmapGrepable(C.lines) : [])];

@@ -8,7 +8,7 @@ import { byTime, cells, sshLine } from '../../engines/log';
 import { DOC_NETS, FIRST, LAST, PRIVATE_NETS, distinct, publicIp, username } from '../../engines/pools';
 import { dt, drawBaseTime, hms, iso, parseIso, SEC, MIN } from '../../engines/time';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, linesWhere, rowsTask, single, multi, type Opt } from '../helpers';
 import type { Streams } from '../../rng';
 
@@ -246,7 +246,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 }
 
 /* ---------- independent solver: parses exhibit text only ---------- */
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const A = seg.artifacts.find((a) => a.id === 'A')!;
   const B = seg.artifacts.find((a) => a.id === 'B')!;
@@ -305,9 +305,6 @@ function solve(seg: PbqSegment): SolverResult {
     if (c[2] === succ.user && t >= succT) ids.push(opt.id);
   });
   keys.post = { ids };
-  // Evidence lines must contain the signal.
-  const src = seg.tasks.find((x) => x.id === 'src')!;
-  for (const e of src.evidenceRefs) for (const ln of e.lines) if (!A.lines[ln - 1].includes(att)) problems.push(`src evidence line ${ln} lacks ${att}`);
   return { keys, problems };
 }
 

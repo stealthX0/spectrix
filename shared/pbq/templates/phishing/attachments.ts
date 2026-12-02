@@ -9,7 +9,7 @@ import { EXT_DOMAINS, ORGS, distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Tech = 'double' | 'smuggle' | 'zip' | 'iso' | 'macro';
@@ -168,7 +168,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const msgs = A.lines.slice(2).map(cells).map((c) => ({ from: c[1], file: c[4] }));
   const an = new Map(B.lines.slice(2).map(cells).map((c) => [c[0], c[1]]));

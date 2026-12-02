@@ -8,7 +8,7 @@ import { DOC_NETS, PRIVATE_NETS } from '../../engines/pools';
 import { drawBaseTime, parseClf, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single, type Opt } from '../helpers';
 
 const enc = (s: string) => s.replace(/%/g, '%25').replace(/ /g, '%20').replace(/'/g, '%27').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E');
@@ -176,7 +176,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B] = seg.artifacts;
   const reqs = A.lines.map((l, i) => { const m = /^(\S+) - - \[([^\]]+)\] "GET (\S+) HTTP\/1\.1" (\d+) (\d+) "-" "(.*)"$/.exec(l)!; return { line: i + 1, ip: m[1], t: parseClf(m[2])!, path: dec(m[3]), status: Number(m[4]), size: Number(m[5]) }; });

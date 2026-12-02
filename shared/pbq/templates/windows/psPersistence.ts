@@ -9,7 +9,7 @@ import { BENIGN_DOMAINS, EXT_DOMAINS, PRIVATE_NETS, distinct, username } from '.
 import { drawBaseTime, dt, iso, parseIso, SEC, MIN } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, single, type Opt } from '../helpers';
 
 type Fp = 'sccm' | 'backup' | 'helpdesk';
@@ -176,7 +176,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map((l, i) => { const c = cells(l); return { line: i + 3, t: parseIso(c[0])!, host: c[1], ch: c[2], id: Number(c[3]), user: c[4], detail: c[5] }; });

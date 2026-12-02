@@ -9,7 +9,7 @@ import { distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, rowsTask, single } from '../helpers';
 
 type Actor = 'nation' | 'crime' | 'hacktivist' | 'insider' | 'unskilled';
@@ -152,7 +152,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const inc = A.lines.map((l) => INCIDENTS.find((x) => l.endsWith(x.text))!);
   const rows = B.lines.slice(2).map(cells).map((c) => ({ act: c[4], ok: c[5] }));

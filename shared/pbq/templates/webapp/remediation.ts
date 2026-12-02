@@ -9,7 +9,7 @@ import { cells } from '../../engines/log';
 import { interimVerdict, type InterimAction } from '../../rules/vuln';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal' | 'frame';
@@ -153,7 +153,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], title: c[1], path: c[2], cvss: Number(c[3]), evidence: decodeURIComponent(c[4].replace(/%(?![0-9A-F]{2})/g, '%25')) }));
   const isFp = (x: { evidence: string; path: string }) => /&lt;script&gt;/.test(x.evidence) || /blocked by WAF/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));

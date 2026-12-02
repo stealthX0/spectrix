@@ -10,7 +10,7 @@ import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
 import { lifecycleOrder } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, single } from '../helpers';
 
 /** City, latitude, longitude (for the impossible-travel speed check). */
@@ -194,7 +194,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, user: c[1], ip: c[2], loc: c[3], app: c[4], result: c[5] }));
   const notes = C.lines.slice(2).map(cells);

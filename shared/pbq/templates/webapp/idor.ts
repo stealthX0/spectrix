@@ -9,7 +9,7 @@ import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, parseClf, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'crawler' | 'health' | 'paging';
@@ -152,7 +152,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B] = seg.artifacts;
   const reqs = A.lines.map((l) => { const m = /^(\S+) - - \[([^\]]+)\] "(\S+) (\S+) HTTP\/1\.1" (\d+) (\d+) "[^"]*" "([^"]*)"$/.exec(l)!; return { ip: m[1], t: parseClf(m[2])!, path: m[4], status: Number(m[5]), ua: m[7] }; });
   const notes = B.lines.slice(2).join('\n');

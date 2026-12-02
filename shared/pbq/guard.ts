@@ -2,8 +2,10 @@
  * Runtime self-check: schema validation + each template's independent solver. Generated seeds are re-rolled (up to
  * MAX_TRIES) on failure or fingerprint collision; an entered code or a replay is never re-rolled.
  */
-import { assemble, buildSegments, mixedTaskBudget } from './generate';
+import { auditProblems } from './audit';
+import { assemble, buildSegments } from './generate';
 import { deriveSeed } from './rng';
+import { solverView } from './solverView';
 import { normalizeAnswer } from './terminal';
 import type { AnswerKey, GeneratedPbq, Level, PbqTemplate, TaskType } from './types';
 import { validatePbq } from './validate';
@@ -37,13 +39,13 @@ export function selfCheck(templates: readonly PbqTemplate[], seed: number, level
   } catch (e) {
     return { problems: [`generation threw: ${e instanceof Error ? e.message : String(e)}`] };
   }
-  const problems = validatePbq(pbq);
-  const budget = built.length > 1 ? mixedTaskBudget(built.length, level) : [pbq.tasks.length];
-  built.forEach((b, i) => {
+  const problems = [...validatePbq(pbq), ...auditProblems(pbq)];
+  built.forEach((b) => {
     let res;
-    try { res = b.template.solve(b.segment, level); } catch (e) { problems.push(`${b.template.id} solver threw: ${e instanceof Error ? e.message : String(e)}`); return; }
+    try { const v = solverView(b.segment); res = v.unmap(b.template.solve(v.view, level)); } catch (e) { problems.push(`${b.template.id} solver threw: ${e instanceof Error ? e.message : String(e)}`); return; }
     problems.push(...res.problems.map((p) => `${b.template.id} solver: ${p}`));
-    for (const t of b.segment.tasks.slice(0, budget[i])) {
+    // Every task the template built, not only those this PBQ shows: a shown task can come from anywhere in the list.
+    for (const t of b.segment.tasks) {
       if (!keysEqual(t.type, t.key, res.keys[t.id])) problems.push(`${b.template.id} solver disagrees on ${t.id}`);
     }
   });

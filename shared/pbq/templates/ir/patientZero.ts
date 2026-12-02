@@ -9,7 +9,7 @@ import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
 import { IR_ACTIONS, VOLATILITY, bestContainment, lifecycleOrder, type ActionId } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, ordering, rowsTask, single } from '../helpers';
 
 interface Host { name: string; offset: number }
@@ -160,7 +160,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const A = seg.artifacts.find((a) => a.id === 'A')!; const C = seg.artifacts.find((a) => a.id === 'B')!;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, host: c[1], text: c[2] }));

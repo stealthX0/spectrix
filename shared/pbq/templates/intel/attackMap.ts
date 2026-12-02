@@ -10,7 +10,7 @@ import { day, drawBaseTime, hms, MIN } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import { ATTACK_ATTRIBUTION } from '../../topics';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, rowsTask, single, type Opt } from '../helpers';
 
 interface Beh { key: string; tech: string; kc: number; text: (f: Facts) => string; active?: boolean }
@@ -165,7 +165,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/uploaded to a cloud file-sharing/, 'T1567'], [/\.lock extension/, 'T1486'],
 ];
 const KC_KEY: [RegExp, number][] = [[/attachment/, 2], [/hidden PowerShell/, 3], [/every \d+ seconds/, 5], [/uploaded|\.lock/, 6]];
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [, B, C] = seg.artifacts;
   const keys: SolverResult['keys'] = {};

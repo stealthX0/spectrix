@@ -10,7 +10,7 @@ import { drawBaseTime, dt, rfc5322, MIN, SEC } from '../../engines/time';
 import { IR_ACTIONS, lifecycleOrder } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, ordering, rowsTask, single, type Opt } from '../helpers';
 
 type Fate = 'quarantined' | 'ignored' | 'scanned' | 'clicked' | 'submitted';
@@ -173,7 +173,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B, C] = seg.artifacts;
   const keys: SolverResult['keys'] = {};
