@@ -79,7 +79,18 @@ function Dropdowns({ task, answer, onAnswer, disabled, feedback }: QProps) {
 function Matcher({ task, answer, onAnswer, disabled, feedback }: QProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const rows = answer?.rows ?? {};
-  const assign = (choice: string) => { if (picked) { onAnswer({ rows: { ...rows, [picked]: choice } }); setPicked(null); } };
+  const rowIds = (task.rows ?? []).map((r) => r.id);
+  const rowBtnId = (rowId: string) => `m-${task.id}-${rowId}`;
+  const assign = (choice: string) => {
+    if (!picked) return;
+    const next = { ...rows, [picked]: choice };
+    onAnswer({ rows: next });
+    // The category buttons disable once nothing is picked, which would drop keyboard focus to the page: move it to the
+    // next row still unmatched (or back to this row).
+    const after = rowIds.slice(rowIds.indexOf(picked) + 1).concat(rowIds).find((id) => !next[id]) ?? picked;
+    setPicked(null);
+    window.requestAnimationFrame(() => document.getElementById(rowBtnId(after))?.focus());
+  };
   const clear = (rowId: string) => { const { [rowId]: _, ...rest } = rows; onAnswer({ rows: rest }); };
   return (
     <div className="space-y-3">
@@ -92,7 +103,7 @@ function Matcher({ task, answer, onAnswer, disabled, feedback }: QProps) {
           return (
             <li key={r.id} className={`rounded-xl border p-2.5 ${picked === r.id ? 'border-teal bg-teal/10' : 'border-line2'}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" disabled={disabled} aria-pressed={picked === r.id} onClick={() => setPicked(picked === r.id ? null : r.id)} className="min-h-11 flex-1 touch-manipulation break-words rounded-lg px-2 text-left font-mono text-sm">
+                <button type="button" id={rowBtnId(r.id)} disabled={disabled} aria-pressed={picked === r.id} onClick={() => setPicked(picked === r.id ? null : r.id)} className="min-h-11 flex-1 touch-manipulation break-words rounded-lg px-2 text-left font-mono text-sm">
                   {picked === r.id ? '▶ ' : ''}{r.label}
                 </button>
                 <span className="text-sm">{val ? `→ ${task.options.find((o) => o.id === val)?.text ?? ''}` : '→ (not matched)'}</span>

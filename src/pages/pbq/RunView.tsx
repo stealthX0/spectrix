@@ -133,6 +133,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
       </div>
       <div className="lg:grid lg:h-[calc(100dvh-13rem)] lg:min-h-[28rem] lg:grid-cols-2 lg:gap-4">
         <div className={`${pane === 'exhibits' ? 'block' : 'hidden'} min-w-0 lg:block lg:overflow-y-auto lg:pr-1`}>
+          <h2 className="sr-only">Exhibits</h2>
           {returnTo !== null && <Btn kind="ghost" className="mb-2 lg:hidden" onClick={() => { setPane('tasks'); setReturnTo(null); }}>← Back to task {returnTo + 1}</Btn>}
           <ExhibitViewer
             artifacts={pbq.artifacts} active={exhibit} onActive={setExhibit} marks={st.marks} onMark={onMark}
@@ -145,6 +146,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
           </label>
         </div>
         <div ref={tasksPane} className={`${pane === 'tasks' ? 'block' : 'hidden'} min-w-0 lg:block lg:overflow-y-auto lg:pr-1`}>
+          <h2 className="sr-only">Current task</h2>
           <TaskCard
             key={`${run.index}-${task.id}`}
             task={task} index={st.active} total={tasks.length} mode={st.mode} answer={st.answers[task.id]} readOnly={st.submitted}

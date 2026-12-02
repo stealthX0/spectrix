@@ -1,5 +1,5 @@
 /** One task: type label, prompt, answer control, flag, Sure/Unsure, hints (practice), reset, exhibit shortcuts. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Answer, Artifact, Mode, PublicTask } from '../../../shared/pbq/types';
 import { ConfirmDialog } from '../cysa/Overlays';
 import { QuestionBody, type Feedback } from './Questions';
@@ -33,6 +33,9 @@ export function TaskCard(p: TaskCardProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmHint, setConfirmHint] = useState(false);
   const t = p.task;
+  const heading = useRef<HTMLHeadingElement>(null);
+  /** After a confirm, the button that opened it may be gone (last hint used, answer reset): keep focus in the task. */
+  const keepFocus = () => window.setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) heading.current?.focus(); }, 60);
   const selectText = t.type === 'multi' ? (t.selectCount ? `Select ${t.selectCount}` : 'Select all that apply') : t.type === 'hotspot' ? `Select ${t.selectCount ?? 'all that apply'}` : t.type === 'single' ? 'Select 1' : '';
   return (
     <article aria-labelledby={`task-h-${t.id}`} className="rounded-2xl border border-line bg-panel/60 p-3 sm:p-4" onFocusCapture={p.onFocusTask} onPointerDown={p.onFocusTask}>
@@ -43,7 +46,7 @@ export function TaskCard(p: TaskCardProps) {
         <span>· {t.points} {t.points === 1 ? 'point' : 'points'}</span>
         {p.flagged && <span className="text-amber">· ⚑ Flagged</span>}
       </header>
-      <h3 id={`task-h-${t.id}`} className="mb-3 break-words text-base font-medium leading-relaxed">{t.prompt}</h3>
+      <h3 ref={heading} tabIndex={-1} id={`task-h-${t.id}`} className="mb-3 break-words text-base font-medium leading-relaxed outline-none">{t.prompt}</h3>
       {p.onOpenExhibit && t.exhibitRefs.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-2 lg:hidden">
           {t.exhibitRefs.map((id) => <Btn key={id} kind="ghost" onClick={() => p.onOpenExhibit!(id)}>Open Exhibit {id}</Btn>)}
@@ -67,12 +70,12 @@ export function TaskCard(p: TaskCardProps) {
         {!p.readOnly && p.answer && <Btn kind="ghost" onClick={() => setConfirmReset(true)}>Reset</Btn>}
       </footer>
       {confirmReset && (
-        <ConfirmDialog title="Reset this task?" confirmLabel="Reset" danger onConfirm={() => { p.onReset(); setConfirmReset(false); }} onCancel={() => setConfirmReset(false)}>
+        <ConfirmDialog title="Reset this task?" confirmLabel="Reset" danger onConfirm={() => { p.onReset(); setConfirmReset(false); keepFocus(); }} onCancel={() => setConfirmReset(false)}>
           This clears your answer to task {p.index + 1}. Hints already used stay used.
         </ConfirmDialog>
       )}
       {confirmHint && (
-        <ConfirmDialog title={`Show hint ${p.hintsUsed + 1}?`} confirmLabel="Show hint" onConfirm={() => { p.onHint(); setConfirmHint(false); }} onCancel={() => setConfirmHint(false)}>
+        <ConfirmDialog title={`Show hint ${p.hintsUsed + 1}?`} confirmLabel="Show hint" onConfirm={() => { p.onHint(); setConfirmHint(false); keepFocus(); }} onCancel={() => setConfirmHint(false)}>
           Each hint costs 10% of this task&apos;s points and cannot be undone, even by resetting or refreshing.
         </ConfirmDialog>
       )}
