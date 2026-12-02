@@ -3,7 +3,7 @@
  * MAX_TRIES) on failure or fingerprint collision; an entered code or a replay is never re-rolled.
  */
 import { auditProblems } from './audit';
-import { assemble, buildSegments } from './generate';
+import { assemble, buildSegments, type BuiltSegment } from './generate';
 import { deriveSeed } from './rng';
 import { solverView } from './solverView';
 import { normalizeAnswer } from './terminal';
@@ -39,6 +39,14 @@ export function selfCheck(templates: readonly PbqTemplate[], seed: number, level
   } catch (e) {
     return { problems: [`generation threw: ${e instanceof Error ? e.message : String(e)}`] };
   }
+  return { pbq, problems: checkBuilt(built, pbq, level) };
+}
+
+/**
+ * Every check on already-built segments and their assembled PBQ: schema validation, the shared audit checks and each
+ * template's independent solver on the redacted view. The tests (including mutation tests) call this directly.
+ */
+export function checkBuilt(built: readonly BuiltSegment[], pbq: GeneratedPbq, level: Level): string[] {
   const problems = [...validatePbq(pbq), ...auditProblems(pbq)];
   built.forEach((b) => {
     let res;
@@ -49,7 +57,7 @@ export function selfCheck(templates: readonly PbqTemplate[], seed: number, level
       if (!keysEqual(t.type, t.key, res.keys[t.id])) problems.push(`${b.template.id} solver disagrees on ${t.id}`);
     }
   });
-  return { pbq, problems };
+  return problems;
 }
 
 export interface GuardOptions {
