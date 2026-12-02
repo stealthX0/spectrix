@@ -32,4 +32,5 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'mal-static', version: 1, topic: 'malware', name: 'Magic bytes, packing, imports and strings', concepts: ['static-analysis', 'ioc-extraction'], provides: [], accepts: [], mixable: false },
   { id: 'phish-attach', version: 1, topic: 'phishing', name: 'Attachment-based phishing techniques', concepts: ['attachment-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'phish-url', version: 1, topic: 'phishing', name: 'Look-alike links and URL analysis', concepts: ['url-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
+  { id: 'web-remed', version: 1, topic: 'webapp', name: 'Web findings: fixes, false positives and interim controls', concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'], provides: [], accepts: [], mixable: false },
 ];

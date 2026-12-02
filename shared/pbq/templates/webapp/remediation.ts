@@ -1,0 +1,174 @@
+/**
+ * Web app 2: remediation choices for web findings. A DAST report with evidence: choose the root-cause fix for each
+ * real finding, spot scanner false positives (encoded output, WAF block pages, frame headers on JSON), pick the first
+ * fix, map a finding to its OWASP category, and choose an interim control for a vendor module that cannot change yet
+ * (VM rules via rules/vuln.ts).
+ */
+import { DIFFICULTY } from '../../difficulty';
+import { cells } from '../../engines/log';
+import { interimVerdict, type InterimAction } from '../../rules/vuln';
+import type { Streams } from '../../rng';
+import { table } from '../../text';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import { ev, multi, rowsTask, single } from '../helpers';
+
+type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal';
+type Fp = 'fp-xss' | 'fp-waf' | 'fp-frame';
+interface Spec { title: string; path: string; evidence: string; evidenceL3?: string; cvss: number; fix: string; owasp: string }
+const F: Record<Find, Spec> = {
+  sqli: { title: 'SQL injection (auth bypass)', path: '/login', evidence: "POST username=admin'-- → 302 to /dashboard without a password", evidenceL3: 'POST username=admin%27-- → 302 to /dashboard without a password', cvss: 9.8, fix: 'fx-param', owasp: 'Injection' },
+  xss: { title: 'Reflected cross-site scripting', path: '/search', evidence: 'q=<script>alert(1)</script> is returned unencoded in the page', evidenceL3: 'q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>', cvss: 6.1, fix: 'fx-encode', owasp: 'Injection' },
+  idor: { title: 'Insecure direct object reference', path: '/api/orders/10452', evidence: 'User B requesting order 10452 receives user A’s order', cvss: 6.5, fix: 'fx-authz', owasp: 'Broken Access Control' },
+  csrf: { title: 'Cross-site request forgery', path: '/account/email', evidence: 'State-changing POST has no anti-CSRF token; a cross-site form changes the email', cvss: 6.5, fix: 'fx-csrf', owasp: 'Broken Access Control' },
+  cookie: { title: 'Session cookie without protective flags', path: '/', evidence: 'Set-Cookie: session=…; Path=/ (no Secure, no HttpOnly)', cvss: 4.3, fix: 'fx-flags', owasp: 'Security Misconfiguration' },
+  ssrf: { title: 'Server-side request forgery', path: '/fetch', evidence: 'url=http://10.0.0.1/admin returns the internal admin page', evidenceL3: 'url=http%3A%2F%2F10.0.0.1%2Fadmin returns the internal admin page', cvss: 8.6, fix: 'fx-allow', owasp: 'Server-Side Request Forgery' },
+  traversal: { title: 'Path traversal', path: '/download', evidence: 'file=../../etc/passwd returns lines starting root:x:0:0', evidenceL3: 'file=..%2F..%2Fetc%2Fpasswd returns lines starting root:x:0:0', cvss: 7.5, fix: 'fx-canon', owasp: 'Broken Access Control' },
+};
+const FIXES = [
+  { id: 'fx-param', text: 'Parameterized queries' }, { id: 'fx-encode', text: 'Context-aware output encoding' }, { id: 'fx-authz', text: 'Server-side authorization check per object' },
+  { id: 'fx-csrf', text: 'Anti-CSRF tokens and SameSite cookies' }, { id: 'fx-flags', text: 'Set the Secure and HttpOnly flags' }, { id: 'fx-allow', text: 'Allow-list outbound destinations' }, { id: 'fx-canon', text: 'Canonicalize paths and allow-list files' },
+];
+const FPS: Record<Fp, { title: string; path: string; evidence: string; cvss: number; why: string }> = {
+  'fp-xss': { title: 'Reflected cross-site scripting', path: '/help', evidence: 'q=<script> is returned as &lt;script&gt; (HTML-encoded)', cvss: 6.1, why: 'the payload comes back encoded, so the browser shows it as text' },
+  'fp-waf': { title: 'SQL injection (error based)', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the “error” is the WAF block page, not a database error' },
+  'fp-frame': { title: 'Clickjacking: frame protection missing', path: '/api/v1/status', evidence: 'No X-Frame-Options on a JSON-only status endpoint', cvss: 4.3, why: 'a JSON endpoint renders no page that could be framed' },
+};
+const OWASP = ['Injection', 'Broken Access Control', 'Security Misconfiguration', 'Server-Side Request Forgery', 'Cryptographic Failures'];
+
+interface Facts { finds: Find[]; fps: Fp[]; vendor: number; ask: number; level: Level; org: string; app: string }
+
+function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
+  const f = r.facts;
+  const k = DIFFICULTY[level];
+  const finds = f.sample<Find>(['sqli', 'xss', 'idor', 'csrf', 'cookie', 'ssrf', 'traversal'], 4);
+  return { finds, fps: f.sample<Fp>(['fp-xss', 'fp-waf', 'fp-frame'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))), vendor: f.int(0, 3), ask: f.int(0, 3), level, org: core?.org ?? f.pick(['Meridian Retail Group', 'Pinecrest University', 'Calder Freight', 'Brightwater Credit Union']), app: f.pick(['customer portal', 'partner portal', 'booking site']) };
+}
+
+interface Row { id: string; title: string; path: string; evidence: string; cvss: number; kind: Find | Fp }
+
+function build(fa: Facts, r: Streams, level: Level): PbqSegment {
+  const o = r.order;
+  const vendorFind = fa.finds[fa.vendor];
+  const rowsRaw: Omit<Row, 'id'>[] = [
+    ...fa.finds.map((x) => ({ title: F[x].title, path: (x === vendorFind ? '/vendor-module' : '') + F[x].path, evidence: level === 3 && F[x].evidenceL3 ? F[x].evidenceL3! : F[x].evidence, cvss: F[x].cvss, kind: x as Find | Fp })),
+    ...fa.fps.map((x) => ({ title: FPS[x].title, path: FPS[x].path, evidence: FPS[x].evidence, cvss: FPS[x].cvss, kind: x as Find | Fp })),
+  ];
+  const rows: Row[] = o.shuffle(rowsRaw).map((x, i) => ({ ...x, id: `W-${i + 1}` }));
+  const A = { id: 'A', kind: 'table' as const, title: level === 3 ? `DAST findings for the ${fa.app} (evidence as captured: some URL-encoded)` : `DAST findings for the ${fa.app}`, source: 'Dynamic application scanner', ordered: false,
+    lines: table(['ID', 'Finding', 'Path', 'CVSS', 'Evidence'], rows.map((x) => [x.id, x.title, x.path, x.cvss.toFixed(1), x.evidence])) };
+  const B = { id: 'B', kind: 'report' as const, title: 'Application notes', source: 'App owner', lines: [
+    `The ${fa.app} is internet-facing and handles customer accounts.`,
+    'Everything under /vendor-module is a licensed vendor component.',
+    'The vendor will not ship a fix until next quarter; we cannot change its code.',
+    'A web application firewall sits in front of the whole site.',
+  ] };
+  const aL = (pred: (x: Row) => boolean) => rows.flatMap((x, i) => (pred(x) ? [i + 3] : []));
+  const tag = { topic: 'webapp' as const };
+  const tasks = [];
+  const real = rows.filter((x) => fa.finds.includes(x.kind as Find));
+  const fpRows = rows.filter((x) => fa.fps.includes(x.kind as Fp));
+
+  tasks.push(rowsTask('dropdown', { ...tag, id: 'fixes', exhibitRefs: ['A'], concept: 'web-remediation', prompt: 'Choose the fix that removes the root cause of each real finding.', choices: FIXES,
+    rows: real.map((x) => ({ id: `f-${x.id}`, label: `${x.id}: ${x.title}`, correct: F[x.kind as Find].fix, why: `${x.title}: ${FIXES.find((y) => y.id === F[x.kind as Find].fix)!.text.toLowerCase()}.` })),
+    reason: 'Each class of flaw has a root-cause fix in code or configuration: parameterized queries for injection, encoding for XSS, authorization checks for object access, tokens for CSRF, cookie flags, outbound allow-lists for SSRF and canonical paths for traversal.',
+    takeaway: 'Match each flaw to the fix that removes its cause.',
+    hints: ['What does the evidence show the attacker controlling?', 'Input validation alone rarely fixes the root cause.'],
+    evidence: [ev('A', aL((x) => real.includes(x)))], plausible: ['fx-encode'] }, o));
+
+  const vRow = rows.find((x) => x.kind === vendorFind)!;
+  const acts: InterimAction[] = ['compensate', 'rescore', 'wait', 'accept-silent'];
+  const v = interimVerdict(acts);
+  const actText: Record<InterimAction, string> = { compensate: `WAF virtual patch for ${vRow.path}; track the fix`, rescore: `Lower ${vRow.id}’s score to Low until the vendor ships`, wait: 'Leave it open until the vendor’s release next quarter arrives', 'accept-silent': `Close ${vRow.id} as “vendor issue” without approval` };
+  const actWhy: Record<InterimAction, string> = { compensate: 'Correct: a virtual patch reduces the risk now, and tracking it ensures the real fix lands (VM-6).', rescore: 'Violates VM-7: editing the score hides the risk instead of reducing it.', wait: 'Violates VM-8: a known, exposed flaw stays open for months.', 'accept-silent': 'Violates VM-6: risk acceptance needs a documented, approved exception.' };
+  tasks.push(single({ ...tag, id: 'interim', exhibitRefs: ['A', 'B'], domain: 'Vulnerability Management', concept: 'compensating-control', prompt: `${vRow.id} is in the vendor module. What should happen now?`,
+    options: acts.map((a) => ({ id: `ia-${a}`, text: actText[a], why: actWhy[a] })), correct: `ia-${v.best}`, rules: ['VM-6', 'VM-7', 'VM-8'],
+    reason: 'When the code cannot be fixed yet, a compensating control such as a WAF virtual patch reduces risk until the vendor fix arrives; the finding stays open and tracked.',
+    takeaway: 'Can’t patch yet? Compensate and track.',
+    hints: ['Which option lowers the actual risk?', 'Which options only change paperwork?'],
+    evidence: [ev('A', aL((x) => x === vRow)), ev('B', [2, 3, 4])], plausible: ['ia-rescore'] }, o));
+
+  const allF: Fp[] = ['fp-xss', 'fp-waf', 'fp-frame'];
+  tasks.push(multi({ ...tag, id: 'falsepos', exhibitRefs: ['A'], concept: 'vuln-false-positive', prompt: `Which findings are scanner false positives? Select ${fpRows.length}.`,
+    options: [
+      ...fpRows.map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `Correct: ${FPS[x.kind as Fp].why}.` })),
+      ...real.slice(0, Math.max(2, 5 - fpRows.length)).map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `${x.id}’s evidence shows the attack working: ${x.evidence.split(' ').slice(-6).join(' ')}.` })),
+    ], correct: fpRows.map((x) => `p-${x.id}`),
+    reason: 'Scanners flag patterns; the evidence decides. Encoded output, a WAF block page or a missing frame header on a JSON endpoint show the attack did not work or cannot matter.',
+    takeaway: 'Read the evidence before trusting a finding.',
+    hints: ['Did the payload come back encoded?', 'Is the error from the database or from the WAF?'],
+    evidence: [ev('A', aL((x) => fpRows.includes(x)))], plausible: real.filter((x) => x.kind === 'xss' || x.kind === 'sqli').map((x) => `p-${x.id}`).slice(0, 1) }, o));
+
+  const first = [...real].sort((a, b) => b.cvss - a.cvss)[0];
+  const fpTop = [...fpRows].sort((a, b) => b.cvss - a.cvss)[0];
+  const prOpts = [first, ...real.filter((x) => x !== first).slice(0, 2), fpTop];
+  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: 'Which finding should be fixed first?',
+    options: prOpts.map((x) => ({ id: `o-${x.id}`, text: x.id, why: x === first ? `Correct: the highest-scoring real finding (${x.cvss.toFixed(1)}) on an internet-facing app.` : x === fpTop ? `${x.id} is a false positive, whatever its score.` : `${x.id} is real but scores lower (${x.cvss.toFixed(1)}).` })),
+    correct: `o-${first.id}`,
+    reason: `Among real findings on the same internet-facing app, the highest CVSS goes first: ${first.id} (${first.cvss.toFixed(1)}). A false positive is never first, even with a 9.8.`,
+    takeaway: 'Drop false positives, then rank what is real.',
+    hints: ['Remove the false positives first.', 'Then compare scores.'],
+    evidence: [ev('A', aL((x) => x === first))], plausible: [`o-${fpTop.id}`] }, o));
+
+  const ask = real[fa.ask % real.length];
+  const cat = F[ask.kind as Find].owasp;
+  const others = OWASP.filter((x) => x !== cat).slice(0, 3);
+  tasks.push(single({ ...tag, id: 'owasp', exhibitRefs: ['A'], concept: 'web-remediation', prompt: `Which OWASP Top 10 (2021) category does ${ask.id} belong to?`,
+    options: [cat, ...others].map((c) => ({ id: `w-${c.replace(/\W+/g, '-').toLowerCase()}`, text: c, why: c === cat ? `Correct: ${ask.title.toLowerCase()} falls under ${c}.` : `${c} does not describe ${ask.title.toLowerCase()}.` })),
+    correct: `w-${cat.replace(/\W+/g, '-').toLowerCase()}`,
+    reason: `${ask.title} is listed under ${cat} in the OWASP Top 10 (2021). Knowing the category helps pick the matching control from OWASP’s guidance.`,
+    takeaway: 'Injection, broken access control, misconfiguration and SSRF are core Top 10 categories.',
+    hints: ['What does the attacker abuse?', 'XSS is grouped with injection since 2021.'],
+    evidence: [ev('A', aL((x) => x === ask))], plausible: [`w-${others[0].replace(/\W+/g, '-').toLowerCase()}`] }, o));
+
+  tasks.push(single({ ...tag, id: 'verify', exhibitRefs: ['A'], concept: 'web-remediation', prompt: 'The developers say the fixes are deployed. How should you confirm?',
+    options: [
+      { id: 'v-retest', text: 'Retest each finding, then run a full scan', why: 'Correct: a targeted retest proves each fix and a full scan catches regressions.' },
+      { id: 'v-trust', text: 'Close the findings based on the release notes', why: 'Release notes are claims; only a retest shows the flaw is gone.' },
+      { id: 'v-wait', text: 'Wait for next year’s penetration test', why: 'That leaves unverified fixes, and possibly open flaws, for months.' },
+      { id: 'v-waf', text: 'Check that the WAF blocked no attacks this week', why: 'A quiet WAF log says nothing about whether the code is fixed.' },
+    ], correct: 'v-retest',
+    reason: 'Validation closes the loop: reproduce each finding against the fixed version, then scan broadly to make sure nothing else broke.',
+    takeaway: 'Verify remediation by retesting.',
+    hints: ['Which option produces evidence?', 'What could a fix break elsewhere?'],
+    evidence: [ev('A', aL((x) => real.includes(x)))], plausible: ['v-waf'] }, o));
+
+  const ph = r.phrase;
+  return {
+    templateId: 'web-remed', title: ph.pick(['Web findings remediation plan', 'From DAST report to fixes', 'Which fix for which flaw?', 'Web application scan review']),
+    intro: ph.pick([`The quarterly DAST scan of the ${fa.app} has finished.`, 'Developers asked which findings are real and how to fix them.', 'An auditor wants a remediation plan for the web scan results.', `A penetration test of the ${fa.app} is due, so the scan results need cleaning up first.`]),
+    context: ph.pick([`${fa.org} runs its ${fa.app} with a licensed vendor module.`, `${fa.org} puts a web application firewall in front of every public site.`, `${fa.org} fixes web findings in two-week sprints.`]),
+    variant: `vendor-${vendorFind}`, artifacts: [A, B], tasks,
+    walkthrough: [
+      { text: 'Read the evidence of every finding: did the attack actually work?', evidenceRefs: [ev('A', aL(() => true))] },
+      { text: `False positives: ${fpRows.map((x) => x.id).join(', ')}.`, evidenceRefs: [ev('A', aL((x) => fpRows.includes(x)))] },
+      { text: `Fix the rest at the root cause; ${vRow.id} needs a WAF virtual patch until the vendor ships.`, evidenceRefs: [ev('B', [2, 3])] },
+      { text: 'Candidates lose points by fixing a 9.8 false positive first or by lowering a score instead of reducing risk.' },
+    ],
+    meta: { falsePositives: fpRows.length, mixedFormat: level === 3 },
+    fingerprint: ['web-remed', fa.finds.join(','), fa.fps.join(','), vendorFind],
+  };
+}
+
+function solve(seg: PbqSegment): SolverResult {
+  const [A] = seg.artifacts;
+  const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], title: c[1], path: c[2], cvss: Number(c[3]), evidence: decodeURIComponent(c[4].replace(/%(?![0-9A-F]{2})/g, '%25')) }));
+  const isFp = (x: { evidence: string; path: string }) => /&lt;script&gt;/.test(x.evidence) || /blocked by WAF/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));
+  const real = rows.filter((x) => !isFp(x));
+  const kindOf = (title: string): Find => (Object.keys(F) as Find[]).find((k) => F[k].title === title)!;
+  const keys: SolverResult['keys'] = {};
+  const t = (id: string) => seg.tasks.find((x) => x.id === id);
+  const fx = t('fixes'); if (fx) keys.fixes = { rows: Object.fromEntries((fx.rows ?? []).map((row) => [row.id, F[kindOf(row.label.split(': ')[1])].fix])) };
+  const ia = t('interim'); if (ia) { const v = interimVerdict(ia.options.map((op) => op.id.replace(/^ia-/, '') as InterimAction)); if (v.best) keys.interim = { ids: [`ia-${v.best}`] }; }
+  const fp = t('falsepos'); if (fp) keys.falsepos = { ids: fp.options.filter((op) => { const r = rows.find((x) => x.id === op.text.split(':')[0])!; return isFp(r); }).map((op) => op.id) };
+  const fi = t('first'); if (fi) { const best = [...real].sort((a, b) => b.cvss - a.cvss)[0]; keys.first = { ids: fi.options.filter((op) => op.text === best.id).map((op) => op.id) }; }
+  const ow = t('owasp'); if (ow) { const id = /does (W-\d+) belong/.exec(ow.prompt)![1]; const cat = F[kindOf(rows.find((x) => x.id === id)!.title)].owasp; keys.owasp = { ids: ow.options.filter((op) => op.text === cat).map((op) => op.id) }; }
+  const ve = t('verify'); if (ve) keys.verify = { ids: [ve.options.find((op) => /^Retest/.test(op.text))!.id] };
+  return { keys, problems: [] };
+}
+
+export const remediation: PbqTemplate<Facts> = {
+  id: 'web-remed', version: 1, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
+  variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal'], provides: [], accepts: [],
+  drawFacts, build, solve,
+};
