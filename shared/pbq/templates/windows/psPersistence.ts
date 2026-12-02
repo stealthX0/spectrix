@@ -165,7 +165,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   ];
   tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'What should the responder do first?', options: acts, correct: 'r-iso', rules: ['IR-1', 'IR-3', 'IR-4'],
     reason: 'Containment comes first: isolating both hosts with EDR cuts the attacker off while preserving volatile evidence. Removing persistence is eradication and follows containment.',
-    takeaway: 'Contain (isolate) before you eradicate, and never destroy memory first.',
+    takeaway: 'Contain (isolate) before you eradicate, and do not destroy memory before it is captured.',
     hints: ['Which IR phase comes before eradication?', 'Which option keeps memory intact?'],
     evidence: [ev('A', [L('exec'), L('service')])], plausible: ['r-del'] }, o));
 

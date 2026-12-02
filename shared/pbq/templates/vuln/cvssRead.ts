@@ -129,7 +129,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Read the Base column.', 'The boundaries are 4.0, 7.0 and 9.0.'],
     evidence: [ev('B', bL((x) => band.includes(x)))], plausible: ['b-high'] }, o));
 
-  tasks.push(single({ ...tag, id: 'group', exhibitRefs: ['A'], concept: 'cvss-base', prompt: `Working exploit code for ${fa.advId} is published today. Which CVSS metric group reflects that?`,
+  tasks.push(single({ ...tag, id: 'group', exhibitRefs: ['A'], concept: 'cvss-base', prompt: `Working exploit code for ${fa.advId} is published today. Which CVSS v3.1 metric group reflects that?`,
     options: [
       { id: 'g-temporal', text: 'Temporal', why: 'Correct: Exploit Code Maturity is a temporal metric; it changes over time as exploits appear.' },
       { id: 'g-base', text: 'Base', why: 'Base metrics describe the flaw itself and do not change when an exploit is released.' },
