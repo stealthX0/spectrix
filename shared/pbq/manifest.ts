@@ -22,4 +22,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'win-proc', version: 1, topic: 'windows', name: 'Process tree anomalies', concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'vuln-cvss', version: 1, topic: 'vuln', name: 'Reading CVSS v3.1 vectors and advisories', concepts: ['cvss-base'], provides: [], accepts: [], mixable: false },
   { id: 'vuln-cred', version: 1, topic: 'vuln', name: 'Credentialed vs non-credentialed scan results', concepts: ['vuln-false-positive', 'credentialed-scan'], provides: [], accepts: [], mixable: false },
+  { id: 'intel-feed', version: 1, topic: 'intel', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types', concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'], provides: [], accepts: [], mixable: false },
+  { id: 'intel-actor', version: 1, topic: 'intel', name: 'Threat actors, motives, insider risk and hunting', concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'], provides: [], accepts: [], mixable: false },
 ];
