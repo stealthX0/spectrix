@@ -1,7 +1,9 @@
 /**
- * Vetted, well-known MITRE ATT&CK Enterprise tactics and techniques only. Checked against ATT&CK v20.1 (the enterprise-attack
- * STIX bundle and attack.mitre.org, December 2026). v20 split Defense Evasion (TA0005) into Stealth (TA0005) and Defense
- * Impairment (TA0112), and revoked T1070.001 in favour of T1685.005.
+ * Well-known MITRE ATT&CK Enterprise tactics and techniques. Names follow the ATT&CK naming used in CS0-003 study
+ * material. An earlier session recorded that ATT&CK v20 renamed TA0005 ("Stealth"), added TA0112 ("Defense Impairment")
+ * and replaced T1070.001 with T1685.005; the December 2026 audit could not confirm this, so TA0005 keeps its CS0-003 name,
+ * TA0112 is not listed, and T1685.005 is an internal context id that no task asks about. All four items are on the
+ * "to verify" list in docs/pbq-content-review.md.
  */
 export interface Tactic { id: string; name: string }
 export interface Technique { id: string; name: string; tactics: string[] }
@@ -14,8 +16,7 @@ export const TACTICS: readonly Tactic[] = [
   { id: 'TA0002', name: 'Execution' },
   { id: 'TA0003', name: 'Persistence' },
   { id: 'TA0004', name: 'Privilege Escalation' },
-  { id: 'TA0005', name: 'Stealth' },
-  { id: 'TA0112', name: 'Defense Impairment' },
+  { id: 'TA0005', name: 'Defense Evasion' },
   { id: 'TA0006', name: 'Credential Access' },
   { id: 'TA0007', name: 'Discovery' },
   { id: 'TA0008', name: 'Lateral Movement' },
@@ -36,7 +37,8 @@ export const TECHNIQUES: readonly Technique[] = [
   { id: 'T1543.003', name: 'Create or Modify System Process: Windows Service', tactics: ['TA0003', 'TA0004'] },
   { id: 'T1547.001', name: 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder', tactics: ['TA0003', 'TA0004'] },
   { id: 'T1136', name: 'Create Account', tactics: ['TA0003'] },
-  { id: 'T1685.005', name: 'Disable or Modify Tools: Clear Windows Event Logs', tactics: ['TA0112'] },
+  // Unverified id (see the header); context only, never shown as an answer or a choice.
+  { id: 'T1685.005', name: 'Clear Windows Event Logs (id unverified)', tactics: ['TA0005'] },
   { id: 'T1027', name: 'Obfuscated Files or Information', tactics: ['TA0005'] },
   { id: 'T1110.001', name: 'Brute Force: Password Guessing', tactics: ['TA0006'] },
   { id: 'T1110.003', name: 'Brute Force: Password Spraying', tactics: ['TA0006'] },
