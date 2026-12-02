@@ -130,9 +130,29 @@ export function giveawayOptionProblems(pbq: GeneratedPbq): string[] {
   for (const t of pbq.tasks) {
     if (t.type !== 'single' && t.type !== 'multi') continue;
     for (const o of t.options) {
-      const f = factsIn(o.text).find((x) => x.kind !== 'time' && x.kind !== 'port' && o.text.trim() === x.value);
+      // Options that are a value or start with one ("WS-FIN-014 (10.1.2.3)", "203.0.113.5 → ...").
+      const f = factsIn(o.text).find((x) => x.kind !== 'time' && x.kind !== 'port' && o.text.trim().startsWith(x.value));
       if (f && !present(f, corpus)) p.push(`task ${t.id}: option "${o.text}" appears in no exhibit (eliminable without analysis)`);
     }
+  }
+  return p;
+}
+
+/**
+ * Title leaks (audit D1): the key's value is named in an exhibit title while no distractor value is, so the answer can
+ * be read off the heading (e.g. "Share audit for WS-SAL-139" when the task asks which client encrypted the share).
+ */
+export function titleLeakProblems(pbq: GeneratedPbq): string[] {
+  const titles = pbq.artifacts.map((a) => a.title).join('\n');
+  const p: string[] = [];
+  const lead = (text: string) => factsIn(text).find((x) => x.kind !== 'time' && x.kind !== 'port' && text.trim().startsWith(x.value));
+  for (const t of pbq.tasks) {
+    if (t.type !== 'single' && t.type !== 'multi') continue;
+    const keyIds = new Set(t.key.ids ?? []);
+    const inTitle = (id: string) => { const f = lead(t.options.find((o) => o.id === id)?.text ?? ''); return !!f && present(f, titles); };
+    const keyHit = [...keyIds].some(inTitle);
+    const distractorHit = t.options.some((o) => !keyIds.has(o.id) && inTitle(o.id));
+    if (keyHit && !distractorHit && t.options.filter((o) => lead(o.text)).length >= 3) p.push(`task ${t.id}: the answer is named in an exhibit title and no distractor is`);
   }
   return p;
 }

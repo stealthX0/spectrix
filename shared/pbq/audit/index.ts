@@ -4,7 +4,7 @@
  * realism.
  */
 import type { GeneratedPbq } from '../types';
-import { consistencyProblems, evidenceSupportProblems, giveawayOptionProblems } from './consistency';
+import { consistencyProblems, evidenceSupportProblems, giveawayOptionProblems, titleLeakProblems } from './consistency';
 import { realismProblems } from './realism';
 import { timeOrderProblems } from './timeOrder';
 
@@ -14,8 +14,9 @@ export function auditProblems(pbq: GeneratedPbq): string[] {
     ...consistencyProblems(pbq),
     ...evidenceSupportProblems(pbq),
     ...giveawayOptionProblems(pbq),
+    ...titleLeakProblems(pbq),
     ...realismProblems(pbq),
   ];
 }
 
-export { consistencyProblems, evidenceSupportProblems, giveawayOptionProblems, realismProblems, timeOrderProblems };
+export { consistencyProblems, evidenceSupportProblems, giveawayOptionProblems, titleLeakProblems, realismProblems, timeOrderProblems };

@@ -23,7 +23,7 @@ const templates = (await Promise.all(TOPIC_IDS.map((t) => TOPIC_LOADERS[t]()))).
 type Cat = 'solver' | 'validation' | 'consistency' | 'realism';
 const catOf = (p: string): Cat =>
   /solver/.test(p) ? 'solver'
-    : /not in any exhibit|not on any evidence line|appears in no exhibit|out of time order/.test(p) ? 'consistency'
+    : /not in any exhibit|not on any evidence line|appears in no exhibit|out of time order|exhibit title/.test(p) ? 'consistency'
       : /port .* out of range|timestamp|HTTP|byte count|CVSS .* computes|unparsable CVSS|Received headers|header\.from|dmarc=|DKIM|Date:|Nmap state|redirect|response size/.test(p) ? 'realism'
         : 'validation';
 
