@@ -8,6 +8,7 @@ import type { Settings } from '../../../shared/pbq/lists';
 import type { GeneratedPbq, TopicId } from '../../../shared/pbq/types';
 import { ConfirmDialog } from '../cysa/Overlays';
 import { ExhibitViewer } from './ExhibitViewer';
+import { QuickRef } from './QuickRef';
 import { TaskCard } from './TaskCard';
 import { Btn, LEVEL_TONE, MODE_LABEL, MODE_TONE, Modal, Tag } from './ui';
 import type { Lab } from './useLab';
@@ -29,6 +30,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
   const [returnTo, setReturnTo] = useState<number | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [help, setHelp] = useState(false);
+  const [ref, setRef] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const tasksPane = useRef<HTMLDivElement>(null);
 
@@ -77,6 +79,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
       <Tag tone={MODE_TONE[run.mode]}>{MODE_LABEL[run.mode]}</Tag>
       <Tag tone={LEVEL_TONE[pbq.level]}>{DIFFICULTY[pbq.level].label}</Tag>
       {lab.run!.items[run.index].isReplay && <Tag tone="muted">Replay</Tag>}
+      {run.mode === 'practice' && <Btn kind="ghost" onClick={() => setRef(true)}>Quick reference</Btn>}
       <Btn kind="ghost" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help">?</Btn>
       <Btn kind="ghost" onClick={onOpenSettings}>Settings</Btn>
       <Btn kind="ghost" onClick={onExit}>Exit</Btn>
@@ -162,6 +165,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
         {examLike ? <Btn kind="primary" onClick={() => lab.dispatch({ type: 'review' })}>Review</Btn> : <Btn kind="primary" onClick={requestSubmit}>Submit</Btn>}
       </div>
       {confirmSubmit && <SubmitConfirm names={unanswered.map(name)} onConfirm={doSubmit} onCancel={() => setConfirmSubmit(false)} />}
+      {ref && run.mode === 'practice' && <QuickRef onClose={() => setRef(false)} />}
       {help && (
         <Modal title="Help and shortcuts" onClose={() => setHelp(false)}>
           <ul className="space-y-1 text-sm">

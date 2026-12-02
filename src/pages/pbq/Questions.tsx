@@ -1,5 +1,5 @@
 /** Answer controls for each question type. They receive PublicTask data only (no key) until feedback is passed. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Answer, Artifact, Diagram, PublicTask } from '../../../shared/pbq/types';
 import { Btn } from './ui';
 import { normalizeAnswer } from '../../../shared/pbq/terminal';
@@ -124,13 +124,39 @@ function Ordering({ task, answer, onAnswer, disabled, feedback }: QProps) {
     window.requestAnimationFrame(() => document.getElementById(`ord-${task.id}-${j}`)?.focus());
   };
   const keyOrder = feedback?.key.ids ?? [];
+  // Pointer drag (mouse, pen or touch) via pointer capture on the handle; not the HTML5 drag-and-drop API.
+  const listRef = useRef<HTMLOListElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const targetAt = (y: number) => {
+    const items = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    for (let k = 0; k < items.length; k++) { const r = items[k].getBoundingClientRect(); if (y < r.top + r.height / 2) return k; }
+    return Math.max(0, items.length - 1);
+  };
+  const moveTo = (from: number, to: number) => {
+    if (from === to) return;
+    const next = order.slice();
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x);
+    onAnswer({ ids: next });
+  };
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted">Use Up and Down (or Alt+Arrow keys on a focused item) to order the steps, first at the top.</p>
+      <p className="text-sm text-muted">Drag the ⠿ handle, or use Up and Down (or Alt+Arrow keys on a focused item), to order the steps, first at the top.</p>
       {!answer?.ids?.length && !disabled && <Btn kind="ghost" onClick={() => onAnswer({ ids: order })}>Keep this order as my answer</Btn>}
-      <ol className="space-y-2">
+      <ol ref={listRef} className="space-y-2">
         {order.map((id, i) => (
-          <li key={id} className="flex items-center gap-2 rounded-xl border border-line2 p-2">
+          <li key={id} className={`flex items-center gap-2 rounded-xl border p-2 ${drag?.from === i ? 'border-teal bg-teal/10 opacity-70' : drag && drag.to === i ? 'border-teal' : 'border-line2'}`}>
+            {!disabled && (
+              <span
+                aria-hidden="true"
+                title="Drag to reorder"
+                onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDrag({ from: i, to: i }); }}
+                onPointerMove={(e) => { if (drag) { const to = targetAt(e.clientY); if (to !== drag.to) setDrag({ from: drag.from, to }); } }}
+                onPointerUp={() => { if (drag) { moveTo(drag.from, drag.to); setDrag(null); } }}
+                onPointerCancel={() => setDrag(null)}
+                className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-lg text-muted hover:bg-white/[.05] active:cursor-grabbing"
+              >⠿</span>
+            )}
             <span aria-hidden="true" className="w-6 text-center font-mono text-muted">{i + 1}</span>
             <span
               id={`ord-${task.id}-${i}`}
