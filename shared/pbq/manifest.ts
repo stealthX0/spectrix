@@ -26,4 +26,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'intel-actor', version: 1, topic: 'intel', name: 'Threat actors, motives, insider risk and hunting', concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'], provides: [], accepts: [], mixable: false },
   { id: 'ir-cloud', version: 1, topic: 'ir', name: 'Cloud account takeover and impossible travel', concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'], provides: [], accepts: [], mixable: false },
   { id: 'ir-metrics', version: 1, topic: 'ir', name: 'Incident metrics, targets and reporting', concepts: ['ir-metrics', 'ir-reporting'], provides: [], accepts: [], mixable: false },
+  { id: 'fw-egress', version: 1, topic: 'firewall', name: 'Egress filtering and an allow-all rule', concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
+  { id: 'fw-segment', version: 1, topic: 'firewall', name: 'Segmentation design and flow audit', concepts: ['segmentation', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
 ];
