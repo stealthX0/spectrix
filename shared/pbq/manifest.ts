@@ -18,4 +18,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'siem-dns', version: 1, topic: 'siem', name: 'DNS tunneling in resolver logs', concepts: ['dns-tunneling', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'recon-scan', version: 1, topic: 'recon', name: 'Port scan detection in firewall logs', concepts: ['scan-detection', 'false-positive-triage', 'active-passive'], provides: [], accepts: [], mixable: false },
   { id: 'recon-surface', version: 1, topic: 'recon', name: 'Passive attack-surface review', concepts: ['attack-surface', 'false-positive-triage', 'active-passive'], provides: [], accepts: [], mixable: false },
+  { id: 'win-service', version: 1, topic: 'windows', name: 'Service persistence and unquoted paths', concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
+  { id: 'win-proc', version: 1, topic: 'windows', name: 'Process tree anomalies', concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
 ];
