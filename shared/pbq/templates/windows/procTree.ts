@@ -50,8 +50,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const add = (ppid: number, user: string, image: string, cmd: string, t: number, role = 'base') => { const p = { pid: take(), ppid, user, image, cmd, t, role }; P.push(p); return p; };
   add(4, 'SYSTEM', `${S32}\\smss.exe`, 'smss.exe', boot);
   // wininit.exe (session 0) and winlogon.exe (session 1) are each started by a child smss.exe instance that then exits, so
-  // their PPIDs point at processes that are no longer in the list (SANS "Hunt Evil"). At most 24 PIDs are taken above
-  // index 23, so fa.pids[27] and fa.pids[28] are never live.
+  // their PPIDs point at processes that are no longer in the list (SANS "Hunt Evil"). At most 25 PIDs are taken (indexes
+  // 0-24), so fa.pids[26] to fa.pids[29] are never live.
   const wininit = add(fa.pids[27], 'SYSTEM', `${S32}\\wininit.exe`, 'wininit.exe', boot + 2 * SEC);
   add(fa.pids[28], 'SYSTEM', `${S32}\\winlogon.exe`, 'winlogon.exe', boot + 2 * SEC);
   const services = add(wininit.pid, 'SYSTEM', `${S32}\\services.exe`, 'services.exe', boot + 3 * SEC);
@@ -67,9 +67,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const explorer = add(fa.pids[29], fa.admin, 'C:\\Windows\\explorer.exe', 'explorer.exe', logon);
   const t0 = fa.base;
   let bad: P;
-  if (fa.kind === 'masq') bad = add(explorer.pid, fa.user, `C:\\Users\\${fa.user}\\AppData\\Roaming\\svchost.exe`, 'svchost.exe', t0, 'bad');
+  // The attacker works in fa.user's own (RDP) session: a child process runs as the same user as its explorer.exe. Its
+  // PPID points at that session's exited userinit.exe (fa.pids[26] is never live, see above).
+  const userExplorer = fa.kind === 'webshell' ? explorer : add(fa.pids[26], fa.user, 'C:\\Windows\\explorer.exe', 'explorer.exe', t0 - n.int(10, 50) * MIN - n.int(0, 59) * SEC);
+  if (fa.kind === 'masq') bad = add(userExplorer.pid, fa.user, `C:\\Users\\${fa.user}\\AppData\\Roaming\\svchost.exe`, 'svchost.exe', t0, 'bad');
   else if (fa.kind === 'dump') {
-    const ps = add(explorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN - n.int(0, 59) * SEC, 'bad-parent');
+    const ps = add(userExplorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN - n.int(0, 59) * SEC, 'bad-parent');
     bad = add(ps.pid, fa.user, `${S32}\\rundll32.exe`, `rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump ${lsass.pid} C:\\Windows\\Temp\\d.dmp full`, t0, 'bad');
   } else bad = add(w3wp.pid, 'IIS APPPOOL\\Portal', `${S32}\\cmd.exe`, 'cmd.exe /c whoami & net localgroup administrators', t0, 'bad');
   const at = () => logon + n.int(60, Math.floor((t0 - logon) / SEC) + 1800) * SEC;

@@ -145,7 +145,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   return {
     templateId: 'vuln-cvss', title: ph.pick(['Reading CVSS vectors', 'CVSS base metrics drill', 'Advisory to vector', 'Scanner vectors review']),
     intro: ph.pick([`A vendor advisory arrived without a CVSS vector, and the scanner export has several more.`, 'The vulnerability team asked you to sanity-check the scanner’s CVSS data.', 'Before the patch meeting, you need to explain what each vector means.', 'A new analyst asked how to read the vector strings in the scan report.']),
-    context: ph.pick([`${fa.org} records a CVSS vector for every finding it tracks.`, `${fa.org} uses two scanners that format vectors differently.`, `${fa.org} must score vendor advisories itself when no vector is published.`]),
+    context: ph.pick([`${fa.org} records a CVSS vector for every finding it tracks.`, level === 3 ? `${fa.org} uses two scanners that format vectors differently.` : `${fa.org} reviews scanner CVSS data before every patch meeting.`, `${fa.org} must score vendor advisories itself when no vector is published.`]),
     variant: `adv-${adv.AV.toLowerCase()}${adv.S.toLowerCase()}`, artifacts: [A, B], tasks,
     walkthrough: [
       { text: `Map each advisory sentence to one metric: ${vectorString(adv)}.`, evidenceRefs: [ev('A', [3, 4, 5, 6, 7, 8, 9, 10])] },

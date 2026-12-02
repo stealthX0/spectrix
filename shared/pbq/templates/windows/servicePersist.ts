@@ -100,6 +100,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       : { t: t0 + n.int(-600, 60) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4624, detail: `Logon type 3 | Account: ${n.pick(['svc_sql', 'svc_backup', 'svc_web'])}`, kind: 'noise' });
   }
   E.sort((a, c) => a.t - c.t || a.seq - c.seq);
+  // A service cannot enter the state it is already in: after its first noise row, each service alternates.
+  const lastState = new Map<string, string>();
+  for (const e of E) {
+    const m = e.kind === 'noise' ? /^The (.+) service entered the (running|stopped) state$/.exec(e.detail) : null;
+    if (!m) continue;
+    const prev = lastState.get(m[1]);
+    const state = prev === undefined ? m[2] : prev === 'running' ? 'stopped' : 'running';
+    lastState.set(m[1], state);
+    e.detail = `The ${m[1]} service entered the ${state} state`;
+  }
   const B = { id: 'B', kind: 'table' as const, title: fa.offset ? `Events from ${fa.host} (local time, offset shown)` : `Events from ${fa.host} (UTC)`, source: 'Security and System event logs',
     lines: table(['time', 'EventID', 'detail'], E.map((e) => [fa.offset ? iso(e.t, fa.offset) : dt(e.t), String(e.id), e.detail])) };
   const chg = [
@@ -132,7 +142,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A', 'B', 'C'], concept: 'persistence', prompt: 'Which observations make that service suspicious? Select 3.',
     options: [
       { id: 'g-path', text: 'Its binary sits in a user-writable folder', why: `Correct: service binaries normally sit in folders only administrators can change, such as Program Files or System32; ${DIRS[fa.dir]} lets ordinary users create files.` },
-      { id: 'g-sign', text: 'Its binary is unsigned', why: 'Correct: vendor and Windows binaries are signed; an unsigned service binary needs a reason.' },
+      { id: 'g-sign', text: 'Its binary is unsigned', why: 'Correct: Windows and vendor service binaries are normally signed; an unsigned one needs a documented reason.' },
       { id: 'g-chg', text: 'No approved change covers its install', why: 'Correct: every other recent service install has a change record.' },
       { id: 'g-auto', text: 'It starts automatically', why: `${autoN} other services in Exhibit A also start automatically.` },
       { id: 'g-sys', text: 'It runs as LocalSystem', why: `Legitimate services in Exhibit A also run as LocalSystem (${sysNames.slice(0, 3).join(', ')}).` },
@@ -150,7 +160,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'u-sys', text: 'SYSTEM', why: 'SYSTEM runs the service, but the install event names a user as the subject.' },
       { id: 'u-svc', text: svcAcct, why: `${svcAcct} only appears in routine network logons, not in any install event.` },
     ], correct: 'u-user',
-    reason: `Event 4697 records who installed a service. For ${bad.name} it is ${fa.user}, who logged on over RDP minutes before, so that account’s credentials are in the attacker’s hands.`,
+    reason: `Event 4697 records who installed a service. For ${bad.name} it is ${fa.user}, who logged on over RDP minutes before, so that account must be treated as compromised until proven otherwise.`,
     takeaway: '4697 names the installer; scope from that account.',
     hints: [`Find the 4697 event for ${bad.name}.`, 'Read its Subject field.'],
     evidence: [ev('B', bL((e) => e.kind === 'bad' || e.kind === 'logon'))], plausible: ['u-admin'] }, o));
