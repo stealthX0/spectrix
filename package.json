@@ -12,6 +12,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:fast": "tsx --test --experimental-test-isolation=none tests/*.test.ts",
+    "test:pbq": "tsx --test tests/pbq-*.test.ts",
+    "pbq:sample": "tsx scripts/pbq-sample.ts",
     "test:qr-browser": "tsx scripts/qr-browser-smoke.ts",
     "data:extract": "node scripts/extract-data.mjs",
     "data:favicons": "tsx scripts/favicon-hashes.ts",

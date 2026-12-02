@@ -7,6 +7,9 @@ export const TAGLINE = 'Network Intelligence & CyberSec Toolkit';
  */
 export const CYSA_STUDY_ENABLED = true;
 
+/** CySA+ PBQ Lab (procedurally generated performance-based questions, all in the browser). See docs/pbq-architecture.md. */
+export const PBQ_LAB_ENABLED = true;
+
 export interface NavItem { to: string; label: string; icon: string; blurb: string; group: 'tools' | 'library' }
 
 export const NAV: NavItem[] = [
@@ -23,4 +26,5 @@ export const NAV: NavItem[] = [
   { to: '/playbooks', label: 'Playbooks', icon: 'list', blurb: 'Step-by-step investigation routes', group: 'library' },
   { to: '/resources', label: 'Resource Directory', icon: 'library', blurb: 'Curated OSINT tools and references', group: 'library' },
   ...(CYSA_STUDY_ENABLED ? [{ to: '/cysa', label: 'CySA+ Study', icon: 'cap', blurb: 'CS0-003 practice quizzes by domain and full practice tests', group: 'library' as const }] : []),
+  ...(PBQ_LAB_ENABLED ? [{ to: '/pbq', label: 'CySA+ PBQ Lab', icon: 'grid', blurb: 'Generated performance-based practice questions, offline in your browser', group: 'library' as const }] : []),
 ];

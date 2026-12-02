@@ -9,16 +9,16 @@ import type { PbqTemplate, TopicId } from './types';
 type TopicModule = { templates: PbqTemplate[] };
 
 export const TOPIC_LOADERS: Record<TopicId, () => Promise<TopicModule>> = {
-  siem: () => import('./templates/siem/index'),
-  recon: () => import('./templates/recon/index'),
-  windows: () => import('./templates/windows/index'),
-  vuln: () => import('./templates/vuln/index'),
-  intel: () => import('./templates/intel/index'),
-  ir: () => import('./templates/ir/index'),
-  firewall: () => import('./templates/firewall/index'),
-  malware: () => import('./templates/malware/index'),
-  phishing: () => import('./templates/phishing/index'),
-  webapp: () => import('./templates/webapp/index'),
+  siem: () => import('./templates/siem/topic-siem'),
+  recon: () => import('./templates/recon/topic-recon'),
+  windows: () => import('./templates/windows/topic-windows'),
+  vuln: () => import('./templates/vuln/topic-vuln'),
+  intel: () => import('./templates/intel/topic-intel'),
+  ir: () => import('./templates/ir/topic-ir'),
+  firewall: () => import('./templates/firewall/topic-firewall'),
+  malware: () => import('./templates/malware/topic-malware'),
+  phishing: () => import('./templates/phishing/topic-phishing'),
+  webapp: () => import('./templates/webapp/topic-webapp'),
 };
 
 const loaded = new Map<TopicId, PbqTemplate[]>();

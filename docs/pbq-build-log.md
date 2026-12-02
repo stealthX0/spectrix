@@ -7,8 +7,8 @@ Spec: `docs/pbq-spec.md` (verbatim). This log records progress, decisions and th
 | Phase | State |
 |---|---|
 | 0 Inspect repo | done |
-| 1 Foundation | in progress |
-| 2 Breadth (1 template per topic) | not started |
+| 1 Foundation | done |
+| 2 Breadth (1 template per topic) | in progress |
 | 3 Modes and flow | not started |
 | 4 Depth (2nd/3rd templates) | not started |
 | 5 Hardening and docs | not started |
@@ -73,3 +73,18 @@ tests/pbq-*.test.ts, scripts/pbq-sample.ts
 ```
 
 ## Progress notes
+
+### Phase 1 (done)
+- Pure core in `shared/pbq/`: PRNG (mulberry32 + murmur finalizer, 4 named streams), text helpers, types (PublicTask/Task),
+  difficulty knobs, codes/params validation, scoring, toPublic, time tracker, validation + safety checks, guard (self-check +
+  re-roll), registry with static import map (one chunk per topic: `templates/<topic>/topic-<topic>.ts`), manifest, storage
+  (versioned slots, fallback, quota trimming), progress/aggregates/concepts/adaptive, drafts and run reducer (mock), lists,
+  import/export, sample PBQ, IR + VM rule tables, CVSS v3.1 + firewall simulator engines, constants.
+- UI in `src/pages/PbqPage.tsx` + `src/pages/pbq/*` (Landing, RunView, ExhibitViewer, TaskCard, Questions, Debrief, History,
+  SettingsDialog), bindings in `src/lib/pbq/*`. Route `/pbq`, NAV entry "CySA+ PBQ Lab" (Library, after CySA+ Study).
+- First template `siem-auth` (topic 1) built early to prove the pipeline end to end.
+- Decision: the per-template "answer leak" test exposed correlated first outputs for sequential seeds; `createRng` now passes
+  the seed through a murmur3 finalizer before mulberry32.
+- Decision: ordering items use index-based DOM ids (no option ids in markup before submit).
+- Decision: no pointer-drag for ordering; Up/Down buttons and Alt+Arrow keys are the controls (HTML5 DnD is not used).
+- Tests after phase 1: build OK; `npm test` 2076 tests, 2072 pass, 0 fail (4 todo pre-existing).
