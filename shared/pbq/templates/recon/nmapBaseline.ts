@@ -8,8 +8,9 @@ import { cells } from '../../engines/log';
 import { nmapGrepable, nmapNormal, parseNmapGrepable, parseNmapNormal, type Port, type ScanHost } from '../../engines/net';
 import { PRIVATE_NETS, distinct } from '../../engines/pools';
 import type { Streams } from '../../rng';
-import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { joinList, table, withArticle } from '../../text';
+import { choiceByLabel } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single, type Opt } from '../helpers';
 
 type Role = 'web' | 'file' | 'db' | 'printer' | 'mail' | 'ws';
@@ -19,9 +20,9 @@ const P = (port: number, proto: 'tcp' | 'udp', version: string, state: Port['sta
 function portsFor(role: Role, r: Streams['facts'], insecure: boolean): Port[] {
   switch (role) {
     case 'web': return [P(22, 'tcp', 'OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)'), P(80, 'tcp', 'nginx 1.24.0'), P(443, 'tcp', 'nginx 1.24.0'), ...(insecure ? [P(21, 'tcp', 'vsftpd 3.0.5')] : [])];
-    case 'file': return [P(135, 'tcp', 'Microsoft Windows RPC'), P(139, 'tcp', 'Microsoft Windows netbios-ssn'), P(445, 'tcp', '', 'open', insecure ? ['| smb-protocols:', '|   dialects:', '|     NT LM 0.12 (SMBv1) [dangerous, but default]', '|     2.0.2', '|     2.1', '|     3.0', '|     3.0.2', '|_    3.1.1'] : ['| smb-protocols:', '|   dialects:', '|     3.0', '|     3.0.2', '|_    3.1.1']), P(3389, 'tcp', 'Microsoft Terminal Services', 'filtered')];
+    case 'file': return [P(135, 'tcp', 'Microsoft Windows RPC'), P(139, 'tcp', 'Microsoft Windows netbios-ssn'), P(445, 'tcp', '', 'open', insecure ? ['| smb-protocols:', '|   dialects:', '|     NT LM 0.12 (SMBv1) [dangerous, but default]', '|     2.0.2', '|     2.1', '|     3.0', '|_    3.0.2'] : ['| smb-protocols:', '|   dialects:', '|     3.0', '|     3.0.2', '|_    3.1.1']), P(3389, 'tcp', 'Microsoft Terminal Services', 'filtered')];
     case 'db': return [P(1433, 'tcp', 'Microsoft SQL Server 2019 15.00.2000'), P(135, 'tcp', 'Microsoft Windows RPC'), P(3389, 'tcp', 'Microsoft Terminal Services')];
-    case 'printer': return [P(80, 'tcp', 'HP-ChaiSOE 1.0'), ...(insecure ? [P(23, 'tcp', 'Linux telnetd'), P(161, 'udp', 'SNMPv1 server; net-snmp SNMPv3 server (public)')] : [P(443, 'tcp', 'HP-ChaiSOE 1.0')])];
+    case 'printer': return [P(80, 'tcp', 'HP-ChaiSOE 1.0'), ...(insecure ? [P(23, 'tcp', 'Linux telnetd'), P(161, 'udp', 'SNMPv1 server (public)')] : [P(443, 'tcp', 'HP-ChaiSOE 1.0')])];
     case 'mail': return [P(25, 'tcp', 'Postfix smtpd'), P(443, 'tcp', 'nginx 1.24.0'), P(22, 'tcp', 'OpenSSH 9.2p1 Debian 2 (protocol 2.0)'), ...(insecure ? [P(69, 'udp', '')] : [])];
     case 'ws': return [P(135, 'tcp', 'Microsoft Windows RPC'), P(445, 'tcp', ''), P(3389, 'tcp', 'Microsoft Terminal Services')];
   }
@@ -62,40 +63,79 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const rogue = { hostIdx: rogueHost, port: f.pick(ROGUES) };
   hosts[rogueHost].ports = [...hosts[rogueHost].ports, rogue.port];
   const nDecoy = f.int(k.falsePositives[0], k.falsePositives[1]);
-  const decoyHosts = f.sample(hosts.map((_, i) => i).filter((i) => i !== rogueHost), nDecoy);
+  // Unusual-but-approved ports go to servers first; a printer only gets one when no other host is left, and then the
+  // embedded web console on 8080 (DECOYS[0]) rather than a database.
+  const isPrn = (i: number) => hosts[i].role === 'printer';
+  const pool = hosts.map((_, i) => i).filter((i) => i !== rogueHost);
+  const picked = f.sample(pool.filter((i) => !isPrn(i)), Math.min(nDecoy, pool.filter((i) => !isPrn(i)).length));
+  const decoyHosts = picked.length < nDecoy ? [...pool.filter(isPrn), ...picked].slice(0, nDecoy) : picked;
   const decoys = decoyHosts.map((hi, j) => ({ hostIdx: hi, port: DECOYS[j] }));
   for (const d of decoys) { hosts[d.hostIdx].ports = [...hosts[d.hostIdx].ports, d.port]; hosts[d.hostIdx].approved.push(`${d.port.port}/${d.port.proto}`); }
   const webIdx = hosts.findIndex((h) => h.role === 'web' || h.role === 'mail');
   // Every PBQ has a filtered port on a host shown in normal output (never the last host, which is grepable at L3).
   const fh = hosts.slice(0, -1).find((h) => h.ports.some((p) => p.state === 'filtered')) ?? hosts[0];
   if (!fh.ports.some((p) => p.state === 'filtered')) {
-    const port = [3389, 22, 443].find((x) => !fh.ports.some((p) => p.port === x))!;
+    // A filtered management port that fits the host: RDP on Windows roles, SSH or HTTPS elsewhere.
+    const prefs = ['file', 'db', 'ws'].includes(fh.role) ? [3389, 443, 22] : [22, 443, 3389];
+    const port = prefs.find((x) => !fh.ports.some((p) => p.port === x))!;
     fh.ports.push(P(port, 'tcp', '', 'filtered'));
   }
   return { hosts, rogue, decoys, net, level, org: core?.org ?? f.pick(['Pinecrest University', 'Hollis Manufacturing', 'Northwind Health', 'Larkspur County Services']), oldBannerIdx: webIdx };
 }
 
 const INSECURE = (p: Port) => [21, 23, 69, 161].includes(p.port) || (p.port === 445 && (p.script ?? []).some((s) => s.includes('SMBv1')));
-const REPLACEMENT: Record<number, string> = { 21: 'rp-sftp', 23: 'rp-ssh', 69: 'rp-sftp', 161: 'rp-snmp3', 445: 'rp-smb3' };
+/** Clear-text or deprecated protocol (by port) -> the secure replacement offered in the dropdown. */
+const REPLACEMENT: Record<number, string> = { 21: 'SFTP or FTPS', 23: 'SSH', 69: 'SFTP or FTPS', 161: 'SNMPv3 with authPriv', 445: 'SMBv3 only (disable SMBv1)' };
+const REP_CHOICES = [{ id: 'rp-ssh', text: 'SSH' }, { id: 'rp-sftp', text: 'SFTP or FTPS' }, { id: 'rp-snmp3', text: 'SNMPv3 with authPriv' }, { id: 'rp-smb3', text: 'SMBv3 only (disable SMBv1)' }];
+const repId = (port: number) => REP_CHOICES.find((c) => c.text === REPLACEMENT[port])!.id;
+/** Services offered as "not insecure" distractors, with why each one is protected by design. */
+const SECURE_WHY: Record<number, string> = {
+  22: 'SSH encrypts the session and the credentials',
+  443: 'HTTPS wraps the traffic in TLS',
+  1433: 'SQL Server encrypts the login exchange and supports TLS for the whole session',
+  3389: 'RDP sessions are encrypted (TLS with Network Level Authentication on current Windows)',
+};
+
+/**
+ * smb-protocols is a host script, so Nmap prints its output under "Host script results:" after the port table, not
+ * under 445/tcp. The scan engine attaches scripts to ports, so the template renders them here.
+ */
+function hostScripts(lines: string[], hosts: readonly ScanHost[]): string[] {
+  const out = [...lines];
+  for (const h of hosts) {
+    const script = h.ports.flatMap((p) => p.script ?? []);
+    if (!script.length) continue;
+    const start = out.findIndex((l) => l === `Nmap scan report for ${h.name} (${h.ip})`);
+    let end = start + 1;
+    while (end < out.length && out[end] !== '') end++;
+    const block = out.slice(start, end).filter((l) => !l.startsWith('|'));
+    out.splice(start, end - start, ...block, '', 'Host script results:', ...script);
+  }
+  return out;
+}
 
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const o = r.order; const n = r.noise;
   const scan: ScanHost[] = fa.hosts.map((h) => ({ name: h.name, ip: h.ip, latency: `0.00${n.int(10, 99)}`, ports: [...h.ports].sort((a, b) => a.proto.localeCompare(b.proto) || a.port - b.port), notShown: 65535 - h.ports.filter((p) => p.proto === 'tcp').length }));
   // At L3 the last host comes from a second run saved in grepable format (mixed formats).
   const normalHosts = level === 3 ? scan.slice(0, -1) : scan;
-  const A = { id: 'A', kind: 'terminal' as const, title: 'Nmap service scan of the server subnet', source: 'Nmap (normal output)', lines: nmapNormal(normalHosts, `nmap -sS -sU -sV --script smb-protocols -p T:1-65535,U:69,161 ${fa.net}.0/24`, 256, `${n.int(300, 900)}.${n.int(10, 99)}`) };
+  const A = { id: 'A', kind: 'terminal' as const, title: 'Nmap service scan of the server subnet', source: 'Nmap (normal output)', lines: hostScripts(nmapNormal(normalHosts, `nmap -sS -sU -sV --script smb-protocols -p T:1-65535,U:69,161 ${fa.net}.0/24`, 256, `${n.int(300, 900)}.${n.int(10, 99)}`), normalHosts) };
   const B = { id: 'B', kind: 'table' as const, title: 'Approved service baseline (CMDB)', source: 'CMDB export', lines: table(['Host', 'IP', 'Role', 'Approved services'], fa.hosts.map((h) => [h.name, h.ip, ROLE_LABEL[h.role], h.approved.join(', ')])) };
   const arts = [A, B];
   if (level === 3) arts.push({ id: 'C', kind: 'terminal' as const, title: 'Second scan run saved as grepable output (-oG)', source: 'Nmap (grepable output)', lines: [`# Nmap -oG output, host ${scan[scan.length - 1].ip}`, ...nmapGrepable(scan.slice(-1))] });
   const where = (h: H) => (level === 3 && h === fa.hosts[fa.hosts.length - 1] ? 'C' : 'A');
-  const lineOf = (h: H, port?: number) => {
-    const art = where(h) === 'C' ? arts[2] : A;
-    const idx = art.lines.findIndex((l) => l.includes(h.ip));
-    if (port === undefined || where(h) === 'C') return { art: art.id, line: (where(h) === 'C' ? art.lines.findIndex((l) => l.includes(h.ip) && l.includes('Ports:')) : idx) + 1 };
-    const pl = art.lines.findIndex((l, i) => i > idx && l.startsWith(`${port}/`));
-    return { art: art.id, line: pl + 1 };
+  // Evidence for a host's port: its "Nmap scan report" line (which names the IP), the port line and, for SMB, the
+  // SMBv1 dialect line under "Host script results:". The grepable line carries all of it.
+  const evFor = (h: H, port?: number) => {
+    if (where(h) === 'C') return ev('C', [arts[2].lines.findIndex((l) => l.includes(h.ip) && l.includes('Ports:')) + 1]);
+    const idx = A.lines.findIndex((l) => l.startsWith('Nmap scan report') && l.includes(`(${h.ip})`));
+    if (port === undefined) return ev('A', [idx + 1]);
+    let end = idx + 1;
+    while (end < A.lines.length && !A.lines[end].startsWith('Nmap scan report')) end++;
+    const lines = [idx + 1];
+    for (let i = idx + 1; i < end; i++) if (A.lines[i].startsWith(`${port}/`) || (port === 445 && A.lines[i].includes('SMBv1'))) lines.push(i + 1);
+    return ev('A', lines);
   };
-  const evFor = (h: H, port?: number) => { const x = lineOf(h, port); return ev(x.art, [x.line]); };
   const tag = { topic: 'recon' as const };
   const tasks = [];
   const refs = level === 3 ? ['A', 'C'] : ['A'];
@@ -104,7 +144,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const db = fa.hosts.find((h) => h.role === 'db')!;
   const others = fa.hosts.filter((h) => h !== db).slice(0, 3);
   tasks.push(single({ ...tag, id: 'db', exhibitRefs: refs, concept: 'nmap-reading', prompt: 'Based on the scan output alone, which host is the database server?',
-    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of a ${ROLE_LABEL[h.role]}.` })),
+    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of ${withArticle(ROLE_LABEL[h.role])}.` })),
     correct: `h-${db.ip}`,
     reason: `Port 1433/tcp with the service ms-sql-s and a SQL Server version banner identifies ${db.ip} as the database server. Read the open ports and VERSION column, not the hostname.`,
     takeaway: 'Identify roles from open ports and version banners.',
@@ -113,14 +153,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 2. insecure protocols
   const insecure = fa.hosts.flatMap((h) => h.ports.filter(INSECURE).map((p) => ({ h, p })));
-  const secureCands = fa.hosts.flatMap((h) => h.ports.filter((p) => !INSECURE(p) && p.state === 'open' && [22, 443, 1433, 3389, 25, 135].includes(p.port)).map((p) => ({ h, p })));
+  const secureCands = fa.hosts.flatMap((h) => h.ports.filter((p) => !INSECURE(p) && p.state === 'open' && SECURE_WHY[p.port] !== undefined).map((p) => ({ h, p })));
   const pick2 = o.sample(secureCands, Math.max(2, 6 - insecure.length));
   const svcLabel = (x: { h: H; p: Port }) => `${x.h.ip} ${x.p.port}/${x.p.proto} (${x.p.port === 445 ? 'SMB' : x.p.service})`;
-  const insOpts: Opt[] = [...insecure, ...pick2].map((x) => ({ id: `s-${x.h.ip}-${x.p.port}`, text: svcLabel(x), why: INSECURE(x.p) ? `Correct: ${x.p.port === 445 ? 'the smb-protocols script shows the SMBv1 dialect enabled' : portInfo(x.p.port)?.insecure}.` : `${x.p.service} on ${x.p.port}/${x.p.proto} at ${x.h.ip} is encrypted or not inherently clear-text.` }));
+  const insOpts: Opt[] = [...insecure, ...pick2].map((x) => ({ id: `s-${x.h.ip}-${x.p.port}`, text: svcLabel(x), why: INSECURE(x.p) ? `Correct: ${x.p.port === 445 ? 'the smb-protocols script shows the SMBv1 dialect enabled' : portInfo(x.p.port)?.insecure}.` : `${x.p.service} on ${x.p.port}/${x.p.proto} at ${x.h.ip} is not a clear-text protocol: ${SECURE_WHY[x.p.port]}.` }));
   tasks.push(multi({ ...tag, id: 'insecure', exhibitRefs: refs, concept: 'insecure-protocols', prompt: `Which services use insecure protocols that should be replaced or disabled? Select ${insecure.length}.`, options: insOpts, correct: insecure.map((x) => `s-${x.h.ip}-${x.p.port}`),
-    reason: `${joinList(insecure.map((x) => `${x.p.port === 445 ? 'SMBv1' : x.p.service.toUpperCase()} on ${x.h.ip}`))} send credentials or data without protection or rely on deprecated protocol versions. SSH, HTTPS, SQL with TLS and RDP are not clear-text by design.`,
+    reason: `${joinList(insecure.map((x) => `${x.p.port === 445 ? 'SMBv1' : x.p.service.toUpperCase()} on ${x.h.ip}`))} send credentials or data without protection or rely on deprecated protocol versions. SSH, HTTPS, SQL Server logins and RDP are encrypted by design.`,
     takeaway: 'Telnet, FTP, TFTP, SNMP v1/v2c and SMBv1 are the classic insecure protocols.',
-    hints: ['Look for well-known clear-text services in the PORT column.', 'Read the smb-protocols script output for the dialects offered.'],
+    hints: ['Look for well-known clear-text services in the PORT column.', 'Read the smb-protocols output under "Host script results" for the dialects offered.'],
     evidence: insecure.map((x) => evFor(x.h, x.p.port)), plausible: pick2.length ? [`s-${pick2[0].h.ip}-${pick2[0].p.port}`] : undefined }, o));
 
   // 3. rogue service
@@ -137,10 +177,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [evFor(rh, fa.rogue.port.port), ev('B', [fa.hosts.indexOf(rh) + 3])], plausible: decoyOpts.length ? ['rg-0'] : undefined }, o));
 
   // 4. replacements
-  const repChoices = [{ id: 'rp-ssh', text: 'SSH' }, { id: 'rp-sftp', text: 'SFTP or FTPS' }, { id: 'rp-snmp3', text: 'SNMPv3 with authPriv' }, { id: 'rp-smb3', text: 'SMBv3 only (disable SMBv1)' }];
+  const repChoices = REP_CHOICES;
   const repRows = insecure.filter((x, i, arr) => arr.findIndex((y) => y.p.port === x.p.port) === i).slice(0, 4);
   if (repRows.length >= 2) tasks.push(rowsTask('dropdown', { ...tag, id: 'replace', exhibitRefs: refs, concept: 'insecure-protocols', prompt: 'Choose the secure replacement for each insecure service.', choices: repChoices,
-    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: svcLabel(x), correct: REPLACEMENT[x.p.port], why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${repChoices.find((c) => c.id === REPLACEMENT[x.p.port])!.text}: ${x.p.port === 445 ? 'SMBv3 adds signing and encryption' : portInfo(x.p.port)?.insecure}.` })),
+    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: svcLabel(x), correct: repId(x.p.port), why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${REPLACEMENT[x.p.port]}: ${x.p.port === 445 ? 'SMBv1 is deprecated and lacks the protections of SMB 2 and 3 (SMB 3 adds encryption)' : portInfo(x.p.port)?.insecure}.` })),
     reason: 'Each clear-text protocol has an encrypted, authenticated successor: SSH for Telnet, SFTP/FTPS for FTP and TFTP, SNMPv3 with authentication and privacy, and SMBv3 instead of SMBv1.',
     takeaway: 'Replace, do not just filter, clear-text management protocols.',
     hints: ['Think about which protocol encrypts the same job.', 'SNMP has a version with authentication and privacy.'],
@@ -158,21 +198,22 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     ], correct: 'f-fw',
     reason: 'Nmap reports filtered when probes are dropped or blocked so it cannot determine the state. It does not prove the service is absent: it may still be listening behind a host firewall.',
     takeaway: 'Filtered = no answer (blocked), not closed and not proven absent.',
-    hints: [`Find 3389/tcp in ${filtHost.ip}’s block.`, 'How do closed and filtered differ in what the scanner received?'],
+    hints: [`Find ${fport}/tcp in ${filtHost.ip}’s block.`, 'How do closed and filtered differ in what the scanner received?'],
     evidence: [evFor(filtHost, fport)], plausible: ['f-closed'] }, o));
 
   // 6. credentialed vs banner
-  const wh = fa.hosts[fa.oldBannerIdx] ?? fa.hosts[0];
-  tasks.push(single({ ...tag, id: 'cred', exhibitRefs: refs, concept: 'vuln-false-positive', domain: 'Vulnerability Management', prompt: `The server team says ${wh.ip} is fully patched through vendor backports, despite the version banners in the scan. What is the best way to confirm?`,
+  // The host with a Linux distribution banner (web or mail), else the SQL Server: both show a version string.
+  const wh = fa.hosts[fa.oldBannerIdx] ?? db;
+  tasks.push(single({ ...tag, id: 'cred', exhibitRefs: refs, concept: 'vuln-false-positive', domain: 'Vulnerability Management', prompt: `The server team says ${wh.ip} is fully patched, although the version strings in the scan look old. What is the best way to confirm?`,
     options: [
-      { id: 'c-cred', text: 'Run a credentialed scan of the installed packages', why: 'Correct: a credentialed scan checks the actual installed packages, so backported fixes are recognized.' },
+      { id: 'c-cred', text: 'Run a credentialed scan of the installed packages', why: 'Correct: a credentialed scan checks the software actually installed, so fixes that did not change the banner are recognized.' },
       { id: 'c-fast', text: 'Repeat the same scan faster with -T5 to reduce noise', why: 'Timing changes speed, not what the banner says; the result would be the same.' },
       { id: 'c-banner', text: 'Trust the banner, since services always report patch levels', why: 'Banners often keep the upstream version number even after a backported fix.' },
       { id: 'c-passive', text: 'Search public DNS and certificate logs for the host instead', why: 'Passive sources do not show installed package versions on an internal server.' },
     ], correct: 'c-cred',
-    reason: 'Version banners are inferred evidence; distributions often backport fixes without changing the version string. A credentialed (authenticated) scan reads the installed packages and settles it.',
+    reason: 'Version banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.',
     takeaway: 'Banner says old, admin says patched: run a credentialed scan.',
-    hints: ['What can an authenticated scan see that a network scan cannot?', 'Do banners change when a distribution backports a fix?'],
+    hints: ['What can an authenticated scan see that a network scan cannot?', 'Does a service banner always change when a fix is installed?'],
     evidence: [evFor(wh)], plausible: ['c-banner'] }, o));
 
   const ph = r.phrase;
@@ -200,26 +241,37 @@ function solve(seg: SolverView): SolverResult {
   const base = new Map(B.lines.slice(2).map(cells).map((c) => [c[1], c[3].split(', ')]));
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const db = hosts.find((h) => h.ports.some((p) => p.port === 1433 && p.state === 'open'))!;
-  keys.db = { ids: [t('db')!.options.find((o) => o.text === db.ip)!.id] };
-  const ins = new Set(hosts.flatMap((h) => h.ports.filter((p) => p.state === 'open' && ([21, 23, 69, 161].includes(p.port) || (p.port === 445 && (p.script ?? []).some((s) => /SMBv1/.test(s))))).map((p) => `${h.ip} ${p.port}/${p.proto}`)));
-  const it = t('insecure')!;
-  keys.insecure = { ids: it.options.filter((o) => ins.has(o.text.split(' (')[0])).map((o) => o.id) };
+  const one = (id: string, pick: (text: string) => boolean) => {
+    const task = t(id);
+    if (!task) return;
+    const hit = task.options.filter((o) => pick(o.text));
+    if (hit.length === 1) keys[id] = { ids: [hit[0].id] }; else problems.push(`${id}: ${hit.length} options match`);
+  };
+  const dbs = hosts.filter((h) => h.ports.some((p) => p.port === 1433 && p.state === 'open' && /SQL Server/.test(p.version)));
+  if (dbs.length !== 1) problems.push(`db: ${dbs.length} SQL Server hosts`);
+  one('db', (x) => x === dbs[0]?.ip);
+  // Clear-text by port, and SMB when the host's smb-protocols output (parsed onto its last port) offers SMBv1.
+  const smb1 = (h: (typeof hosts)[number]) => h.ports.some((p) => (p.script ?? []).some((s) => /SMBv1/.test(s)));
+  const ins = new Set(hosts.flatMap((h) => h.ports.filter((p) => p.state === 'open' && ([21, 23, 69, 161].includes(p.port) || (p.port === 445 && smb1(h)))).map((p) => `${h.ip} ${p.port}/${p.proto}`)));
+  const it = t('insecure');
+  if (it) keys.insecure = { ids: it.options.filter((o) => ins.has(o.text.split(' (')[0])).map((o) => o.id) };
   const rogue = hosts.flatMap((h) => h.ports.filter((p) => p.state === 'open' && !(base.get(h.ip) ?? []).includes(`${p.port}/${p.proto}`)).map((p) => `${h.ip} ${p.port}/${p.proto}`));
   if (rogue.length !== 1) problems.push(`expected one rogue service, found ${rogue.length}`);
-  keys.rogue = { ids: [t('rogue')!.options.find((o) => o.text === rogue[0])!.id] };
+  one('rogue', (x) => x === rogue[0]);
   const rp = t('replace');
-  if (rp) keys.replace = { rows: Object.fromEntries((rp.rows ?? []).map((row) => { const port = Number(/ (\d+)\//.exec(row.label)![1]); return [row.id, REPLACEMENT[port]]; })) };
+  if (rp) keys.replace = { rows: Object.fromEntries((rp.rows ?? []).map((row) => { const port = Number(/ (\d+)\//.exec(row.label)![1]); return [row.id, choiceByLabel(rp, REPLACEMENT[port]) ?? '?']; })) };
   const ft = t('filtered')!;
   const fm = /"filtered" for (\d+)\/tcp on (\S+) /.exec(ft.prompt)!;
   if (!hosts.find((h) => h.ip === fm[2])?.ports.some((p) => p.port === Number(fm[1]) && p.state === 'filtered')) problems.push('filtered: port is not filtered in the scan');
-  keys.filtered = { ids: [ft.options.find((o) => /filter dropped/.test(o.text))!.id] };
-  keys.cred = { ids: [t('cred')!.options.find((o) => /credentialed scan/.test(o.text))!.id] };
+  // Nmap's state definitions: filtered = no response or an ICMP unreachable, so open or closed cannot be told.
+  one('filtered', (x) => /^a filter dropped the probes/i.test(x));
+  // Only an authenticated check reads what is installed rather than what the service announces.
+  one('cred', (x) => /^run a credentialed scan\b/i.test(x));
   return { keys, problems };
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

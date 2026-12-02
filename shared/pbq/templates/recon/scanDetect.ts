@@ -9,7 +9,8 @@ import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, hms, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel, optionByText } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Decoy = 'vscan' | 'health' | 'backup';
@@ -84,9 +85,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const sp = E.map((e) => (e.ids ? 0 : spt(e)));
   const inIf = (src: string) => (src.startsWith(`${fa.net}.`) ? 'eth1' : 'eth0');
   const lines = E.map((e, i) => (e.ids
-    ? `${iso(e.t)} ids-01 alert: inbound probe sequence src=${e.src} dst=${e.dst} dport=${e.port}`
+    ? `${iso(e.t)} ids-01 alert: port probe sequence src=${e.src} dst=${e.dst} dport=${e.port}`
     : iptablesLine(e.t, 'fw-core', e.ok ? 'ACCEPT:' : 'DROP:', e.src, e.dst, e.proto, sp[i], e.port, ttl(e.src), inIf(e.src), 'eth2')));
-  const A = { id: 'A', kind: 'log' as const, title: level === 3 ? 'Firewall kernel log and IDS alerts (both UTC)' : 'Firewall kernel log (UTC)', source: level === 3 ? 'iptables LOG target and IDS' : 'iptables LOG target', lines };
+  const A = { id: 'A', kind: 'log' as const, title: level === 3 ? 'Firewall kernel log and IDS alerts (both UTC)' : 'Firewall kernel log (UTC)', source: level === 3 ? 'iptables LOG target (some fields trimmed) and IDS' : 'iptables LOG target (some fields trimmed)', lines };
   const B = { id: 'B', kind: 'table' as const, title: 'Documented internal sources', source: 'Network operations notes', lines: table(['Source', 'Purpose'], [
     [fa.vscanIp, 'Approved vulnerability scanner (weekly authenticated scans)'],
     [fa.monIp, 'Monitoring: HTTPS health checks of the servers'],
@@ -118,7 +119,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     pk(ut + 6, usr, uPort, acc.dst, 443, 'Flags [.], ack 1449, win 1020, length 0'),
   ];
   const caps = [...userPk, ...scanPk].sort((a, b) => a.t - b.t);
-  const C = { id: 'C', kind: 'log' as const, title: `Packet capture on the server segment: tcpdump -nn host ${acc.dst} (UTC)`, source: 'tcpdump', lines: caps.map((x) => x.line) };
+  const C = { id: 'C', kind: 'log' as const, title: 'Packet capture on the server segment, filtered to one server (tcpdump -nn, UTC)', source: 'tcpdump', lines: caps.map((x) => x.line) };
   const cScan = caps.flatMap((x, i) => (scanPk.includes(x) ? [i + 1] : []));
   const at1 = (pred: (e: L) => boolean) => E.flatMap((e, i) => (pred(e) ? [i + 1] : []));
   const sl = at1((e) => e.kind === 'scan');
@@ -137,8 +138,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   tasks.push(single({ ...tag, id: 'shape', exhibitRefs: ['A'], concept: 'scan-detection', prompt: 'What kind of scan does Exhibit A show from that source?',
     options: [
-      { id: 'sh-vertical', text: 'Vertical: many ports on a single host', why: fa.shape === 'vertical' ? `Correct: every probe goes to ${probes[0].dst}, each on a different port.` : 'The probes all use one port, spread across hosts.' },
-      { id: 'sh-horizontal', text: 'Horizontal: one port across many hosts', why: fa.shape === 'horizontal' ? `Correct: every probe uses port ${fa.sweepPort}, each to a different host.` : 'The probes all go to one host, each on a different port.' },
+      { id: 'sh-vertical', text: SHAPE_TEXT.vertical, why: fa.shape === 'vertical' ? `Correct: every probe goes to ${probes[0].dst}, each on a different port.` : 'The probes all use one port, spread across hosts.' },
+      { id: 'sh-horizontal', text: SHAPE_TEXT.horizontal, why: fa.shape === 'horizontal' ? `Correct: every probe uses port ${fa.sweepPort}, each to a different host.` : 'The probes all go to one host, each on a different port.' },
       { id: 'sh-ping', text: 'Ping sweep: ICMP echo to the subnet', why: 'There is no ICMP in the log; every probe is a TCP SYN.' },
       { id: 'sh-retry', text: 'Retries: one blocked connection repeated', why: 'Each probe has a different destination or port, so these are not retries.' },
     ], correct: `sh-${fa.shape}`,
@@ -156,23 +157,17 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Look at the prefix before IN= on the scanner’s lines.', 'Only one scanner line has ACCEPT.'],
     evidence: [ev('A', at1((e) => e.kind === 'scan' && e.ok))], plausible: [`p-${shownProbes[1].dst}-${shownProbes[1].port}`] }, o));
 
-  const PC: Record<string, string> = {
-    syn: 'Open port; scanner replied RST to the SYN-ACK: half-open SYN scan (nmap -sS)',
-    connect: 'Open port; scanner sent ACK, then RST: full connect scan (nmap -sT)',
-    closed: 'Closed port; the host answered the SYN with RST-ACK, so nothing is listening',
-    data: 'Full session; the scanner sent application data after completing the handshake',
-  };
   const PCW: Record<string, string> = {
     syn: fa.scanType === 'syn' ? `Correct: SYN, then SYN-ACK from ${acc.dst} (open), then a bare RST from the scanner. Never completing the handshake is the half-open SYN scan.` : 'The scanner sent the final ACK before resetting, so the handshake was completed: not half-open.',
     connect: fa.scanType === 'connect' ? `Correct: SYN, SYN-ACK, ACK completes the handshake, then the scanner sends RST-ACK straight away. A connect scan goes through the operating system’s socket call, so the handshake completes.` : 'The scanner never sent the final ACK; it reset the half-open connection.',
     closed: `${acc.dst} answered with SYN-ACK [S.], which means open; a closed port answers with a reset [R.].`,
     data: 'No scanner packet carries data (every one is length 0); only the staff session sends [P.] data.',
   };
-  tasks.push(single({ ...tag, id: 'pcap', exhibitRefs: ['A', 'C'], concept: 'packet-analysis', prompt: `Exhibit C was captured at ${acc.dst} during the accepted probe. What does the scanner’s exchange show?`,
-    options: ['syn', 'connect', 'closed', 'data'].map((x) => ({ id: `pc-${x}`, text: PC[x], why: PCW[x] })), correct: `pc-${fa.scanType}`,
+  tasks.push(single({ ...tag, id: 'pcap', exhibitRefs: ['A', 'C'], concept: 'packet-analysis', prompt: 'Exhibit C was captured on the server segment during the accepted probe. What does the scanner’s exchange show?',
+    options: (['syn', 'connect', 'closed', 'data'] as const).map((x) => ({ id: `pc-${x}`, text: PC[x], why: PCW[x] })), correct: `pc-${fa.scanType}`,
     reason: `Read the TCP flags in order: [S] is SYN, [S.] SYN-ACK, [.] ACK, [P.] data, [R] reset. ${acc.dst} answered SYN-ACK, so port ${acc.port} is open; ${fa.scanType === 'syn' ? 'the scanner then sent a reset instead of the final ACK, so the connection stayed half-open (a SYN scan)' : 'the scanner completed the handshake with an ACK and reset it at once, which is what a connect scan does'}. The staff session shows a normal handshake followed by data.`,
     takeaway: 'SYN-ACK = open, RST = closed; a scanner that never sends the final ACK is SYN-scanning.',
-    hints: [`Follow only the packets between ${acc.src} and ${acc.dst}.`, 'What did the scanner send after the SYN-ACK?'],
+    hints: ['Follow only the packets to and from the scanning source.', 'What did the scanner send after the SYN-ACK?'],
     evidence: [ev('C', cScan)], plausible: [fa.scanType === 'syn' ? 'pc-connect' : 'pc-syn'] }, o));
 
   const all: Decoy[] = ['vscan', 'health', 'backup'];
@@ -194,14 +189,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const apRows = [0, ...fa.ap].map((i) => AP_ROWS[i]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'activepassive', exhibitRefs: ['A'], concept: 'active-passive', prompt: 'Classify each reconnaissance technique as active or passive.',
     choices: [{ id: 'ap-a', text: 'Active' }, { id: 'ap-p', text: 'Passive' }],
-    rows: apRows.map((x, i) => ({ id: `ap-${i}`, label: x.label, correct: x.active ? 'ap-a' : 'ap-p', why: x.active ? `${x.label} sends traffic to the target, so it is active and can be logged.` : `${x.label} uses third-party data and never touches the target, so it is passive.` })),
+    rows: apRows.map((x, i) => ({ id: `ap-${i}`, label: x.label, correct: x.active ? 'ap-a' : 'ap-p', why: x.active ? `Active: this technique (${x.label.charAt(0).toLowerCase()}${x.label.slice(1)}) sends traffic to the target, so the target can log it.` : `Passive: this technique (${x.label.charAt(0).toLowerCase()}${x.label.slice(1)}) uses third-party or public data and sends nothing to the target.` })),
     reason: 'Active reconnaissance sends packets to the target and can be detected, as Exhibit A shows. Passive reconnaissance uses public or third-party sources and leaves no trace on the target.',
     takeaway: 'Touches the target = active; third-party data = passive.',
     hints: ['Would the target’s logs record it?', 'Certificate logs and WHOIS are run by third parties.'],
     evidence: [ev('A', sl)], plausible: ['ap-a'] }, o));
 
   const internal = fa.origin === 'internal';
-  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'scan-detection', prompt: 'What is the best next step?',
+  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'scan-detection', prompt: 'What is the best next step for the scanning source?',
     options: [
       { id: 'r-block', text: `Block ${fa.scanner} at the edge; check the open service`, why: internal ? `${fa.scanner} is inside the network, so an edge block does not affect it.` : 'Correct: stops further probing from outside and checks the one service the scanner reached.' },
       { id: 'r-host', text: `Investigate and isolate the host at ${fa.scanner}`, why: internal ? 'Correct: an internal host scanning without approval may be compromised or misused, so investigate it.' : `${fa.scanner} is an external address; there is no internal host to isolate.` },
@@ -230,6 +225,22 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
+/** What the scanner's exchange in a capture shows; the solver reads the TCP flags and picks the matching text. */
+const PC: Record<'syn' | 'connect' | 'closed' | 'data', string> = {
+  syn: 'Open port; scanner replied RST to the SYN-ACK: half-open SYN scan (nmap -sS)',
+  connect: 'Open port; scanner sent ACK, then RST: full connect scan (nmap -sT)',
+  closed: 'Closed port; the host answered the SYN with RST-ACK, so nothing is listening',
+  data: 'Full session; the scanner sent application data after completing the handshake',
+};
+const SHAPE_TEXT = { vertical: 'Vertical: many ports on a single host', horizontal: 'Horizontal: one port across many hosts' } as const;
+/** Response wording, read by the solver: which kind of step each option is. */
+const RESPOND_WORDING: readonly [RegExp, 'edge-block' | 'investigate' | 'ignore' | 'shutdown'][] = [
+  [/^block \S+ at the edge/i, 'edge-block'],
+  [/^investigate and isolate the host/i, 'investigate'],
+  [/^close the alert/i, 'ignore'],
+  [/^shut down the server/i, 'shutdown'],
+];
+
 const PRIV = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/;
 
 function solve(seg: SolverView): SolverResult {
@@ -249,14 +260,24 @@ function solve(seg: SolverView): SolverResult {
   if (acc.length !== 1) return { keys: {}, problems: ['expected one accepted probe'] };
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const s = t('source'); if (s) keys.source = { ids: [s.options.find((op) => op.text === src)!.id] };
-  if (t('shape')) keys.shape = { ids: [`sh-${shape}`] };
-  const re = t('reached'); if (re) keys.reached = { ids: [re.options.find((op) => op.text === `${acc[0].dst} port ${acc[0].port}`)!.id] };
+  const problems: string[] = [];
+  const put = (id: string, oid: string | undefined) => { if (!t(id)) return; if (oid) keys[id] = { ids: [oid] }; else problems.push(`${id}: no matching option`); };
+  put('shape', optionByText(t('shape'), SHAPE_TEXT[shape]));
+  put('reached', optionByText(t('reached'), `${acc[0].dst} port ${acc[0].port}`));
+  put('source', optionByText(t('source'), src));
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const who = op.text.split(':')[0]; return docs.has(who) && bySrc.has(who); }).map((op) => op.id) };
   const ap = t('activepassive');
-  if (ap) keys.activepassive = { rows: Object.fromEntries((ap.rows ?? []).map((row) => [row.id, /probes|banners|ICMP/.test(row.label) ? 'ap-a' : 'ap-p'])) };
-  if (t('respond')) keys.respond = { ids: [PRIV.test(src) ? 'r-host' : 'r-block'] };
+  // A technique is active when it sends traffic to the target (probes, banner grabs, ICMP echo); otherwise passive.
+  if (ap) keys.activepassive = { rows: Object.fromEntries((ap.rows ?? []).map((row) => [row.id, choiceByLabel(ap, /probes|banners|ICMP echo/.test(row.label) ? 'Active' : 'Passive') ?? '?'])) };
+  // An internal unapproved scanner is a possibly compromised host to investigate; an external one is blocked at the edge.
+  const rs = t('respond');
+  if (rs) {
+    const want = PRIV.test(src) ? 'investigate' : 'edge-block';
+    const hit = rs.options.filter((op) => RESPOND_WORDING.find(([re]) => re.test(op.text))?.[1] === want);
+    if (rs.options.some((op) => !RESPOND_WORDING.some(([re]) => re.test(op.text)))) problems.push('respond: an option does not read as a known step');
+    put('respond', hit.length === 1 ? hit[0].id : undefined);
+  }
   const pc = t('pcap');
   if (pc) {
     const C = seg.artifacts.find((a) => a.id === 'C')!;
@@ -264,13 +285,13 @@ function solve(seg: SolverView): SolverResult {
     const open = flow.some((x) => !x.fromScanner && x.f === 'S.');
     const scannerAck = flow.some((x) => x.fromScanner && x.f === '.');
     const kind = flow.some((x) => x.len > 0) ? 'data' : !open ? 'closed' : scannerAck ? 'connect' : 'syn';
-    keys.pcap = { ids: [`pc-${kind}`] };
+    put('pcap', optionByText(pc, PC[kind]));
   }
-  return { keys, problems: [] };
+  return { keys, problems };
 }
 
 export const scanDetect: PbqTemplate<Facts> = {
-  id: 'recon-scan', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
+  id: 'recon-scan', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
   concepts: ['scan-detection', 'packet-analysis', 'false-positive-triage', 'active-passive'],
   variants: ['vertical-external', 'horizontal-external', 'vertical-internal', 'horizontal-internal'], provides: [], accepts: [],
   drawFacts, build, solve,
