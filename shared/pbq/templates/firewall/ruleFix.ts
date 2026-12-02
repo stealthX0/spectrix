@@ -8,6 +8,7 @@ import { cells } from '../../engines/log';
 import { DOC_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
+import { optionByText } from '../../solverView';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, hotspot, multi, rowsTask, single, type Opt } from '../helpers';
@@ -91,7 +92,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const z = fa.z;
   const B = { id: 'B', kind: 'report' as const, title: 'Zone map and required flows', source: 'Network design document', lines: [
     ...table(['Zone', 'Subnet', 'Key hosts'], [['DMZ', sub(fa, z.dmz), `web ${fa.web}`], ['App', sub(fa, z.app), `app ${fa.app.join(', ')}`], ['DB', sub(fa, z.db), `sql ${fa.db}`], ['Staff', sub(fa, z.users), 'workstations'], ['Mgmt', sub(fa, z.mgmt), `jump ${fa.jump}`]]),
-    '', 'Required behaviour:', ...reqs.map(reqText), '', `Incident ticket: ${fa.compromised} is beaconing to ${fa.c2}; isolate it completely.`, ...creqs.map(reqText),
+    '', 'Required behaviour:', ...reqs.map(reqText), '', `Incident ticket: ${fa.compromised} is beaconing to ${fa.c2}; at the firewall, block every connection it starts.`, ...creqs.map(reqText),
   ] };
   // Traffic log.
   const evs: LogEv[] = [];
@@ -131,7 +132,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const intended = outage ? rules.find((x) => x.id === '30')! : rules.find((x) => x.id === '50')!;
   const dflt = rules.find((x) => x.id === '90')!;
   const other = outage ? rules.find((x) => x.id === '60')! : rules.find((x) => x.id === '70')!;
-  const cOpts: Opt[] = [culprit, intended, dflt, other].map((x) => ({ id: `cul-${x.id}`, text: ruleLabel(x), why: x === culprit ? `Correct: walking the table top-down, rule ${x.id} is the first rule whose source, destination, port and protocol all match ${kf.src} → ${kf.dst}:${kf.port}.` : x === intended ? `Rule ${x.id} would ${outage ? 'allow this flow, but it sits below rule ' + culprit.id + ' and is never reached' : 'only cover traffic from the jump host, not from the internet'}.` : x === dflt ? `The default deny only applies when nothing above it matches; rule ${culprit.id} matches first.` : `Rule ${x.id} does not match this flow’s ${outage ? 'source zone' : 'port'}.` }));
+  const cOpts: Opt[] = [culprit, intended, dflt, other].map((x) => ({ id: `cul-${x.id}`, text: ruleLabel(x), why: x === culprit ? `Correct: walking the table top-down, rule ${x.id} is the first rule whose source, destination, port and protocol all match ${kf.src} → ${kf.dst}:${kf.port}.` : x === intended ? `Rule ${x.id} would ${outage ? 'allow this flow, but it sits below rule ' + culprit.id + ' and is never reached' : 'only cover traffic from the jump host, not from the internet'}.` : x === dflt ? `The default deny only applies when nothing above it matches; rule ${culprit.id} matches first.` : outage ? `Rule ${x.id} only matches sources in the staff zone; this flow comes from the app tier.` : `Rule ${x.id} only matches staff-zone sources on ports 80 and 443; this flow is inbound RDP from the internet.` }));
   tasks.push(single({ ...tag, id: 'culprit', exhibitRefs: ['A', 'C'], concept: 'firewall-rule-order',
     prompt: outage ? `After last night’s change, the app servers cannot reach SQL (${kf.src} → ${kf.dst}:1433 in Exhibit C). Which rule is responsible?` : `Exhibit C shows internet hosts reaching staff PCs on 3389 (e.g. ${kf.src} → ${kf.dst}:${kf.port}). Which rule allows this?`,
     options: cOpts, correct: `cul-${culprit.id}`,
@@ -180,10 +181,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   ];
   const cpass = cfix.filter((e) => meetsAll(applyEdit(rules, e), creqs));
   const cfail = (e: FwEdit) => creqs.find((q) => !meetsAll(applyEdit(rules, e), [q]))!;
-  tasks.push(single({ ...tag, id: 'contain', exhibitRefs: ['A', 'B'], concept: 'segmentation', prompt: `Exhibit B’s incident ticket asks to isolate ${fa.compromised}. Which change does that without disrupting other staff?`,
-    options: cfix.map((e, i) => ({ id: `ct-${i}`, text: editText(e), why: cpass.includes(e) ? 'Correct: placed first, it blocks every flow from the host and nothing else.' : `It fails "${cfail(e).label}": ${cfail(e).allow ? 'it blocks traffic that must keep working' : 'the host can still connect'}.` })),
+  tasks.push(single({ ...tag, id: 'contain', exhibitRefs: ['A', 'B'], concept: 'segmentation', prompt: `Exhibit B’s incident ticket asks the firewall to block every connection ${fa.compromised} starts. Which change meets the containment MUST lines without disrupting other staff?`,
+    options: cfix.map((e, i) => ({ id: `ct-${i}`, text: editText(e), why: cpass.includes(e) ? 'Correct: placed first, it blocks every connection the host starts and nothing else.' : `It fails "${cfail(e).label}": ${cfail(e).allow ? 'it blocks traffic that must keep working' : 'the host can still connect'}.` })),
     correct: `ct-${cfix.indexOf(cpass[0])}`,
-    reason: `A host-specific deny at the top of the table matches before the staff allow rules, so ${fa.compromised} is cut off while other staff keep their access. A rule at the bottom never matches, and blocking only the C2 address leaves lateral movement open.`,
+    reason: `A host-specific deny at the top of the table matches before the staff allow rules, so ${fa.compromised} is cut off while other staff keep their access. A rule at the bottom never matches, and blocking only the C2 address leaves lateral movement open. The firewall only sees traffic that crosses it, so peers on the same staff subnet still need host-level isolation (for example EDR network containment).`,
     takeaway: 'Containment rules must be specific and placed above the rules they override.',
     hints: ['Where must a deny rule sit to beat an allow rule?', 'Check the containment MUST lines in Exhibit B.'],
     evidence: [ev('C', cLines((e) => e.flow.src === fa.compromised))], plausible: ['ct-3'] }, o));
@@ -262,7 +263,9 @@ function solve(seg: SolverView): SolverResult {
     const lm = /(\S+) (ALLOW|DENY) TCP (\S+):\d+ -> (\S+):(\d+)$/.exec(C.lines[ln - 1])!;
     const rule = firstMatch(rules, { src: lm[3], dst: lm[4], port: Number(lm[5]), proto: 'TCP' })!;
     if (rule.action !== lm[2]) problems.push(`log line ${ln} action ${lm[2]} disagrees with rule ${rule.id}`);
-    return [row.id, `r-${rule.id}`];
+    const choice = optionByText(mt, `Rule ${rule.id}`);
+    if (!choice) problems.push(`match: no choice reads "Rule ${rule.id}"`);
+    return [row.id, choice ?? ''];
   })) };
   const rt = t('reach');
   keys.reach = { ids: (rt.diagram?.nodes ?? []).filter((nd) => rt.options.some((op) => op.id === nd.id)).filter((nd) => firstMatch(rules, { src: /(\S+) \(staff zone\)/.exec(rt.prompt)![1], dst: nd.sub!, port: 443, proto: 'TCP' })?.action === 'ALLOW').map((nd) => nd.id) };
@@ -270,7 +273,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const ruleFix: PbqTemplate<Facts> = {
-  id: 'fw-rules', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
+  id: 'fw-rules', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
   concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'],
   variants: ['outage', 'overpermissive'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'],
   drawFacts, build, solve,
