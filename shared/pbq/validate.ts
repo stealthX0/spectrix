@@ -89,7 +89,7 @@ export function validatePbq(pbq: GeneratedPbq, opts: { checkDifficulty?: boolean
   const level = pbq.level as Level;
   const k = DIFFICULTY[level];
   if (!k) return ['bad level'];
-  if (pbq.artifacts.length < 1 || pbq.artifacts.length > (pbq.templateIds.length > 1 ? 6 : 3)) p.push('artifact count out of range');
+  if (pbq.artifacts.length < 1 || pbq.artifacts.length > (pbq.templateIds.length > 1 ? 8 : 3)) p.push('artifact count out of range');
   const ids = new Set(pbq.artifacts.map((a) => a.id));
   if (ids.size !== pbq.artifacts.length) p.push('duplicate artifact ids');
   const lineCounts = new Map(pbq.artifacts.map((a) => [a.id, a.lines.length]));

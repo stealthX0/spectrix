@@ -37,6 +37,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const extra = f.sample(['lsass', 'rdp', 'clear'], level === 1 ? 0 : level === 2 ? 1 : 2);
   const nets = f.shuffle(DOC_NETS);
   const ips = distinct(5, () => `${nets[0]}.${f.int(2, 254)}`);
+  if (core && !ips.includes(core.actorIp)) ips[0] = core.actorIp;
   const c2 = core?.c2Domain ?? f.pick(EXT_DOMAINS);
   const others = f.sample(EXT_DOMAINS.filter((d) => d !== c2), 3);
   const nFp = f.int(k.falsePositives[0], k.falsePositives[1]);
