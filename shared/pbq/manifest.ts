@@ -33,4 +33,5 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'phish-attach', version: 1, topic: 'phishing', name: 'Attachment-based phishing techniques', concepts: ['attachment-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'phish-url', version: 1, topic: 'phishing', name: 'Look-alike links and URL analysis', concepts: ['url-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'web-remed', version: 1, topic: 'webapp', name: 'Web findings: fixes, false positives and interim controls', concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'], provides: [], accepts: [], mixable: false },
+  { id: 'web-idor', version: 1, topic: 'webapp', name: 'IDOR enumeration in access logs', concepts: ['idor', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
 ];
