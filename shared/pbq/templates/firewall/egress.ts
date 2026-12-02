@@ -66,7 +66,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.decoys.includes('ntp')) E.push({ t: t0 + n.int(0, 55) * MIN, seq: seq++, src: fa.ntp, dst: fa.ext[4], port: 123, proto: 'UDP', bytes: 76, kind: 'ntp', fw: 'dc' });
   if (fa.decoys.includes('backup')) E.push({ t: t0 + n.int(0, 55) * MIN, seq: seq++, src: fa.bkp, dst: fa.bkpDst, port: 443, proto: 'TCP', bytes: n.int(4_000_000_000, 9_000_000_000), kind: 'backup', fw: 'dc' });
   const nNoise = Math.max(3, Math.min(k.maxLogLines - 1 - E.length, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(0, 55) * MIN + n.int(0, 59) * SEC, seq: seq++, src: n.pick(fa.ws), dst: n.pick(fa.ext.slice(0, 5)), port: n.pick([80, 443, 443]), proto: 'TCP', bytes: n.int(3000, 900000), kind: 'web', fw: 'hq' });
+  // The two web-only workstations always appear, so the spam-bot distractors are hosts the candidate can see.
+  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(0, 55) * MIN + n.int(0, 59) * SEC, seq: seq++, src: i < 2 ? fa.ws[4 + i] : n.pick(fa.ws), dst: n.pick(fa.ext.slice(0, 5)), port: n.pick([80, 443, 443]), proto: 'TCP', bytes: n.int(3000, 900000), kind: 'web', fw: 'hq' });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const fl = (e: F): Flow => ({ src: e.src, dst: e.dst, port: e.port, proto: e.proto });
   const A = { id: 'A', kind: 'table' as const, title: 'Egress rules (outbound, first match; implicit deny after the last rule)', source: 'Perimeter firewall policy', ordered: false, lines: table(RULE_HEAD, rules.map(ruleRow)) };
@@ -95,7 +96,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       ...dOpts.map((e) => ({ id: `v-${e.kind}`, text: lab(e), why: `Exhibit C permits this: ${e.kind === 'relay' ? 'the mail relay sends outbound mail' : e.kind === 'ntp' ? 'the time server syncs with public NTP' : 'the backup server uploads to the cloud provider'}.` })),
       { id: 'v-web', text: lab(web), why: 'Staff web browsing on 80/443 is permitted.' },
     ], correct: vOpts.map((e) => `v-${e.kind}`),
-    reason: 'Egress policy is an allow list: anything not listed is a violation. Workstations should never send mail, SMB, IRC or DNS directly to the internet; those flows suggest malware or misuse.',
+    reason: 'Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send mail, SMB, IRC or DNS directly to the internet, so those flows suggest malware or misuse.',
     takeaway: 'Outbound traffic needs an allow list too.',
     hints: ['Check each session’s source and service against Exhibit C.', fa.decoys.includes('backup') ? 'Large is not the same as forbidden: check the backup row.' : 'A server sending its own listed service is permitted; a workstation doing it is not.'],
     evidence: [ev('B', bL((e) => fa.viols.includes(e.kind as Viol)))], plausible: fa.decoys.includes('backup') ? ['v-backup'] : [`v-${fa.decoys[0]}`] }, o));
@@ -156,11 +157,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const allD: Decoy[] = ['relay', 'ntp', 'backup'];
   const dLabel: Record<Decoy, string> = { relay: `${fa.relay} sending on TCP 25`, ntp: `${fa.ntp} sending on UDP 123`, backup: `${fa.bkp} uploading several GB to ${fa.bkpDst}` };
-  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `An outbound anomaly rule also flagged server traffic. Which flagged items are permitted? Select ${fa.decoys.length}.`,
+  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning an outbound anomaly rule, you review the items below. Which both appear in Exhibit B and are permitted by Exhibit C? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dLabel[d], why: `Correct: Exhibit C lists ${dLabel[d].split(" ")[0]} with this service, and Exhibit B shows it.` + (d === 'backup' ? ' Size alone is not a violation.' : '') })),
       { id: 'b-smtp', text: `${smtpHost} sending on TCP 25`, why: 'Only the relay may send mail; this is a workstation.' },
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dLabel[d], why: `Exhibit B has no such session from ${d === 'relay' ? fa.relay : d === 'ntp' ? fa.ntp : fa.bkp}.` })),
+      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dLabel[d], why: `Exhibit C would permit it, but Exhibit B has no such session from ${d === 'relay' ? fa.relay : d === 'ntp' ? fa.ntp : fa.bkp}.` })),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'Servers with a documented purpose use ports that would be suspicious from a workstation, and backups move large volumes. Exhibit C explains them.',
     takeaway: 'Judge outbound traffic by source and documented purpose.',
@@ -208,7 +209,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const egress: PbqTemplate<Facts> = {
-  id: 'fw-egress', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
+  id: 'fw-egress', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
   concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'],
   variants: ['viol-smtp-dns', 'viol-smtp-smb', 'viol-smtp-irc', 'viol-smtp-dns-smb', 'viol-smtp-dns-irc', 'viol-smtp-smb-irc'], provides: [], accepts: [],
   drawFacts, build, solve,
