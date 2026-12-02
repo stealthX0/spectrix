@@ -7,7 +7,7 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { DOC_NETS, EXT_DOMAINS, distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
-import { lifecycleOrder } from '../../rules/ir';
+import { classifyAction, lifecycleOrder, type ActionId } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
@@ -103,11 +103,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tasks = [];
   const victim = fa.users[v];
   const dist = Math.round(km(fa.home[v], fa.far) / 100) * 100;
+  const gapMin = Math.round((tOk - t0) / MIN);
 
   tasks.push(single({ ...tag, id: 'account', exhibitRefs: ['A', 'C'], concept: 'impossible-travel', prompt: 'Which account shows impossible travel that nothing in Exhibit C explains?',
-    options: fa.users.map((u, i) => ({ id: `u-${u}`, text: u, why: i === v ? `Correct: ${u} signs in from ${fa.home[i]} and then from ${fa.far}, about ${dist} km away, within the hour.` : fa.decoys.some((d) => dUser[d] === i) ? `${u}’s second location is ${fa.decoys.find((d) => dUser[d] === i) === 'travel' ? 'explained by approved travel and the home sync client' : 'a documented egress point'} in Exhibit C.` : `${u} only signs in from the ${fa.home[i]} office.` })),
+    options: fa.users.map((u, i) => ({ id: `u-${u}`, text: u, why: i === v ? `Correct: ${u} signs in from ${fa.home[i]} and then from ${fa.far}, about ${dist} km away, ${gapMin} minutes later.` : fa.decoys.some((d) => dUser[d] === i) ? `${u}’s second location is ${fa.decoys.find((d) => dUser[d] === i) === 'travel' ? 'explained by approved travel and the home sync client' : 'a documented egress point'} in Exhibit C.` : `${u} only signs in from the ${fa.home[i]} office.` })),
     correct: `u-${victim}`,
-    reason: `About ${dist} km in under two hours is impossible by any transport, and neither address is a documented egress point. The MFA denials just before the success point to push fatigue.`,
+    reason: `About ${dist} km in ${gapMin} minutes is far faster than any commercial flight, and neither address is a documented egress point. The MFA denials just before the success point to push fatigue.`,
     takeaway: 'Impossible travel + undocumented location = likely account takeover.',
     hints: ['For each user, compare consecutive locations and times.', 'Remove pairs explained by Exhibit C.'],
     evidence: [ev('A', aL((x) => x.kind === 'victim-home' || x.kind === 'attack'))], plausible: fa.decoys.map((d) => `u-${fa.users[dUser[d]]}`).slice(0, 1) }, o));
@@ -156,7 +157,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const steps = lifecycleOrder(['memory', 'disable-account', 'remove-persist', 'restore', 'lessons']);
   const st: Record<string, string> = { memory: `Export ${victim}’s sign-in and audit logs`, 'disable-account': 'Revoke all sessions, reset the password and block sign-in', 'remove-persist': 'Remove everything the attacker added to the account', restore: 'Re-enable the account with new MFA and watch it', lessons: 'Review push-MFA approvals and update the policy' };
-  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], concept: 'ir-lifecycle', prompt: 'Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
+  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], concept: 'ir-lifecycle', prompt: 'The attacker still holds a valid session, and revoking it changes nothing in the sign-in or audit logs. Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
     items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ 'disable-account': 'contain: cut the attacker’s sessions now (IR-4)', memory: 'preserve the logs before remediation adds noise or they age out', 'remove-persist': 'eradicate the persistence (IR-2)', restore: 'recover the account once it is clean', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
     correctOrder: steps.map((s) => `o-${s}`),
     reason: 'The attacker is active, so revoking sessions and blocking sign-in come first; that changes no log entries. Export the logs next, before remediation adds noise or they age out, then remove persistence, restore the account and improve the process.',
@@ -222,13 +223,15 @@ function solve(seg: SolverView): SolverResult {
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const [u, rest] = op.text.split(': '); if (u === bad.user) return false; const mine = ok.filter((x) => x.user === u); if (travel.has(u)) return /Tokyo/.test(rest) && mine.some((x) => x.loc === 'Tokyo, JP'); const loc = /from (.+)$/.exec(rest)?.[1]; return mine.some((x) => x.loc === loc && egress.has(x.ip)); }).map((op) => op.id) };
   const od = t('order');
-  if (od) { const rank = (s: string) => (/^Revoke/.test(s) ? 0 : /^Export/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Re-enable/.test(s) ? 3 : 4); keys.order = { ids: [...od.options].sort((a, b) => rank(a.text) - rank(b.text)).map((op) => op.id) }; }
-  const co = t('control'); if (co) keys.control = { ids: [co.options.find((op) => /FIDO2/.test(op.text))!.id] };
+  // Read each step's wording as an IR action and apply the lifecycle order (contain, preserve, eradicate, recover, learn).
+  if (od) { const steps = od.options.map((op) => ({ id: op.id, a: classifyAction(op.text) })); if (steps.some((s) => !s.a)) return { keys: {}, problems: ['unreadable response step wording'] }; keys.order = { ids: lifecycleOrder(steps.map((s) => s.a as ActionId)).map((a) => steps.find((s) => s.a === a)!.id) }; }
+  // The sign-in was let through by an approved push (MFA fatigue): only a phishing-resistant factor removes the push.
+  const co = t('control'); if (co) keys.control = { ids: co.options.filter((op) => /phishing-resistant MFA/i.test(op.text)).map((op) => op.id) };
   return { keys, problems: [] };
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 6, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

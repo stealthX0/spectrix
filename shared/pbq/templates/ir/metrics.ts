@@ -16,14 +16,14 @@ const SLA: Record<Sev, number> = { Critical: 4 * 60, High: 8 * 60, Medium: 24 * 
 const STAKE = [
   { label: 'Executive leadership', id: 'k-exec' },
   { label: 'SOC and IT engineers', id: 'k-tech' },
-  { label: 'Customers and the public', id: 'k-public' },
+  { label: 'News media and the general public', id: 'k-public' },
   { label: 'The data protection regulator', id: 'k-reg' },
   { label: 'Legal counsel', id: 'k-legal' },
 ];
 const STAKE_CHOICES = [
   { id: 'k-exec', text: 'Summary of business impact and decisions needed' },
   { id: 'k-tech', text: 'IOCs, timeline and technical remediation steps' },
-  { id: 'k-public', text: 'An approved statement through PR' },
+  { id: 'k-public', text: 'An approved statement through public relations' },
   { id: 'k-reg', text: 'Formal notification within the legal deadline' },
   { id: 'k-legal', text: 'Early involvement to advise on obligations' },
 ];
@@ -81,10 +81,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tasks = [];
   const X = fa.incs[fa.ask];
   const other = real.find((x) => x !== X)!;
-  const vals = [X.ttd, X.ttc, X.ttd + X.ttc, other.ttd];
+  // At L3 the likeliest slip is subtracting the raw clock readings without converting the local time to UTC.
+  const naive = off && X.ttd + off > 0 ? X.ttd + off : 0;
+  const vals = [X.ttd, X.ttc, X.ttd + X.ttc, naive || other.ttd];
   const uniq = [...new Set(vals)];
   while (uniq.length < 4) uniq.push(uniq[uniq.length - 1] + 75);
-  const whyT = [`Correct: ${X.id}’s detection minus its first malicious activity, after converting both to UTC.`, `That is ${X.id}’s time to contain (detection to containment).`, `That runs from first activity to containment for ${X.id}, which is longer than time to detect.`, `That is the time to detect of ${other.id}, not ${X.id}.`];
+  const whyT = [`Correct: ${X.id}’s detection minus its first malicious activity, after converting both to UTC.`, `That is ${X.id}’s time to contain (detection to containment).`, `That runs from first activity to containment for ${X.id}, which is longer than time to detect.`, naive ? `That subtracts the raw clock readings without converting the local detection time to UTC.` : `That is the time to detect of ${other.id}, not ${X.id}.`];
   tasks.push(single({ ...tag, id: 'ttd', exhibitRefs: ['A', 'B'], concept: 'ir-metrics', prompt: `What was the time to detect for ${X.id}?`,
     options: uniq.map((m, i) => ({ id: `t-${i}`, text: dur(m), why: whyT[vals.indexOf(m)] ?? `${dur(m)} does not match any interval for ${X.id}.` })),
     correct: 't-0',
@@ -133,10 +135,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const st = fa.stake.map((i) => STAKE[i]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'comms', exhibitRefs: ['B'], concept: 'ir-reporting', prompt: 'For a breach of customer data, choose what each stakeholder should receive.', choices: STAKE_CHOICES,
     rows: st.map((x) => ({ id: `c-${x.id}`, label: x.label, correct: x.id, why: `${x.label}: ${STAKE_CHOICES.find((c) => c.id === x.id)!.text.toLowerCase()}.` })),
-    reason: 'Communication is tailored: leaders need impact and decisions, engineers need technical detail, the public gets an approved statement, regulators get formal notice within legal deadlines, and legal counsel is involved early.',
+    reason: 'Communication is tailored: leaders need impact and decisions, engineers need technical detail, the media and public get an approved statement through public relations, regulators get formal notice within legal deadlines, and legal counsel is involved early.',
     takeaway: 'Right message, right audience, right time.',
-    hints: ['Who decides, who fixes, who must be notified by law?', 'Public statements go through PR.'],
-    evidence: [ev('B', [1])], plausible: ['k-exec'] }, o));
+    hints: ['Who decides, who fixes, who must be notified by law?', 'Statements to the media go through public relations.'],
+    // A communication rule, not a reading of the exhibits: no evidence lines.
+    evidence: [], plausible: ['k-exec'] }, o));
 
   tasks.push(multi({ ...tag, id: 'report', exhibitRefs: ['A'], concept: 'ir-reporting', prompt: `What belongs in the lessons-learned report for ${br.id}? Select 3.`,
     options: [
@@ -169,6 +172,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
+/** Solver's own reading of who needs what in a data breach (CS0-003 4.2 stakeholder communication). */
+const AUDIENCE: [RegExp, RegExp][] = [
+  [/executive|leadership|board/i, /business impact/i], [/engineer|SOC/i, /IOCs|technical/i], [/media|public/i, /public relations/i],
+  [/regulator/i, /formal notification/i], [/legal/i, /advise on obligations/i],
+];
+
 function solve(seg: SolverView): SolverResult {
   const A = seg.artifacts[0];
   const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], sev: c[1] as Sev, fp: /false positive/.test(c[2]), start: parseIso(c[3]), det: parseIso(c[4])!, con: parseIso(c[5])!, res: parseIso(c[6]) }));
@@ -179,14 +188,17 @@ function solve(seg: SolverView): SolverResult {
   const td = t('ttd'); if (td) { const id = /for (INC-\d+)/.exec(td.prompt)![1]; const x = rows.find((y) => y.id === id)!; keys.ttd = { ids: [td.options.find((op) => op.text === dur(m(x.start!, x.det)))!.id] }; }
   const dw = t('dwell'); if (dw) { const best = [...real].sort((a, b) => m(b.start!, b.det) - m(a.start!, a.det))[0]; keys.dwell = { ids: [dw.options.find((op) => op.text === best.id)!.id] }; }
   const mt = t('mttc'); if (mt) { const mean = Math.round(real.reduce((s, x) => s + m(x.det, x.con), 0) / real.length); keys.mttc = { ids: [mt.options.find((op) => op.text === dur(mean))!.id] }; }
-  const sl = t('sla'); if (sl) keys.sla = { ids: sl.options.filter((op) => { const x = real.find((y) => y.id === op.text); return !!x && m(x.det, x.con) > SLA[x.sev]; }).map((op) => op.id) };
-  const co = t('comms'); if (co) keys.comms = { rows: Object.fromEntries((co.rows ?? []).map((row) => [row.id, STAKE.find((s) => s.label === row.label)!.id])) };
+  // Containment targets come from the policy text in Exhibit B ("Critical 4 h, High 8 h, Medium 24 h").
+  const target = (sev: string) => { const h = new RegExp(`${sev} (\\d+) h`).exec(seg.artifacts[1].lines.join(' '))?.[1]; return h ? Number(h) * 60 : Infinity; };
+  const sl = t('sla'); if (sl) keys.sla = { ids: sl.options.filter((op) => { const x = real.find((y) => y.id === op.text); return !!x && m(x.det, x.con) > target(x.sev); }).map((op) => op.id) };
+  const co = t('comms');
+  if (co) keys.comms = { rows: Object.fromEntries((co.rows ?? []).map((row) => { const want = AUDIENCE.find(([who]) => who.test(row.label))?.[1]; return [row.id, co.options.find((op) => want?.test(op.text))?.id ?? '?']; })) };
   const rp = t('report'); if (rp) keys.report = { ids: rp.options.filter((op) => /^(Root cause|Timeline|Recommendations)/.test(op.text)).map((op) => op.id) };
   return { keys, problems: [] };
 }
 
 export const metrics: PbqTemplate<Facts> = {
-  id: 'ir-metrics', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
+  id: 'ir-metrics', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
   concepts: ['ir-metrics', 'ir-reporting'],
   variants: ['fp-1', 'fp-2', 'fp-3', 'mixed-zones'], provides: [], accepts: [],
   drawFacts, build, solve,

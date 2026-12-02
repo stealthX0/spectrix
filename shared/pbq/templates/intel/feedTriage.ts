@@ -10,6 +10,7 @@ import { day, drawBaseTime, iso, syslog, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel } from '../../solverView';
 import { ev, multi, ordering, rowsTask, single } from '../helpers';
 
 type Decoy = 'stale' | 'shared' | 'lowconf';
@@ -28,10 +29,10 @@ const INTEL_TYPES = [
   { label: 'A list of C2 addresses and file hashes for the firewall and EDR', kind: 't-tact' },
   { label: 'An assessment of which nation-state groups target your industry and why', kind: 't-strat' },
   { label: 'Snort and YARA rules for a new loader', kind: 't-tact' },
-  { label: 'Details of how an actor is currently gaining access to hospitals', kind: 't-oper' },
+  { label: 'A warning that a named group is running a phishing campaign against hospitals this month', kind: 't-oper' },
 ];
 const SOURCES = [
-  { label: 'A sector ISAC bulletin shared with members', kind: 'src-isac' },
+  { label: 'A members-only alert from your industry’s sharing and analysis center', kind: 'src-isac' },
   { label: 'A paid vendor feed with analyst notes', kind: 'src-comm' },
   { label: 'Indicators taken from your own incident tickets', kind: 'src-int' },
   { label: 'A security researcher’s public blog post', kind: 'src-osint' },
@@ -83,7 +84,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const stale = fa.inds.find((x) => x.role === 'stale' && x.type === 'domain');
   if (stale) E.push({ t: t0 + n.int(-30, 30) * MIN, seq: seq++, host: fa.hosts[(fa.hit + 1) % 5], dest: stale.value, dns: false, kind: 'stale' });
   const nNoise = Math.max(6, Math.min(k.maxLogLines - E.length - 2, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, host: n.pick(fa.hosts), dest: n.pick(BENIGN_DOMAINS), dns: level === 3 && n.chance(0.4), kind: 'noise' });
+  // The first five noise lines cycle through every host, so each host offered in the host task appears in Exhibit B.
+  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, host: i < fa.hosts.length ? fa.hosts[i] : n.pick(fa.hosts), dest: n.pick(BENIGN_DOMAINS), dns: level === 3 && n.chance(0.4), kind: 'noise' });
   if (level === 3) E.push({ t: t0 - 2 * SEC, seq: seq++, host: fa.hosts[fa.hit], dest: hitInd.value, dns: true, kind: 'hit' });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const B = { id: 'B', kind: 'log' as const, title: level === 3 ? 'Proxy log and DNS log, merged (both UTC)' : 'Web proxy log (UTC)', source: level === 3 ? 'Proxy and DNS servers' : 'Web proxy',
@@ -129,7 +131,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [] }, o));
 
   const tlpOpts: Tlp[] = [fa.tlp, ...o.sample((['RED', 'AMBER+STRICT', 'AMBER', 'GREEN', 'CLEAR'] as Tlp[]).filter((x) => x !== fa.tlp), 3)];
-  tasks.push(single({ ...tag, id: 'tlp', exhibitRefs: ['C'], concept: 'tlp', prompt: 'Who may you share the analyst report with?',
+  tasks.push(single({ ...tag, id: 'tlp', exhibitRefs: ['C'], concept: 'tlp', prompt: 'Under TLP 2.0, who may you share the analyst report described in Exhibit C with?',
     options: tlpOpts.map((x) => ({ id: `tl-${x}`, text: TLP_SCOPE[x], why: x === fa.tlp ? `Correct: that is the TLP:${x} audience.` : `That is the audience for TLP:${x}, not TLP:${fa.tlp}.` })),
     correct: `tl-${fa.tlp}`,
     reason: `The report is TLP:${fa.tlp}. TLP 2.0: RED = named recipients only; AMBER+STRICT = own organization; AMBER = own organization and its clients; GREEN = community; CLEAR = public.`,
@@ -144,7 +146,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Strategic intelligence informs leadership about trends and risk; operational intelligence describes specific campaigns and actor behaviour; tactical intelligence is indicators and signatures for tools.',
     takeaway: 'Strategic = why/who for leaders; operational = how a campaign works; tactical = indicators.',
     hints: ['Who is the audience of each product?', 'Indicators and rules are tactical.'],
-    evidence: [ev('A', [1])], plausible: ['t-oper'] }, o));
+    evidence: [], plausible: ['t-oper'] }, o));
 
   const srcs = fa.srcs.map((i) => SOURCES[i]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'sources', exhibitRefs: ['A'], concept: 'intel-types', prompt: 'Classify each intelligence source.',
@@ -153,7 +155,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Open-source intelligence is public; ISACs share within a trusted sector; commercial feeds are paid; internal intelligence comes from your own incidents and telemetry and is often the most relevant.',
     takeaway: 'Know the source type: it affects trust, cost and sharing rules.',
     hints: ['Is it public, paid, shared among members or your own?', 'A government website is public.'],
-    evidence: [ev('A', [1])], plausible: ['src-isac'] }, o));
+    evidence: [], plausible: ['src-isac'] }, o));
 
   const ph = r.phrase;
   return {
@@ -187,13 +189,17 @@ function solve(seg: SolverView): SolverResult {
   const ho = t('host'); if (ho) keys.host = { ids: ho.options.filter((op) => hitHosts.has(op.text)).map((op) => op.id) };
   const py = t('pyramid'); if (py) keys.pyramid = { ids: [...py.options].sort((a, b) => PYRAMID.indexOf(a.text) - PYRAMID.indexOf(b.text)).map((op) => op.id) };
   const tl = t('tlp'); if (tl) keys.tlp = { ids: [tl.options.find((op) => op.text === TLP_SCOPE[tlp])!.id] };
-  const ty = t('types'); if (ty) keys.types = { rows: Object.fromEntries((ty.rows ?? []).map((row) => [row.id, INTEL_TYPES.find((x) => x.label === row.label)!.kind])) };
-  const so = t('sources'); if (so) keys.sources = { rows: Object.fromEntries((so.rows ?? []).map((row) => [row.id, /ISAC/.test(row.label) ? 'src-isac' : /paid/.test(row.label) ? 'src-comm' : /your own/.test(row.label) ? 'src-int' : 'src-osint'])) };
+  // Intel type by audience and content: indicators and rules for tools are tactical, a specific campaign is operational,
+  // trends and risk for leaders are strategic. Source type by who can get it: public, members only, paid, or your own.
+  const typeOf = (s: string) => (/addresses and file hashes|rules for/.test(s) ? 'Tactical' : /campaign/.test(s) ? 'Operational' : /board|assessment|trends/.test(s) ? 'Strategic' : '');
+  const srcOf = (s: string) => (/members-only/.test(s) ? 'Information-sharing community (ISAC)' : /paid/.test(s) ? 'Commercial' : /your own/.test(s) ? 'Internal' : /public|posted on its website/.test(s) ? 'Open source' : '');
+  const ty = t('types'); if (ty) keys.types = { rows: Object.fromEntries((ty.rows ?? []).map((row) => [row.id, choiceByLabel(ty, typeOf(row.label)) ?? '?'])) };
+  const so = t('sources'); if (so) keys.sources = { rows: Object.fromEntries((so.rows ?? []).map((row) => [row.id, choiceByLabel(so, srcOf(row.label)) ?? '?'])) };
   return { keys, problems: [] };
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 4, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 5, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,
