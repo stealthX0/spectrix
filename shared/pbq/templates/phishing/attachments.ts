@@ -28,7 +28,7 @@ const badSpec = (t: Tech, n: { b: string; s: string }, macroExt: string): Named 
   smuggle: { file: `${n.b}.html`, analysis: `HTML with script that decodes a base64 blob and saves ${n.b}.iso in the browser`, subject: n.s },
   zip: { file: `${n.b}.zip`, analysis: 'ZIP, AES encrypted, cannot be scanned; body says “password: 4471”', subject: `${n.s} (protected)` },
   iso: { file: `${n.b}.iso`, analysis: `ISO image containing ${n.b}.lnk that runs powershell.exe -w hidden`, subject: n.s },
-  macro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, unsigned VBA macro with AutoOpen launching powershell.exe`, subject: n.s },
+  macro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, unsigned VBA macro with ${macroExt === 'xlsm' ? 'Workbook_Open' : 'AutoOpen'} launching powershell.exe`, subject: n.s },
 }[t]);
 type Decoy = 'finmacro' | 'partnerzip' | 'eticket';
 const RULE: Record<Decoy, string> = { finmacro: 'Macro in attachment', partnerzip: 'Encrypted attachment', eticket: 'HTML attachment' };

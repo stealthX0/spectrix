@@ -120,15 +120,15 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 't-200', text: 'Yes: a 200 response always proves the requested file was returned', why: 'Status alone is not proof: this application returns its error page with 200.' },
     ], correct: fa.travOk ? 't-yes' : 't-no',
     reason: fa.travOk ? `The request returned 200 with ${tr.size} bytes, which matches neither a PDF nor the error page in Exhibit B, so the server returned a different, small file.` : `The request returned 200, but the ${fa.errSize}-byte size is the custom error page from Exhibit B, so the traversal failed.`,
-    takeaway: 'Never judge success by status code alone; compare the size with known responses.',
+    takeaway: 'Do not judge success by status code alone; compare the size with known responses.',
     hints: ['Look up the custom error page size in Exhibit B.', 'Is the response size a PDF, the error page, or something else?'],
     evidence: [ev('A', [reqs.indexOf(tr) + 1]), ev('B', [6])], plausible: ['t-200'] }, o));
 
   // 4. SQLi remediation
   tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A'], concept: 'compensating-control', prompt: 'Which action fixes the root cause of the vulnerability exploited on /products.php?',
     options: [
-      { id: 'x-param', text: 'Use parameterized queries for the id parameter', why: 'Correct: prepared statements keep user input as data, so it can never change the SQL structure.' },
-      { id: 'x-waf', text: 'Add a WAF signature that blocks the word UNION', why: 'A WAF rule is a compensating control that attackers can bypass with encoding; the flaw stays in the code.' },
+      { id: 'x-param', text: 'Use parameterized queries for the id parameter', why: 'Correct: prepared statements keep user input as data, so it cannot change the SQL structure.' },
+      { id: 'x-waf', text: 'Add a WAF signature that blocks the word UNION', why: 'A WAF rule is a compensating control that attackers can often bypass with encoding or other keywords; the flaw stays in the code.' },
       { id: 'x-enc', text: 'HTML-encode all output from the products page', why: 'Output encoding fixes cross-site scripting, not SQL injection.' },
       { id: 'x-err', text: 'Hide database error messages from users', why: 'Suppressing errors only removes a clue; blind injection still works.' },
     ], correct: 'x-param',

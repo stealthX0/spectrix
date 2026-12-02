@@ -125,7 +125,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dText[d], why: `Correct: it resolves under ${regOf(d)}, which Exhibit B approves.` })),
       { id: 'b-sub', text: `Link to ${subHost}`, why: `The registered domain is ${fa.ext[0]}, not ${fa.domain}.` },
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dText[d], why: `Exhibit A contains no “${dText[d].toLowerCase()}”.` })),
+      // Fill with other look-alike links that ARE in Exhibit A (not redirects: their host is the approved partner, so
+      // "Link to <host>" would misdescribe where they lead), then with vendor links that are not in Exhibit A.
+      ...[
+        ...bad.filter((l) => l !== sub && l.kind !== 'redirect').map((l) => { const h = l.href.replace('https://', '').split('/')[0]; return { id: `b-${l.id}`, text: `Link to ${h}`, why: `The registered domain is ${l.reg}, which is not in Exhibit B.` }; }),
+        ...allD.filter((d) => !fa.decoys.includes(d)).map((d) => ({ id: `b-${d}`, text: dText[d], why: `Exhibit A contains no “${dText[d].charAt(0).toLowerCase()}${dText[d].slice(1)}”.` })),
+      ].slice(0, 3 - fa.decoys.length),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'A company name in a vendor’s host name, a tracking redirect or a real company subdomain can all trip look-alike rules. The registered domain and the allow list settle it.',
     takeaway: 'Check the registered domain against the allow list before blocking.',
@@ -154,7 +159,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { text: 'Find each link’s registered domain by reading the host right to left (and the url= parameter for redirects).', evidenceRefs: [ev('A', aL(() => true))] },
       { text: 'Compare it with the allow list in Exhibit B.' },
       { text: `${sub.id} is ${fa.ext[0]}, not ${fa.domain}.`, evidenceRefs: [ev('A', aL((l) => l === sub))] },
-      { text: 'Candidates lose points by blocking the CDN or tracker links, or trusting a brand name in a subdomain.' },
+      { text: 'Candidates lose points by blocking approved vendor links that carry the company name, or by trusting a brand name in a subdomain.' },
     ],
     meta: { falsePositives: fa.decoys.length, mixedFormat: level === 3 },
     fingerprint: ['phish-url', fa.domain, fa.techs.join(','), fa.ext[0]],

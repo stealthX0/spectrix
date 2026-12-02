@@ -129,7 +129,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 3. who clicked (real users only)
   const opts3 = fa.rcpts.filter((x) => x.fate !== 'quarantined').map((x) => ({ id: `c-${x.user}`, text: x.user, why: x.fate === 'clicked' || x.fate === 'submitted' ? `Correct: ${x.user} requested the phishing URL from workstation ${x.ip}.` : x.fate === 'scanned' ? `The only request for ${x.user}’s link came from the gateway scanner (${fa.gwIp}, url-scanner), not from the user: a false positive.` : `No request to ${fa.phishDomain} carries ${x.user}’s token.` }));
   const clickers = fa.rcpts.filter((x) => x.fate === 'clicked' || x.fate === 'submitted');
-  tasks.push(multi({ ...tag, id: 'clicked', exhibitRefs: ['C'], concept: 'phish-scope', prompt: `Which users clicked the phishing link themselves? Select ${clickers.length}.`, options: opts3, correct: clickers.map((x) => `c-${x.user}`),
+  tasks.push(multi({ ...tag, id: 'clicked', exhibitRefs: ['B', 'C'], concept: 'phish-scope', prompt: `Which users clicked the phishing link themselves? Select ${clickers.length}.`, options: opts3, correct: clickers.map((x) => `c-${x.user}`),
     reason: `User clicks come from the user’s own workstation with a browser user agent. Requests from the gateway address with the url-scanner agent are automated link checks, not clicks.`,
     takeaway: 'Exclude security-scanner prefetches before counting clicks.',
     hints: [`Filter Exhibit C for ${fa.phishDomain}.`, 'Look at the source address and user agent of each request.'],
@@ -137,7 +137,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 4. password resets
   const subs = fa.rcpts.filter((x) => x.fate === 'submitted');
-  tasks.push(multi({ ...tag, id: 'reset', exhibitRefs: ['C'], concept: 'phish-scope', prompt: `Which accounts must have their passwords reset and sessions revoked? Select ${subs.length}.`, options: opts3.map((x) => ({ ...x, id: x.id.replace(/^c-/, 'r-'), why: subs.some((s) => `c-${s.user}` === x.id) ? `Correct: ${x.text} sent a POST to the phishing form, so the password must be treated as stolen.` : fa.rcpts.find((y) => `c-${y.user}` === x.id)?.fate === 'clicked' ? `${x.text} opened the page but never posted the form, so no credentials were sent.` : `${x.text} never submitted anything to ${fa.phishDomain}.` })),
+  tasks.push(multi({ ...tag, id: 'reset', exhibitRefs: ['B', 'C'], concept: 'phish-scope', prompt: `Which accounts must have their passwords reset and sessions revoked? Select ${subs.length}.`, options: opts3.map((x) => ({ ...x, id: x.id.replace(/^c-/, 'r-'), why: subs.some((s) => `c-${s.user}` === x.id) ? `Correct: ${x.text} sent a POST to the phishing form, so the password must be treated as stolen.` : fa.rcpts.find((y) => `c-${y.user}` === x.id)?.fate === 'clicked' ? `${x.text} opened the page but never posted the form, so no credentials were sent.` : `${x.text} never submitted anything to ${fa.phishDomain}.` })),
     correct: subs.map((x) => `r-${x.user}`),
     reason: `A POST to the phishing form means credentials were submitted. Users who only loaded the page did not send their password, so a reset is not required for them (though they should be warned).`,
     takeaway: 'Clicked is at risk; submitted credentials is compromised.',

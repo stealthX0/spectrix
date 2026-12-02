@@ -35,8 +35,19 @@ const FIXES = [
 ];
 const FPS: Record<Fp, { title: string; path: string; evidence: string; cvss: number; why: string }> = {
   'fp-xss': { title: 'Reflected cross-site scripting', path: '/help', evidence: 'q=<script> is returned as &lt;script&gt; (HTML-encoded)', cvss: 6.1, why: 'the payload comes back encoded, so the browser shows it as text' },
-  'fp-waf': { title: 'SQL injection', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the “error” is the WAF block page, not a database error' },
+  'fp-waf': { title: 'SQL injection', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the response is the WAF block page, not a database error, so the scanner’s evidence shows no injection' },
   'fp-frame': { title: 'Clickjacking: frame protection missing', path: '/api/v1/status', evidence: 'No X-Frame-Options on a JSON-only status endpoint', cvss: 4.3, why: 'a JSON endpoint renders no page that could be framed' },
+};
+/** Why each root-cause fix works (debrief text). */
+const FIX_WHY: Record<Find, string> = {
+  sqli: 'Input is bound as data and cannot change the query.',
+  xss: 'Input is written back as text for its HTML, attribute or script context, not as markup.',
+  idor: 'The server confirms the caller owns the object before returning it.',
+  csrf: 'A forged cross-site request lacks the secret token, and SameSite stops the browser sending the session cookie with it.',
+  cookie: 'Secure keeps the cookie off plain HTTP and HttpOnly hides it from scripts.',
+  ssrf: 'The server only fetches from approved destinations, so internal addresses are refused.',
+  traversal: 'The resolved path is checked against the allowed files, so ../ cannot escape the folder.',
+  frame: 'The browser refuses to render the page inside another site’s frame.',
 };
 const OWASP = ['Injection', 'Broken Access Control', 'Security Misconfiguration', 'Server-Side Request Forgery', 'Insecure Design', 'Cryptographic Failures'];
 
@@ -74,7 +85,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const fpRows = rows.filter((x) => fa.fps.includes(x.kind as Fp));
 
   tasks.push(rowsTask('dropdown', { ...tag, id: 'fixes', exhibitRefs: ['A'], concept: 'web-remediation', prompt: 'Choose the fix that removes the root cause of each real finding.', choices: FIXES,
-    rows: real.map((x) => ({ id: `f-${x.id}`, label: `${x.id}: ${x.title}`, correct: F[x.kind as Find].fix, why: `${x.title}: ${FIXES.find((y) => y.id === F[x.kind as Find].fix)!.text.toLowerCase()}.` })),
+    rows: real.map((x) => ({ id: `f-${x.id}`, label: `${x.id}: ${x.title}`, correct: F[x.kind as Find].fix, why: `${x.title}: ${FIXES.find((y) => y.id === F[x.kind as Find].fix)!.text}. ${FIX_WHY[x.kind as Find]}` })),
     reason: 'Each class of flaw has a root-cause fix in code or configuration: parameterized queries for injection, encoding for XSS, authorization checks for object access, tokens for CSRF, cookie flags, outbound allow-lists for SSRF and canonical paths for traversal.',
     takeaway: 'Match each flaw to the fix that removes its cause.',
     hints: ['What does the evidence show the attacker controlling?', 'Input validation alone rarely fixes the root cause.'],
@@ -99,7 +110,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(multi({ ...tag, id: 'falsepos', exhibitRefs: ['A'], concept: 'vuln-false-positive', prompt: `Which findings are scanner false positives? Select ${fpRows.length}.`,
     options: [
       ...fpRows.map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `Correct: ${FPS[x.kind as Fp].why}.` })),
-      ...real.slice(0, Math.max(2, 5 - fpRows.length)).map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `${x.id}’s evidence shows the attack working: ${x.evidence.split(' ').slice(-6).join(' ')}.` })),
+      ...real.slice(0, Math.max(2, 5 - fpRows.length)).map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `${x.id} is real: its evidence confirms the weakness (${x.evidence}).` })),
     ], correct: fpRows.map((x) => `p-${x.id}`),
     reason: 'Scanners flag patterns; the evidence decides. Encoded output, a WAF block page or a missing frame header on a JSON endpoint show the attack did not work or cannot matter.',
     takeaway: 'Read the evidence before trusting a finding.',
