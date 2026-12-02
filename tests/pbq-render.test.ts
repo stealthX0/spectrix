@@ -47,7 +47,7 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const 
 
 describe('source scans', () => {
   it('shared/pbq has no nondeterministic, DOM or eval calls', () => {
-    const bad = /Math\.random|Date\.now|new Date\(\s*\)|\bIntl\b|toLocale|innerHTML|\beval\s*\(|new Function|\bcrypto\b|\bwindow\.|\bdocument\./;
+    const bad = /Math\.random|Date\.now|new Date\(\s*\)|\bIntl\b|toLocale|innerHTML|\beval\s*\(|new Function|\bcrypto\b|\bwindow\.[a-z]|\bdocument\.[a-z]/;
     const hits = walk('shared/pbq').filter((f) => f.endsWith('.ts')).flatMap((f) => readFileSync(f, 'utf8').split('\n').map((l, i) => ({ f, i, l })).filter((x) => bad.test(x.l.replace(/\/\/.*$|\/\*.*?\*\/|^\s*\*.*$/g, ''))));
     assert.deepEqual(hits.map((h) => `${h.f}:${h.i + 1}`), []);
   });

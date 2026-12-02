@@ -9,12 +9,12 @@ import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
 import { IR_ACTIONS, VOLATILITY, bestContainment, lifecycleOrder, type ActionId } from '../../rules/ir';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
 import { ev, ordering, rowsTask, single } from '../helpers';
 
 interface Host { name: string; offset: number }
 type Break = 'hash' | 'gap' | 'unsigned';
-interface Facts { hosts: Host[]; p0: number; c2: string; base: number; fps: number; brk: Break; analyst: string[]; level: Level; org: string }
+interface Facts { hosts: Host[]; p0: number; user: string; c2: string; base: number; fps: number; brk: Break; analyst: string[]; level: Level; org: string }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
@@ -24,7 +24,8 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const depts = f.sample(['FIN', 'HR', 'OPS', 'ENG', 'SAL', 'LEG'], n);
   const offs = level === 3 ? f.shuffle([0, -300, 60, 330, -240]).slice(0, n) : Array(n).fill(0);
   const hosts = nums.map((x, i) => ({ name: i === 0 && core ? core.users[0].host : `WS-${depts[i]}-${String(x).padStart(3, '0')}`, offset: offs[i] }));
-  return { hosts, p0: f.int(0, n - 1), c2: core?.c2Domain ?? f.pick(EXT_DOMAINS), base: core?.baseTime ?? drawBaseTime(f), fps: f.int(k.falsePositives[0], k.falsePositives[1]), brk: f.pick<Break>(['hash', 'gap', 'unsigned']), analyst: distinct(3, () => username(f)), level, org: core?.org ?? f.pick(['Northwind Health', 'Larkspur County Services', 'Meridian Retail Group']) };
+  const names = distinct(4, () => username(f));
+  return { hosts, p0: core ? 0 : f.int(0, n - 1), user: core?.users[0].name ?? names[3], c2: core?.c2Domain ?? f.pick(EXT_DOMAINS), base: core?.baseTime ?? drawBaseTime(f), fps: f.int(k.falsePositives[0], k.falsePositives[1]), brk: f.pick<Break>(['hash', 'gap', 'unsigned']), analyst: distinct(3, () => username(f)), level, org: core?.org ?? f.pick(['Northwind Health', 'Larkspur County Services', 'Meridian Retail Group']) };
 }
 
 interface Ev { t: number; seq: number; host: number; text: string; role: string }
@@ -36,7 +37,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   let seq = 0;
   const p0 = fa.hosts[fa.p0];
   const t0 = fa.base;
-  E.push({ t: t0, seq: seq++, host: fa.p0, text: 'User opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe', role: 'initial' });
+  E.push({ t: t0, seq: seq++, host: fa.p0, text: `User ${fa.user} opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe`, role: 'initial' });
   E.push({ t: t0 + n.int(1, 4) * MIN, seq: seq++, host: fa.p0, text: `Beacon to ${fa.c2} every 60 s started`, role: 'beacon' });
   let t = t0 + n.int(15, 30) * MIN;
   fa.hosts.forEach((h, i) => {
@@ -49,7 +50,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const fpTexts = ['Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)', 'PsExec used by it.admin under change CHG-2291 (approved)', 'Login from new location: user on approved travel (ticket TRV-118)'];
   for (let i = 0; i < fa.fps; i++) E.push({ t: t0 - n.int(20, 90) * MIN - n.int(0, 59) * SEC, seq: seq++, host: (fa.p0 + 1 + i) % fa.hosts.length, text: fpTexts[i % 3], role: 'fp' });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
-  const A = { id: 'A', kind: 'table' as const, title: level === 3 ? 'EDR alert timeline (each host reports local time; offsets shown)' : 'EDR alert timeline (times UTC)', source: 'EDR console export',
+  const A: Artifact = { id: 'A', kind: 'table' as const, title: level === 3 ? 'EDR alert timeline (each host reports local time; offsets shown)' : 'EDR alert timeline (times UTC)', source: 'EDR console export',
     lines: table(['time', 'host', 'event'], E.map((e) => [fa.hosts[e.host].offset || level === 3 ? iso(e.t, fa.hosts[e.host].offset) : iso(e.t), fa.hosts[e.host].name, e.text])) };
   // Display order in the table is by host clock at L3 (as an export sorted by the raw time string would be), so normalization matters.
   if (level === 3) {

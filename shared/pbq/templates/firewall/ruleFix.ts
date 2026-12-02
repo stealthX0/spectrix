@@ -13,7 +13,7 @@ import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '..
 import { ev, hotspot, multi, rowsTask, single, type Opt } from '../helpers';
 
 interface Facts {
-  variant: 'outage' | 'overpermissive'; a: number; z: { dmz: number; app: number; db: number; users: number; mgmt: number };
+  variant: 'outage' | 'overpermissive'; prefix: string; z: { dmz: number; app: number; db: number; users: number; mgmt: number };
   web: string; jumpPeer: number; app: string[]; db: string; users: string[]; jump: string; vendor: string; scanners: string[]; c2: string; compromised: string;
   base: number; nFp: number; level: Level; org: string;
 }
@@ -21,22 +21,26 @@ interface Facts {
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
-  const a = core ? Number(core.internalNet.split('.')[1]) : f.int(1, 250);
-  const [dmz, app, db, users, mgmt] = f.sample([10, 20, 30, 40, 50, 60, 70, 80], 5);
-  const net = (o: number, h: number) => `10.${a}.${o}.${h}`;
+  const a = f.int(1, 250);
+  const prefix = core ? core.internalNet.split('.').slice(0, 2).join('.') : `10.${a}`;
+  const coreUsers = core ? Number(core.internalNet.split('.')[2]) : -1;
+  const zones = f.sample([10, 20, 30, 40, 50, 60, 70, 80].filter((x) => x !== coreUsers), 5);
+  const [dmz, app, db, mgmt] = zones;
+  const users = core ? coreUsers : zones[4];
+  const net = (o: number, h: number) => `${prefix}.${o}.${h}`;
   const uh = distinct(4, () => f.int(20, 230));
   const nets = f.shuffle(DOC_NETS);
   return {
-    variant: f.chance(0.5) ? 'outage' : 'overpermissive', a, z: { dmz, app, db, users, mgmt },
+    variant: f.chance(0.5) ? 'outage' : 'overpermissive', prefix, z: { dmz, app, db, users, mgmt },
     web: net(dmz, f.int(10, 30)), app: [net(app, f.int(10, 19)), net(app, f.int(20, 29))], db: net(db, f.int(10, 40)),
     users: uh.slice(0, 3).map((h) => net(users, h)), jump: net(mgmt, f.int(5, 20)), jumpPeer: f.int(30, 60), vendor: `${nets[0]}.${f.int(2, 254)}`,
     scanners: [`${nets[1]}.${f.int(2, 120)}`, `${nets[1]}.${f.int(121, 254)}`, `${nets[2]}.${f.int(2, 254)}`], c2: core?.actorIp ?? `${nets[2]}.${f.int(2, 254)}`,
-    compromised: net(users, uh[3]), base: core?.baseTime ?? drawBaseTime(f), nFp: f.int(k.falsePositives[0], k.falsePositives[1]), level,
+    compromised: core ? core.users[0].ip : net(users, uh[3]), base: core?.baseTime ?? drawBaseTime(f), nFp: f.int(k.falsePositives[0], k.falsePositives[1]), level,
     org: core?.org ?? f.pick(['Hollis Manufacturing', 'Meridian Retail Group', 'Larkspur County Services', 'Calder Freight']),
   };
 }
 
-const sub = (fa: Facts, o: number) => `10.${fa.a}.${o}.0/24`;
+const sub = (fa: Facts, o: number) => `${fa.prefix}.${o}.0/24`;
 
 function rulesOf(fa: Facts): FwRule[] {
   const z = fa.z;
@@ -226,7 +230,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { text: 'For containment, a host deny must sit above the staff allow rules; candidates lose points by appending it at the bottom.' },
     ],
     meta: { falsePositives: fa.nFp, mixedFormat: off !== 0 },
-    fingerprint: [`fw-rules:${fa.variant}`, `10.${fa.a}`, fa.compromised, fa.c2],
+    fingerprint: [`fw-rules:${fa.variant}`, fa.prefix, fa.compromised, fa.c2],
   };
 }
 

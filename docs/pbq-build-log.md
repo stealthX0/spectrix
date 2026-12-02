@@ -8,8 +8,8 @@ Spec: `docs/pbq-spec.md` (verbatim). This log records progress, decisions and th
 |---|---|
 | 0 Inspect repo | done |
 | 1 Foundation | done |
-| 2 Breadth (1 template per topic) | in progress |
-| 3 Modes and flow | not started |
+| 2 Breadth (1 template per topic) | done |
+| 3 Modes and flow | in progress (most of it was built in phase 1; see notes) |
 | 4 Depth (2nd/3rd templates) | not started |
 | 5 Hardening and docs | not started |
 
@@ -88,3 +88,16 @@ tests/pbq-*.test.ts, scripts/pbq-sample.ts
 - Decision: ordering items use index-based DOM ids (no option ids in markup before submit).
 - Decision: no pointer-drag for ordering; Up/Down buttons and Alt+Arrow keys are the controls (HTML5 DnD is not used).
 - Tests after phase 1: build OK; `npm test` 2076 tests, 2072 pass, 0 fail (4 todo pre-existing).
+
+### Phase 2 (done)
+- One template per topic, each with an independent text-parsing solver: siem-auth, recon-nmap, win-ps, vuln-triage,
+  intel-attack, ir-p0, fw-rules, malware-sandbox, phish-headers, web-attacks. Engines added: log (auth.log, combined, iptables,
+  SIEM tables), net (Nmap normal/grepable), email (Received chain, Authentication-Results, alignment), firewall edits + required
+  flows, CVSS. Rule tables: IR-1..8 (`rules/ir.ts`), VM-1..8 (`rules/vuln.ts`).
+- `npm run pbq:sample` writes docs/pbq-samples/ (one L2 sample per topic with key, explanations and walkthrough).
+- Mixed chains and the runtime guard are tested (`tests/pbq-mixed-guard.test.ts`). Templates that can share a story
+  were adjusted to use CoreFacts (fw-rules uses the core subnet and host; ir-p0 makes the core user's host Patient Zero).
+- Decisions: Nmap output keeps its real blank line between hosts, so L1/L2 scans show 3 hosts and L3 shows 3 + 1 grepable
+  host (40-line exhibit cap). Answer-leak tests forced several option texts to be rebalanced in length (options naming a
+  line now show "Line N (source)" instead of the payload). The safety scanner no longer treats CLF timestamps as IPv6.
+- Chunk sizes (gzip): PbqPage 43.7 KB; topic chunks 6.0-8.1 KB each.
