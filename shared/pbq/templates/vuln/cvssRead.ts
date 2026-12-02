@@ -9,6 +9,7 @@ import { cells } from '../../engines/log';
 import type { Rng, Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel, optionByText } from '../../solverView';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 const PRODUCTS = ['Help desk app 4.2', 'VPN appliance 9.1', 'Print server 2.0', 'HR portal 7.3', 'Mail relay 3.8', 'Build agent 1.14', 'Wiki engine 5.5', 'Hypervisor 8.0', 'Badge reader firmware 2.1', 'Backup console 6.4', 'Router OS 15.2', 'Document viewer 11.0'];
@@ -22,7 +23,7 @@ const valueText = (m: M, v: string) => (m === 'AV' ? AV_TEXT[v] : VALUE_TEXT[v])
 
 /** Advisory sentences: each states one metric unambiguously. */
 const SAY: Record<M, Record<string, string>> = {
-  AV: { N: 'The flaw can be reached remotely over the network.', A: 'The attacker must be on the same network segment as the target.', L: 'The attacker needs a local session on the host.', P: 'The attacker must touch the device physically.' },
+  AV: { N: 'The flaw can be reached remotely over the network.', A: 'The attacker must be on the same network segment as the target.', L: 'The flaw can only be reached locally on the host, not over the network.', P: 'The attacker must touch the device physically.' },
   AC: { L: 'No special conditions are needed; the attack works reliably.', H: 'Success depends on winning a race condition the attacker does not control.' },
   PR: { N: 'No account is needed.', L: 'A standard user account is needed.', H: 'Administrator rights are needed.' },
   UI: { N: 'No action by any user is required.', R: 'A user must open a crafted file or follow a link.' },
@@ -96,10 +97,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const local = fa.findings.find((x) => x.role === 'local')!;
   const pick3 = (exclude: Finding) => fa.findings.filter((x) => x !== exclude).slice(0, 3);
-  tasks.push(single({ ...tag, id: 'local', exhibitRefs: ['B'], concept: 'cvss-base', prompt: 'Which finding requires the attacker to already have a session on the host?',
-    options: [local, ...pick3(local)].map((x) => ({ id: `l-${x.id}`, text: x.id, why: x === local ? `Correct: ${x.id} is AV:L, so the attacker must already be logged on locally.` : x.v.AV === 'P' ? `${x.id} is AV:P: the attacker needs hands on the device, not a session.` : `${x.id} is AV:${x.v.AV} (${AV_TEXT[x.v.AV]}), so no local session is needed.` })),
+  tasks.push(single({ ...tag, id: 'local', exhibitRefs: ['B'], concept: 'cvss-base', prompt: 'Which finding needs local access to the host, rather than network, adjacent or physical access?',
+    options: [local, ...pick3(local)].map((x) => ({ id: `l-${x.id}`, text: x.id, why: x === local ? `Correct: ${x.id} is AV:L (Local).` : x.v.AV === 'P' ? `${x.id} is AV:P: the attacker needs hands on the device, which is Physical, not Local.` : `${x.id} is AV:${x.v.AV} (${AV_TEXT[x.v.AV]}), so it is reachable without local access.` })),
     correct: `l-${local.id}`,
-    reason: `AV:L means local access is needed: an existing session or a user tricked into running something on the host. ${local.id} is the only AV:L finding.`,
+    reason: `AV:L means the flaw is not reachable over the network: the attacker needs local access (for example a session on the host, or a user tricked into running a file). ${local.id} is the only AV:L finding.`,
     takeaway: 'AV:L = needs local access; AV:P = needs physical access.',
     hints: ['Read the AV value of each vector.', 'Physical access is a different value from local.'],
     evidence: [ev('B', bL((x) => x === local))], plausible: fa.findings.some((x) => x.role === 'phys') ? [`l-${fa.findings.find((x) => x.role === 'phys')!.id}`].filter((id) => [local, ...pick3(local)].some((x) => `l-${x.id}` === id)) : [] }, o));
@@ -108,7 +109,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(single({ ...tag, id: 'scope', exhibitRefs: ['B'], concept: 'cvss-base', prompt: 'Which finding can affect resources beyond the vulnerable component itself?',
     options: [scope, ...pick3(scope)].map((x) => ({ id: `s-${x.id}`, text: x.id, why: x === scope ? `Correct: ${x.id} has S:C (scope changed).` : `${x.id} has S:U; its impact stays within the vulnerable component.` })),
     correct: `s-${scope.id}`,
-    reason: 'Scope Changed (S:C) means exploitation affects components beyond the vulnerable one, such as a browser user hit by stored XSS or a host reached from a guest. It also raises the score.',
+    reason: 'Scope Changed (S:C) means exploitation affects components beyond the vulnerable one, such as a browser user hit by stored XSS or a host reached from a guest VM. It usually raises the score as well.',
     takeaway: 'S:C = impact crosses a security boundary.',
     hints: ['Look for the S metric in each vector.', 'Only one finding has S:C.'],
     evidence: [ev('B', bL((x) => x === scope))], plausible: [`s-${pick3(scope)[0].id}`] }, o));
@@ -166,19 +167,19 @@ function solve(seg: SolverView): SolverResult {
   for (const x of rows) if (!x.v || baseScore(x.v) !== x.base) problems.push(`${x.id} score mismatch`);
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const me = t('metrics'); if (me) keys.metrics = { rows: Object.fromEntries((me.rows ?? []).map((row) => { const m = (Object.keys(ROW_LABEL) as M[]).find((k) => ROW_LABEL[k] === row.label)!; return [row.id, `m-${valueText(m, adv[m]!).toLowerCase()}`]; })) };
+  const me = t('metrics'); if (me) keys.metrics = { rows: Object.fromEntries((me.rows ?? []).map((row) => { const m = (Object.keys(ROW_LABEL) as M[]).find((k) => ROW_LABEL[k] === row.label)!; return [row.id, choiceByLabel(me, valueText(m, adv[m]!))!]; })) };
   const idOf = (text: string) => text.split(' ')[0];
   const find = (text: string) => rows.find((x) => x.id === idOf(text))!;
   const re = t('remote'); if (re) keys.remote = { ids: re.options.filter((op) => { const v = find(op.text).v; return v.AV === 'N' && v.PR === 'N' && v.UI === 'N'; }).map((op) => op.id) };
   const lo = t('local'); if (lo) keys.local = { ids: lo.options.filter((op) => find(op.text).v.AV === 'L').map((op) => op.id) };
   const sc = t('scope'); if (sc) keys.scope = { ids: sc.options.filter((op) => find(op.text).v.S === 'C').map((op) => op.id) };
-  const bd = t('bands'); if (bd) keys.bands = { rows: Object.fromEntries((bd.rows ?? []).map((row) => [row.id, `b-${severity(find(row.label).base).toLowerCase()}`])) };
-  const gr = t('group'); if (gr) keys.group = { ids: [gr.options.find((op) => op.text === 'Temporal')!.id] };
+  const bd = t('bands'); if (bd) keys.bands = { rows: Object.fromEntries((bd.rows ?? []).map((row) => [row.id, choiceByLabel(bd, severity(find(row.label).base))!])) };
+  const gr = t('group'); if (gr) keys.group = { ids: [optionByText(gr, 'Temporal')!] };
   return { keys, problems };
 }
 
 export const cvssRead: PbqTemplate<Facts> = {
-  id: 'vuln-cvss', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
+  id: 'vuln-cvss', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
   concepts: ['cvss-base'],
   variants: ['adv-nu', 'adv-nc', 'adv-au', 'adv-ac', 'adv-lu', 'adv-lc'], provides: [], accepts: [],
   drawFacts, build, solve,
