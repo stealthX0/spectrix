@@ -111,7 +111,7 @@ export function evidenceSupportProblems(pbq: GeneratedPbq): string[] {
   const art = new Map(pbq.artifacts.map((a) => [a.id, a]));
   for (const t of pbq.tasks) {
     if ((t.type !== 'single' && t.type !== 'multi') || !t.evidenceRefs.length) continue;
-    const evText = t.evidenceRefs.flatMap((e) => e.lines.map((l) => art.get(e.artifactId)?.lines[l - 1] ?? '')).join('\n');
+    const evText = t.evidenceRefs.flatMap((e) => e.lines.map((l) => art.get(e.artifactId)?.lines[l - 1] ?? '')).join('\n').replace(/\[\.\]/g, '.').replace(/\bhxxp/g, 'http');
     for (const id of t.key.ids ?? []) {
       const text = t.options.find((o) => o.id === id)?.text ?? '';
       // Only options that ARE a value (or start with one), not prose that happens to mention one.
