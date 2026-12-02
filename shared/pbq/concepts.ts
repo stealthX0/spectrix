@@ -45,6 +45,9 @@ export const CONCEPTS: readonly ConceptCard[] = [
   C('patient-zero', 'Finding Patient Zero', 'The first host to show the initial-access event, after timestamps are normalized to one zone, is Patient Zero. Later hosts usually show lateral-movement artifacts that point back to it.'),
   C('order-of-volatility', 'Order of volatility', 'Collect the most volatile evidence first: CPU registers and cache, memory (RAM), network state and running processes, temporary files, disk, then remote logs and archived media.'),
   C('chain-of-custody', 'Chain of custody', 'Every transfer of evidence is recorded: who, when, why, and a hash proving it did not change. A gap or a missing hash can make evidence inadmissible.'),
+  C('dns-tunneling', 'DNS tunneling', 'Tools hide data in DNS names: long, random-looking labels that never repeat, under one domain the operator controls, often asking for TXT, NULL or CNAME records that can carry replies. Reputation and telemetry services also use hashed labels, so check documented services first. Sinkhole the domain and force DNS through internal resolvers.'),
+  C('scan-detection', 'Detecting port scans', 'Many connection attempts from one source in seconds, mostly dropped, is a scan. Vertical scans try many ports on one host; horizontal sweeps try one port on many hosts. Approved scanners, monitoring and backup agents look similar, so check documented sources, then see which probes were accepted.'),
+  C('attack-surface', 'External attack surface', 'Compare what passive sources (certificate transparency, passive DNS) reveal with the asset inventory. Unlisted hosts are shadow IT with no owner or patching. A CNAME pointing to a provider resource that no longer exists is dangling: whoever claims it can serve content under your name, so remove the record.'),
 ];
 
 export const conceptCard = (id: string): ConceptCard | undefined => CONCEPTS.find((c) => c.id === id);
