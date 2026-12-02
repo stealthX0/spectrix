@@ -6,11 +6,12 @@ Everything below is **to verify against official sources (Microsoft docs, MITRE 
 
 | Log | ID | Meaning | Used in |
 |---|---|---|---|
-| Security | 4624 | An account was successfully logged on | siem/authAttack, windows/psPersistence |
+| Security | 4624 | An account was successfully logged on | siem/authAttack, windows/psPersistence, windows/servicePersist |
 | Security | 4625 | An account failed to log on | siem/authAttack |
 | Security | 4648 | A logon was attempted using explicit credentials | (constants table only) |
 | Security | 4672 | Special privileges assigned to new logon | windows/psPersistence |
 | Security | 4688 | A new process has been created | windows/psPersistence |
+| Security | 4697 | A service was installed in the system | windows/servicePersist |
 | Security | 4698 | A scheduled task was created | windows/psPersistence |
 | Security | 4720 | A user account was created | windows/psPersistence |
 | Security | 4732 | A member was added to a security-enabled local group | windows/psPersistence |
@@ -20,6 +21,7 @@ Everything below is **to verify against official sources (Microsoft docs, MITRE 
 | Security | 4776 | The computer attempted to validate the credentials for an account | (constants table only) |
 | Security | 1102 | The audit log was cleared | intel/attackMap |
 | System | 7045 | A service was installed in the system | windows/psPersistence |
+| System | 7036 | A service entered the running or stopped state | windows/servicePersist |
 | PowerShell | 4104 | Script block logging | windows/psPersistence |
 | Sysmon | 1 | Process creation | (constants table only) |
 | Sysmon | 3 | Network connection | (constants table only) |
@@ -145,6 +147,51 @@ Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0
 - **Finding Patient Zero** (`patient-zero`): The first host to show the initial-access event, after timestamps are normalized to one zone, is Patient Zero. Later hosts usually show lateral-movement artifacts that point back to it.
 - **Order of volatility** (`order-of-volatility`): Collect the most volatile evidence first: CPU registers and cache, memory (RAM), network state and running processes, temporary files, disk, then remote logs and archived media.
 - **Chain of custody** (`chain-of-custody`): Every transfer of evidence is recorded: who, when, why, and a hash proving it did not change. A gap or a missing hash can make evidence inadmissible.
+- **DNS tunneling** (`dns-tunneling`): Tools hide data in DNS names: long, random-looking labels that never repeat, under one domain the operator controls, often asking for TXT, NULL or CNAME records that can carry replies. Reputation and telemetry services also use hashed labels, so check documented services first. Sinkhole the domain and force DNS through internal resolvers.
+- **Detecting port scans** (`scan-detection`): Many connection attempts from one source in seconds, mostly dropped, is a scan. Vertical scans try many ports on one host; horizontal sweeps try one port on many hosts. Approved scanners, monitoring and backup agents look similar, so check documented sources, then see which probes were accepted.
+- **External attack surface** (`attack-surface`): Compare what passive sources (certificate transparency, passive DNS) reveal with the asset inventory. Unlisted hosts are shadow IT with no owner or patching. A CNAME pointing to a provider resource that no longer exists is dangling: whoever claims it can serve content under your name, so remove the record.
+- **Unquoted service paths** (`unquoted-path`): If a service path contains spaces and is not in quotes, Windows tries each space-separated prefix as a program (C:Program.exe first). A user who can write to one of those folders gets code run with the service account, often LocalSystem. Quote the path and restrict folder permissions.
+- **Process tree anomalies** (`process-tree`): Core Windows processes have fixed locations and parents: services.exe starts svchost.exe, wininit.exe starts lsass.exe and services.exe, all from System32. A system name in the wrong folder, a web server spawning a shell, or anything dumping LSASS memory stands out once you know the normal tree.
+- **Credentialed scanning** (`credentialed-scan`): An unauthenticated scan judges only what services reveal over the network, such as banners. A credentialed scan (or an agent) logs on and reads installed package versions and settings, confirming or clearing banner findings and finding local flaws. Use a dedicated least-privilege account with a vaulted secret.
+- **Pyramid of Pain** (`pyramid-of-pain`): Indicator types ranked by how hard they are for an adversary to change: hash values, IP addresses, domain names, network and host artifacts, tools, then TTPs at the top. Blocking hashes or IPs costs the attacker little; detecting behaviour (TTPs) forces real change and lasts longer.
+- **Traffic Light Protocol (TLP 2.0)** (`tlp`): TLP labels limit sharing. RED: only the people it was given to. AMBER+STRICT: your own organization only. AMBER: your organization and its clients, on a need-to-know basis. GREEN: your wider community, not public channels. CLEAR: no limit.
+- **Intelligence types and sources** (`intel-types`): Strategic intelligence informs leaders about trends and risk; operational describes specific campaigns and actor behaviour; tactical is indicators and signatures for tools. Sources can be open source (public), ISACs (sector sharing), commercial (paid) or internal (your own incidents), each with different trust and sharing rules.
+- **Threat actor types** (`threat-actors`): Nation-states seek intelligence with bespoke tools and long, quiet access. Organized crime wants money (ransomware, fraud). Hacktivists want publicity for a cause. Insiders misuse trusted access. Unskilled attackers run public tools unchanged. Motive and capability, not the attack type alone, point to the actor.
+- **Insider threat indicators** (`insider-threat`): Watch for access that does not fit the role, bulk collection before leaving, disabling monitoring, and moving data to personal email, cloud or USB. Late work or large reads are normal when the role, a schedule or an approval explains them.
+- **Threat hunting** (`threat-hunting`): Hunting assumes an adversary may already be present undetected. Start from a testable hypothesis drawn from intelligence about behaviour (for example, updater-named scheduled tasks launching beacons), search the data to confirm or refute it, and turn findings into new detections.
+- **Impossible travel and MFA fatigue** (`impossible-travel`): Two successful sign-ins for one account from places too far apart for the time between them suggest a stolen credential. VPN and proxy egress points or a home sync client during travel explain many alerts. A run of denied MFA pushes before an approval points to MFA fatigue; phishing-resistant MFA prevents it.
+- **Incident response metrics** (`ir-metrics`): Time to detect (dwell time) runs from first malicious activity to detection; time to contain from detection to containment; time to recover to full restoration. Exclude false positives, normalize time zones before subtracting, and compare each incident with the target for its own severity.
+- **Incident communication and reporting** (`ir-reporting`): Tailor the message: executives get impact and decisions, engineers get IOCs and steps, the public gets an approved statement through PR, regulators get formal notice within legal deadlines, and legal counsel is involved early. Lessons-learned reports are blameless: root cause, timeline, recommendations with owners.
+- **Egress filtering** (`egress-filtering`): Outbound traffic needs an allow list too: only named servers send mail, DNS or time queries to the internet, and staff browse on 80/443. Workstations sending SMTP, SMB, IRC or DNS directly out suggest malware. A leftover allow-all rule defeats the list; remove it and let the default deny work.
+- **Ransomware on shared drives** (`ransomware`): Ransomware on one PC encrypts every share its user can write to: a burst of renames to a new extension and ransom notes from one client session. Shadow copy deletion and disabled recovery come first. Disable the account, isolate the host, then restore from offline backups once the source is clean.
+- **Static malware analysis** (`static-analysis`): Without running a file: magic bytes show its real type (MZ for Windows executables), section entropy near 8 with a tiny import table shows packing, imported APIs reveal capabilities such as keylogging or injection, and strings give specific IOCs like C2 URLs and mutexes. Run samples only in an isolated sandbox.
+- **Malicious attachment techniques** (`attachment-analysis`): Attackers hide payloads behind double extensions, build files in the browser with HTML smuggling, send encrypted archives with the password in the body to dodge scanning, wrap shortcuts in ISO images, or use unsigned macros. Judge by true content and sender; block risky types by real file type, including inside containers.
+- **Analysing phishing links** (`url-analysis`): Read host names right to left: the registered domain decides who controls the link. Brands in subdomains, extra words (combosquatting), swapped characters (typosquatting), punycode, open redirects and shorteners all hide the real destination. Compare display text with the target, defang links to share them, and visit them only in a sandbox.
+- **Fixing web application flaws** (`web-remediation`): Fix the root cause: parameterized queries for SQL injection, context-aware output encoding for XSS, server-side authorization per object for IDOR, anti-CSRF tokens, Secure and HttpOnly cookies, outbound allow-lists for SSRF, canonical paths for traversal. Check scanner evidence for false positives, and retest after fixing.
+- **Insecure direct object references** (`idor`): When an API returns objects by ID without checking that the caller owns them, anyone can walk the IDs and read other users' data. In logs it shows as one session requesting many distinct IDs with 200s. Fix it with a server-side ownership check on every request; random IDs or rate limits only slow it down.
+
+## Facts used by the Phase 4 templates (to verify)
+
+- TLP 2.0 audiences (intel/feedTriage): RED named recipients only; AMBER+STRICT own organization; AMBER own organization and its clients on a need-to-know basis; GREEN community, not public; CLEAR public.
+- Pyramid of Pain order (intel/feedTriage, intel/actors): hash values, IP addresses, domain names, network/host artifacts, tools, TTPs.
+- Intelligence types (strategic / operational / tactical) and source types (open source, ISAC, commercial, internal): intel/feedTriage.
+- Threat actor typical capability order used as a judgment item: unskilled < hacktivist < organized crime < nation-state (intel/actors). Insiders are not ranked.
+- Normal Windows parents (windows/procTree): smss.exe → wininit.exe and winlogon.exe; wininit.exe → services.exe and lsass.exe; services.exe → svchost.exe; svchost.exe → taskhostw.exe; IIS w3wp.exe under the WAS svchost. comsvcs.dll MiniDump against the LSASS PID as the credential-dump example.
+- Unquoted service path behaviour (windows/servicePersist): Windows tries each space-separated prefix of an unquoted path.
+- Magic bytes (malware/staticAnalysis): MZ 4D 5A, %PDF 25 50 44 46, ZIP/OOXML 50 4B 03 04, JPEG FF D8 FF; base64 of MZ starts "TVq". Packing judged by section entropy near 8 and a two-function import table (UPX section names).
+- CVSS v3.1 qualitative ratings and the temporal group holding Exploit Code Maturity (vuln/cvssRead); advisory sentences map one-to-one to metrics.
+- Debian/Ubuntu package revisions and backports (vuln/credScan): fixed revisions are compared numerically on the last component; version strings are fictional.
+- OWASP Top 10 (2021) categories as used by web/remediation: SQL injection and XSS under Injection; IDOR, CSRF and path traversal under Broken Access Control; cookie flags under Security Misconfiguration; SSRF as its own category. CSRF and traversal mappings especially need checking.
+- Root-cause fixes per web flaw (web/remediation, web/idor) and WAF virtual patching as the VM-6 compensating control.
+- DNS tunneling tells and record types TXT/NULL/CNAME (siem/dnsTunnel); reputation lookups encoding hashes in DNS labels as a known false positive.
+- Subdomain takeover via dangling CNAME and passive sources (recon/surface): certificate transparency, WHOIS, passive DNS, search engines.
+- Scan shapes (recon/scanDetect): vertical = many ports on one host; horizontal = one port on many hosts.
+- Impossible travel (ir/cloudAccount): approximate city coordinates in the template, 900 km/h threshold; MFA fatigue and FIDO2 as the preventive control.
+- IR metrics definitions and SLA targets (ir/metrics) are the scenario's own policy (Critical 4 h, High 8 h, Medium 24 h), not an industry standard. Stakeholder communication rows touch the Reporting and Communication domain but the tasks are tagged Incident Response and Management.
+- Ransomware precursors (malware/ransomware): vssadmin delete shadows, bcdedit recoveryenabled no.
+- Attachment techniques (phishing/attachments): double extension, HTML smuggling, encrypted archive with the password in the body, ISO containing an LNK, unsigned macros. Link techniques (phishing/urls): typosquatting, combosquatting, brand-as-subdomain, punycode, open redirect, shorteners; defanging as hxxps and [.].
+- Egress policy items (firewall/egress): workstation SMTP as a spam-bot sign; forcing DNS through internal resolvers.
+- Segmentation (firewall/segmentDesign): DMZ placement, jump host administration, micro-segmentation for east-west traffic, guest Wi-Fi isolation.
 
 ## Other content decisions to review
 

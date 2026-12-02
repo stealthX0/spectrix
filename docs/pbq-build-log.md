@@ -167,9 +167,52 @@ pointer drag. Mixed chains only include templates marked mixable. Hints cost 10%
 **How to run.** `npm install`, `npm run build`, then serve as usual (`npm run dev` for the UI); open `/pbq`.
 `npm run test:pbq` (or `PBQ_SEEDS=50 npm run test:pbq`) for the PBQ tests; `npm run pbq:sample` to regenerate samples.
 
-## Remaining (for a later session)
-1. Phase 4: second and third templates for each topic (Phase 2 order), each with 2+ structural variants, phrasing pools,
-   solver and manifest entry; candidates from the spec's topic bank (password spray already a variant; impossible travel,
-   cloud console anomaly, DNS tunneling, credentialed vs non-credentialed scan diff, service persistence, IOC feed-only,
-   order of volatility drills, segmentation design, attachment-based phishing, remediation choice for web findings).
-2. Optional: simulated terminal question type; PRACTICE quick-reference panel; pointer drag for ordering.
+## Follow-up session: Phase 4 completed and optional items
+
+All of this was added after the final report above, which is kept as written.
+
+- **19 new templates (30 in total, three per topic)**, each with 2+ structural variants, 4+ intros and 3+ contexts, an
+  independent text-parsing solver, a documented false-positive pool sized by the level knobs and L3 mixed formats:
+  - SIEM: `siem-dns` (DNS tunneling vs reputation lookups, telemetry and browser probes).
+  - Recon: `recon-scan` (vertical/horizontal scans in iptables and IDS lines; active vs passive), `recon-surface`
+    (CT and passive DNS vs inventory: shadow IT, dangling CNAME takeover).
+  - Windows: `win-service` (service persistence, installer from 4697, unquoted service path), `win-proc` (process tree:
+    masquerading svchost, LSASS MiniDump or a web shell under w3wp).
+  - Vulnerability: `vuln-cvss` (advisory wording to metrics, vector reading, rating bands, temporal group),
+    `vuln-cred` (credentialed vs non-credentialed scans, backports compared numerically, scan account, agents).
+  - Threat intel: `intel-feed` (feed policy by confidence/age/shared infrastructure, Pyramid of Pain, TLP 2.0, intel and
+    source types), `intel-actor` (actor types and motives, capability order, insider indicators, hunt hypothesis).
+  - IR: `ir-cloud` (impossible travel after MFA fatigue, audit log persistence, response order, FIDO2),
+    `ir-metrics` (time to detect, dwell time, mean time to contain without false positives, SLA breach, comms, report).
+  - Firewall: `fw-egress` (allow-all egress rule, violations, fix simulated with the first-match engine),
+    `fw-segment` (zone placement hotspot, design allow/deny, observed-flow audit, jump host, micro-segmentation).
+  - Malware: `mal-ransom` (SMB audit renames and notes, shadow-copy deletion, response order),
+    `mal-static` (magic bytes incl. base64 at L3, packing by entropy and imports, API capabilities, specific IOCs).
+  - Phishing: `phish-attach` (double extension, HTML smuggling, encrypted archive, ISO+LNK, macros vs narrow exceptions),
+    `phish-url` (typo/combo squatting, brand subdomain, punycode, open redirect, shortener; defanged links at L3).
+  - Web app: `web-remed` (root-cause fixes, scanner false positives, VM-6 interim control, OWASP category, retest),
+    `web-idor` (sequential invoice IDs, exposure count, ownership check, detection).
+  New templates are not mixable (`mixable: false`, empty provides/accepts), so the existing Mixed chains are unchanged.
+- **Simulated terminal question type** (`terminal`): `shared/pbq/terminal.ts` parses a small command subset with pipes
+  (ls, cat, fixed-string grep with -i/-v/-c, head, tail, wc -l, sort -r/-n, uniq -c, cut -d -f, awk '{print $N}'); no
+  eval, no user-supplied regular expressions, capped input, pipeline length and output. Answers are typed and compared
+  after trimming, lower-casing and collapsing spaces. Used by `siem-dns` (query count) and `web-idor` (exposure count).
+  Wired through types, scoring, validation, the guard, drafts, toPublic, the debrief text and the UI (`Terminal.tsx`).
+- **Practice-only quick reference** (`shared/pbq/quickRef.ts`, `QuickRef.tsx`): Windows event IDs from the constants
+  table, CVSS v3.1 metric values and ratings, ATT&CK tactic order, with a filter. Event IDs 4697 and 7036 were added to
+  the constants (used by `win-service`).
+- **Pointer drag for ordering**: a drag handle using pointer capture (mouse, pen, touch), alongside Up/Down buttons and
+  Alt+Arrow keys; the HTML5 drag-and-drop API is not used.
+- Answer-leak checks forced several option texts to be rebalanced (for example shorter correct options); ATT&CK
+  technique IDs outside the vetted constants table were removed from template text.
+- Tests: `tests/pbq-terminal.test.ts` (commands, limits, scoring, guard, validation, drafts, render safety) and
+  `tests/pbq-quickref.test.ts`. `npm run test:pbq`: all suites pass with 300 seeds (~25 s) and `PBQ_SEEDS=50`.
+  `npm test`: 2407 tests, 2403 pass, 0 fail, 4 todo (pre-existing). Build passes; topic chunks 15-17.5 KB gzip,
+  PbqPage 53.7 KB gzip (all under the 60 KB target).
+- Headless Chromium at 360 and 1280 px: terminal commands and a typed answer scored correct, quick reference and filter,
+  ordering by mouse drag; no console errors, no horizontal scroll. Touch drag and screen readers are on the manual QA list.
+- Content to verify for the new templates is listed in `docs/pbq-content-review.md` ("Facts used by the Phase 4
+  templates"); `docs/pbq-samples/` now has one sample per template.
+
+**Known limitations now.** New templates do not take part in Mixed chains. The terminal is a teaching subset, not a
+shell (no regular expressions, no redirection, no variables). Ordering drag is untested on real touch devices.

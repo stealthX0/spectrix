@@ -127,10 +127,12 @@ function Ordering({ task, answer, onAnswer, disabled, feedback }: QProps) {
   // Pointer drag (mouse, pen or touch) via pointer capture on the handle; not the HTML5 drag-and-drop API.
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
-  const targetAt = (y: number) => {
+  /** Index the dragged item lands on: the number of other items whose midpoint is above the pointer. */
+  const targetAt = (y: number, from: number) => {
     const items = Array.from(listRef.current?.children ?? []) as HTMLElement[];
-    for (let k = 0; k < items.length; k++) { const r = items[k].getBoundingClientRect(); if (y < r.top + r.height / 2) return k; }
-    return Math.max(0, items.length - 1);
+    let c = 0;
+    items.forEach((el, k) => { if (k === from) return; const r = el.getBoundingClientRect(); if (r.top + r.height / 2 < y) c++; });
+    return c;
   };
   const moveTo = (from: number, to: number) => {
     if (from === to) return;
@@ -145,13 +147,13 @@ function Ordering({ task, answer, onAnswer, disabled, feedback }: QProps) {
       {!answer?.ids?.length && !disabled && <Btn kind="ghost" onClick={() => onAnswer({ ids: order })}>Keep this order as my answer</Btn>}
       <ol ref={listRef} className="space-y-2">
         {order.map((id, i) => (
-          <li key={id} className={`flex items-center gap-2 rounded-xl border p-2 ${drag?.from === i ? 'border-teal bg-teal/10 opacity-70' : drag && drag.to === i ? 'border-teal' : 'border-line2'}`}>
+          <li key={id} className={`flex items-center gap-2 rounded-xl border p-2 ${drag?.from === i ? 'border-teal bg-teal/10 opacity-70' : drag && drag.to !== drag.from && drag.to === i ? 'border-teal' : 'border-line2'}`}>
             {!disabled && (
               <span
                 aria-hidden="true"
                 title="Drag to reorder"
                 onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDrag({ from: i, to: i }); }}
-                onPointerMove={(e) => { if (drag) { const to = targetAt(e.clientY); if (to !== drag.to) setDrag({ from: drag.from, to }); } }}
+                onPointerMove={(e) => { if (drag) { const to = targetAt(e.clientY, drag.from); if (to !== drag.to) setDrag({ from: drag.from, to }); } }}
                 onPointerUp={() => { if (drag) { moveTo(drag.from, drag.to); setDrag(null); } }}
                 onPointerCancel={() => setDrag(null)}
                 className="flex min-h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-lg text-muted hover:bg-white/[.05] active:cursor-grabbing"

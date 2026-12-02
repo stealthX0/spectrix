@@ -28,6 +28,8 @@ shared/pbq/                 pure TypeScript, compiled by the app AND worker tsco
   registry.ts, manifest.ts  static import map (one chunk per topic) and the static template manifest
   core.ts                   drawCoreFacts for Mixed chains
   scoring.ts, public.ts     partial credit; toPublic() projection
+  terminal.ts               simulated terminal: fixed-string grep, head/tail, wc -l, sort, uniq, cut, awk '{print $N}', pipes
+  quickRef.ts               Practice-only quick reference (event IDs, CVSS metric values, ATT&CK tactic order)
   storage.ts, progress.ts, run.ts, lists.ts, importExport.ts, storeKeys.ts   persistence (injected key/value store)
   state.ts, run.ts          pure reducers (answers, hints, flags, marks, navigator, mock sequencing)
   select.ts                 template/chain/mock selection, Retry weak
@@ -38,7 +40,7 @@ shared/pbq/                 pure TypeScript, compiled by the app AND worker tsco
   engines/                  time, pools, log, net (Nmap), email, cvss, firewall
   templates/<topic>/        topic-<topic>.ts (chunk entry) + one file per template
 src/pages/PbqPage.tsx       page shell, error boundary, URL params, leave guards
-src/pages/pbq/*             Landing, RunView, ExhibitViewer, TaskCard, Questions, Debrief, History, SettingsDialog, useLab
+src/pages/pbq/*             Landing, RunView, ExhibitViewer, TaskCard, Questions, Terminal, QuickRef, Debrief, History, SettingsDialog, useLab
 src/lib/pbq/*               browser bindings (localStorage KV, entropy, session), lazy-load with retry, PBQ building
 ```
 
@@ -88,6 +90,15 @@ Writes are read-modify-write at save time; the page listens to the `storage` eve
 attempts and retries, and the debrief says once that data was trimmed. "Clear all PBQ data" (History) removes every
 `spectrix.pbq.*` key. The session (covered topics, count for the every-third-PBQ check-in) lives in `sessionStorage`.
 
+## Question types
+
+single, multi, dropdown, order, match, hotspot and terminal. Ordering uses Up/Down buttons, Alt+Arrow keys and pointer
+drag on a handle (pointer capture, so it works with mouse, pen and touch; the HTML5 drag-and-drop API is not used).
+Terminal tasks show a small shell over the task's exhibits (`exhibit_a.txt`, ...): commands are parsed by
+`shared/pbq/terminal.ts`, nothing is evaluated, `grep` matches fixed text (no user-supplied regular expressions), input,
+pipeline length and output are capped, and the typed answer is compared after trimming, lower-casing and collapsing
+spaces. The terminal is hidden after submit. The Practice-only quick reference opens from the PBQ header.
+
 ## Adding a template
 
 1. Create `shared/pbq/templates/<topic>/<name>.ts` exporting a `PbqTemplate`: `drawFacts` (facts stream only),
@@ -95,6 +106,8 @@ attempts and retries, and the debrief says once that data was trimmed. "Clear al
    Use only constants from `shared/pbq/constants/` and safe data (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, RFC1918,
    2001:db8::/32, `.test` / `.example` / `.invalid` / example.com/.net/.org).
 2. Judgment tasks: derive the key from `rules/*.ts` and cite the rule ids; every distractor must violate a rule.
+   For a typed answer worked out with the simulated terminal, use `terminalTask` (key `{ text }`, an `answerHint` such as
+   "a number", and a hint that shows a working pipeline); the solver must produce the same text from the exhibit.
 3. Give at least 4 intros and 3 contexts (phrase stream) and 2+ structural variants; honour `DIFFICULTY[level]`
    (false-positive range, plausible distractors, mixed time zones or formats at L3 with labelled offsets).
 4. Register it in `templates/<topic>/topic-<topic>.ts` and add a matching entry to `shared/pbq/manifest.ts`.

@@ -2,7 +2,9 @@
 
 Automated checks ran in Node (unit, property and render tests) and a scripted headless-Chromium smoke run of the built app
 (360 px and 1280 px: landing, sample, a topic, Mixed, exit + resume card, exam via URL params, review screen, History,
-starting a mock; no console errors, no external requests, no horizontal scroll). Everything below still needs a person,
+starting a mock; no console errors, no external requests, no horizontal scroll). A second scripted run covered the
+terminal question type (commands, typed answer scored correct), the quick reference with its filter, and ordering by
+mouse drag, at 360 px and 1280 px. Everything below still needs a person,
 on real devices and assistive technology.
 
 ## Layout and theme
@@ -26,6 +28,9 @@ on real devices and assistive technology.
 - [ ] Dropdown per row: native select on touch devices, 16 px font (no zoom on iOS).
 - [ ] Click-to-match: tap an item then a category; Clear works; keyboard only works.
 - [ ] Ordering: Up/Down buttons by tap; Alt+Up/Down on a focused item; "Keep this order as my answer".
+- [ ] Ordering by drag: drag the ⠿ handle with a finger on a phone and with a pen; the page does not scroll while dragging; the drop position matches the highlighted row.
+- [ ] Terminal: on-screen keyboard does not cover the command line; Up/Down recall history; long lines scroll inside the terminal; quotes and pipes work; `help` and `clear`; the n/p/f shortcuts are ignored while typing a command; the terminal disappears after submit and the debrief shows the typed answer against the key.
+- [ ] Quick reference: button only in Practice; filter, Escape and focus return work; screen reader reads the definition list sensibly.
 - [ ] Hotspot: tap diagram boxes (≥ 44 px) and use the list below the diagram; both stay in sync.
 - [ ] Line marks: tap a line number to mark/unmark (◆); marks survive a refresh.
 - [ ] Copy button copies; if clipboard access is blocked, the exhibit text is selected instead.

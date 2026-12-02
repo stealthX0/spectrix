@@ -107,7 +107,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'k-webshell', text: 'Server-side web shell', why: fa.kind === 'webshell' ? 'Correct: the web server worker spawns a shell that runs commands.' : 'The web worker process has no unexpected children.' },
       { id: 'k-inject', text: 'Injection into explorer.exe', why: 'There is no sign of code injected into explorer.exe in a process list like this.' },
     ], correct: `k-${fa.kind}`,
-    reason: fa.kind === 'masq' ? 'The name is legitimate but the folder and parent are not: masquerading (ATT&CK T1036).' : fa.kind === 'dump' ? 'Dumping LSASS memory to collect hashes and tickets is OS credential dumping (T1003.001).' : 'A shell under the web server process means commands arrive through the web application: a web shell (T1505.003).',
+    reason: fa.kind === 'masq' ? 'The name is legitimate but the folder and parent are not: masquerading.' : fa.kind === 'dump' ? 'Dumping LSASS memory to collect hashes and tickets is OS credential dumping.' : 'A shell under the web server process means commands arrive through the web application: a web shell.',
     takeaway: 'Name the technique from what the process does, not from its name.',
     hints: ['What does the command line or location tell you?', 'Who is the parent?'],
     evidence: [ev('A', aL((p) => p.role === 'bad'))], plausible: [fa.kind === 'dump' ? 'k-masq' : 'k-dump'] }, o));
