@@ -29,4 +29,5 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'fw-egress', version: 1, topic: 'firewall', name: 'Egress filtering and an allow-all rule', concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'fw-segment', version: 1, topic: 'firewall', name: 'Segmentation design and flow audit', concepts: ['segmentation', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'mal-ransom', version: 1, topic: 'malware', name: 'Ransomware on a file server', concepts: ['ransomware', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
+  { id: 'mal-static', version: 1, topic: 'malware', name: 'Magic bytes, packing, imports and strings', concepts: ['static-analysis', 'ioc-extraction'], provides: [], accepts: [], mixable: false },
 ];
