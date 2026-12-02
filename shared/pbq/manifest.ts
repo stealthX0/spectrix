@@ -5,5 +5,6 @@ export interface ManifestEntry { id: string; version: number; topic: TopicId; na
 
 export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'vuln-triage', version: 1, topic: 'vuln', name: 'Scanner findings triage with asset context', concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'], provides: ['vuln-host'], accepts: [], mixable: false },
+  { id: 'fw-rules', version: 1, topic: 'firewall', name: 'First-match rule analysis, fix and containment', concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'], mixable: true },
   { id: 'siem-auth', version: 1, topic: 'siem', name: 'Brute force or password spray, then success', concepts: ['brute-force-success', 'password-spray', 'false-positive-triage', 'log-correlation', 'time-normalization', 'alert-priority'], provides: ['compromised-account', 'attacker-ip'], accepts: ['phish-credentials'], mixable: true },
 ];
