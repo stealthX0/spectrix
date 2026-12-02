@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Suspected DNS tunneling
 
-Code: `siem-dns@2/20251/2` · template siem-dns@2 · variant txt-hex · self-check: passed
+Code: `siem-dns@3/20251/2` · template siem-dns@3 · variant txt-hex · self-check: passed
 
 Intel reported a tool that hides data in DNS queries. Brightwater Credit Union has an office with its own resolver in another time zone.
 
@@ -117,34 +117,30 @@ Use the terminal: how many queries did 172.20.4.73 send under auth-relay.test?
 
 Evidence: A:3,5,6,7,8,13,19,22
 
-## Task 4 (multi, 1 pt, DNS tunneling)
+## Task 4 (single, 1 pt, Containment vs eradication)
 
-Which characteristics of the suspect queries indicate tunneling? Select 3.
+What should happen first for WS-SAL-073?
 
-- Labels of 36+ random-looking characters
-- The responses return NOERROR
-- Every query name is different
-- The queries use UDP port 53
-- TXT record type requested
-- They go through the internal resolver
+- Unplug WS-SAL-073 and switch it off
+- Reimage WS-SAL-073 from the gold image now
+- Keep watching WS-SAL-073 for another day
+- Isolate WS-SAL-073 with the EDR agent
 
-**Key:** Labels of 36+ random-looking characters, Every query name is different, TXT record type requested
+**Key:** Isolate WS-SAL-073 with the EDR agent
 
-**Why:** Tunneling tools split data into encoded chunks, so names are long, random and never repeat, and they ask for record types that return data. Port, rcode and the resolver used are the same for normal traffic.
+**Why:** Isolation stops the exfiltration immediately while the host stays powered on for memory capture; the domain block and a hunt for other clients follow.
 
 **Per option / row:**
-- Labels of 36+ random-looking characters: Correct: data is encoded into the labels, so they are long and high-entropy.
-- The responses return NOERROR: Most normal lookups succeed with NOERROR too.
-- Every query name is different: Correct: each query carries a new chunk of data, so names never repeat (no caching).
-- The queries use UDP port 53: All DNS uses port 53; it does not separate tunneling from normal lookups.
-- TXT record type requested: Correct: TXT answers can carry data back, which is why tunnels prefer them over plain A lookups.
-- They go through the internal resolver: Every client in Exhibit A uses the internal resolvers.
+- Unplug WS-SAL-073 and switch it off: Violates IR-3: the memory of the tunneling process is lost.
+- Reimage WS-SAL-073 from the gold image now: Violates IR-3: evidence is wiped before scope is known.
+- Keep watching WS-SAL-073 for another day: Violates IR-4: data is leaving now, so waiting is not acceptable.
+- Isolate WS-SAL-073 with the EDR agent: Correct: stops the channel and keeps memory for analysis (IR-1, IR-3).
 
-**Hints:** 1) Which properties differ from the ordinary web lookups? 2) Port 53 is common to every row.
+**Hints:** 1) Which option keeps volatile evidence? 2) Is waiting acceptable while data leaves?
 
-**Takeaway:** Label length, uniqueness and record type are the DNS tunneling tells.
+**Takeaway:** Isolate first, keep memory, then hunt.
 
-Evidence: A:3,5,6,7,8,13,19,22
+Evidence: A:3,5,6,7,8,13,19,22 · rules IR-1, IR-3, IR-4
 
 ## Walkthrough
 

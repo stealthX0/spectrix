@@ -288,3 +288,44 @@ Automated scans over thousands of seeds looked for ways to answer without readin
   task; the run view has h2 headings for its two regions. Touch drag on the ordering handle verified with emulated
   touch events.
 - Safety check: the domain regex no longer stops at a hyphen (it read "x.example.cloud-share.test" as .cloud).
+
+## Template quality review against CS0-003 (2 December 2026)
+
+Each topic's three templates were read through generated samples and checked for accuracy, relevance to the
+CS0-003 objectives and gaps, in three passes: content accuracy, exam-objective coverage, then a re-read of every
+changed or new task. Every template version was bumped (task selection changed for all of them).
+
+Accuracy fixes:
+
+- IR response order (ir-p0, ir-cloud, mal-ransom, win-service): the key put "capture memory" before isolation while
+  the explanations said isolation keeps the host running for memory capture. Non-destructive containment now comes
+  first with an active threat (IR-4; CISA #StopRansomware: isolate impacted systems immediately), evidence next.
+  Evidence still comes first when containment would destroy it (phishing purge: `lifecycleOrder(..., { evidenceFirst })`).
+- Vulnerability priority (VM-3): at the same exposure, known exploitation in the wild (CISA KEV) now outranks asset
+  criticality and a higher CVSS. An exploited internal finding used to rank below an unexploited one.
+- ATT&CK v20 vs exam material: the tactic and technique tasks and the quick reference note that CS0-003 material uses
+  Defense Evasion and T1070.001 where v20 has Stealth / Defense Impairment and T1685.005.
+- win-proc: tools and noise launched by the admin could start before their parent explorer.exe; the session's
+  taskhostw.exe started at boot. Both now start after the logon.
+- mal-static: the empty UPX0 section showed entropy 8.00; it is 0.00 (empty on disk, filled at run time).
+- web-attacks: the intro said missing files return 200 while Exhibit B said 404; the error page row now says 404 for
+  pages and 200 from /download.php, which is what the log shows.
+- recon-scan: forwarded iptables lines had an empty OUT= interface; they now show IN/OUT interfaces.
+- siem-auth: the never-shown post-access task repeated one explanation sentence across options.
+- The segmentation concept card covered only containment while most of its tasks are zone design; it now covers both.
+
+Coverage gaps closed:
+
+- Task selection: a PBQ showed the first 3 to 6 tasks a template builds, so the last tasks (containment, ordering,
+  controls, detections) appeared in at most 24% of PBQs and two never did. PBQs now keep the first two (the main
+  finding) and sample the rest with the seed (`pickTasks`), so every task gets practised. vuln-cred's "why did the
+  scan miss those" prompt no longer depends on an earlier task.
+- Regular expressions (objective 1.3): siem-dns asks which regex matches exactly the tunnel queries. The key's form
+  varies and both the build and the solver run every option against the log.
+- Packet capture (objective 1.3, tcpdump/Wireshark): recon-scan adds a tcpdump exhibit of the accepted probe and a
+  staff HTTPS session; the task tells a SYN scan (-sS) from a connect scan (-sT) by the TCP flags. The solver parses
+  the flags.
+- Data exfiltration (objective 1.2): siem-beacon adds a large upload from the beaconing host; the task contrasts
+  bytes_out with bytes_in (CDN downloads).
+- Remediation inhibitors (objective 2.5): vuln-triage's change-freeze explanation names the inhibitor types.
+- Regex options render in monospace; the placeholder check allows regex quantifiers such as {36,}.

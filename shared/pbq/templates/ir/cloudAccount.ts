@@ -156,12 +156,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const steps = lifecycleOrder(['memory', 'disable-account', 'remove-persist', 'restore', 'lessons']);
   const st: Record<string, string> = { memory: `Export ${victim}’s sign-in and audit logs`, 'disable-account': 'Revoke all sessions, reset the password and block sign-in', 'remove-persist': 'Remove everything the attacker added to the account', restore: 'Re-enable the account with new MFA and watch it', lessons: 'Review push-MFA approvals and update the policy' };
-  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], concept: 'ir-lifecycle', prompt: 'Put the response steps in order.', rules: ['IR-3', 'IR-1', 'IR-2', 'IR-6'],
-    items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${['preserve the logs before anything changes or ages out', 'contain: cut the attacker’s sessions now', 'eradicate the persistence', 'recover the account once it is clean', 'lessons learned last'][i]}.` })),
+  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], concept: 'ir-lifecycle', prompt: 'Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
+    items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ 'disable-account': 'contain: cut the attacker’s sessions now (IR-4)', memory: 'preserve the logs before remediation adds noise or they age out', 'remove-persist': 'eradicate the persistence (IR-2)', restore: 'recover the account once it is clean', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
     correctOrder: steps.map((s) => `o-${s}`),
-    reason: 'Logs are exported first because cloud logs age out and remediation adds noise. Revoking sessions contains the attacker; then persistence is removed, the account restored and the process improved.',
-    takeaway: 'Preserve, contain, eradicate, recover, learn.',
-    hints: ['What evidence could be lost?', 'Re-enabling before removing persistence lets the attacker back in.'],
+    reason: 'The attacker is active, so revoking sessions and blocking sign-in come first; that changes no log entries. Export the logs next, before remediation adds noise or they age out, then remove persistence, restore the account and improve the process.',
+    takeaway: 'Contain, preserve, eradicate, recover, learn.',
+    hints: ['Does cutting the attacker’s sessions destroy any evidence?', 'Re-enabling before removing persistence lets the attacker back in.'],
     evidence: [ev('B', bL((x) => x.ip === atkIp))] }, o));
 
   tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['A'], concept: 'impossible-travel', prompt: 'Which control would most directly have stopped this sign-in?',
@@ -222,13 +222,13 @@ function solve(seg: PbqSegment): SolverResult {
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const [u, rest] = op.text.split(': '); if (u === bad.user) return false; const mine = ok.filter((x) => x.user === u); if (travel.has(u)) return /Tokyo/.test(rest) && mine.some((x) => x.loc === 'Tokyo, JP'); const loc = /from (.+)$/.exec(rest)?.[1]; return mine.some((x) => x.loc === loc && egress.has(x.ip)); }).map((op) => op.id) };
   const od = t('order');
-  if (od) { const rank = (s: string) => (/^Export/.test(s) ? 0 : /^Revoke/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Re-enable/.test(s) ? 3 : 4); keys.order = { ids: [...od.options].sort((a, b) => rank(a.text) - rank(b.text)).map((op) => op.id) }; }
+  if (od) { const rank = (s: string) => (/^Revoke/.test(s) ? 0 : /^Export/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Re-enable/.test(s) ? 3 : 4); keys.order = { ids: [...od.options].sort((a, b) => rank(a.text) - rank(b.text)).map((op) => op.id) }; }
   const co = t('control'); if (co) keys.control = { ids: [co.options.find((op) => /FIDO2/.test(op.text))!.id] };
   return { keys, problems: [] };
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

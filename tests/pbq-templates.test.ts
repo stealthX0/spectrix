@@ -114,7 +114,8 @@ for (const tpl of templates) {
       const shares = new Map<string, number[]>();
       for (let seed = 1; seed <= Math.min(SEEDS, 60); seed++) for (const level of LEVELS) {
         for (const a of generate([tpl], seed + level * 7919, level).artifacts) {
-          const secs = a.lines.map((l) => /(?<!\d)\d{2}:\d{2}:(\d{2})(?!\d)/.exec(l)?.[1]).filter((x): x is string => !!x);
+          // Sub-second stamps (packet captures, 12:00:01.000123) are skipped: a TCP handshake really fits in one second.
+          const secs = a.lines.map((l) => /(?<!\d)\d{2}:\d{2}:(\d{2})(?![\d.])/.exec(l)?.[1]).filter((x): x is string => !!x);
           if (secs.length < 5 || secs.every((x) => x === '00')) continue;
           const c = new Map<string, number>();
           for (const x of secs) c.set(x, (c.get(x) ?? 0) + 1);

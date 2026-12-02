@@ -6,7 +6,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { cells, iptablesLine } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
-import { drawBaseTime, iso, SEC } from '../../engines/time';
+import { drawBaseTime, hms, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
@@ -14,7 +14,9 @@ import { ev, multi, rowsTask, single } from '../helpers';
 
 type Decoy = 'vscan' | 'health' | 'backup';
 type Shape = 'vertical' | 'horizontal';
-interface Facts { net: string; servers: string[]; shape: Shape; origin: 'external' | 'internal'; scanner: string; sweepPort: number; target: number; decoys: Decoy[]; vscanIp: string; monIp: string; bkpIp: string; users: string[]; open: number; base: number; level: Level; org: string; ap: number[] }
+/** nmap -sS answers a SYN-ACK with a reset (half-open); nmap -sT completes the handshake through the OS, then resets. */
+type ScanType = 'syn' | 'connect';
+interface Facts { net: string; servers: string[]; shape: Shape; origin: 'external' | 'internal'; scanner: string; sweepPort: number; target: number; decoys: Decoy[]; vscanIp: string; monIp: string; bkpIp: string; users: string[]; open: number; base: number; level: Level; org: string; ap: number[]; scanType: ScanType; isn: number }
 
 const VPORTS = [21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 1433, 3306, 3389, 5900, 8080];
 const SWEEP = [22, 23, 445, 3389, 5900];
@@ -42,7 +44,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
     decoys: f.sample<Decoy>(['vscan', 'health', 'backup'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     vscanIp: `${net}.${nums[11]}`, monIp: `${net}.${nums[12]}`, bkpIp: `${net}.${nums[13]}`, users: [`${net}.${nums[14]}`, `${net}.${nums[15]}`],
     open: f.int(1, 3), base: core?.baseTime ?? drawBaseTime(f), level, org: core?.org ?? f.pick(['Hollis Manufacturing', 'Meridian Retail Group', 'Arcadia Software', 'Larkspur County Services']),
-    ap: f.sample([1, 2, 3, 4, 5, 6], 3),
+    ap: f.sample([1, 2, 3, 4, 5, 6], 3), scanType: f.pick<ScanType>(['syn', 'connect']), isn: f.int(100_000_000, 4_000_000_000),
   };
 }
 
@@ -73,14 +75,17 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const scanPort = new Map<string, number>();
   const ttlOf = new Map<string, number>();
   const ttl = (src: string) => { if (!ttlOf.has(src)) ttlOf.set(src, src.startsWith(`${fa.net}.`) ? n.pick([64, 128]) : n.int(46, 54)); return ttlOf.get(src)!; };
+  // A connect scan goes through the OS socket API, so each probe gets a fresh ephemeral port, like a normal client.
   const spt = (e: (typeof E)[number]) => {
-    if (e.kind === 'noise' || e.kind === 'backup' || e.kind === 'health') return n.int(32768, 60999);
+    if (e.kind === 'noise' || e.kind === 'backup' || e.kind === 'health' || (e.kind === 'scan' && fa.scanType === 'connect')) return n.int(32768, 60999);
     if (!scanPort.has(e.src)) scanPort.set(e.src, n.int(33000, 61000));
     return scanPort.get(e.src)!;
   };
-  const lines = E.map((e) => (e.ids
+  const sp = E.map((e) => (e.ids ? 0 : spt(e)));
+  const inIf = (src: string) => (src.startsWith(`${fa.net}.`) ? 'eth1' : 'eth0');
+  const lines = E.map((e, i) => (e.ids
     ? `${iso(e.t)} ids-01 alert: inbound probe sequence src=${e.src} dst=${e.dst} dport=${e.port}`
-    : iptablesLine(e.t, 'fw-core', e.ok ? 'ACCEPT:' : 'DROP:', e.src, e.dst, e.proto, spt(e), e.port, ttl(e.src))));
+    : iptablesLine(e.t, 'fw-core', e.ok ? 'ACCEPT:' : 'DROP:', e.src, e.dst, e.proto, sp[i], e.port, ttl(e.src), inIf(e.src), 'eth2')));
   const A = { id: 'A', kind: 'log' as const, title: level === 3 ? 'Firewall kernel log and IDS alerts (both UTC)' : 'Firewall kernel log (UTC)', source: level === 3 ? 'iptables LOG target and IDS' : 'iptables LOG target', lines };
   const B = { id: 'B', kind: 'table' as const, title: 'Documented internal sources', source: 'Network operations notes', lines: table(['Source', 'Purpose'], [
     [fa.vscanIp, 'Approved vulnerability scanner (weekly authenticated scans)'],
@@ -88,6 +93,33 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     [fa.bkpIp, 'Backup server: connects to agents on TCP 9102'],
     [`${fa.users[0]}, ${fa.users[1]}`, 'Staff workstations'],
   ]) };
+  // Exhibit C: tcpdump on the server segment, filtered on the host the accepted probe reached: the scanner's exchange
+  // plus an ordinary staff HTTPS session to the same host for contrast.
+  const accI = E.findIndex((e) => e.kind === 'scan' && e.ok);
+  const acc = E[accI];
+  const usr = fa.users[0];
+  const uPort = n.int(49152, 65000);
+  const us = fa.isn; const ss = n.int(100_000_000, 4_000_000_000); const ua = n.int(100_000_000, 4_000_000_000); const ub = n.int(100_000_000, 4_000_000_000);
+  const pk = (t: number, a: string, ap: number, b: string, bp: number, rest: string) => ({ t, line: `${hms(t)}.${String(t % 1000).padStart(3, '0')}${String(n.int(0, 999)).padStart(3, '0')} IP ${a}.${ap} > ${b}.${bp}: ${rest}` });
+  const scanPk = [
+    pk(acc.t, acc.src, sp[accI], acc.dst, acc.port, `Flags [S], seq ${us}, win ${fa.scanType === 'syn' ? 1024 : 64240}, options [mss 1460], length 0`),
+    pk(acc.t + 1, acc.dst, acc.port, acc.src, sp[accI], `Flags [S.], seq ${ss}, ack ${us + 1}, win 64240, options [mss 1460], length 0`),
+    ...(fa.scanType === 'syn'
+      ? [pk(acc.t + 2, acc.src, sp[accI], acc.dst, acc.port, `Flags [R], seq ${us + 1}, win 0, length 0`)]
+      : [pk(acc.t + 2, acc.src, sp[accI], acc.dst, acc.port, `Flags [.], ack 1, win 502, length 0`), pk(acc.t + 3, acc.src, sp[accI], acc.dst, acc.port, `Flags [R.], seq 1, ack 1, win 502, length 0`)]),
+  ];
+  const ut = acc.t - n.int(20, 50) * SEC;
+  const userPk = [
+    pk(ut, usr, uPort, acc.dst, 443, `Flags [S], seq ${ua}, win 64240, options [mss 1460], length 0`),
+    pk(ut + 1, acc.dst, 443, usr, uPort, `Flags [S.], seq ${ub}, ack ${ua + 1}, win 64240, options [mss 1460], length 0`),
+    pk(ut + 2, usr, uPort, acc.dst, 443, 'Flags [.], ack 1, win 1026, length 0'),
+    pk(ut + 3, usr, uPort, acc.dst, 443, 'Flags [P.], seq 1:518, ack 1, win 1026, length 517'),
+    pk(ut + 5, acc.dst, 443, usr, uPort, 'Flags [P.], seq 1:1449, ack 518, win 501, length 1448'),
+    pk(ut + 6, usr, uPort, acc.dst, 443, 'Flags [.], ack 1449, win 1020, length 0'),
+  ];
+  const caps = [...userPk, ...scanPk].sort((a, b) => a.t - b.t);
+  const C = { id: 'C', kind: 'log' as const, title: `Packet capture on the server segment: tcpdump -nn host ${acc.dst} (UTC)`, source: 'tcpdump', lines: caps.map((x) => x.line) };
+  const cScan = caps.flatMap((x, i) => (scanPk.includes(x) ? [i + 1] : []));
   const at1 = (pred: (e: L) => boolean) => E.flatMap((e, i) => (pred(e) ? [i + 1] : []));
   const sl = at1((e) => e.kind === 'scan');
   const tag = { topic: 'recon' as const };
@@ -123,6 +155,25 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     takeaway: 'After a scan, check what was reachable.',
     hints: ['Look at the prefix before IN= on the scanner’s lines.', 'Only one scanner line has ACCEPT.'],
     evidence: [ev('A', at1((e) => e.kind === 'scan' && e.ok))], plausible: [`p-${shownProbes[1].dst}-${shownProbes[1].port}`] }, o));
+
+  const PC: Record<string, string> = {
+    syn: 'Open port; scanner replied RST to the SYN-ACK: half-open SYN scan (nmap -sS)',
+    connect: 'Open port; scanner sent ACK, then RST: full connect scan (nmap -sT)',
+    closed: 'Closed port; the host answered the SYN with RST-ACK, so nothing is listening',
+    data: 'Full session; the scanner sent application data after completing the handshake',
+  };
+  const PCW: Record<string, string> = {
+    syn: fa.scanType === 'syn' ? `Correct: SYN, then SYN-ACK from ${acc.dst} (open), then a bare RST from the scanner. Never completing the handshake is the half-open SYN scan.` : 'The scanner sent the final ACK before resetting, so the handshake was completed: not half-open.',
+    connect: fa.scanType === 'connect' ? `Correct: SYN, SYN-ACK, ACK completes the handshake, then the scanner sends RST-ACK straight away. A connect scan goes through the operating system’s socket call, so the handshake completes.` : 'The scanner never sent the final ACK; it reset the half-open connection.',
+    closed: `${acc.dst} answered with SYN-ACK [S.], which means open; a closed port answers with a reset [R.].`,
+    data: 'No scanner packet carries data (every one is length 0); only the staff session sends [P.] data.',
+  };
+  tasks.push(single({ ...tag, id: 'pcap', exhibitRefs: ['A', 'C'], concept: 'packet-analysis', prompt: `Exhibit C was captured at ${acc.dst} during the accepted probe. What does the scanner’s exchange show?`,
+    options: ['syn', 'connect', 'closed', 'data'].map((x) => ({ id: `pc-${x}`, text: PC[x], why: PCW[x] })), correct: `pc-${fa.scanType}`,
+    reason: `Read the TCP flags in order: [S] is SYN, [S.] SYN-ACK, [.] ACK, [P.] data, [R] reset. ${acc.dst} answered SYN-ACK, so port ${acc.port} is open; ${fa.scanType === 'syn' ? 'the scanner then sent a reset instead of the final ACK, so the connection stayed half-open (a SYN scan)' : 'the scanner completed the handshake with an ACK and reset it at once, which is what a connect scan does'}. The staff session shows a normal handshake followed by data.`,
+    takeaway: 'SYN-ACK = open, RST = closed; a scanner that never sends the final ACK is SYN-scanning.',
+    hints: [`Follow only the packets between ${acc.src} and ${acc.dst}.`, 'What did the scanner send after the SYN-ACK?'],
+    evidence: [ev('C', cScan)], plausible: [fa.scanType === 'syn' ? 'pc-connect' : 'pc-syn'] }, o));
 
   const all: Decoy[] = ['vscan', 'health', 'backup'];
   const ip = { vscan: fa.vscanIp, health: fa.monIp, backup: fa.bkpIp };
@@ -167,7 +218,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     templateId: 'recon-scan', title: ph.pick(['Port scan alert triage', 'Scanning activity in firewall logs', 'Who is probing the servers?', 'Reconnaissance detection']),
     intro: ph.pick(['A scan detection rule fired several times in a few minutes.', 'The firewall team saw a burst of dropped SYNs and asked the SOC to look.', 'An IDS alert about probing needs confirming against the firewall log.', 'A weekly review of dropped traffic turned up a cluster of probes.']),
     context: ph.pick([`${fa.org} runs an authenticated vulnerability scanner every week.`, `${fa.org} monitors its servers with HTTPS health checks.`, `${fa.org} backs up servers with agents that listen on a fixed port.`]),
-    variant: `${fa.shape}-${fa.origin}`, artifacts: [A, B], tasks,
+    variant: `${fa.shape}-${fa.origin}`, artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: 'Group lines by SRC and count the distinct destinations and ports.', evidenceRefs: [ev('A', sl)] },
       { text: `Remove documented sources using Exhibit B (${fa.decoys.join(', ')}).` },
@@ -206,12 +257,21 @@ function solve(seg: PbqSegment): SolverResult {
   const ap = t('activepassive');
   if (ap) keys.activepassive = { rows: Object.fromEntries((ap.rows ?? []).map((row) => [row.id, /probes|banners|ICMP/.test(row.label) ? 'ap-a' : 'ap-p'])) };
   if (t('respond')) keys.respond = { ids: [PRIV.test(src) ? 'r-host' : 'r-block'] };
+  const pc = t('pcap');
+  if (pc) {
+    const C = seg.artifacts.find((a) => a.id === 'C')!;
+    const flow = C.lines.flatMap((l) => { const m = /IP (\S+)\.\d+ > (\S+)\.\d+: Flags \[([^\]]+)\].* length (\d+)/.exec(l); return m && (m[1] === src || m[2] === src) ? [{ fromScanner: m[1] === src, f: m[3], len: Number(m[4]) }] : []; });
+    const open = flow.some((x) => !x.fromScanner && x.f === 'S.');
+    const scannerAck = flow.some((x) => x.fromScanner && x.f === '.');
+    const kind = flow.some((x) => x.len > 0) ? 'data' : !open ? 'closed' : scannerAck ? 'connect' : 'syn';
+    keys.pcap = { ids: [`pc-${kind}`] };
+  }
   return { keys, problems: [] };
 }
 
 export const scanDetect: PbqTemplate<Facts> = {
-  id: 'recon-scan', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
-  concepts: ['scan-detection', 'false-positive-triage', 'active-passive'],
+  id: 'recon-scan', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
+  concepts: ['scan-detection', 'packet-analysis', 'false-positive-triage', 'active-passive'],
   variants: ['vertical-external', 'horizontal-external', 'vertical-internal', 'horizontal-internal'], provides: [], accepts: [],
   drawFacts, build, solve,
 };

@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Reported phish: "Action required: password expires today"
 
-Code: `phish-headers@4/20251/2` · template phish-headers@4 · variant spf-fail · self-check: passed
+Code: `phish-headers@5/20251/2` · template phish-headers@5 · variant spf-fail · self-check: passed
 
 The SOC is scoping a phishing wave that started this morning. Meridian Retail Group publishes a DMARC quarantine policy and is rolling out enforcement on its gateway, starting with a pilot group.
 
@@ -104,35 +104,6 @@ Evidence: A:5
 
 ## Task 3 (multi, 1 pt, Scoping a phishing campaign)
 
-Which users clicked the phishing link themselves? Select 3.
-
-- jonas.kowalski
-- lena.moreau
-- rosa.adeyemi
-- mateo.kowalski
-- quinn.olsen
-- zoe.castillo
-
-**Key:** lena.moreau, mateo.kowalski, jonas.kowalski
-
-**Why:** User clicks come from the user’s own workstation with a browser user agent. Requests from the gateway address with the url-scanner agent are automated link checks, not clicks.
-
-**Per option / row:**
-- jonas.kowalski: Correct: jonas.kowalski requested the phishing URL from workstation 10.40.12.145.
-- lena.moreau: Correct: lena.moreau requested the phishing URL from workstation 10.40.12.218.
-- rosa.adeyemi: No request to sync-metrics.example carries rosa.adeyemi’s token.
-- mateo.kowalski: Correct: mateo.kowalski requested the phishing URL from workstation 10.40.12.39.
-- quinn.olsen: The only request for quinn.olsen’s link came from the gateway scanner (10.40.12.253, url-scanner), not from the user: a false positive.
-- zoe.castillo: No request to sync-metrics.example carries zoe.castillo’s token.
-
-**Hints:** 1) Filter Exhibit C for sync-metrics.example. 2) Look at the source address and user agent of each request.
-
-**Takeaway:** Exclude security-scanner prefetches before counting clicks.
-
-Evidence: C:4,8,9,10,11
-
-## Task 4 (multi, 1 pt, Scoping a phishing campaign)
-
 Which accounts must have their passwords reset and sessions revoked? Select 2.
 
 - rosa.adeyemi
@@ -159,6 +130,31 @@ Which accounts must have their passwords reset and sessions revoked? Select 2.
 **Takeaway:** Clicked is at risk; submitted credentials is compromised.
 
 Evidence: C:9,11
+
+## Task 4 (order, 1 pt, IR lifecycle)
+
+Put the response steps in the correct order.
+
+- Run targeted awareness training and tune mail filters
+- Block sync-metrics.example at the proxy and purge the message
+- Preserve the original message with full headers as evidence
+- Reset passwords and revoke sessions for submitters
+
+**Key:** Preserve the original message with full headers as evidence > Block sync-metrics.example at the proxy and purge the message > Reset passwords and revoke sessions for submitters > Run targeted awareness training and tune mail filters
+
+**Why:** Preserve the evidence before purging it, contain the campaign by blocking the site and removing the message, then remove the attacker’s access by resetting stolen credentials, and finish with lessons learned.
+
+**Per option / row:**
+- Preserve the original message with full headers as evidence: Step 1 (preserve evidence first, IR-3).
+- Block sync-metrics.example at the proxy and purge the message: Step 2 (containment, IR-1).
+- Reset passwords and revoke sessions for submitters: Step 3 (eradication after containment).
+- Run targeted awareness training and tune mail filters: Step 4 (post-incident activity, IR-6).
+
+**Hints:** 1) What would be lost if you purged first? 2) Lessons learned always come last.
+
+**Takeaway:** Evidence, containment, eradication, then post-incident improvements.
+
+Evidence: C:9,11 · rules IR-3, IR-1, IR-6
 
 ## Walkthrough
 

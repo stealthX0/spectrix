@@ -195,7 +195,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attachments: PbqTemplate<Facts> = {
-  id: 'phish-attach', version: 3, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
+  id: 'phish-attach', version: 4, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
   concepts: ['attachment-analysis', 'false-positive-triage'],
   variants: ['tech-<two or three of double, smuggle, zip, iso, macro>'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Suspicious link analysis
 
-Code: `phish-url@3/20251/2` · template phish-url@3 · variant tech-subdomain-short-redirect · self-check: passed
+Code: `phish-url@4/20251/2` · template phish-url@4 · variant tech-subdomain-short-redirect · self-check: passed
 
 A user entered a password on a page that looked like the company sign-in. Meridian Retail Group hosts web images on a content delivery network.
 
@@ -88,31 +88,6 @@ Evidence: A:3,4,5
 
 ## Task 3 (single, 1 pt, Analysing phishing links)
 
-Which registered domain actually controls L-1?
-
-- test
-- assets-hub.test
-- secure-host.example
-- meridianretail.example
-
-**Key:** assets-hub.test
-
-**Why:** Domain names are read right to left. In meridianretail.example.assets-hub.test, the registered domain is assets-hub.test; the brand on the left is decoration.
-
-**Per option / row:**
-- test: That is only the top-level suffix, which nobody controls on their own.
-- assets-hub.test: Correct: the host ends in assets-hub.test; everything to its left, including meridianretail.example, is just a subdomain its owner chose.
-- secure-host.example: secure-host.example does not appear in L-1 at all.
-- meridianretail.example: meridianretail.example appears at the start of the host, but only as a label under someone else’s domain.
-
-**Hints:** 1) Which part of the host would someone have to register? 2) Ignore everything left of the last two labels.
-
-**Takeaway:** Read host names right to left.
-
-Evidence: A:3
-
-## Task 4 (single, 1 pt, Analysing phishing links)
-
 Which link shows one address in its text but goes to another?
 
 - L-3
@@ -135,6 +110,31 @@ Which link shows one address in its text but goes to another?
 **Takeaway:** Hover: the display text is not the destination.
 
 Evidence: A:4
+
+## Task 4 (single, 1 pt, Analysing phishing links)
+
+How should you share and check a suspicious link?
+
+- Open it in a private browser window
+- Defang it, then check it in a URL sandbox
+- Paste the live link into the team chat
+- Open it on a personal phone to see what loads
+
+**Key:** Defang it, then check it in a URL sandbox
+
+**Why:** Defanged URLs can be shared without becoming clickable, and an isolated URL sandbox renders the page without exposing a workstation.
+
+**Per option / row:**
+- Open it in a private browser window: Private browsing does not isolate the device from the page.
+- Defang it, then check it in a URL sandbox: Correct: defanging (hxxps, [.]) stops accidental clicks, and a sandbox visits the page safely.
+- Paste the live link into the team chat: Live links in chat invite accidental clicks and previews.
+- Open it on a personal phone to see what loads: Phones get phished too, and personal devices are outside your controls.
+
+**Hints:** 1) Which option prevents accidental clicks? 2) Which option keeps your device away from the page?
+
+**Takeaway:** Defang to share, sandbox to visit.
+
+Evidence: A:3,4,5
 
 ## Walkthrough
 

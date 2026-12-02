@@ -99,13 +99,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 3. IR sequencing
   const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
-  const stext: Record<string, string> = { memory: `Capture memory from ${p0.name}`, isolate: 'Isolate all affected hosts', 'remove-persist': 'Remove the svcupd service and the macro payload', restore: 'Restore the hosts to service and monitor closely', lessons: 'Hold a lessons-learned review and update the playbook' };
-  tasks.push(ordering({ ...tag, id: 'sequence', exhibitRefs: ['A'], concept: 'ir-lifecycle', prompt: 'Put the response steps in the correct order.', rules: ['IR-3', 'IR-1', 'IR-2', 'IR-6'],
-    items: steps.map((s, i) => ({ id: `s-${s}`, text: stext[s], why: `Step ${i + 1}: ${IR_ACTIONS[s].phase === 'evidence' ? 'volatile evidence first (IR-3)' : IR_ACTIONS[s].phase === 'contain' ? 'contain before eradicating (IR-1)' : IR_ACTIONS[s].phase === 'eradicate' ? 'eradicate before recovery (IR-2)' : IR_ACTIONS[s].phase === 'recover' ? 'recovery after the cause is removed' : 'post-incident activity last (IR-6)'}.` })),
+  const stext: Record<string, string> = { memory: `Capture memory from ${p0.name} while it stays powered on`, isolate: 'Isolate all affected hosts', 'remove-persist': 'Remove the svcupd service and the macro payload', restore: 'Restore the hosts to service and monitor closely', lessons: 'Hold a lessons-learned review and update the playbook' };
+  tasks.push(ordering({ ...tag, id: 'sequence', exhibitRefs: ['A'], concept: 'ir-lifecycle', prompt: 'Put the response steps in the correct order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
+    items: steps.map((s, i) => ({ id: `s-${s}`, text: stext[s], why: `Step ${i + 1}: ${IR_ACTIONS[s].phase === 'evidence' ? 'volatile evidence from the contained host, before anything destroys it (IR-3)' : IR_ACTIONS[s].phase === 'contain' ? 'the hosts are actively beaconing: contain now; EDR isolation keeps memory intact (IR-4)' : IR_ACTIONS[s].phase === 'eradicate' ? 'eradicate before recovery (IR-2)' : IR_ACTIONS[s].phase === 'recover' ? 'recovery after the cause is removed' : 'post-incident activity last (IR-6)'}.` })),
     correctOrder: steps.map((s) => `s-${s}`),
-    reason: 'Capture what would be lost, contain, remove the cause, restore and monitor, then improve the process. Restoring before eradication would reinfect the hosts.',
-    takeaway: 'Evidence, contain, eradicate, recover, lessons learned.',
-    hints: ['What is lost if a host is isolated and later rebooted?', 'Restoring a host that still has persistence reinfects it.'],
+    reason: 'Contain the active intrusion with isolation (it keeps the hosts running), capture memory before anything reboots them, remove the cause, restore and monitor, then improve the process. Restoring before eradication would reinfect the hosts.',
+    takeaway: 'Contain (without destroying evidence), capture, eradicate, recover, learn.',
+    hints: ['Does EDR isolation destroy memory? Does waiting let the attacker spread?', 'Restoring a host that still has persistence reinfects it.'],
     evidence: [ev('A', [aLine('initial')])] }, o));
 
   // 4. order of volatility
@@ -175,7 +175,7 @@ function solve(seg: PbqSegment): SolverResult {
   const v = bestContainment(ct.options.map((o) => o.id.replace(/^c-/, '') as ActionId), { activeThreat: true });
   keys.contain = { ids: [`c-${v.best}`] };
   const sq = t('sequence');
-  const rank = (s: string) => (/^Capture memory/.test(s) ? 0 : /^Isolate/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Restore/.test(s) ? 3 : 4);
+  const rank = (s: string) => (/^Isolate/.test(s) ? 0 : /^Capture memory/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Restore/.test(s) ? 3 : 4);
   keys.sequence = { ids: [...sq.options].sort((a, b) => rank(a.text) - rank(b.text)).map((o) => o.id) };
   const vo = t('volatility');
   keys.volatility = { ids: [...vo.options].sort((a, b) => VOLATILITY.indexOf(a.text as (typeof VOLATILITY)[number]) - VOLATILITY.indexOf(b.text as (typeof VOLATILITY)[number])).map((o) => o.id) };
@@ -189,7 +189,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

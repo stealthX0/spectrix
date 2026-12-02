@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Incident metrics review
 
-Code: `ir-metrics@3/20251/2` · template ir-metrics@3 · variant fp-2 · self-check: passed
+Code: `ir-metrics@4/20251/2` · template ir-metrics@4 · variant fp-2 · self-check: passed
 
 You are checking the incident tracker before the monthly report. Pinecrest University must notify a regulator when customer data is exposed.
 
@@ -79,31 +79,6 @@ Evidence: A:3,5,6,7
 
 ## Task 3 (single, 1 pt, Incident response metrics)
 
-What is the mean time to contain for the period?
-
-- 7 h 12 min
-- 10 h 32 min
-- 29 h 47 min
-- 19 h 24 min
-
-**Key:** 10 h 32 min
-
-**Why:** Average detection-to-containment over the 4 real incidents: 10 h 32 min. Including the false-positive tickets would make the team look faster than it is.
-
-**Per option / row:**
-- 7 h 12 min: This average wrongly includes the false-positive tickets, which Exhibit B excludes.
-- 10 h 32 min: Correct: the average of detection-to-containment over the real incidents only.
-- 29 h 47 min: This averages detection to full resolution, not to containment.
-- 19 h 24 min: This is the mean time to detect, not to contain.
-
-**Hints:** 1) Use only rows with status Resolved. 2) Containment minus detection, then average.
-
-**Takeaway:** Exclude false positives from response metrics.
-
-Evidence: A:3,5,6,7 · B:3,4
-
-## Task 4 (single, 1 pt, Incident response metrics)
-
 Which incident missed its containment target?
 
 - INC-2404
@@ -126,6 +101,35 @@ Which incident missed its containment target?
 **Takeaway:** Compare each incident with the target for its own severity.
 
 Evidence: A:7 · B:5
+
+## Task 4 (multi, 1 pt, Incident communication and reporting)
+
+What belongs in the lessons-learned report for INC-2414? Select 3.
+
+- Speculation about who the attacker was
+- Root cause and contributing factors
+- Timeline of detection and response
+- Every raw log export from the case
+- Recommendations with owners and dates
+- Names of staff to discipline
+
+**Key:** Root cause and contributing factors, Timeline of detection and response, Recommendations with owners and dates
+
+**Why:** A post-incident report records what happened, why, how the response went and what will change. It is blameless and evidence-based.
+
+**Per option / row:**
+- Speculation about who the attacker was: Unsupported attribution misleads readers; report only what evidence shows.
+- Root cause and contributing factors: Correct: the report explains why it happened so it does not happen again.
+- Timeline of detection and response: Correct: the timeline shows where time was lost, such as the missed target.
+- Every raw log export from the case: Raw evidence stays in the case file; the report summarizes it.
+- Recommendations with owners and dates: Correct: actionable improvements with accountability.
+- Names of staff to discipline: Lessons learned is blameless; naming people discourages honest reporting.
+
+**Hints:** 1) What helps prevent a repeat? 2) Would naming people improve future reporting?
+
+**Takeaway:** Root cause, timeline, recommendations; blameless.
+
+Evidence: A:7
 
 ## Walkthrough
 

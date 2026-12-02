@@ -220,7 +220,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', lineOf((l) => !l.ok || l.ip === fa.attacker))], plausible: fa.fps.length ? ['c-ok'] : undefined }, o));
 
   // 7. post-access activity (multi)
-  const mOpts: Opt[] = B.map((b, i) => ({ id: `b-${i}`, text: `${fmtT(b.t)} ${b.user}: ${b.act}`, why: b.bad ? `Correct: ${b.user} ran this after the attacker\u2019s logon at ${hms(success)} UTC.` : b.user === fa.victim ? `This ${fa.victim} activity happened before the compromise, so it is the legitimate user.` : `${b.user} is not the compromised account; this is routine activity.` }));
+  const mOpts: Opt[] = B.map((b, i) => ({ id: `b-${i}`, text: `${fmtT(b.t)} ${b.user}: ${b.act}`, why: b.bad ? `Correct: ${b.user} ran \u201c${b.act}\u201d at ${fmtT(b.t)}, after the attacker\u2019s logon at ${hms(success)} UTC.` : b.user === fa.victim ? `${fmtT(b.t)} is before the compromise, so \u201c${b.act}\u201d was the legitimate user.` : `${b.user} is not the compromised account; \u201c${b.act}\u201d is routine activity.` }));
   const correctB = B.flatMap((b, i) => (b.bad ? [`b-${i}`] : []));
   tasks.push(multi({ ...tag, id: 'post', exhibitRefs: ['A', 'B'], concept: off ? 'time-normalization' : 'log-correlation', prompt: `Which entries in Exhibit B are the attacker\u2019s activity after gaining access? Select ${correctB.length}.`, options: mOpts, correct: correctB,
     reason: `The attacker controls ${fa.victim} from ${hms(success)} UTC onward, so ${fa.victim}\u2019s commands after that time are the attacker\u2019s. ${level >= 2 ? `${fa.victim}\u2019s earlier activity is the real user. ` : ''}Other users\u2019 entries are unrelated.`,
@@ -312,7 +312,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const authAttack: PbqTemplate<Facts> = {
-  id: 'siem-auth', version: 2, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
+  id: 'siem-auth', version: 3, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
   concepts: ['brute-force-success', 'password-spray', 'false-positive-triage', 'log-correlation', 'time-normalization', 'alert-priority'],
   variants: ['bruteforce-linux', 'bruteforce-windows', 'spray-linux', 'spray-windows'],
   provides: ['compromised-account', 'attacker-ip'], accepts: ['phish-credentials'],

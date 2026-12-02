@@ -199,7 +199,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const segmentDesign: PbqTemplate<Facts> = {
-  id: 'fw-segment', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
+  id: 'fw-segment', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
   concepts: ['segmentation', 'false-positive-triage'],
   variants: ['place-web', 'place-db'], provides: [], accepts: [],
   drawFacts, build, solve,

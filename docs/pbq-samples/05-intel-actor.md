@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Threat actor profiling
 
-Code: `intel-actor@2/20251/2` · template intel-actor@2 · variant set-uinc · self-check: passed
+Code: `intel-actor@3/20251/2` · template intel-actor@3 · variant set-uinc · self-check: passed
 
 You are preparing a threat briefing and a hunt plan. Arcadia Software has staff at a head office and a branch in another time zone.
 
@@ -82,32 +82,7 @@ What was the most likely motivation behind I-2?
 
 Evidence: A:2
 
-## Task 3 (multi, 1 pt, Insider threat indicators)
-
-Which flagged activities are real insider-risk indicators? Select 3.
-
-- Opened 40 payroll files; role is warehouse supervisor
-- Emailed the customer list to a personal webmail address
-- Opened 60 employee records
-- Stopped the DLP agent service on their laptop
-
-**Key:** Emailed the customer list to a personal webmail address, Opened 40 payroll files; role is warehouse supervisor, Stopped the DLP agent service on their laptop
-
-**Why:** Insider risk shows as access that does not fit the role, collection before departure, evading controls and moving data out. Late work, HR staff reading HR records and backups are normal when the role or an approval explains them.
-
-**Per option / row:**
-- Opened 40 payroll files; role is warehouse supervisor: Correct: access to data far outside the person’s role, with no approval.
-- Emailed the customer list to a personal webmail address: Correct: sending company data to a personal account, with no approval.
-- Opened 60 employee records: Annual review cycle explains this, and it fits the hr business partner role.
-- Stopped the DLP agent service on their laptop: Correct: deliberately disabling a monitoring control, with no approval.
-
-**Hints:** 1) Does the activity fit the person’s role? 2) Is there an approval or business reason in the last column?
-
-**Takeaway:** Role, context and approvals separate insider risk from normal work.
-
-Evidence: B:3,4,6
-
-## Task 4 (order, 1 pt, Threat actor types)
+## Task 3 (order, 1 pt, Threat actor types)
 
 Order these actor types by typical capability and resources, lowest first.
 
@@ -132,9 +107,34 @@ Order these actor types by typical capability and resources, lowest first.
 
 Evidence: A:1,2,3,4
 
+## Task 4 (single, 1 pt, Pyramid of Pain)
+
+Which detection is most likely to keep working when Group 14 changes its infrastructure?
+
+- Alert on Office apps launching hidden PowerShell
+- Sinkhole the domain from the last Group 14 report
+- Block the group’s C2 address from last month’s report
+- Block the hash of the latest sample
+
+**Key:** Alert on Office apps launching hidden PowerShell
+
+**Why:** Hashes, addresses and domains sit low on the Pyramid of Pain and change with each campaign. Behavioural detections cover the technique itself.
+
+**Per option / row:**
+- Alert on Office apps launching hidden PowerShell: Correct: it detects behaviour (a TTP), which the group cannot change as easily as servers or files.
+- Sinkhole the domain from the last Group 14 report: Domains are cheap to replace.
+- Block the group’s C2 address from last month’s report: New infrastructure means a new address; the block stops working.
+- Block the hash of the latest sample: A recompiled sample has a new hash.
+
+**Hints:** 1) Which option does not depend on a specific server or file? 2) Think Pyramid of Pain.
+
+**Takeaway:** Detect behaviour to survive infrastructure changes.
+
+Evidence: A:1
+
 ## Walkthrough
 
 1. For each incident, note what the actor took, demanded or claimed, and how capable they looked.
 2. In Exhibit B, rule out activity that the role or an approval explains.
 3. Insider indicators: activity outside role, collection before leaving, disabling controls, data to personal channels.
-4. Candidates lose points by calling every money-related incident organized crime, or flagging approved quarter-end work.
+4. Candidates lose points by calling every money-related incident organized crime, or flagging activity that the user’s role or an approval explains.

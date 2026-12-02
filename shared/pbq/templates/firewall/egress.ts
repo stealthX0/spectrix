@@ -208,7 +208,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const egress: PbqTemplate<Facts> = {
-  id: 'fw-egress', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
+  id: 'fw-egress', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
   concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'],
   variants: ['viol-smtp-dns', 'viol-smtp-smb', 'viol-smtp-irc', 'viol-smtp-dns-smb', 'viol-smtp-dns-irc', 'viol-smtp-smb-irc'], provides: [], accepts: [],
   drawFacts, build, solve,

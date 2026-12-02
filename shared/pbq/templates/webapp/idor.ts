@@ -176,7 +176,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const idor: PbqTemplate<Facts> = {
-  id: 'web-idor', version: 1, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
+  id: 'web-idor', version: 2, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
   concepts: ['idor', 'false-positive-triage'],
   variants: ['n-6', 'n-7', 'n-8', 'n-9', 'n-10', 'n-11', 'n-12'], provides: [], accepts: [],
   drawFacts, build, solve,

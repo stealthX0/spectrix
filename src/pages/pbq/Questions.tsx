@@ -30,7 +30,7 @@ function Choices({ task, answer, onAnswer, disabled, feedback }: QProps) {
           <div key={o.id}>
             <label className={`flex min-h-11 cursor-pointer touch-manipulation items-start gap-3 rounded-xl border px-3 py-2.5 ${on ? 'border-teal bg-teal/10' : 'border-line2'} ${disabled ? 'cursor-default' : 'hover:bg-overlay/[.03]'}`}>
               <input type={multi ? 'checkbox' : 'radio'} name={`q-${task.id}`} checked={on} onChange={() => toggle(o.id)} className="mt-1 size-5 shrink-0 accent-teal" />
-              <span className="min-w-0 flex-1 break-words text-[15px]">{o.text}</span>
+              <span className={`min-w-0 flex-1 break-words ${task.concept === 'regex-filtering' ? 'break-all font-mono text-sm' : 'text-[15px]'}`}>{o.text}</span>
               {feedback && (isKey || on) && (
                 <span className={`shrink-0 text-xs font-semibold ${isKey ? 'text-green' : 'text-rose'}`}>{isKey ? `${mark(true)} Correct answer` : `${mark(false)} Your choice`}</span>
               )}

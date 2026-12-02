@@ -9,7 +9,7 @@ follows or violates; solvers re-evaluate every option against the same table and
 |---|---|
 | IR-1 | Contain before you eradicate. |
 | IR-2 | Eradicate before you recover (restoring a host with persistence reinfects it). |
-| IR-3 | Preserve volatile evidence before any action that destroys it (power off, reimage). |
+| IR-3 | Preserve volatile evidence before any action that destroys it (power off, reimage, purge). Non-destructive containment such as EDR isolation keeps it, so it can come first. |
 | IR-4 | An active threat requires containment now; monitoring alone is not enough. |
 | IR-5 | Prefer the least disruptive containment that fully stops the threat. |
 | IR-6 | Lessons learned and reporting belong to post-incident activity, after recovery. |
@@ -18,7 +18,7 @@ follows or violates; solvers re-evaluate every option against the same table and
 
 `bestContainment(candidates, { activeThreat })` marks power-off/reimage as IR-3, eradicate/recover actions as IR-1, monitoring
 during an active threat as IR-4, disruptive actions as IR-5; the single remaining containment action is the key.
-`lifecycleOrder` sorts evidence → contain → eradicate → recover → post. Lifecycle terms: Preparation; Detection and
+`lifecycleOrder` sorts contain → evidence → eradicate → recover → post (non-destructive containment first, IR-4); with `evidenceFirst` (the containment step would destroy the evidence, e.g. purging a message) evidence comes first. Lifecycle terms: Preparation; Detection and
 analysis; Containment, eradication, and recovery; Post-incident activity.
 
 ## Vulnerability management (`rules/vuln.ts`)
@@ -27,7 +27,7 @@ analysis; Containment, eradication, and recovery; Post-incident activity.
 |---|---|
 | VM-1 | A confirmed false positive (credentialed check shows the fix) is documented and suppressed, not remediated. |
 | VM-2 | Known exploitation on an internet-facing asset outranks everything else. |
-| VM-3 | Then exposure: internet-facing, internal, isolated. |
+| VM-3 | Then exposure: internet-facing, internal, isolated; at the same exposure, known exploitation in the wild (e.g. CISA KEV) first. |
 | VM-4 | Then asset criticality: critical, high, low. |
 | VM-5 | Then CVSS base score. |
 | VM-6 | If a patch cannot be applied yet, apply and track a compensating control. |

@@ -1,8 +1,8 @@
 # 10. Web Application Security: Attacks against store.example.net
 
-Code: `web-attacks@2/20251/2` · template web-attacks@2 · variant traversal-success · self-check: passed
+Code: `web-attacks@3/20251/2` · template web-attacks@3 · variant traversal-success · self-check: passed
 
-An external researcher emailed about a possible injection flaw. Arcadia Software's storefront returns a custom error page with HTTP 200 for missing files.
+An external researcher emailed about a possible injection flaw. Arcadia Software's download page returns its custom error page with HTTP 200 when a file is missing.
 
 ## Exhibit A: Access log for store.example.net
 
@@ -29,14 +29,14 @@ An external researcher emailed about a possible injection flaw. Arcadia Software
 ## Exhibit B: Normal response sizes and known sources
 
 ```text
- 1  Page or source                         Normal response
- 2  -------------------------------------  ------------------------------------------------
- 3  /products.php?id=<n>                   200, 5200-5500 bytes
- 4  /search?q=<text>                       200, 3000-3300 bytes
- 5  /download.php?file=<name>              200, PDFs of 180000-450000 bytes
- 6  Custom error page (404, missing file)  1267 bytes
- 7  WAF block page                         403, 199 bytes
- 8  10.20.30.236                           Approved internal vulnerability scanner (weekly)
+ 1  Page or source                    Normal response
+ 2  --------------------------------  -----------------------------------------------------
+ 3  /products.php?id=<n>              200, 5200-5500 bytes
+ 4  /search?q=<text>                  200, 3000-3300 bytes
+ 5  /download.php?file=<name>         200, PDFs of 180000-450000 bytes
+ 6  Custom error page (missing file)  1267 bytes: 404 for pages, but 200 from /download.php
+ 7  WAF block page                    403, 199 bytes
+ 8  10.20.30.236                      Approved internal vulnerability scanner (weekly)
 ```
 
 ## Task 1 (single, 1 pt, Status codes and response size)
@@ -96,32 +96,7 @@ Choices:
 
 Evidence: A:7,11,12,3
 
-## Task 3 (single, 1 pt, Directory traversal)
-
-Did the directory traversal on line 12 succeed?
-
-- No: the response is exactly the custom error page size
-- Yes: a 200 with a small file size unlike any normal PDF
-- Yes: a 200 response always proves the requested file was returned
-- No: the WAF blocked the request and returned its 403 block page
-
-**Key:** Yes: a 200 with a small file size unlike any normal PDF
-
-**Why:** The request returned 200 with 1912 bytes, which matches neither a PDF nor the error page in Exhibit B, so the server returned a different, small file.
-
-**Per option / row:**
-- No: the response is exactly the custom error page size: The error page is 1267 bytes; this response is 1912 bytes.
-- Yes: a 200 with a small file size unlike any normal PDF: Correct: 1912 bytes is neither a PDF (180000+) nor the 1267-byte error page, consistent with /etc/passwd.
-- Yes: a 200 response always proves the requested file was returned: Status alone is not proof: this application returns its error page with 200.
-- No: the WAF blocked the request and returned its 403 block page: The status is 200, not the 403 block page.
-
-**Hints:** 1) Look up the custom error page size in Exhibit B. 2) Is the response size a PDF, the error page, or something else?
-
-**Takeaway:** Never judge success by status code alone; compare the size with known responses.
-
-Evidence: A:12 · B:6
-
-## Task 4 (single, 1 pt, Remediation vs compensating control)
+## Task 3 (single, 1 pt, Remediation vs compensating control)
 
 Which action fixes the root cause of the vulnerability exploited on /products.php?
 
@@ -145,6 +120,31 @@ Which action fixes the root cause of the vulnerability exploited on /products.ph
 **Takeaway:** Remediate SQLi in code with parameterized queries; WAF rules are compensating.
 
 Evidence: A:6,7,8
+
+## Task 4 (single, 1 pt, Cross-site scripting)
+
+The payload on line 11 was reflected in the search page. What is the most effective fix?
+
+- Use parameterized queries for the search
+- Context-aware output encoding of the q parameter
+- Limit the search box to 40 characters
+- Add a Content-Security-Policy header and change nothing else
+
+**Key:** Context-aware output encoding of the q parameter
+
+**Why:** Reflected XSS happens because user input is written into HTML without encoding. Context-aware output encoding fixes it; CSP and input limits only reduce impact.
+
+**Per option / row:**
+- Use parameterized queries for the search: Parameterized queries stop SQL injection, not script injection into HTML.
+- Context-aware output encoding of the q parameter: Correct: encoding on output makes the browser render the payload as text instead of markup.
+- Limit the search box to 40 characters: Short payloads still fit; length limits do not remove the injection point.
+- Add a Content-Security-Policy header and change nothing else: CSP is valuable defense in depth but a compensating control; the reflection flaw remains.
+
+**Hints:** 1) Where does the payload end up: in SQL or in HTML? 2) Which option changes how the page writes the input back out?
+
+**Takeaway:** XSS: encode output for its context; CSP is defense in depth.
+
+Evidence: A:11
 
 ## Walkthrough
 

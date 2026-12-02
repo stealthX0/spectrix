@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Ransomware on the file server
 
-Code: `mal-ransom@2/20251/2` · template mal-ransom@2 · variant ext-enc9 · self-check: passed
+Code: `mal-ransom@3/20251/2` · template mal-ransom@3 · variant ext-enc9 · self-check: passed
 
 The help desk is getting calls about unreadable documents. Calder Freight maps department shares as drive letters on every PC.
 
@@ -106,32 +106,7 @@ Which account must be disabled to stop the encryption on every share it can reac
 
 Evidence: A:17,18,19,20,21,22,23,24,25,26 · B:3
 
-## Task 3 (single, 1 pt, Ransomware on shared drives)
-
-When was the first file on FS01 encrypted (UTC)?
-
-- 14:07:23
-- 14:07:12
-- 14:04:12
-- 14:07:50
-
-**Key:** 14:07:12
-
-**Why:** The first rename to .enc9 is the start of impact on FS01. Shadow copy deletion on the client came just before, as preparation.
-
-**Per option / row:**
-- 14:07:23: This is a later rename; encryption had already started.
-- 14:07:12: Correct: the earliest rename to the new extension in Exhibit A.
-- 14:04:12: This is when shadow copies were deleted on WS-SAL-073, before any file was touched.
-- 14:07:50: This is one of the last renames in the burst.
-
-**Hints:** 1) Find the earliest rename that adds .enc9. 2) Exhibit B shows preparation, not encryption.
-
-**Takeaway:** Impact starts at the first encrypted file; preparation comes before it.
-
-Evidence: A:17
-
-## Task 4 (multi, 1 pt, True vs false positive)
+## Task 3 (multi, 1 pt, True vs false positive)
 
 The mass-file-change rule also fired on other activity. Which of it is expected? Select 2.
 
@@ -155,6 +130,33 @@ The mass-file-change rule also fired on other activity. Which of it is expected?
 **Takeaway:** Bulk change is normal when documented; unknown extensions plus notes are not.
 
 Evidence: A:3,4,5,7,8,9
+
+## Task 4 (order, 1 pt, Containment vs eradication)
+
+Put the response steps in order.
+
+- Review how the program got in and update controls
+- Isolate WS-SAL-073 and disable sam.moreau
+- Remove the ransomware and its persistence from WS-SAL-073
+- Capture memory from WS-SAL-073 while it is still running
+- Restore the encrypted files from offline backups
+
+**Key:** Isolate WS-SAL-073 and disable sam.moreau > Capture memory from WS-SAL-073 while it is still running > Remove the ransomware and its persistence from WS-SAL-073 > Restore the encrypted files from offline backups > Review how the program got in and update controls
+
+**Why:** Encryption is still spreading, so isolate the host and disable the account first (CISA: isolate impacted systems immediately). Isolation keeps the host running, so memory, which may hold keys and the binary, is captured next; then eradicate, restore from offline backups and review.
+
+**Per option / row:**
+- Isolate WS-SAL-073 and disable sam.moreau: Step 1: stop the encryption spreading now; isolation keeps the host running (IR-4).
+- Capture memory from WS-SAL-073 while it is still running: Step 2: memory can hold the encryption key and is lost on power-off (IR-3).
+- Remove the ransomware and its persistence from WS-SAL-073: Step 3: remove the cause before restoring (IR-2).
+- Restore the encrypted files from offline backups: Step 4: restore only once the source is clean.
+- Review how the program got in and update controls: Step 5: lessons learned last (IR-6).
+
+**Hints:** 1) Every minute of waiting encrypts more files. 2) Isolation, unlike power-off, keeps memory.
+
+**Takeaway:** Isolate, capture, eradicate, restore from offline backups, learn.
+
+Evidence: A:17,18,19,20,21,22,23,24,25,26 · rules IR-4, IR-3, IR-2, IR-6
 
 ## Walkthrough
 

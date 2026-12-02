@@ -145,7 +145,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { text: 'For each incident, note what the actor took, demanded or claimed, and how capable they looked.', evidenceRefs: [ev('A', inc.map((_, i) => i + 1))] },
       { text: 'In Exhibit B, rule out activity that the role or an approval explains.', evidenceRefs: [ev('B', bL((x) => x.ok !== '-'))] },
       { text: 'Insider indicators: activity outside role, collection before leaving, disabling controls, data to personal channels.', evidenceRefs: [ev('B', bL((x) => x.ok === '-'))] },
-      { text: 'Candidates lose points by calling every money-related incident organized crime, or flagging approved quarter-end work.' },
+      { text: 'Candidates lose points by calling every money-related incident organized crime, or flagging activity that the user’s role or an approval explains.' },
     ],
     meta: { falsePositives: fa.decoys.length, mixedFormat: fa.offset !== 0 },
     fingerprint: ['intel-actor', fa.incidents.join(','), fa.sigs.join(',')],
@@ -168,7 +168,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const actors: PbqTemplate<Facts> = {
-  id: 'intel-actor', version: 2, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
+  id: 'intel-actor', version: 3, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
   concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'],
   variants: ['set-<initials of the four actor types shown>'], provides: [], accepts: [],
   drawFacts, build, solve,

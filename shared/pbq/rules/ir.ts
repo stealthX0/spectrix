@@ -7,7 +7,7 @@ export interface Rule { id: string; text: string }
 export const IR_RULES: readonly Rule[] = [
   { id: 'IR-1', text: 'Contain before you eradicate: stop the spread before removing the cause.' },
   { id: 'IR-2', text: 'Eradicate before you recover: restoring a system that still has persistence reinfects it.' },
-  { id: 'IR-3', text: 'Preserve volatile evidence (memory, network state) before any action that destroys it (power off, reimage).' },
+  { id: 'IR-3', text: 'Preserve volatile evidence (memory, network state) before any action that destroys it (power off, reimage, purge). Non-destructive containment such as EDR isolation keeps it, so it can come first.' },
   { id: 'IR-4', text: 'An active threat (ongoing C2 or spread) requires containment now; monitoring alone is not enough.' },
   { id: 'IR-5', text: 'Prefer the least disruptive containment that fully stops the threat (isolate one host before segmenting a whole site).' },
   { id: 'IR-6', text: 'Lessons learned and report writing belong to post-incident activity, after recovery.' },
@@ -49,10 +49,17 @@ export function bestContainment(candidates: readonly ActionId[], ctx: { activeTh
   return { best: ok.length === 1 ? ok[0] : null, violations };
 }
 
-const PHASE_RANK: Record<IrAction['phase'], number> = { evidence: 0, contain: 1, eradicate: 2, recover: 3, post: 4, none: 9 };
-/** Lifecycle order of non-destructive actions (evidence -> contain -> eradicate -> recover -> post). */
-export function lifecycleOrder(ids: readonly ActionId[]): ActionId[] {
-  return [...ids].sort((a, b) => PHASE_RANK[IR_ACTIONS[a].phase] - PHASE_RANK[IR_ACTIONS[b].phase] || (a < b ? -1 : a > b ? 1 : 0));
+const PHASE_RANK: Record<IrAction['phase'], number> = { contain: 0, evidence: 1, eradicate: 2, recover: 3, post: 4, none: 9 };
+/**
+ * Lifecycle order of non-destructive actions: contain -> evidence -> eradicate -> recover -> post. Non-destructive
+ * containment (EDR isolation, disabling an account, revoking sessions) leaves memory and logs intact, so with an active
+ * threat it comes first (IR-4) and the evidence is collected from the contained system (CISA #StopRansomware guide:
+ * isolate first). Only when the containment step itself would destroy the evidence (purging a phishing message) does
+ * evidence come first (IR-3): pass `evidenceFirst`.
+ */
+export function lifecycleOrder(ids: readonly ActionId[], opts: { evidenceFirst?: boolean } = {}): ActionId[] {
+  const rank = (x: ActionId) => (opts.evidenceFirst && IR_ACTIONS[x].phase === 'evidence' ? -1 : PHASE_RANK[IR_ACTIONS[x].phase]);
+  return [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 /**

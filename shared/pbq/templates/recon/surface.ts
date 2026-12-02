@@ -188,7 +188,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,

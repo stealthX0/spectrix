@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Attachment and static analysis
 
-Code: `mal-static@2/20251/2` · template mal-static@2 · variant docx-packed · self-check: passed
+Code: `mal-static@3/20251/2` · template mal-static@3 · variant docx-packed · self-check: passed
 
 The SOC asked you to triage a sample before anyone runs it. Arcadia Software hunts across endpoints with its EDR’s file search.
 
@@ -20,7 +20,7 @@ The SOC asked you to triage a sample before anyone runs it. Arcadia Software hun
 ```text
  1  SHA256: 5af7c1101e9233a40f7368e82edd3ee34a843d1e41b2f47483cf1569bf814aac
  2  Sections (name, raw size, entropy 0-8):
- 3    UPX0  0  entropy 8.00 (virtual only)
+ 3    UPX0  0 KB  entropy 0.00 (empty on disk; filled at run time)
  4    UPX1  417 KB  entropy 7.97
  5    .rsrc  4 KB  entropy 3.04
  6  Imports in the file as shipped: LoadLibraryA, GetProcAddress (2 functions)
@@ -73,7 +73,7 @@ Is policy_update.docx packed?
 
 **Per option / row:**
 - No: normal entropy and a full import table: The UPX1 section is close to 8 and the shipped import table has two functions: it is packed.
-- Yes: near-8 entropy and only two imports: Correct: UPX sections with entropy close to 8 and an import table of just LoadLibraryA and GetProcAddress mean the real code is compressed.
+- Yes: near-8 entropy and only two imports: Correct: an empty UPX0 section, a UPX1 section with entropy close to 8 and an import table of just LoadLibraryA and GetProcAddress mean the real code is compressed.
 - It is a .NET assembly, so packing does not apply: Nothing in Exhibit B points to .NET, and .NET files can be packed too.
 - Cannot tell without a code signature: Signing says nothing about packing; entropy and imports do.
 
@@ -83,36 +83,7 @@ Is policy_update.docx packed?
 
 Evidence: B:2,3,4,5,6
 
-## Task 3 (multi, 1 pt, Static malware analysis)
-
-Which capabilities do the run-time APIs indicate? Select 3.
-
-- Registry Run key persistence
-- Debugger detection
-- Keystroke logging
-- HTTP communication
-- Code injection into other processes
-- Screen capture
-
-**Key:** Debugger detection, HTTP communication, Screen capture
-
-**Why:** API names reveal intent: IsDebuggerPresent for debugger detection, InternetOpenUrlA for http communication, BitBlt for screen capture. LoadLibraryA and GetProcAddress alone only show dynamic loading.
-
-**Per option / row:**
-- Registry Run key persistence: None of RegSetValueExA, RegOpenKeyExA appear in Exhibit B.
-- Debugger detection: Correct: IsDebuggerPresent and CheckRemoteDebuggerPresent appear among the resolved APIs.
-- Keystroke logging: None of SetWindowsHookExA, GetAsyncKeyState appear in Exhibit B.
-- HTTP communication: Correct: InternetOpenUrlA and HttpSendRequestA appear among the resolved APIs.
-- Code injection into other processes: None of VirtualAllocEx, WriteProcessMemory, CreateRemoteThread appear in Exhibit B.
-- Screen capture: Correct: BitBlt and GetDC appear among the resolved APIs.
-
-**Hints:** 1) Use the run-time API list, not the shipped imports. 2) Which APIs read keys, touch other processes or talk HTTP?
-
-**Takeaway:** Map imported APIs to capabilities.
-
-Evidence: B:7
-
-## Task 4 (multi, 1 pt, Extracting IOCs)
+## Task 3 (multi, 1 pt, Extracting IOCs)
 
 Which strings are useful IOCs to hunt for? Select 3.
 
@@ -139,9 +110,34 @@ Which strings are useful IOCs to hunt for? Select 3.
 
 Evidence: B:10,11,12
 
+## Task 4 (single, 1 pt, Static malware analysis)
+
+You now want to watch the sample run. What is the safest approach?
+
+- Open it on the file server to see what it touches
+- Upload it to a public multi-scanner first
+- Run it on an analyst laptop with Wi-Fi switched off
+- Run it in an isolated sandbox VM
+
+**Key:** Run it in an isolated sandbox VM
+
+**Why:** Dynamic analysis belongs in an isolated, instrumented environment that can be reverted. Public services may share the sample with others, including the attacker.
+
+**Per option / row:**
+- Open it on the file server to see what it touches: Never detonate a sample on production systems.
+- Upload it to a public multi-scanner first: Public uploads can tip off the attacker and expose internal data in the sample.
+- Run it on an analyst laptop with Wi-Fi switched off: A work laptop holds credentials and data and can be reconnected by mistake.
+- Run it in an isolated sandbox VM: Correct: an isolated, disposable VM with monitoring keeps production safe and records behaviour.
+
+**Hints:** 1) Which option keeps production safe? 2) Who else can see a public upload?
+
+**Takeaway:** Detonate only in an isolated sandbox.
+
+Evidence: B:1
+
 ## Walkthrough
 
 1. policy_update.docx starts with MZ: an executable with a .docx name.
-2. UPX sections near entropy 8 and two shipped imports: packed.
+2. An empty UPX0 section, UPX1 near entropy 8 and two shipped imports: packed.
 3. Capabilities from the run-time APIs: debugger detection, http communication, screen capture.
 4. Candidates lose points by listing kernel32.dll or a connectivity-check site as IOCs.

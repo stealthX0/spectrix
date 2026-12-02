@@ -178,7 +178,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const cvssRead: PbqTemplate<Facts> = {
-  id: 'vuln-cvss', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
+  id: 'vuln-cvss', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
   concepts: ['cvss-base'],
   variants: ['adv-nu', 'adv-nc', 'adv-au', 'adv-ac', 'adv-lu', 'adv-lc'], provides: [], accepts: [],
   drawFacts, build, solve,

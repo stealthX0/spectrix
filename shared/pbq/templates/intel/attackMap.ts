@@ -80,7 +80,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tacticFor = (b: Beh) => (b.tech === 'T1053.005' ? 'TA0003' : technique(b.tech).tactics[0]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'tactic', exhibitRefs: ['A'], concept: 'attack-mapping', prompt: 'Map each behaviour from Exhibit A to the ATT&CK tactic that best describes the adversary’s goal.', choices: tactChoices,
     rows: tactRows.map((b, i) => ({ id: `ta-${i}`, label: label(b), correct: tacticFor(b), why: `${technique(b.tech).name} (${b.tech}) serves ${tacticName(tacticFor(b))}${b.tech === 'T1053.005' ? ': here the task exists to relaunch the script at logon' : ''}.` })),
-    reason: 'A tactic is the adversary’s goal at that step (why), while the technique is how they achieved it. Read what each behaviour accomplishes, then name the goal.',
+    reason: `A tactic is the adversary’s goal at that step (why), while the technique is how they achieved it. Read what each behaviour accomplishes, then name the goal.${tactRows.some((b) => ['TA0005', 'TA0112'].includes(tacticFor(b))) ? ' Older material, including the CS0-003 objectives, uses the single tactic Defense Evasion (TA0005) for what ATT&CK v20 splits into Stealth and Defense Impairment.' : ''}`,
     takeaway: 'Tactic = why; technique = how.',
     hints: ['Ask what each step lets the attacker do next.', 'A scheduled task that relaunches code at logon is about staying, not running once.'],
     evidence: [ev('A', tactRows.map((b) => aLine(b.key)))], plausible: ['TA0002'] }, o));
@@ -89,7 +89,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const techRows = o.sample(behs, 3);
   const techChoices = o.shuffle([...new Set([...techRows.map((b) => b.tech), ...o.sample(TECHNIQUES.map((x) => x.id).filter((id) => !techRows.some((b) => b.tech === id)), 3)])]).map((id) => ({ id: `te-${id}`, text: `${id} ${technique(id).name}` }));
   tasks.push(rowsTask('match', { ...tag, id: 'technique', exhibitRefs: ['A'], concept: 'attack-mapping', prompt: 'Match each behaviour to its ATT&CK technique.', choices: techChoices,
-    rows: techRows.map((b, i) => ({ id: `te-r${i}`, label: label(b), correct: `te-${b.tech}`, why: `${label(b)}: ${b.tech} ${technique(b.tech).name}.` })),
+    rows: techRows.map((b, i) => ({ id: `te-r${i}`, label: label(b), correct: `te-${b.tech}`, why: `${label(b)}: ${b.tech} ${technique(b.tech).name}${b.tech === 'T1685.005' ? ' (T1070.001 Indicator Removal: Clear Windows Event Logs before ATT&CK v20, the id most study material uses)' : ''}.` })),
     reason: 'Each behaviour corresponds to one specific technique in the vetted list; sub-techniques (the .001 suffixes) name the exact method, such as PowerShell under Command and Scripting Interpreter.',
     takeaway: 'Map the observable method to the most specific technique you can defend.',
     hints: ['Look for the tool or mechanism named in each behaviour.', 'Prefer the sub-technique that names that mechanism.'],
@@ -192,7 +192,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 3, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
+  id: 'intel-attack', version: 4, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority'],
   variants: ['exfil', 'ransom'], provides: [], accepts: ['compromised-host'],
   drawFacts, build, solve,

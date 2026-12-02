@@ -140,7 +140,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('B', fa.rcpts.flatMap((x, i) => (x.fate === 'quarantined' ? [i + 3] : []))), ev('C', cl((p) => p.url.includes(fa.phishDomain)))] }, o));
 
   // 6. response order (IR lifecycle rules)
-  const acts = lifecycleOrder(['memory', 'block-ip', 'remove-persist', 'lessons']);
+  const acts = lifecycleOrder(['memory', 'block-ip', 'remove-persist', 'lessons'], { evidenceFirst: true });
   const text: Record<string, string> = {
     memory: 'Preserve the original message with full headers as evidence',
     'block-ip': `Block ${fa.phishDomain} at the proxy and purge the message`,
@@ -207,7 +207,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 4, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 5, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,

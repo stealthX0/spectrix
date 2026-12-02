@@ -193,7 +193,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 3, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 4, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Mapping an intrusion to ATT&CK
 
-Code: `intel-attack@3/20251/2` · template intel-attack@3 · variant ransom · self-check: passed
+Code: `intel-attack@4/20251/2` · template intel-attack@4 · variant ransom · self-check: passed
 
 You are preparing the intel section of an ongoing incident. Calder Freight measures detection coverage against ATT&CK techniques.
 
@@ -103,7 +103,7 @@ Choices:
 **Why:** Each behaviour corresponds to one specific technique in the vetted list; sub-techniques (the .001 suffixes) name the exact method, such as PowerShell under Command and Scripting Interpreter.
 
 **Per option / row:**
-- The Security event log on the file server was cleared (event 1102): The Security event log on the file server was cleared (event 1102): T1685.005 Disable or Modify Tools: Clear Windows Event Logs.
+- The Security event log on the file server was cleared (event 1102): The Security event log on the file server was cleared (event 1102): T1685.005 Disable or Modify Tools: Clear Windows Event Logs (T1070.001 Indicator Removal: Clear Windows Event Logs before ATT&CK v20, the id most study material uses).
 - External host 198.51.100.68 probed every port on the public web servers: External host 198.51.100.68 probed every port on the public web servers: T1595 Active Scanning.
 - The workstation sends HTTPS requests to mail-check.invalid every 60 seconds: The workstation sends HTTPS requests to mail-check.invalid every 60 seconds: T1071.001 Application Layer Protocol: Web Protocols.
 
@@ -113,32 +113,7 @@ Choices:
 
 Evidence: A:6,5,1
 
-## Task 3 (order, 1 pt, Cyber Kill Chain order)
-
-Order these events by Cyber Kill Chain phase, earliest phase first.
-
-- Word launched hidden PowerShell that downloaded a script from mail-check.invalid
-- The workstation sends HTTPS requests to mail-check.invalid every 60 seconds
-- Files on the file server are being renamed with a .lock extension
-- A finance clerk opened a macro-enabled invoice attachment from an external sender
-
-**Key:** A finance clerk opened a macro-enabled invoice attachment from an external sender > Word launched hidden PowerShell that downloaded a script from mail-check.invalid > The workstation sends HTTPS requests to mail-check.invalid every 60 seconds > Files on the file server are being renamed with a .lock extension
-
-**Why:** Delivery (the attachment), exploitation (code runs), command and control (beacons), then actions on objectives (exfiltration or encryption).
-
-**Per option / row:**
-- A finance clerk opened a macro-enabled invoice attachment from an external sender: This step belongs to the delivery phase of the Kill Chain.
-- Word launched hidden PowerShell that downloaded a script from mail-check.invalid: This step belongs to the exploitation phase of the Kill Chain.
-- The workstation sends HTTPS requests to mail-check.invalid every 60 seconds: This step belongs to the command and control phase of the Kill Chain.
-- Files on the file server are being renamed with a .lock extension: This step belongs to the actions on objectives phase of the Kill Chain.
-
-**Hints:** 1) What has to happen before code can run? 2) Actions on objectives always come last.
-
-**Takeaway:** Kill Chain: recon, weaponize, deliver, exploit, install, C2, act.
-
-Evidence: A:2,3,5,7
-
-## Task 4 (match, 1 pt, Diamond Model)
+## Task 3 (match, 1 pt, Diamond Model)
 
 Assign each item from this incident to its Diamond Model vertex.
 
@@ -169,6 +144,31 @@ Choices:
 **Takeaway:** Diamond: adversary, capability, infrastructure, victim.
 
 Evidence: A:3,5
+
+## Task 4 (single, 1 pt, Prioritizing alerts)
+
+Which behaviour should the team contain first?
+
+- A finance clerk opened a macro-enabled invoice attachment from an external sender
+- External host 198.51.100.68 probed every port on the public web servers
+- A scheduled task named UpdateCheck was created to relaunch the script at logon
+- Files on the file server are being renamed with a .lock extension
+
+**Key:** Files on the file server are being renamed with a .lock extension
+
+**Why:** The encryption is happening right now, so every minute adds damage. Completed steps such as the scan and the phishing email inform scoping but do not need containment first.
+
+**Per option / row:**
+- A finance clerk opened a macro-enabled invoice attachment from an external sender: The phishing email was the entry point; it is over and its effects are what matter now.
+- External host 198.51.100.68 probed every port on the public web servers: The scan happened days earlier and caused no harm by itself.
+- A scheduled task named UpdateCheck was created to relaunch the script at logon: The task is persistence to remove during eradication, after containing the active harm.
+- Files on the file server are being renamed with a .lock extension: Correct: it is still in progress and causes direct harm now (IR-4).
+
+**Hints:** 1) Which behaviour is marked as still in progress? 2) Ongoing harm beats historical steps.
+
+**Takeaway:** Contain activity in progress before cleaning up what already happened.
+
+Evidence: A:7 · rules IR-4
 
 ## Walkthrough
 

@@ -176,11 +176,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
   const st: Record<string, string> = { memory: `Capture memory and copy ${bad.name}’s binary with its hash`, isolate: `Isolate ${fa.host} and disable ${fa.user}`, 'remove-persist': `Stop and delete the ${bad.name} service and its binary`, restore: `Return ${fa.host} to service and watch it closely`, lessons: 'Review how the RDP access was obtained and update controls' };
-  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'Put the response steps in order.', rules: ['IR-3', 'IR-1', 'IR-2', 'IR-6'],
-    items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${['volatile evidence and the sample first (IR-3)', 'contain the host and the account (IR-1)', 'remove the persistence (IR-2)', 'recover once the cause is gone', 'lessons learned last (IR-6)'][i]}.` })),
+  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
+    items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ isolate: 'contain the host and the compromised account; isolation keeps memory intact (IR-4)', memory: 'volatile evidence and the sample before anything is deleted (IR-3)', 'remove-persist': 'remove the persistence (IR-2)', restore: 'recover once the cause is gone', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
     correctOrder: steps.map((s) => `o-${s}`),
-    reason: 'Deleting the service first would destroy the sample and memory evidence; restoring before removal would leave the persistence in place.',
-    takeaway: 'Evidence, contain, eradicate, recover, lessons learned.',
+    reason: 'Isolating the host and disabling the account stop the attacker without destroying anything; capture memory and the binary before deleting the service, which would destroy the sample; restoring before removal would leave the persistence in place.',
+    takeaway: 'Contain, capture, eradicate, recover, learn.',
     hints: ['What is lost if the service is deleted before anything else?', 'Recovery comes after the cause is removed.'],
     evidence: [ev('A', aL((s) => s.kind === 'bad'))] }, o));
 
@@ -220,12 +220,12 @@ function solve(seg: PbqSegment): SolverResult {
   const uq = t('unquoted'); if (uq) keys.unquoted = { ids: uq.options.filter((op) => unq.some((s) => s.name === op.text)).map((op) => op.id) };
   const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((op) => svcs.some((s) => s.name === op.text) && changes.includes(` ${op.text} `)).map((op) => op.id) };
   const od = t('order');
-  if (od) { const rank = (s: string) => (/^Capture/.test(s) ? 0 : /^Isolate/.test(s) ? 1 : /^Stop and delete/.test(s) ? 2 : /^Return/.test(s) ? 3 : 4); keys.order = { ids: [...od.options].sort((a, b) => rank(a.text) - rank(b.text)).map((op) => op.id) }; }
+  if (od) { const rank = (s: string) => (/^Isolate/.test(s) ? 0 : /^Capture/.test(s) ? 1 : /^Stop and delete/.test(s) ? 2 : /^Return/.test(s) ? 3 : 4); keys.order = { ids: [...od.options].sort((a, b) => rank(a.text) - rank(b.text)).map((op) => op.id) }; }
   return { keys, problems: [] };
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 3, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 4, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -73,7 +73,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       ['/products.php?id=<n>', `200, ${fa.prodSize[0]}-${fa.prodSize[1]} bytes`],
       ['/search?q=<text>', '200, 3000-3300 bytes'],
       ['/download.php?file=<name>', '200, PDFs of 180000-450000 bytes'],
-      ['Custom error page (404, missing file)', `${fa.errSize} bytes`],
+      ['Custom error page (missing file)', `${fa.errSize} bytes: 404 for pages, but 200 from /download.php`],
       ['WAF block page', '403, 199 bytes'],
       [`${fa.scanner}`, 'Approved internal vulnerability scanner (weekly)'],
     ]),
@@ -162,7 +162,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   return {
     templateId: 'web-attacks', title: ph.pick([`Attacks against ${fa.site}`, 'WAF alerts on the storefront', 'Suspicious requests in the access log', 'Injection attempts on the web app']),
     intro: ph.pick(['The WAF raised several alerts overnight and the web team wants to know whether anything got through.', 'A customer reported odd behaviour on the search page.', 'Your SIEM correlated 500 errors with WAF blocks on the public site.', 'An external researcher emailed about a possible injection flaw.']),
-    context: ph.pick([`${fa.org} stores customer accounts in the same database as the product catalog.`, `${fa.org} runs a weekly internal vulnerability scan against the site.`, `${fa.org}'s storefront returns a custom error page with HTTP 200 for missing files.`]),
+    context: ph.pick([`${fa.org} stores customer accounts in the same database as the product catalog.`, `${fa.org} runs a weekly internal vulnerability scan against the site.`, `${fa.org}'s download page returns its custom error page with HTTP 200 when a file is missing.`]),
     variant: fa.travOk ? 'traversal-success' : 'traversal-failed', artifacts: [A, B], tasks,
     walkthrough: [
       { text: 'Decode the payloads and group requests by source address.', evidenceRefs: [ev('A', ln((q) => q.ip === fa.attacker || q.ip === fa.attacker2))] },
@@ -210,7 +210,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const accessLog: PbqTemplate<Facts> = {
-  id: 'web-attacks', version: 2, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
+  id: 'web-attacks', version: 3, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
   concepts: ['web-status-size', 'sqli', 'traversal', 'xss', 'compensating-control', 'false-positive-triage'],
   variants: ['traversal-success', 'traversal-failed'], provides: ['attacker-ip'], accepts: [],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 4. Vulnerability Triage & Prioritization: Reading CVSS vectors
 
-Code: `vuln-cvss@2/20251/2` · template vuln-cvss@2 · variant adv-nu · self-check: passed
+Code: `vuln-cvss@3/20251/2` · template vuln-cvss@3 · variant adv-nu · self-check: passed
 
 A new analyst asked how to read the vector strings in the scan report. Larkspur County Services must score vendor advisories itself when no vector is published.
 
@@ -103,31 +103,6 @@ Evidence: B:7
 
 ## Task 3 (single, 1 pt, CVSS v3.1 base score)
 
-Which finding requires the attacker to already have a session on the host?
-
-- F-3
-- F-2
-- F-1
-- F-4
-
-**Key:** F-3
-
-**Why:** AV:L means local access is needed: an existing session or a user tricked into running something on the host. F-3 is the only AV:L finding.
-
-**Per option / row:**
-- F-3: Correct: F-3 is AV:L, so the attacker must already be logged on locally.
-- F-2: F-2 is AV:N (Network), so no local session is needed.
-- F-1: F-1 is AV:N (Network), so no local session is needed.
-- F-4: F-4 is AV:P: the attacker needs hands on the device, not a session.
-
-**Hints:** 1) Read the AV value of each vector. 2) Physical access is a different value from local.
-
-**Takeaway:** AV:L = needs local access; AV:P = needs physical access.
-
-Evidence: B:5
-
-## Task 4 (single, 1 pt, CVSS v3.1 base score)
-
 Which finding can affect resources beyond the vulnerable component itself?
 
 - F-2
@@ -150,6 +125,31 @@ Which finding can affect resources beyond the vulnerable component itself?
 **Takeaway:** S:C = impact crosses a security boundary.
 
 Evidence: B:3
+
+## Task 4 (single, 1 pt, CVSS v3.1 base score)
+
+Working exploit code for VA-7732 is published today. Which CVSS metric group reflects that?
+
+- Temporal
+- Environmental
+- No CVSS group covers this
+- Base
+
+**Key:** Temporal
+
+**Why:** The base score stays the same; the temporal group (Exploit Code Maturity, Remediation Level, Report Confidence) captures what changes over time, and the environmental group adapts the score to your organization.
+
+**Per option / row:**
+- Temporal: Correct: Exploit Code Maturity is a temporal metric; it changes over time as exploits appear.
+- Environmental: Environmental metrics describe your own environment, such as asset requirements and mitigations.
+- No CVSS group covers this: Exploit availability is covered by the temporal group.
+- Base: Base metrics describe the flaw itself and do not change when an exploit is released.
+
+**Hints:** 1) Does the flaw itself change when an exploit appears? 2) Which group changes over time?
+
+**Takeaway:** Base = the flaw; temporal = changes over time; environmental = your context.
+
+Evidence: A:1
 
 ## Walkthrough
 

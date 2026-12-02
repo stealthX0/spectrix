@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Malicious attachments review
 
-Code: `phish-attach@3/20251/2` · template phish-attach@3 · variant tech-zip-iso-smuggle · self-check: passed
+Code: `phish-attach@4/20251/2` · template phish-attach@4 · variant tech-zip-iso-smuggle · self-check: passed
 
 The mail team asked which flagged attachments need action. Meridian Retail Group finance staff exchange macro workbooks every month.
 
@@ -96,32 +96,7 @@ Choices:
 
 Evidence: B:4,5,8
 
-## Task 3 (multi, 1 pt, True vs false positive)
-
-Gateway rules also flagged other messages. Which are covered by an exception? Select 1.
-
-- PO_5518.zip (encrypted attachment)
-- Travel_Itinerary.html (html attachment)
-- Secure_Message.docm (macro in attachment)
-- E-Ticket.zip (encrypted attachment)
-
-**Key:** Travel_Itinerary.html (html attachment)
-
-**Why:** An exception covers a specific sender and a specific kind of content. A look-alike from another sender, or one that breaks the exception’s conditions, is not covered.
-
-**Per option / row:**
-- PO_5518.zip (encrypted attachment): No message with PO_5518.zip appears in Exhibit A.
-- Travel_Itinerary.html (html attachment): Correct: the sender and the content both match the exception in Exhibit C for Travel_Itinerary.html.
-- Secure_Message.docm (macro in attachment): No message with Secure_Message.docm appears in Exhibit A.
-- E-Ticket.zip (encrypted attachment): The sender is unknown and the password is in the body, which the exception explicitly excludes.
-
-**Hints:** 1) Check both the sender and the conditions in Exhibit C. 2) Is the message really in Exhibit A?
-
-**Takeaway:** Exceptions are narrow: right sender and right content.
-
-Evidence: A:3
-
-## Task 4 (single, 1 pt, Malicious attachment techniques)
+## Task 3 (single, 1 pt, Malicious attachment techniques)
 
 Why do attackers send encrypted archives with the password in the message body?
 
@@ -145,6 +120,31 @@ Why do attackers send encrypted archives with the password in the message body?
 **Takeaway:** Encrypted archive + password in the body = evasion.
 
 Evidence: C:4
+
+## Task 4 (single, 1 pt, Malicious attachment techniques)
+
+How should an analyst inspect a suspicious HTML attachment?
+
+- Use the mail client preview pane
+- View its source as text in an isolated VM
+- Forward it to colleagues to ask whether they recognize it
+- Open it in the analyst’s normal browser to see what it does
+
+**Key:** View its source as text in an isolated VM
+
+**Why:** Static inspection in an isolated environment reveals smuggling scripts and encoded blobs without executing them.
+
+**Per option / row:**
+- Use the mail client preview pane: Preview may render active content and still exposes the workstation.
+- View its source as text in an isolated VM: Correct: reading the source shows any script without running it, and isolation contains mistakes.
+- Forward it to colleagues to ask whether they recognize it: Forwarding spreads the attachment to more people.
+- Open it in the analyst’s normal browser to see what it does: Opening runs the script, which may build and save the payload.
+
+**Hints:** 1) Which option avoids running the script? 2) Which option keeps the analyst’s own machine safe?
+
+**Takeaway:** Inspect active content as text, in isolation.
+
+Evidence: B:3
 
 ## Walkthrough
 

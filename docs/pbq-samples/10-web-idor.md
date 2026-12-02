@@ -1,6 +1,6 @@
 # 10. Web Application Security: Invoice API enumeration
 
-Code: `web-idor@1/20251/2` · template web-idor@1 · variant n-10 · self-check: passed
+Code: `web-idor@2/20251/2` · template web-idor@2 · variant n-10 · self-check: passed
 
 A bug bounty report claims invoice IDs can be guessed. Northwind Health publishes a blog that an approved crawler indexes.
 
@@ -90,25 +90,7 @@ Which vulnerability does this traffic demonstrate?
 
 Evidence: A:7,9,10,11,13,16,19 · B:3
 
-## Task 3 (terminal, 1 pt, Insecure direct object references)
-
-Use the terminal: how many other customers’ invoices did 198.51.100.95 receive?
-
-
-**Key:** 7
-
-**Why:** Of the invoice requests, 7 returned 200 for IDs that are not 12373; 2 returned 404 because no such invoice exists. Each 200 is a disclosure to report.
-
-**Per option / row:**
-- answer: Count 198.51.100.95’s /api/invoices/<id> requests that returned 200, then leave out invoice 12373, which is its own: 7. The 2 requests that returned 404 exposed nothing.
-
-**Hints:** 1) Try: grep '198.51.100.95 - ' exhibit_a.txt | grep '/api/invoices/' | grep '" 200 ' | wc -l 2) Then subtract invoice 12373, which belongs to the client.
-
-**Takeaway:** Scope the exposure: count successful responses for objects the client does not own.
-
-Evidence: A:7,9,10,11,13,15,16,18,19
-
-## Task 4 (multi, 1 pt, True vs false positive)
+## Task 3 (multi, 1 pt, True vs false positive)
 
 A sequential-request rule also fired on other traffic. Which of it is expected? Select 1.
 
@@ -132,6 +114,31 @@ A sequential-request rule also fired on other traffic. Which of it is expected? 
 **Takeaway:** Sequential is not suspicious; unauthorized objects are.
 
 Evidence: A:12,14,17
+
+## Task 4 (single, 1 pt, Insecure direct object references)
+
+Which detection would catch this abuse in the future?
+
+- Alert on any single 404 from the API
+- Alert when any API response is larger than 10 MB in size
+- Alert on every successful login
+- Alert on many distinct invoice IDs per session
+
+**Key:** Alert on many distinct invoice IDs per session
+
+**Why:** Behaviour per session separates abuse from use: legitimate customers request a handful of their own objects, while enumeration produces many distinct IDs in a short time.
+
+**Per option / row:**
+- Alert on any single 404 from the API: Single 404s are common and say little; most of this attack returned 200.
+- Alert when any API response is larger than 10 MB in size: Each invoice is small; size thresholds would not fire.
+- Alert on every successful login: That alerts on all customers and misses what happens after login.
+- Alert on many distinct invoice IDs per session: Correct: a normal customer touches a few of their own invoices; dozens of distinct IDs is enumeration.
+
+**Hints:** 1) What does a normal customer’s traffic look like? 2) Which option counts per client?
+
+**Takeaway:** Detect enumeration by distinct objects per session.
+
+Evidence: A:1,5,7,9,10,11,13,15,16,18,19
 
 ## Walkthrough
 

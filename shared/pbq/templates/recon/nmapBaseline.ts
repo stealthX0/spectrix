@@ -219,7 +219,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

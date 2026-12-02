@@ -223,7 +223,9 @@ describe('rule tables', () => {
     assert.equal(v.best, 'isolate');
     assert.deepEqual(v.violations, { poweroff: 'IR-3', reimage: 'IR-3', monitor: 'IR-4' });
     assert.equal(bestContainment(['isolate', 'disable-account'], { activeThreat: true }).best, null);
-    assert.deepEqual(lifecycleOrder(['lessons', 'restore', 'isolate', 'memory', 'remove-persist']), ['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
+    assert.deepEqual(lifecycleOrder(['lessons', 'restore', 'isolate', 'memory', 'remove-persist']), ['isolate', 'memory', 'remove-persist', 'restore', 'lessons']);
+    // When the containment step itself destroys the evidence (purging a message), evidence comes first.
+    assert.deepEqual(lifecycleOrder(['block-ip', 'lessons', 'memory'], { evidenceFirst: true }), ['memory', 'block-ip', 'lessons']);
   });
   it('vulnerability priority follows VM rules', () => {
     const a = priorityScore({ cvss: 7.5, exploited: true, exposure: 'internet', criticality: 'low', falsePositive: false });
@@ -231,6 +233,9 @@ describe('rule tables', () => {
     const c = priorityScore({ cvss: 9.9, exploited: false, exposure: 'internal', criticality: 'critical', falsePositive: false });
     const d = priorityScore({ cvss: 10, exploited: true, exposure: 'internet', criticality: 'critical', falsePositive: true });
     assert.ok(a > b && b > c && c > d);
+    // At the same exposure, known exploitation outranks criticality and a higher CVSS (KEV-first).
+    const e = priorityScore({ cvss: 8.1, exploited: true, exposure: 'internal', criticality: 'low', falsePositive: false });
+    assert.ok(b > e && e > c);
   });
 });
 

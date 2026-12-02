@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Cloud account takeover
 
-Code: `ir-cloud@4/20251/2` · template ir-cloud@4 · variant far-lagos · self-check: passed
+Code: `ir-cloud@5/20251/2` · template ir-cloud@5 · variant far-lagos · self-check: passed
 
 A user said mail they never saw was answered from their account. Larkspur County Services has staff in several offices and some on travel this week.
 
@@ -104,34 +104,7 @@ Which sign-in for viktor.nguyen is the attacker’s first successful access?
 
 Evidence: A:11,12,13,14,15
 
-## Task 3 (multi, 1 pt, Containment vs eradication)
-
-Which changes must be reversed during eradication? Select 3.
-
-- Created an API access key for the account
-- Joined a video meeting
-- Registered a new MFA authenticator device
-- New inbox rule: forward all mail to an external address
-- Granted consent to a third-party app with mail read access
-
-**Key:** Created an API access key for the account, Registered a new MFA authenticator device, Granted consent to a third-party app with mail read access
-
-**Why:** A password reset alone does not remove what the attacker added. Rules, registered MFA devices, keys and app consents each keep access or data flowing, so each must be removed.
-
-**Per option / row:**
-- Created an API access key for the account: Correct: made from the attacker’s address 198.51.100.192; it gives access without the password.
-- Joined a video meeting: viktor.nguyen did this from the office address; it is normal activity.
-- Registered a new MFA authenticator device: Correct: made from the attacker’s address 198.51.100.192; it lets the attacker pass MFA again.
-- New inbox rule: forward all mail to an external address: Exhibit B shows no “new inbox rule: forward all mail to an external address” entry, so there is nothing to reverse.
-- Granted consent to a third-party app with mail read access: Correct: made from the attacker’s address 198.51.100.192; it lets the app read mail without the password.
-
-**Hints:** 1) Filter Exhibit B by the attacker’s address 198.51.100.192. 2) Which changes survive a password reset?
-
-**Takeaway:** Reset the password and remove every persistence the attacker added.
-
-Evidence: B:5,6,7
-
-## Task 4 (multi, 1 pt, True vs false positive)
+## Task 3 (multi, 1 pt, True vs false positive)
 
 The impossible-travel rule also fired on other users. Which alerts are explained? Select 1.
 
@@ -155,6 +128,31 @@ The impossible-travel rule also fired on other users. Which alerts are explained
 **Takeaway:** Check egress points and travel before calling impossible travel.
 
 Evidence: A:10
+
+## Task 4 (single, 1 pt, Impossible travel and MFA fatigue)
+
+Which control would most directly have stopped this sign-in?
+
+- Keep sign-in logs for longer than 90 days
+- Phishing-resistant MFA (FIDO2 keys)
+- Shorter password expiry for all users
+- Block sign-ins from every country except the home office’s
+
+**Key:** Phishing-resistant MFA (FIDO2 keys)
+
+**Why:** The repeated denials then an approval show MFA fatigue. Phishing-resistant MFA, or at least number matching, removes the blind push approval that let the attacker in.
+
+**Per option / row:**
+- Keep sign-in logs for longer than 90 days: Longer retention helps investigations but prevents nothing.
+- Phishing-resistant MFA (FIDO2 keys): Correct: there is no push to approve, and the key will not authenticate to a site or session the user did not start.
+- Shorter password expiry for all users: The attacker already had the password; expiry would not have stopped the approved push.
+- Block sign-ins from every country except the home office’s: It would break travel, VPN and proxy access, and attackers can use local addresses.
+
+**Hints:** 1) How did the attacker get past MFA? 2) Which option removes that weakness?
+
+**Takeaway:** MFA fatigue is beaten by phishing-resistant MFA.
+
+Evidence: A:11,12,13,14,15
 
 ## Walkthrough
 

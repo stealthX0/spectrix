@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Authentication anomaly on SRV-RDS-05
 
-Code: `siem-auth@2/20251/2` · template siem-auth@2 · variant bruteforce-windows · self-check: passed
+Code: `siem-auth@3/20251/2` · template siem-auth@3 · variant bruteforce-windows · self-check: passed
 
 Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Meridian Retail Group has a change freeze this week, so any new privileged activity is unexpected.
 
@@ -91,55 +91,61 @@ Which technique best describes the activity from the attacking source in Exhibit
 
 Evidence: A:7,8,9,10,11,12,13,14
 
-## Task 3 (single, 1 pt, Brute force followed by success)
+## Task 3 (single, 1 pt, Correlating across log sources)
 
-Which account should be treated as compromised?
+At what time (UTC) did the attacker first gain access?
 
-- quinn.tanaka
-- ines.petrov
-- viktor.nguyen
-- priya.mensah
+- 10:24:55 UTC
+- 09:25:14 UTC
+- 10:26:00 UTC
+- 10:25:14 UTC
 
-**Key:** ines.petrov
+**Key:** 10:25:14 UTC
 
-**Why:** ines.petrov is the account in the successful logon from 198.51.100.62. Accounts that were only tried and failed are targeted, not compromised.
+**Why:** Access begins with the first successful logon from the attacking source, at 10:25:14 UTC. Earlier failures are attempts, and later commands happen after access.
 
 **Per option / row:**
-- quinn.tanaka: quinn.tanaka logs on from its usual internal address; no attempt from the attacker names it.
-- ines.petrov: Correct: the only successful logon from 198.51.100.62 is for ines.petrov.
-- viktor.nguyen: viktor.nguyen signed in from an internal address after a typo, not from the attacking source.
-- priya.mensah: priya.mensah only appears in ordinary internal logons.
+- 10:24:55 UTC: 10:24:55 is the first failed attempt; the attacker had no access yet.
+- 09:25:14 UTC: 09:25:14 UTC has no event in either exhibit.
+- 10:26:00 UTC: 10:26:00 UTC is the first post-logon command, after access had already begun.
+- 10:25:14 UTC: Correct: the successful logon from 198.51.100.62 at 10:25:14 UTC is when unauthorized access began.
 
-**Hints:** 1) Find the successful logons in Exhibit A. 2) Which success shares its source with the failures?
+**Hints:** 1) Check the time zone in each exhibit title. 2) Access starts at a success, not at the first attempt.
 
-**Takeaway:** Targeted is not compromised: look for the success.
+**Takeaway:** The first success from the attacking source starts the incident timeline.
 
 Evidence: A:14
 
-## Task 4 (single, 1 pt, Prioritizing alerts)
+## Task 4 (multi, 1 pt, Correlating across log sources)
 
-The attacker’s session is still active. What should the analyst do first?
+Which entries in Exhibit B are the attacker’s activity after gaining access? Select 3.
 
-- Disable ines.petrov and block 198.51.100.62
-- Reimage SRV-RDS-05 from the gold image before collecting anything
-- Leave the session open and monitor SRV-RDS-05 for more activity
-- Disconnect the whole office network from the internet now
+- 2025-02-20 10:26:00 ines.petrov: net user /domain
+- 2025-02-20 10:27:30 ines.petrov: whoami /all
+- 2025-02-20 09:02:00 ines.petrov: chrome.exe
+- 2025-02-20 11:01:26 priya.mensah: EXCEL.EXE Q3-forecast.xlsx
+- 2025-02-20 09:57:56 quinn.tanaka: WINWORD.EXE
+- 2025-02-20 10:00:58 uma.castillo: Teams.exe
+- 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain
 
-**Key:** Disable ines.petrov and block 198.51.100.62
+**Key:** 2025-02-20 10:26:00 ines.petrov: net user /domain, 2025-02-20 10:27:30 ines.petrov: whoami /all, 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain
 
-**Why:** Disabling ines.petrov and blocking 198.51.100.62 contains the intrusion without wider disruption. Containment comes before eradication and recovery, and volatile evidence on SRV-RDS-05 is preserved.
+**Why:** The attacker controls ines.petrov from 10:25:14 UTC onward, so ines.petrov’s commands after that time are the attacker’s. ines.petrov’s earlier activity is the real user. Other users’ entries are unrelated.
 
 **Per option / row:**
-- Disable ines.petrov and block 198.51.100.62: Correct (containment): it stops the attacker using the stolen credentials with minimal disruption (IR-5).
-- Reimage SRV-RDS-05 from the gold image before collecting anything: Violates IR-3: reimaging destroys volatile evidence and skips containment of the stolen credentials.
-- Leave the session open and monitor SRV-RDS-05 for more activity: Violates IR-4: the attacker holds working credentials and is active, so monitoring alone lets the intrusion continue.
-- Disconnect the whole office network from the internet now: Violates IR-5: cutting a whole site off is far more disruptive than disabling one account and blocking one address.
+- 2025-02-20 10:26:00 ines.petrov: net user /domain: Correct: ines.petrov ran “net user /domain” at 2025-02-20 10:26:00, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 10:27:30 ines.petrov: whoami /all: Correct: ines.petrov ran “whoami /all” at 2025-02-20 10:27:30, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 09:02:00 ines.petrov: chrome.exe: 2025-02-20 09:02:00 is before the compromise, so “chrome.exe” was the legitimate user.
+- 2025-02-20 11:01:26 priya.mensah: EXCEL.EXE Q3-forecast.xlsx: priya.mensah is not the compromised account; “EXCEL.EXE Q3-forecast.xlsx” is routine activity.
+- 2025-02-20 09:57:56 quinn.tanaka: WINWORD.EXE: quinn.tanaka is not the compromised account; “WINWORD.EXE” is routine activity.
+- 2025-02-20 10:00:58 uma.castillo: Teams.exe: uma.castillo is not the compromised account; “Teams.exe” is routine activity.
+- 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain: Correct: ines.petrov ran “net group "Domain Admins" /domain” at 2025-02-20 10:28:41, after the attacker’s logon at 10:25:14 UTC.
 
-**Hints:** 1) Which phase of the IR lifecycle are you in? 2) Pick the least disruptive action that fully stops the active session.
+**Hints:** 1) Find the compromised account’s rows in Exhibit B. 2) Compare each row’s time with the successful logon time.
 
-**Takeaway:** Contain stolen credentials first: disable the account and block the source.
+**Takeaway:** Follow the compromised account forward in time from the first success.
 
-Evidence: A:14 · rules IR-4, IR-5, IR-3
+Evidence: B:6,7,8
 
 ## Walkthrough
 

@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Segmentation design review
 
-Code: `fw-segment@2/20251/2` · template fw-segment@2 · variant place-db · self-check: passed
+Code: `fw-segment@3/20251/2` · template fw-segment@3 · variant place-db · self-check: passed
 
 The network team wants a second opinion on the zone design. Pinecrest University requires all server administration to go through a jump host.
 
@@ -53,7 +53,7 @@ The network team wants a second opinion on the zone design. Pinecrest University
 14  2025-04-27T07:32:53Z  172.16.43.20     10.39.31.77    TCP 8443  6588
 ```
 
-## Task 1 (hotspot, 1 pt, Containment by segmentation)
+## Task 1 (hotspot, 1 pt, Network segmentation)
 
 Click the zone where a new database server for the customer app should go.
 
@@ -80,7 +80,7 @@ Click the zone where a new database server for the customer app should go.
 
 Evidence: B:3,5
 
-## Task 2 (dropdown, 1 pt, Containment by segmentation)
+## Task 2 (dropdown, 1 pt, Network segmentation)
 
 Does the design allow or deny each flow?
 
@@ -110,34 +110,7 @@ Choices:
 
 Evidence: B:3,4,5,6,7,8,9,10,11
 
-## Task 3 (multi, 1 pt, Containment by segmentation)
-
-Which observed flows break the design? Select 3.
-
-- 10.39.33.92 → 10.39.87.204 TCP 3389
-- 203.0.113.65 → 10.39.31.77 TCP 8443
-- 172.16.43.20 → 10.39.87.164 TCP 1433
-- 192.168.172.19 → 10.39.42.212 TCP 445
-- 10.39.33.92 → 172.16.43.180 UDP 161
-
-**Key:** 203.0.113.65 → 10.39.31.77 TCP 8443, 192.168.172.19 → 10.39.42.212 TCP 445, 172.16.43.20 → 10.39.87.164 TCP 1433
-
-**Why:** Map each address to its zone with Exhibit A, then look for the zone pair and service in Exhibit B. Flows with no matching line mean the firewall does not enforce the design.
-
-**Per option / row:**
-- 10.39.33.92 → 10.39.87.204 TCP 3389: Allowed: Exhibit B lists Management to Database tier on TCP 3389.
-- 203.0.113.65 → 10.39.31.77 TCP 8443: Correct: the internet reaching the app API directly; Exhibit B has no such flow.
-- 172.16.43.20 → 10.39.87.164 TCP 1433: Correct: the web tier skipping the app tier to reach the database; Exhibit B has no such flow.
-- 192.168.172.19 → 10.39.42.212 TCP 445: Correct: a guest device reaching file sharing on the user LAN; Exhibit B has no such flow.
-- 10.39.33.92 → 172.16.43.180 UDP 161: Allowed: Exhibit B lists Management to DMZ on UDP 161.
-
-**Hints:** 1) Use the subnets in Exhibit A to name each zone. 2) Database access on 1433 is allowed from one zone only.
-
-**Takeaway:** Address → zone → approved flow? If not, it is a violation.
-
-Evidence: C:3,6,11
-
-## Task 4 (single, 1 pt, Containment by segmentation)
+## Task 3 (single, 1 pt, Network segmentation)
 
 How should administrators reach the servers?
 
@@ -161,6 +134,31 @@ How should administrators reach the servers?
 **Takeaway:** Admin access via a hardened jump host.
 
 Evidence: B:7,8,9
+
+## Task 4 (multi, 1 pt, True vs false positive)
+
+A new detection flagged several flows into server zones. Which flagged flows are approved? Select 2.
+
+- App tier → Database tier TCP 1433
+- Management → DMZ UDP 161
+- Management → Database tier TCP 3389
+- Guest Wi-Fi → User LAN TCP 445
+
+**Key:** Management → DMZ UDP 161, Management → Database tier TCP 3389
+
+**Why:** Database connections from the app tier, admin protocols from the jump host and SNMP from monitoring all look like attacks out of context, but the design approves them.
+
+**Per option / row:**
+- App tier → Database tier TCP 1433: Exhibit C shows no App tier → Database tier TCP 1433 flow this week.
+- Management → DMZ UDP 161: Correct: Exhibit B approves Management → DMZ UDP 161 (snmp monitoring).
+- Management → Database tier TCP 3389: Correct: Exhibit B approves Management → Database tier TCP 3389 (admin access via the jump host).
+- Guest Wi-Fi → User LAN TCP 445: No line in Exhibit B covers this flow.
+
+**Hints:** 1) Map each flagged flow to a line in Exhibit B. 2) Confirm the flow really appears in Exhibit C.
+
+**Takeaway:** Check the design before calling a flow malicious.
+
+Evidence: C:8,10
 
 ## Walkthrough
 

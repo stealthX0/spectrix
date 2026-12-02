@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: IOC feed triage
 
-Code: `intel-feed@3/20251/2` · template intel-feed@3 · variant tlp-green · self-check: passed
+Code: `intel-feed@4/20251/2` · template intel-feed@4 · variant tlp-green · self-check: passed
 
 You are reviewing the intel team’s feed policy with a new analyst. Northwind Health shares intelligence with clients only where TLP allows.
 
@@ -97,32 +97,7 @@ Which host contacted an indicator that the policy says to block?
 
 Evidence: B:5,6,7
 
-## Task 3 (order, 1 pt, Pyramid of Pain)
-
-Order these indicator types by how much pain blocking them causes the adversary, least first.
-
-- Tools
-- IP addresses
-- Network and host artifacts
-- Domain names
-
-**Key:** IP addresses > Domain names > Network and host artifacts > Tools
-
-**Why:** Hashes change with one recompile and addresses with a new server, but tools and especially TTPs take real effort to replace. Detections higher on the pyramid last longer.
-
-**Per option / row:**
-- IP addresses: Level 2 of 6 on the Pyramid of Pain: the easiest of these for an attacker to change.
-- Domain names: Level 3 of 6 on the Pyramid of Pain: between the others.
-- Network and host artifacts: Level 4 of 6 on the Pyramid of Pain: between the others.
-- Tools: Level 5 of 6 on the Pyramid of Pain: the hardest of these to change.
-
-**Hints:** 1) Which is trivial for an attacker to change? 2) Behaviour (TTPs) is the hardest to change.
-
-**Takeaway:** Hash < IP < domain < artifacts < tools < TTPs.
-
-Evidence: none
-
-## Task 4 (single, 1 pt, Traffic Light Protocol (TLP 2.0))
+## Task 3 (single, 1 pt, Traffic Light Protocol (TLP 2.0))
 
 Who may you share the analyst report with?
 
@@ -146,6 +121,38 @@ Who may you share the analyst report with?
 **Takeaway:** RED < AMBER+STRICT < AMBER < GREEN < CLEAR.
 
 Evidence: C:5
+
+## Task 4 (dropdown, 1 pt, Intelligence types and sources)
+
+Classify each intelligence source.
+
+Rows:
+- A sector ISAC bulletin shared with members
+- A security researcher’s public blog post
+- Indicators taken from your own incident tickets
+- A paid vendor feed with analyst notes
+
+Choices:
+- Open source
+- Information-sharing community (ISAC)
+- Commercial
+- Internal
+
+**Key:** A sector ISAC bulletin shared with members -> Information-sharing community (ISAC); A security researcher’s public blog post -> Open source; Indicators taken from your own incident tickets -> Internal; A paid vendor feed with analyst notes -> Commercial
+
+**Why:** Open-source intelligence is public; ISACs share within a trusted sector; commercial feeds are paid; internal intelligence comes from your own incidents and telemetry and is often the most relevant.
+
+**Per option / row:**
+- A sector ISAC bulletin shared with members: Shared among members of a sector community: ISAC.
+- A security researcher’s public blog post: Publicly available to anyone, so “a security researcher’s public blog post” is open source.
+- Indicators taken from your own incident tickets: Produced from your own environment: internal.
+- A paid vendor feed with analyst notes: Bought from a vendor: commercial.
+
+**Hints:** 1) Is it public, paid, shared among members or your own? 2) A government website is public.
+
+**Takeaway:** Know the source type: it affects trust, cost and sharing rules.
+
+Evidence: A:1
 
 ## Walkthrough
 

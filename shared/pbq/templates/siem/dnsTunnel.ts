@@ -130,6 +130,38 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which properties differ from the ordinary web lookups?', 'Port 53 is common to every row.'],
     evidence: [ev('A', tl)], plausible: ['s-rcode'] }, o));
 
+  // Regex task: the key is whichever option's real match set over the query column is exactly the tunnel queries.
+  const esc = (s: string) => s.replace(/\./g, '\\.');
+  const queries = Qs.map((q) => q.q);
+  const tunSet = Qs.map((q) => q.kind === 'tun');
+  const sameAsTun = (re: string) => { const x = new RegExp(re); return queries.every((q, i) => x.test(q) === tunSet[i]); };
+  const tld = fa.domain.split('.').pop()!;
+  // The key's form varies (long, short, any-character label) so it is not always the longest option.
+  const keys: { re: string; why: string }[] = [
+    { re: `^[a-z0-9]{36,}\\.${esc(fa.domain)}$`, why: `Correct: a label of 36 or more letters and digits, an escaped dot, then exactly ${fa.domain} at the end of the name.` },
+    { re: `\\.${esc(fa.domain)}$`, why: `Correct: every name that ends in .${fa.domain}. Nothing else in Exhibit A uses that domain, so the short pattern is exact here.` },
+    { re: `^[^.]{36,}\\.${esc(fa.domain)}$`, why: `Correct: [^.]{36,} is a first label of 36 or more non-dot characters, followed by exactly ${fa.domain}.` },
+  ].filter((k) => sameAsTun(k.re));
+  const pool: { re: string; why: string }[] = [
+    { re: '^[a-z0-9]{20,}\\.', why: 'Any name whose first label has 20+ characters: it also catches documented services that put hashes in labels.' },
+    { re: '^[a-z0-9]{36,}$', why: 'With $ straight after the label it only matches single-label names, and every suspect query has a domain after the label.' },
+    { re: `^${esc(fa.domain)}$`, why: `Only the bare name ${fa.domain} would match; every suspect query has a long label in front of it.` },
+    { re: `\\.${tld}$`, why: `Every name ending in .${tld} matches, not just the suspect domain.` },
+    { re: `^[a-z]{36,}\\.${esc(fa.domain)}$`, why: 'Letters only: the encoded labels also contain digits, so most suspect queries are missed.' },
+    { re: `^[a-f0-9]{36,}\\.${esc(fa.domain)}$`, why: 'Hex digits only (a-f, 0-9): labels with other letters are missed.' },
+    { re: `^[a-z0-9]{36,}\\.${esc(fa.domain)}\\.$`, why: 'The log shows names without a trailing root dot, so the final \\.$ matches nothing.' },
+    { re: `^[a-z0-9]{20,}\\.(${esc(fa.domain)}|${esc(fa.rep)})$`, why: `The alternation adds ${fa.rep}, the documented reputation service, whose hashed labels would then raise alerts.` },
+    { re: '^[a-z0-9]{7,15}$', why: 'This matches short single-label names such as browser start-up checks, not the suspect queries.' },
+  ];
+  const key = keys.length ? o.pick(keys) : undefined;
+  const reOpts = key ? o.sample(pool.filter((p) => !sameAsTun(p.re)), 3) : [];
+  if (reOpts.length === 3) tasks.push(single({ ...tag, id: 'regex', exhibitRefs: ['A'], concept: 'regex-filtering', prompt: `You are writing a SIEM rule on the query field of Exhibit A. Which regular expression matches every query from ${th.ip} under ${fa.domain} and nothing else in the log?`,
+    options: [{ id: 're-ok', text: key!.re, why: key!.why }, ...reOpts.map((p, i) => ({ id: `re-${i}`, text: p.re, why: p.why }))], correct: 're-ok',
+    reason: `Anchor the pattern ($ ties it to the end of the name), escape the dots (\\.) and name the domain; describe the label ([a-z0-9]{36,}) when you need it. Then test the pattern against every line: it must match all ${nTun} suspect queries and none of the others.`,
+    takeaway: 'Anchor, escape the dots, and test a pattern against the benign lines too.',
+    hints: ['^ and $ tie the pattern to the start and end of the whole name.', 'Try each pattern against a documented-service line as well as a suspect one.'],
+    evidence: [ev('A', tl)], plausible: ['re-0'] }, o));
+
   const DECOY_TEXT: Record<Decoy, string> = { rep: `lookups under ${fa.rep}`, tele: `lookups under ${fa.tele}`, probe: 'random single-label lookups (NXDOMAIN)' };
   const decoyList: Decoy[] = ['rep', 'tele', 'probe'];
   const present = decoyList.filter((d) => fa.decoys.includes(d));
@@ -196,6 +228,7 @@ function solve(seg: PbqSegment): SolverResult {
   const tun = [...groups.entries()].filter(([, xs]) => xs.length >= 5 && new Set(xs.map((x) => x.q)).size === xs.length && xs.every((x) => x.q.split('.')[0].length >= 30));
   if (tun.length !== 1) return { keys: {}, problems: [`expected one tunnel domain, found ${tun.length}`] };
   const [dom, xs] = tun[0];
+  const problems: string[] = [];
   const ips = new Set(xs.map((x) => x.ip));
   if (ips.size !== 1) return { keys: {}, problems: ['tunnel from several clients'] };
   const ip = [...ips][0];
@@ -213,15 +246,17 @@ function solve(seg: PbqSegment): SolverResult {
     const m = /under (\S+)$/.exec(what);
     return !!m && docs.includes(m[1]) && mine.some((x) => x.q.endsWith(`.${m[1]}`));
   }).map((op) => op.id) };
+  const rx = t('regex');
+  if (rx) { const hit = rx.options.filter((op) => { const re = new RegExp(op.text); return rows.every((x) => re.test(x.q) === xs.includes(x)); }); keys.regex = { ids: hit.map((op) => op.id) }; if (hit.length !== 1) problems.push(`regex: ${hit.length} options match exactly the tunnel`); }
   const c = t('control'); if (c) keys.control = { ids: [c.options.find((op) => /^Sinkhole/.test(op.text))!.id] };
   const rt = t('respond');
   if (rt) { const v = bestContainment(rt.options.map((op) => op.id.replace(/^r-/, '') as ActionId), { activeThreat: true }); keys.respond = { ids: [`r-${v.best}`] }; }
-  return { keys, problems: [] };
+  return { keys, problems };
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 2, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
-  concepts: ['dns-tunneling', 'false-positive-triage', 'containment-vs-eradication'],
+  id: 'siem-dns', version: 3, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,
 };

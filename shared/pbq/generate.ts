@@ -29,9 +29,24 @@ export function buildSegments(templates: readonly PbqTemplate[], seed: number, l
   });
 }
 
+/** Tasks every PBQ keeps: the first ones identify the main finding that later prompts refer back to. */
+export const ANCHOR_TASKS = 2;
+
+/**
+ * Chooses `n` of a segment's tasks: the anchors, then a seeded sample of the rest, kept in build order. Templates build
+ * more tasks than a level shows, so every task (containment, ordering, controls...) gets practised, not just the first
+ * few. Pure: the choice depends only on the seed and the label.
+ */
+export function pickTasks<T>(tasks: readonly T[], n: number, seed: number, label: string): T[] {
+  if (tasks.length <= n) return [...tasks];
+  const keep = Math.min(ANCHOR_TASKS, n);
+  const rest = tasks.slice(keep).map((t, i) => ({ t, i }));
+  const chosen = createRng(deriveSeed(seed, `taskpick${label}`)).sample(rest, n - keep).sort((a, b) => a.i - b.i);
+  return [...tasks.slice(0, keep), ...chosen.map((x) => x.t)];
+}
+
 /** Renames exhibit ids (A, B, ...) across segments and prefixes task ids for mixed chains. */
-function remap(seg: PbqSegment, artStart: number, prefix: string, keep: number): { artifacts: Artifact[]; tasks: Task[]; walk: PbqSegment['walkthrough'] } {
-  const kept = seg.tasks.slice(0, keep);
+function remap(seg: PbqSegment, artStart: number, prefix: string, kept: readonly Task[]): { artifacts: Artifact[]; tasks: Task[]; walk: PbqSegment['walkthrough'] } {
   const used = new Set(kept.flatMap((t) => [...t.exhibitRefs, ...t.evidenceRefs.map((e) => e.artifactId)]));
   const map = new Map<string, string>();
   const artifacts = seg.artifacts.filter((a) => used.has(a.id)).map((a, i) => { const id = LETTERS[artStart + i]; map.set(a.id, id); return { ...a, id }; });
@@ -65,7 +80,7 @@ export function assemble(built: readonly BuiltSegment[], seed: number, level: Le
     if (s.tasks.length < n) throw new Error(`${s.templateId} built ${s.tasks.length} tasks, needs ${n}`);
     return {
       code, templateIds: [s.templateId], seed, level, title: s.title, intro: s.intro, context: s.context, variant: s.variant,
-      artifacts: s.artifacts, tasks: s.tasks.slice(0, n), walkthrough: s.walkthrough, targetMinutes: k.targetMinutes,
+      artifacts: s.artifacts, tasks: pickTasks(s.tasks, n, seed, ''), walkthrough: s.walkthrough, targetMinutes: k.targetMinutes,
       fingerprint: s.fingerprint, attribution: s.attribution, metas: [s.meta],
     };
   }
@@ -75,7 +90,7 @@ export function assemble(built: readonly BuiltSegment[], seed: number, level: Le
   const tasks: Task[] = [];
   const walkthrough: PbqSegment['walkthrough'] = [];
   built.forEach((b, i) => {
-    const r = remap(b.segment, art, `s${i + 1}-`, budget[i]);
+    const r = remap(b.segment, art, `s${i + 1}-`, pickTasks(b.segment.tasks, budget[i], seed, `#${i}`));
     art += r.artifacts.length;
     artifacts.push(...r.artifacts);
     tasks.push(...r.tasks);

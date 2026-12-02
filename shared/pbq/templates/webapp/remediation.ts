@@ -171,7 +171,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const remediation: PbqTemplate<Facts> = {
-  id: 'web-remed', version: 2, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  id: 'web-remed', version: 3, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
   concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
   variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal'], provides: [], accepts: [],
   drawFacts, build, solve,

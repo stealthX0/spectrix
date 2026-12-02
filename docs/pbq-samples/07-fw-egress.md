@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Egress filtering review
 
-Code: `fw-egress@2/20251/2` · template fw-egress@2 · variant viol-smtp-smb-irc · self-check: passed
+Code: `fw-egress@3/20251/2` · template fw-egress@3 · variant viol-smtp-smb-irc · self-check: passed
 
 The SOC saw workstations talking to the internet on unusual ports. Brightwater Credit Union backs up nightly to a cloud provider over HTTPS.
 
@@ -106,31 +106,6 @@ Evidence: A:8 · B:5,6,9,10,11,12,13,14
 
 ## Task 3 (single, 1 pt, Egress filtering)
 
-Which single change enforces the egress policy without breaking a permitted service?
-
-- Delete rule 40
-- Move rule 30 below rule 40
-- Insert at the top: DENY 10.60.5.0/24 → ANY port 25 TCP
-- Insert at the top: DENY ANY → ANY port 25 TCP
-
-**Key:** Delete rule 40
-
-**Why:** Rules 10 to 35 already implement every permitted service. Removing the allow-all lets the implicit deny do its job; narrower denies only cover one symptom.
-
-**Per option / row:**
-- Delete rule 40: Correct: with rule 40 gone, the implicit deny blocks everything not explicitly allowed, and every Exhibit C service keeps its own rule.
-- Move rule 30 below rule 40: Rule 40 would then match staff web before rule 30, which changes nothing: everything is still allowed.
-- Insert at the top: DENY 10.60.5.0/24 → ANY port 25 TCP: Stops workstation mail only; the other violations still match rule 40.
-- Insert at the top: DENY ANY → ANY port 25 TCP: Blocks the mail relay too, breaking all outbound mail.
-
-**Hints:** 1) Test each change against every Exhibit C service. 2) Then test it against every violating session.
-
-**Takeaway:** Remove the allow-all; let the default deny work.
-
-Evidence: A:8
-
-## Task 4 (single, 1 pt, Egress filtering)
-
 Which host is most likely infected with a spam bot?
 
 - 10.60.5.93
@@ -153,6 +128,31 @@ Which host is most likely infected with a spam bot?
 **Takeaway:** Workstation SMTP to the internet usually means a spam bot.
 
 Evidence: B:5,9,12,13
+
+## Task 4 (multi, 1 pt, True vs false positive)
+
+An outbound anomaly rule also flagged server traffic. Which flagged items are permitted? Select 1.
+
+- 172.16.8.39 uploading several GB to 192.0.2.53
+- 172.16.8.25 sending on UDP 123
+- 172.16.8.44 sending on TCP 25
+- 10.60.5.48 sending on TCP 25
+
+**Key:** 172.16.8.25 sending on UDP 123
+
+**Why:** Servers with a documented purpose use ports that would be suspicious from a workstation, and backups move large volumes. Exhibit C explains them.
+
+**Per option / row:**
+- 172.16.8.39 uploading several GB to 192.0.2.53: Exhibit B has no such session from 172.16.8.39.
+- 172.16.8.25 sending on UDP 123: Correct: Exhibit C lists 172.16.8.25 with this service, and Exhibit B shows it.
+- 172.16.8.44 sending on TCP 25: Exhibit B has no such session from 172.16.8.44.
+- 10.60.5.48 sending on TCP 25: Only the relay may send mail; this is a workstation.
+
+**Hints:** 1) Find each source in Exhibit C. 2) Make sure the session appears in Exhibit B.
+
+**Takeaway:** Judge outbound traffic by source and documented purpose.
+
+Evidence: B:7
 
 ## Walkthrough
 

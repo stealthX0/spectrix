@@ -21,8 +21,9 @@ export function combinedLine(ip: string, t: number, method: string, path: string
 }
 
 /** iptables LOG target line (kernel log). */
-export function iptablesLine(t: number, host: string, prefix: string, src: string, dst: string, proto: 'TCP' | 'UDP', spt: number, dpt: number, ttl = 64): string {
-  return `${syslog(t)} ${host} kernel: ${prefix} IN=eth0 OUT= SRC=${src} DST=${dst} LEN=60 TTL=${ttl} PROTO=${proto} SPT=${spt} DPT=${dpt}${proto === 'TCP' ? ' SYN' : ''}`;
+/** A netfilter LOG line for forwarded traffic: it arrives on `inIf` and would leave on `outIf` (the FORWARD chain). */
+export function iptablesLine(t: number, host: string, prefix: string, src: string, dst: string, proto: 'TCP' | 'UDP', spt: number, dpt: number, ttl = 64, inIf = 'eth0', outIf = 'eth1'): string {
+  return `${syslog(t)} ${host} kernel: ${prefix} IN=${inIf} OUT=${outIf} SRC=${src} DST=${dst} LEN=60 TTL=${ttl} PROTO=${proto} SPT=${spt} DPT=${dpt}${proto === 'TCP' ? ' SYN' : ''}`;
 }
 
 export type TimeStyle = 'dt' | 'iso';

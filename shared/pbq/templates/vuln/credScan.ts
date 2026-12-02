@@ -109,7 +109,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which Exhibit B packages have no matching Exhibit A finding?', 'Of those, which are below the fixed revision?'],
     evidence: [ev('B', bL((x) => x.kind === 'local'))], plausible: ['l-ok'] }, o));
 
-  tasks.push(single({ ...tag, id: 'whymiss', exhibitRefs: ['A', 'B'], concept: 'credentialed-scan', prompt: 'Why did the network scan miss those local vulnerabilities?',
+  tasks.push(single({ ...tag, id: 'whymiss', exhibitRefs: ['A', 'B'], concept: 'credentialed-scan', prompt: 'Why can the network scan in Exhibit A not find vulnerable local packages such as the kernel or libc?',
     options: [
       { id: 'm-local', text: 'They need a login to read installed packages', why: 'Correct: the packages expose nothing on the network, so only an authenticated check can read their versions.' },
       { id: 'm-ports', text: 'The scan policy skipped the high port range', why: 'The packages do not listen on any port, high or low.' },
@@ -184,7 +184,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const credScan: PbqTemplate<Facts> = {
-  id: 'vuln-cred', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
+  id: 'vuln-cred', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
   concepts: ['vuln-false-positive', 'credentialed-scan'],
   variants: ['fp-1-loc-1', 'fp-1-loc-2', 'fp-2-loc-1', 'fp-2-loc-2', 'fp-3-loc-1', 'fp-3-loc-2'], provides: [], accepts: [],
   drawFacts, build, solve,

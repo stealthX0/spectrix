@@ -6,7 +6,8 @@ import { DOMAINS, isTopic } from './topics';
 import type { GeneratedPbq, Level, Task } from './types';
 
 const TYPES = ['single', 'multi', 'dropdown', 'order', 'match', 'hotspot', 'terminal'];
-const PROSE_BAD = /\{|\bundefined\b|\bNaN\b/;
+// A brace is a leftover template placeholder unless it is a regex quantifier such as {36,} (regex tasks show patterns).
+const PROSE_BAD = /\$\{|\{\{|\{(?!\d+(?:,\d*)?\})|\bundefined\b|\bNaN\b/;
 const ART_BAD = /\$\{|\{\{|\bundefined\b|\bNaN\b/;
 
 export function taskTexts(t: Task): string[] {
@@ -37,7 +38,8 @@ export function validateTask(t: Task, artifactIds: Set<string>, lineCounts: Map<
 
   const optIds = t.options.map((o) => o.id);
   if (new Set(optIds).size !== optIds.length) p.push(`${where}: duplicate option ids`);
-  const norm = t.options.map((o) => normalize(o.text));
+  // Regex options differ only in punctuation, which normalize() strips, so compare them exactly.
+  const norm = t.options.map((o) => (t.concept === 'regex-filtering' ? o.text : normalize(o.text)));
   if (new Set(norm).size !== norm.length) p.push(`${where}: duplicate option text`);
   const has = (id: string) => optIds.includes(id);
 

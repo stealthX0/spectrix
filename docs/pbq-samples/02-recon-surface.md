@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: External attack surface review
 
-Code: `recon-surface@2/20251/2` · template recon-surface@2 · variant takeover-pages · self-check: passed
+Code: `recon-surface@3/20251/2` · template recon-surface@3 · variant takeover-pages · self-check: passed
 
 Management asked for a list of internet-facing names nobody owns. Meridian Retail Group keeps external names in a CMDB that is updated by change requests.
 
@@ -90,32 +90,7 @@ Which discovered hostnames are missing from the asset inventory? Select 2.
 
 Evidence: A:9,10
 
-## Task 3 (single, 1 pt, External attack surface)
-
-What fixes the risk on status.meridianretail.example?
-
-- Add a WAF rule for the hostname
-- Delete the CNAME record from our DNS zone
-- Renew the TLS certificate for status.meridianretail.example
-- Block status.meridianretail.example on the perimeter firewall for inbound and outbound traffic
-
-**Key:** Delete the CNAME record from our DNS zone
-
-**Why:** The risk exists because our zone still delegates the name to a resource we no longer own. Removing the record (or reclaiming the resource) closes it; controls on our own network do not apply.
-
-**Per option / row:**
-- Add a WAF rule for the hostname: Our WAF does not sit in front of a third-party provider resource.
-- Delete the CNAME record from our DNS zone: Correct: without the record, nobody can serve content under our hostname, whoever claims the provider name.
-- Renew the TLS certificate for status.meridianretail.example: A certificate does not stop someone claiming the provider resource; the record still points there.
-- Block status.meridianretail.example on the perimeter firewall for inbound and outbound traffic: The content would be served by the provider, outside our firewall, so a block here changes nothing.
-
-**Hints:** 1) Where would a takeover site actually be hosted? 2) What links our name to the provider?
-
-**Takeaway:** Remove DNS records when you decommission what they point to.
-
-Evidence: A:11
-
-## Task 4 (multi, 1 pt, True vs false positive)
+## Task 3 (multi, 1 pt, True vs false positive)
 
 A review flagged every CNAME to a third party. Which flagged names in Exhibit A are expected? Select 2.
 
@@ -139,6 +114,31 @@ A review flagged every CNAME to a third party. Which flagged names in Exhibit A 
 **Takeaway:** Third-party hosting is fine when it is documented and still claimed.
 
 Evidence: A:7,12
+
+## Task 4 (single, 1 pt, Active vs passive reconnaissance)
+
+Which next step is active reconnaissance that needs written authorization first?
+
+- Search CT logs again next week for new names
+- Port scan the shadow hosts
+- Look up the domain registration record
+- Pull passive DNS history for the dangling name
+
+**Key:** Port scan the shadow hosts
+
+**Why:** Everything in Exhibit A came from third-party data. Scanning the hosts sends traffic to them, which is active and needs authorization and a defined scope, even for your own organization’s names.
+
+**Per option / row:**
+- Search CT logs again next week for new names: CT logs are public third-party data: passive.
+- Port scan the shadow hosts: Correct: a scan sends packets to the hosts, so it is active and must be authorized and scoped.
+- Look up the domain registration record: WHOIS data is held by the registry, not the target.
+- Pull passive DNS history for the dangling name: Passive DNS comes from third-party sensors and does not touch the host.
+
+**Hints:** 1) Which option sends traffic to the hosts? 2) Third-party data is passive.
+
+**Takeaway:** Active steps need authorization and scope; passive ones do not touch the target.
+
+Evidence: A:9,10
 
 ## Walkthrough
 

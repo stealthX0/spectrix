@@ -117,7 +117,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const firstOpts: Opt[] = [...pool.map((x, i) => ({ id: `first-${x.id}`, text: label(x), why: i === 0 ? `Correct (VM-2 to VM-5): ${why(x)}.` : `${why(x)}; it ranks below ${top.id} under the priority rules.` })),
     { id: `first-${fpX.id}`, text: label(fpX), why: `${fpX.id} is a false positive: the credentialed re-check in Exhibit C shows the backported fix (VM-1).` }];
   tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: 'Using Exhibits A, B and C, which finding should be remediated first?', options: firstOpts, correct: `first-${top.id}`, rules: ['VM-1', 'VM-2', 'VM-3', 'VM-4', 'VM-5'],
-    reason: `${why(top)}. Exploitation in the wild on an exposed asset, then exposure and criticality, outrank a higher base score on a less exposed system.`,
+    reason: `${why(top)}. Exploitation in the wild on an exposed asset, then exposure, known exploitation and criticality, outrank a higher base score on a less exposed system.`,
     takeaway: 'Priority = severity + exploitability + exposure + asset criticality, not CVSS alone.',
     hints: ['Look up each finding’s host in Exhibit B.', 'Known exploitation on an internet-facing asset comes before raw score.'],
     evidence: [ev('A', [aLine(top.id)]), ev('B', [bLine(top.id)])], plausible: highestCvss.score > top.score ? [`first-${highestCvss.id}`] : undefined }, o));
@@ -126,9 +126,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const rankSet = real.slice(0, 4);
   tasks.push(ordering({ ...tag, id: 'rank', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: 'Put these findings in remediation order, highest priority first.',
     items: rankSet.map((x, i) => ({ id: `rk-${x.id}`, text: label(x), why: `Position ${i + 1}: ${why(x)}.` })), correctOrder: rankSet.map((x) => `rk-${x.id}`), rules: ['VM-2', 'VM-3', 'VM-4', 'VM-5'],
-    reason: `Apply the rules in order: exploited and internet-facing first, then exposure, then asset criticality, then CVSS. That gives ${joinList(rankSet.map((x) => x.id))}.`,
+    reason: `Apply the rules in order: exploited and internet-facing first, then exposure, then known exploitation, then asset criticality, then CVSS. That gives ${joinList(rankSet.map((x) => x.id))}.`,
     takeaway: 'Rank with an explicit, repeatable rule order so the list is defensible.',
-    hints: ['Start with anything exploited in the wild on an internet-facing host.', 'Break ties with exposure, then criticality, then score.'],
+    hints: ['Start with anything exploited in the wild on an internet-facing host.', 'Break ties with exposure, then known exploitation, then criticality, then score.'],
     evidence: [ev('A', rankSet.map((x) => aLine(x.id))), ev('B', rankSet.map((x) => bLine(x.id)))] }, o));
 
   // 3. false positives
@@ -176,10 +176,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
   tasks.push(single({ ...tag, id: 'interim', exhibitRefs: ['B'], concept: 'compensating-control', prompt: `${frozen.host} (${frozen.id}) is in a change freeze according to Exhibit B. What should the team do now?`,
     options: acts.map((a) => ({ id: `ia-${a}`, text: actText[a], why: actWhy[a] })), correct: `ia-${verdict.best}`, rules: ['VM-6', 'VM-7', 'VM-8'],
-    reason: `The patch cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to ${frozen.host}) and tracks it. That reduces exposure without breaking the freeze.`,
+    reason: `The patch cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to ${frozen.host}) and tracks it. That reduces exposure without breaking the freeze. A change freeze is one of the usual inhibitors to remediation, along with business process interruption, degraded functionality, legacy or proprietary systems, and MOUs or SLAs that limit maintenance windows.`,
     takeaway: 'Cannot patch yet? Compensate and track; never hide or ignore the finding.',
     hints: [`Find ${frozen.host}’s patch window in Exhibit B.`, 'Which option reduces risk without changing the system during the freeze?'],
-    evidence: [ev('B', [bLine(frozen.id)])] }, o));
+    evidence: [ev('B', [bLine(frozen.id)])], plausible: ['ia-wait'] }, o));
 
   // 6. classify three findings
   const patchable = real.find((x) => !x.freeze && x !== frozen)!;
@@ -193,7 +193,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: `Treatment follows the evidence: real and patchable means patch, real but frozen means a compensating control, and a disproved banner finding is a false positive to document.`,
     takeaway: 'Remediate, compensate or suppress, each with evidence.',
     hints: ['Check Exhibit C first for findings that are not real.', 'Then use the patch window column in Exhibit B.'],
-    evidence: [ev('B', [bLine(patchable.id), bLine(frozen.id)]), ev('C', [cLine(fpX.id)])] }, o));
+    evidence: [ev('B', [bLine(patchable.id), bLine(frozen.id)]), ev('C', [cLine(fpX.id)])], plausible: ['cl-patch'] }, o));
 
   const ph = r.phrase;
   return {
@@ -203,7 +203,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     walkthrough: [
       { text: 'Read Exhibit C first: it removes the false positives before you rank anything.', evidenceRefs: [ev('C', fps.map((x) => cLine(x.id)))] },
       { text: `Join each remaining finding to its host in Exhibit B for exposure and criticality. ${top.id} is ${why(top)}.`, evidenceRefs: [ev('B', [bLine(top.id)])] },
-      { text: 'Apply the rule order: exploited and internet-facing, then exposure, then criticality, then CVSS.', evidenceRefs: [ev('A', rankSet.map((x) => aLine(x.id)))] },
+      { text: 'Apply the rule order: exploited and internet-facing, then exposure, then known exploitation, then criticality, then CVSS.', evidenceRefs: [ev('A', rankSet.map((x) => aLine(x.id)))] },
       { text: `Candidates often pick the highest CVSS first (${highestCvss.id}, ${highestCvss.score.toFixed(1)}) and lose the ranking points.` },
       { text: `${frozen.host} is frozen: compensate and track rather than wait or rescore.`, evidenceRefs: [ev('B', [bLine(frozen.id)])] },
     ],
@@ -255,7 +255,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const triage: PbqTemplate<Facts> = {
-  id: 'vuln-triage', version: 1, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
+  id: 'vuln-triage', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
   concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'],
   variants: ['kev-exposed', 'no-kev', 'mixed-scanners'], provides: ['vuln-host'], accepts: [],
   drawFacts, build, solve,

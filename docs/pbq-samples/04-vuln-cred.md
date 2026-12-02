@@ -1,6 +1,6 @@
 # 4. Vulnerability Triage & Prioritization: Credentialed vs non-credentialed results
 
-Code: `vuln-cred@2/20251/2` · template vuln-cred@2 · variant fp-2-loc-2 · self-check: passed
+Code: `vuln-cred@3/20251/2` · template vuln-cred@3 · variant fp-2-loc-2 · self-check: passed
 
 An audit asked why credentialed scanning is worth the extra effort. Northwind Health has many staff laptops that rarely visit the office.
 
@@ -79,36 +79,9 @@ Why is “intra01: PHP outdated” a false positive?
 
 Evidence: A:3 · B:3
 
-## Task 3 (multi, 1 pt, Credentialed scanning)
+## Task 3 (single, 1 pt, Credentialed scanning)
 
-Which real vulnerabilities did only the credentialed scan find? Select 2.
-
-- intra01: libc6
-- intra01: policykit-1
-- intra01: PHP outdated
-- mail01: Postfix outdated
-- intra01: linux-image-generic
-
-**Key:** intra01: linux-image-generic, intra01: policykit-1
-
-**Why:** Local packages such as sudo, the kernel or libc do not listen on the network, so an unauthenticated scan cannot see them. A credentialed scan reads the installed versions directly.
-
-**Per option / row:**
-- intra01: libc6: libc6 is at or above its fixed revision, so it is not vulnerable.
-- intra01: policykit-1: Correct: policykit-1 is below the fixed revision (local privilege escalation) and has no network banner to detect.
-- intra01: PHP outdated: This is a banner false positive, not a real vulnerability.
-- mail01: Postfix outdated: The network scan found this one too (Exhibit A); credentials only confirmed it.
-- intra01: linux-image-generic: Correct: linux-image-generic is below the fixed revision (kernel local privilege escalation) and has no network banner to detect.
-
-**Hints:** 1) Which Exhibit B packages have no matching Exhibit A finding? 2) Of those, which are below the fixed revision?
-
-**Takeaway:** Credentialed scans find local vulnerabilities that network scans cannot.
-
-Evidence: B:5,6
-
-## Task 4 (single, 1 pt, Credentialed scanning)
-
-Why did the network scan miss those local vulnerabilities?
+Why can the network scan in Exhibit A not find vulnerable local packages such as the kernel or libc?
 
 - Unauthenticated scans test web applications only
 - They need a login to read installed packages
@@ -130,6 +103,31 @@ Why did the network scan miss those local vulnerabilities?
 **Takeaway:** No credentials, no view of local software.
 
 Evidence: B:5,6
+
+## Task 4 (single, 1 pt, Credentialed scanning)
+
+Laptops are often away from the office when scans run. Which approach still covers them?
+
+- Agent-based scanning
+- More frequent network scans of the office
+- An external scan from the internet
+- Passive monitoring of office network traffic
+
+**Key:** Agent-based scanning
+
+**Why:** Agents run on the endpoint, so coverage does not depend on the device being reachable from a scanner during a scan window.
+
+**Per option / row:**
+- Agent-based scanning: Correct: an agent on the laptop checks locally and reports when it next has a connection.
+- More frequent network scans of the office: More office scans still miss devices that are not in the office.
+- An external scan from the internet: Laptops on home networks are behind routers an external scan cannot see through.
+- Passive monitoring of office network traffic: Passive monitoring sees only devices on the monitored network.
+
+**Hints:** 1) Where would the check have to run? 2) Which option does not need the laptop on the office network?
+
+**Takeaway:** Agents cover devices that network scans cannot reach.
+
+Evidence: A:1
 
 ## Walkthrough
 

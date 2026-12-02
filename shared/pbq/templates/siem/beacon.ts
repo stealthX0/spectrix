@@ -13,7 +13,9 @@ import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '..
 import { ev, multi, single } from '../helpers';
 
 type Benign = 'monitor' | 'ntp' | 'backup';
-interface Facts { hosts: { name: string; ip: string }[]; beacon: number; c2: string; interval: number; benign: Benign[]; monIp: string; ntpIp: string; bkpIp: string; cdn: string[]; base: number; offset: number; level: Level; org: string }
+/** Human-readable byte count for option text (the exhibit keeps raw bytes). */
+const size = (b: number) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${(b / 1e3).toFixed(1)} KB`);
+interface Facts { hosts: { name: string; ip: string }[]; beacon: number; c2: string; exfil: string; interval: number; benign: Benign[]; monIp: string; ntpIp: string; bkpIp: string; cdn: string[]; base: number; offset: number; level: Level; org: string }
 const INTERVALS = [60, 120, 300, 600];
 const IV_TEXT: Record<number, string> = { 60: 'About every 1 minute', 120: 'About every 2 minutes', 300: 'About every 5 minutes', 600: 'About every 10 minutes' };
 const BENIGN_IV: Record<Benign, number> = { monitor: 60, ntp: 1024, backup: 300 };
@@ -28,7 +30,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const c2 = core?.actorIp ?? `${n1}.${f.int(2, 254)}`;
   const n2 = c2.startsWith(`${n2a}.`) ? DOC_NETS.find((x) => !c2.startsWith(`${x}.`))! : n2a;
   return {
-    hosts, beacon: core ? 0 : f.int(0, 3), c2, interval: f.pick(INTERVALS),
+    hosts, beacon: core ? 0 : f.int(0, 3), c2, exfil: `${DOC_NETS.find((x) => !c2.startsWith(`${x}.`) && x !== n2)!}.${f.int(2, 254)}`, interval: f.pick(INTERVALS),
     benign: f.sample<Benign>(['monitor', 'ntp', 'backup'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     monIp: `${net}.${nums[4]}`, ntpIp: `${n2}.${f.int(2, 120)}`, bkpIp: `${net}.${nums[5]}`, cdn: [`${n2}.${f.int(121, 180)}`, `${n2}.${f.int(181, 254)}`],
     base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([330, 60, -300]) : 0, level, org: core?.org ?? f.pick(['Arcadia Software', 'Calder Freight', 'Hollis Manufacturing']),
@@ -60,6 +62,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.benign.includes('backup')) periodic(other[2].ip, fa.bkpIp, 9102, 'TCP', BENIGN_IV.backup, 'backup', 'branch', [300, 500]);
   const nNoise = Math.max(0, Math.min(k.maxLogLines - 2 - F.length, n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) { const h = n.pick(fa.hosts); F.push({ t: fa.base + n.int(0, Math.max(60, Math.floor((end - fa.base) / 1000))) * SEC, seq: seq++, src: h.ip, dst: n.pick(fa.cdn), port: 443, proto: 'TCP', out: n.int(2000, 40000), inn: n.int(80000, 2500000), sensor: officeOf(h.ip), kind: 'browse' }); }
+  // One large upload from the beacon host to another undocumented address: bytes_out dwarfs bytes_in (exfiltration),
+  // the mirror image of the CDN downloads.
+  F.push({ t: fa.base + n.int(Math.floor((end - fa.base) / 2000), Math.floor((end - fa.base) / 1000)) * SEC, seq: seq++, src: bh.ip, dst: fa.exfil, port: 443, proto: 'TCP', out: 0, inn: 0, sensor: 'edge', kind: 'exfil' });
+  const exf = F[F.length - 1]; exf.out = n.int(38_000_000, 95_000_000); exf.inn = Math.round(exf.out / n.int(25, 40)); // the ACKs coming back
   F.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const stamp = (q: Flow) => (fa.offset ? (q.sensor === 'branch' ? iso(q.t, fa.offset) : iso(q.t)) : dt(q.t));
   const A = { id: 'A', kind: 'table' as const, title: fa.offset ? `Firewall session log (edge sensor in UTC; branch sensor in local time, offset shown)` : 'Firewall session log (times UTC)', source: 'Flow / session export',
@@ -129,6 +135,24 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Compare bytes and spacing of the beacon rows with the CDN rows.', 'Which property does the CDN traffic lack?'],
     evidence: [ev('A', bl)], plausible: ['s-port'] }, o));
 
+  const ex = F.find((q) => q.kind === 'exfil')!;
+  const dl = [...F].filter((q) => q.kind === 'browse').sort((a, b) => b.inn - a.inn)[0];
+  const bc = F.find((q) => q.kind === 'beacon')!;
+  const per = F.find((q) => q.kind === 'monitor' || q.kind === 'backup' || q.kind === 'ntp');
+  const fl = (q: Flow) => `${q.src} → ${q.dst}:${q.port} (sent ${size(q.out)}, received ${size(q.inn)})`;
+  const exOpts = [
+    { id: 'x-exfil', text: fl(ex), why: `Correct: about ${Math.round(ex.out / 1e6)} MB left the network in one session to an undocumented address; what came back is little more than acknowledgements.` },
+    ...(dl ? [{ id: 'x-dl', text: fl(dl), why: 'Most of the bytes came in (bytes_in): a download from the CDN, which is ordinary browsing.' }] : []),
+    { id: 'x-beacon', text: fl(bc), why: 'A beacon check-in moves a few hundred bytes each way; it controls the implant but carries little data.' },
+    ...(per ? [{ id: 'x-per', text: fl(per), why: 'A small periodic flow to a documented service in Exhibit B.' }] : []),
+  ];
+  if (exOpts.length >= 3) tasks.push(single({ ...tag, id: 'exfil', exhibitRefs: ['A', 'B'], concept: 'data-exfiltration', prompt: 'Which session in Exhibit A most likely carried data out of the network?',
+    options: exOpts, correct: 'x-exfil',
+    reason: `Direction matters: bytes_out is what the internal host sent. ${ex.src} uploaded about ${Math.round(ex.out / 1e6)} MB to ${ex.dst}, which Exhibit B does not document, while the large CDN sessions are downloads (bytes_in). A big outbound transfer from a host that is already beaconing points to exfiltration.`,
+    takeaway: 'Compare bytes_out with bytes_in: big uploads to unknown destinations are exfiltration candidates.',
+    hints: ['bytes_out counts what the internal host sent; bytes_in what it received.', 'Is the destination documented in Exhibit B?'],
+    evidence: [ev('A', al((q) => q.kind === 'exfil'))], plausible: dl ? ['x-dl'] : undefined }, o));
+
   const cand: ActionId[] = ['isolate', 'poweroff', 'reimage', 'monitor'];
   const v = bestContainment(cand, { activeThreat: true });
   const txt: Record<string, string> = { isolate: `Isolate ${bh.name} with the EDR agent`, poweroff: `Unplug ${bh.name} and power it off`, reimage: `Reimage ${bh.name} before anything else`, monitor: `Watch ${bh.name} for another day first` };
@@ -184,14 +208,21 @@ function solve(seg: PbqSegment): SolverResult {
   const b = t('block'); if (b) keys.block = { ids: [b.options.find((o) => o.text === dst)!.id] };
   const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((o) => { const m = /^(\S+) to (\S+?):/.exec(o.text); return !!m && documented.has(m[2]) && rows.some((r) => r.src === m[1] && r.dst === m[2]) && (groups.get(`${m[1]}>${m[2]}:${rows.find((r) => r.src === m[1] && r.dst === m[2])!.port}`)?.length ?? 0) >= 2; }).map((o) => o.id) };
   const s = t('signal'); if (s) keys.signal = { ids: [s.options.find((o) => /steady interval/.test(o.text))!.id] };
+  const xt = t('exfil');
+  if (xt) {
+    const raw = A.lines.slice(2).map(cells).map((c) => ({ src: c[2], dst: c[3], out: Number(c[6]), inn: Number(c[7]) }));
+    const up = raw.filter((x) => !documented.has(x.dst) && x.out > 10 * x.inn).sort((a, b) => b.out - a.out)[0];
+    const op = up && xt.options.find((o) => o.text.includes(`${up.src} → ${up.dst}:`) && o.text.includes(`sent ${size(up.out)},`));
+    if (op) keys.exfil = { ids: [op.id] }; else problems.push('exfil: no upload found');
+  }
   const rt = t('respond');
   if (rt) { const v = bestContainment(rt.options.map((o) => o.id.replace(/^r-/, '') as ActionId), { activeThreat: true }); keys.respond = { ids: [`r-${v.best}`] }; }
   return { keys, problems };
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 2, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
-  concepts: ['beaconing', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
+  id: 'siem-beacon', version: 3, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  concepts: ['beaconing', 'data-exfiltration', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,
 };

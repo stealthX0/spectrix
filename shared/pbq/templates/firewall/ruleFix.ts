@@ -270,7 +270,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const ruleFix: PbqTemplate<Facts> = {
-  id: 'fw-rules', version: 1, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
+  id: 'fw-rules', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
   concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'],
   variants: ['outage', 'overpermissive'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'],
   drawFacts, build, solve,

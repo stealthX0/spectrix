@@ -204,7 +204,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const psPersistence: PbqTemplate<Facts> = {
-  id: 'win-ps', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Encoded PowerShell, persistence and lateral movement',
+  id: 'win-ps', version: 3, topic: 'windows', domain: 'Security Operations', name: 'Encoded PowerShell, persistence and lateral movement',
   concepts: ['encoded-powershell', 'persistence', 'ioc-extraction', 'lateral-movement', 'time-normalization', 'log-correlation', 'containment-vs-eradication', 'account-manipulation'],
   variants: ['task', 'runkey'], provides: ['compromised-host'], accepts: ['phish-credentials', 'compromised-account'],
   drawFacts, build, solve,

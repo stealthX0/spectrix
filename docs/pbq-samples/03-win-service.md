@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Suspicious Windows service
 
-Code: `win-service@3/20251/2` · template win-service@3 · variant dir-1 · self-check: passed
+Code: `win-service@4/20251/2` · template win-service@4 · variant dir-1 · self-check: passed
 
 Threat hunting for service-based persistence started with SRV-FS-04. Calder Freight lets service desk staff use RDP to reach servers.
 
@@ -102,32 +102,7 @@ Which observations make that service suspicious? Select 3.
 
 Evidence: A:10
 
-## Task 3 (single, 1 pt, Account creation and group changes)
-
-Which account installed the unauthorized service, and so must be treated as compromised?
-
-- svc_sql
-- omar.nguyen
-- SYSTEM
-- grace.duarte
-
-**Key:** omar.nguyen
-
-**Why:** Event 4697 records who installed a service. For MonitorSvc it is omar.nguyen, who logged on over RDP minutes before, so that account’s credentials are in the attacker’s hands.
-
-**Per option / row:**
-- svc_sql: svc_sql only appears in routine network logons.
-- omar.nguyen: Correct: the 4697 event for MonitorSvc names omar.nguyen as the subject, right after their RDP logon.
-- SYSTEM: SYSTEM runs the service, but the install event names a user as the subject.
-- grace.duarte: grace.duarte installed the approved services under change records.
-
-**Hints:** 1) Find the 4697 event for MonitorSvc. 2) Read its Subject field.
-
-**Takeaway:** 4697 names the installer; scope from that account.
-
-Evidence: B:11,12
-
-## Task 4 (single, 1 pt, Unquoted service paths)
+## Task 3 (single, 1 pt, Unquoted service paths)
 
 Which service has an unquoted service path that a local user could abuse to escalate privileges?
 
@@ -151,6 +126,33 @@ Which service has an unquoted service path that a local user could abuse to esca
 **Takeaway:** Spaces + no quotes in a service path = privilege escalation risk.
 
 Evidence: A:9
+
+## Task 4 (order, 1 pt, Containment vs eradication)
+
+Put the response steps in order.
+
+- Stop and delete the MonitorSvc service and its binary
+- Return SRV-FS-04 to service and watch it closely
+- Review how the RDP access was obtained and update controls
+- Isolate SRV-FS-04 and disable omar.nguyen
+- Capture memory and copy MonitorSvc’s binary with its hash
+
+**Key:** Isolate SRV-FS-04 and disable omar.nguyen > Capture memory and copy MonitorSvc’s binary with its hash > Stop and delete the MonitorSvc service and its binary > Return SRV-FS-04 to service and watch it closely > Review how the RDP access was obtained and update controls
+
+**Why:** Isolating the host and disabling the account stop the attacker without destroying anything; capture memory and the binary before deleting the service, which would destroy the sample; restoring before removal would leave the persistence in place.
+
+**Per option / row:**
+- Isolate SRV-FS-04 and disable omar.nguyen: Step 1: contain the host and the compromised account; isolation keeps memory intact (IR-4).
+- Capture memory and copy MonitorSvc’s binary with its hash: Step 2: volatile evidence and the sample before anything is deleted (IR-3).
+- Stop and delete the MonitorSvc service and its binary: Step 3: remove the persistence (IR-2).
+- Return SRV-FS-04 to service and watch it closely: Step 4: recover once the cause is gone.
+- Review how the RDP access was obtained and update controls: Step 5: lessons learned last (IR-6).
+
+**Hints:** 1) What is lost if the service is deleted before anything else? 2) Recovery comes after the cause is removed.
+
+**Takeaway:** Contain, capture, eradicate, recover, learn.
+
+Evidence: A:10 · rules IR-4, IR-3, IR-2, IR-6
 
 ## Walkthrough
 

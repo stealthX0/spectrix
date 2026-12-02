@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: Server subnet service review
 
-Code: `recon-nmap@2/20251/2` · template recon-nmap@2 · variant with-mail · self-check: passed
+Code: `recon-nmap@3/20251/2` · template recon-nmap@3 · variant with-mail · self-check: passed
 
 After a merger, the inherited server subnet was scanned for the first time. Pinecrest University had an incident last year that started from an unmanaged remote-access tool.
 
@@ -101,32 +101,7 @@ Which services use insecure protocols that should be replaced or disabled? Selec
 
 Evidence: A:11 · A:25 · A:28
 
-## Task 3 (single, 1 pt, Rogue services)
-
-Comparing the scan with Exhibit B, which open service is not approved?
-
-- 172.20.4.182 8080/tcp
-- 172.20.4.40 1433/tcp
-- 172.20.4.182 25/tcp
-- 172.20.4.101 5900/tcp
-
-**Key:** 172.20.4.101 5900/tcp
-
-**Why:** Only 172.20.4.101 5900/tcp is open without appearing in the approved baseline. Unusual ports that are on the baseline are expected; a service missing from it may be an unauthorized install or persistence.
-
-**Per option / row:**
-- 172.20.4.182 8080/tcp: 8080/tcp on 172.20.4.182 is listed as approved in Exhibit B, even though it looks unusual.
-- 172.20.4.40 1433/tcp: 1433/tcp on 172.20.4.40 is listed as approved in Exhibit B.
-- 172.20.4.182 25/tcp: 25/tcp on 172.20.4.182 is listed as approved in Exhibit B.
-- 172.20.4.101 5900/tcp: Correct: 5900/tcp is open on 172.20.4.101 but is not in that host’s approved services in Exhibit B.
-
-**Hints:** 1) Compare each host’s open ports with its row in Exhibit B. 2) An odd port can still be approved.
-
-**Takeaway:** Rogue = not on the approved baseline, not just "unusual".
-
-Evidence: A:27 · B:5
-
-## Task 4 (dropdown, 1 pt, Insecure protocols)
+## Task 3 (dropdown, 1 pt, Insecure protocols)
 
 Choose the secure replacement for each insecure service.
 
@@ -155,6 +130,31 @@ Choices:
 **Takeaway:** Replace, do not just filter, clear-text management protocols.
 
 Evidence: A:11 · A:25 · A:28
+
+## Task 4 (single, 1 pt, Scanner false positives)
+
+The server team says 172.20.4.182 is fully patched through vendor backports, despite the version banners in the scan. What is the best way to confirm?
+
+- Search public DNS and certificate logs for the host instead
+- Repeat the same scan faster with -T5 to reduce noise
+- Run a credentialed scan of the installed packages
+- Trust the banner, since services always report patch levels
+
+**Key:** Run a credentialed scan of the installed packages
+
+**Why:** Version banners are inferred evidence; distributions often backport fixes without changing the version string. A credentialed (authenticated) scan reads the installed packages and settles it.
+
+**Per option / row:**
+- Search public DNS and certificate logs for the host instead: Passive sources do not show installed package versions on an internal server.
+- Repeat the same scan faster with -T5 to reduce noise: Timing changes speed, not what the banner says; the result would be the same.
+- Run a credentialed scan of the installed packages: Correct: a credentialed scan checks the actual installed packages, so backported fixes are recognized.
+- Trust the banner, since services always report patch levels: Banners often keep the upstream version number even after a backported fix.
+
+**Hints:** 1) What can an authenticated scan see that a network scan cannot? 2) Do banners change when a distribution backports a fix?
+
+**Takeaway:** Banner says old, admin says patched: run a credentialed scan.
+
+Evidence: A:2
 
 ## Walkthrough
 

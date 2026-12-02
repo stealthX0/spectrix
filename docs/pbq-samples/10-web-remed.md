@@ -1,6 +1,6 @@
 # 10. Web Application Security: Web findings remediation plan
 
-Code: `web-remed@2/20251/2` · template web-remed@2 · variant vendor-csrf · self-check: passed
+Code: `web-remed@3/20251/2` · template web-remed@3 · variant vendor-csrf · self-check: passed
 
 A penetration test of the booking site is due, so the scan results need cleaning up first. Pinecrest University fixes web findings in two-week sprints.
 
@@ -86,34 +86,7 @@ W-2 is in the vendor module. What should happen now?
 
 Evidence: A:4 · B:2,3,4 · rules VM-6, VM-7, VM-8
 
-## Task 3 (multi, 1 pt, Scanner false positives)
-
-Which findings are scanner false positives? Select 1.
-
-- W-3: SQL injection
-- W-4: Server-side request forgery
-- W-5: Reflected cross-site scripting
-- W-2: Cross-site request forgery
-- W-1: Path traversal
-
-**Key:** W-5: Reflected cross-site scripting
-
-**Why:** Scanners flag patterns; the evidence decides. Encoded output, a WAF block page or a missing frame header on a JSON endpoint show the attack did not work or cannot matter.
-
-**Per option / row:**
-- W-3: SQL injection: W-3’s evidence shows the attack working: 302 to /dashboard without a password.
-- W-4: Server-side request forgery: W-4’s evidence shows the attack working: url=http://10.0.0.1/admin returns the internal admin page.
-- W-5: Reflected cross-site scripting: Correct: the payload comes back encoded, so the browser shows it as text.
-- W-2: Cross-site request forgery: W-2’s evidence shows the attack working: a cross-site form changes the email.
-- W-1: Path traversal: W-1’s evidence shows the attack working: file=../../etc/passwd returns lines starting root:x:0:0.
-
-**Hints:** 1) Did the payload come back encoded? 2) Is the error from the database or from the WAF?
-
-**Takeaway:** Read the evidence before trusting a finding.
-
-Evidence: A:7
-
-## Task 4 (single, 1 pt, Risk-based prioritization)
+## Task 3 (single, 1 pt, Risk-based prioritization)
 
 Which finding should be fixed first?
 
@@ -137,6 +110,31 @@ Which finding should be fixed first?
 **Takeaway:** Drop false positives, then rank what is real.
 
 Evidence: A:5
+
+## Task 4 (single, 1 pt, Fixing web application flaws)
+
+The developers say the fixes are deployed. How should you confirm?
+
+- Check that the WAF blocked no attacks this week
+- Retest each finding, then run a full scan
+- Close the findings based on the release notes
+- Wait for next year’s penetration test
+
+**Key:** Retest each finding, then run a full scan
+
+**Why:** Validation closes the loop: reproduce each finding against the fixed version, then scan broadly to make sure nothing else broke.
+
+**Per option / row:**
+- Check that the WAF blocked no attacks this week: A quiet WAF log says nothing about whether the code is fixed.
+- Retest each finding, then run a full scan: Correct: a targeted retest proves each fix and a full scan catches regressions.
+- Close the findings based on the release notes: Release notes are claims; only a retest shows the flaw is gone.
+- Wait for next year’s penetration test: That leaves unverified fixes, and possibly open flaws, for months.
+
+**Hints:** 1) Which option produces evidence? 2) What could a fix break elsewhere?
+
+**Takeaway:** Verify remediation by retesting.
+
+Evidence: A:3,4,5,6
 
 ## Walkthrough
 

@@ -15,7 +15,8 @@ export const QUICK_REF: readonly RefSection[] = [
     ['Confidentiality, Integrity, Availability (C, I, A)', 'H High · L Low · N None'],
     ['Severity ratings', 'None 0.0 · Low 0.1-3.9 · Medium 4.0-6.9 · High 7.0-8.9 · Critical 9.0-10.0'],
   ] },
-  { id: 'attack', title: 'MITRE ATT&CK Enterprise tactic order', rows: TACTICS.map((t, i) => [`${i + 1}. ${t.id}`, t.name] as [string, string]) },
+  { id: 'attack', title: 'MITRE ATT&CK Enterprise tactic order', rows: TACTICS.map((t, i) => [`${i + 1}. ${t.id}`, t.name] as [string, string]),
+    note: 'ATT&CK v20 split Defense Evasion (TA0005) into Stealth (TA0005) and Defense Impairment (TA0112). CS0-003 study material still uses Defense Evasion, and T1070.001 for clearing event logs (now T1685.005).' },
 ];
 
 /** Rows whose label or text contain the query (case-insensitive); sections with no match are dropped. */

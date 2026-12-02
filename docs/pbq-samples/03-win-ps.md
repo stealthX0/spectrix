@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Suspicious PowerShell on WS-HR-085
 
-Code: `win-ps@2/20251/2` · template win-ps@2 · variant task · self-check: passed
+Code: `win-ps@3/20251/2` · template win-ps@3 · variant task · self-check: passed
 
 The SIEM correlated a new admin account with a service install on SRV-SQL-01. Hollis Manufacturing requires a service desk ticket for every new account.
 
@@ -90,32 +90,7 @@ Which TWO events establish persistence for the attacker? Select 2.
 
 Evidence: A:10,11,12
 
-## Task 3 (single, 1 pt, Extracting IOCs)
-
-Which network indicator should be blocked at the proxy, based on the decoded script block?
-
-- SRV-BKP-01
-- acct-verify.test
-- SRV-SQL-01
-- help-desk.invalid
-
-**Key:** acct-verify.test
-
-**Why:** Event 4104 (script block logging) records the decoded PowerShell: it calls DownloadString on http://acct-verify.test/s.ps1. That domain is the payload source and the indicator to block and hunt for.
-
-**Per option / row:**
-- SRV-BKP-01: SRV-BKP-01 is the backup server, used for documented nightly logons.
-- acct-verify.test: Correct: the 4104 script block downloads s.ps1 from acct-verify.test.
-- SRV-SQL-01: SRV-SQL-01 is the internal server the attacker moved to, not the download source.
-- help-desk.invalid: help-desk.invalid does not appear in any event; nothing links it to the attack.
-
-**Hints:** 1) Find the PowerShell 4104 event. 2) What URL does DownloadString fetch?
-
-**Takeaway:** 4104 shows what encoded PowerShell actually did.
-
-Evidence: A:9
-
-## Task 4 (single, 1 pt, Lateral movement)
+## Task 3 (single, 1 pt, Lateral movement)
 
 Where and how did the attacker move laterally?
 
@@ -139,6 +114,31 @@ Where and how did the attacker move laterally?
 **Takeaway:** Type 3 admin logon followed by 7045 on the same host = remote execution.
 
 Evidence: A:14,15,16
+
+## Task 4 (single, 1 pt, Containment vs eradication)
+
+What should the responder do first?
+
+- Monitor both hosts for a day to see what else happens
+- Isolate WS-HR-085 and SRV-SQL-01 with the EDR agent
+- Delete helpdesk01 and the persistence entry right away
+- Shut down WS-HR-085 and SRV-SQL-01 immediately
+
+**Key:** Isolate WS-HR-085 and SRV-SQL-01 with the EDR agent
+
+**Why:** Containment comes first: isolating both hosts with EDR cuts the attacker off while preserving volatile evidence. Removing persistence is eradication and follows containment.
+
+**Per option / row:**
+- Monitor both hosts for a day to see what else happens: Violates IR-4: the attacker is active with admin rights; waiting lets them spread.
+- Isolate WS-HR-085 and SRV-SQL-01 with the EDR agent: Correct: network isolation stops C2 and further spread while keeping memory for forensics (IR-1, IR-3).
+- Delete helpdesk01 and the persistence entry right away: Violates IR-1: eradication before containment tips off the attacker, who still has C2 access.
+- Shut down WS-HR-085 and SRV-SQL-01 immediately: Violates IR-3: powering off destroys memory evidence such as the injected PowerShell.
+
+**Hints:** 1) Which IR phase comes before eradication? 2) Which option keeps memory intact?
+
+**Takeaway:** Contain (isolate) before you eradicate, and never destroy memory first.
+
+Evidence: A:8,16 · rules IR-1, IR-3, IR-4
 
 ## Walkthrough
 

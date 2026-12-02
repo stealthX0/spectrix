@@ -186,7 +186,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const metrics: PbqTemplate<Facts> = {
-  id: 'ir-metrics', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
+  id: 'ir-metrics', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
   concepts: ['ir-metrics', 'ir-reporting'],
   variants: ['fp-1', 'fp-2', 'fp-3', 'mixed-zones'], provides: [], accepts: [],
   drawFacts, build, solve,

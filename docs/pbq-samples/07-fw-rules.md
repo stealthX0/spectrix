@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: App tier lost database access
 
-Code: `fw-rules@1/20251/2` · template fw-rules@1 · variant outage · self-check: passed
+Code: `fw-rules@2/20251/2` · template fw-rules@2 · variant outage · self-check: passed
 
 An auditor wants proof the policy matches the design. Hollis Manufacturing runs production and staff networks behind the same firewall pair.
 
@@ -112,36 +112,7 @@ Which single change meets every requirement listed in Exhibit B?
 
 Evidence: A:5
 
-## Task 3 (multi, 1 pt, First-match rule processing)
-
-With the policy exactly as shown in Exhibit A, which flows are allowed? Select 2.
-
-- TCP 10.144.40.17 → 10.144.80.19:1433
-- TCP 10.144.70.102 → 10.144.40.17:443
-- TCP 10.144.70.73 → 10.144.80.19:1433
-- TCP 10.144.10.21 → 10.144.80.19:1433
-- TCP 203.0.113.201 → 10.144.70.188:3389
-- TCP 10.144.50.17 → 10.144.80.19:22
-
-**Key:** TCP 10.144.70.102 → 10.144.40.17:443, TCP 10.144.50.17 → 10.144.80.19:22
-
-**Why:** Each flow is decided by the first rule that matches it. Flows that reach no specific allow fall through to the default deny at the bottom of the table.
-
-**Per option / row:**
-- TCP 10.144.40.17 → 10.144.80.19:1433: For 10.144.40.17 → 10.144.80.19:1433 the first match is rule 25 (DENY, CHG-4412 restrict SQL).
-- TCP 10.144.70.102 → 10.144.40.17:443: For 10.144.70.102 → 10.144.40.17:443 the first match is rule 10 (ALLOW, Public HTTPS to web).
-- TCP 10.144.70.73 → 10.144.80.19:1433: For 10.144.70.73 → 10.144.80.19:1433 the first match is rule 25 (DENY, CHG-4412 restrict SQL).
-- TCP 10.144.10.21 → 10.144.80.19:1433: For 10.144.10.21 → 10.144.80.19:1433 the first match is rule 25 (DENY, CHG-4412 restrict SQL).
-- TCP 203.0.113.201 → 10.144.70.188:3389: For 203.0.113.201 → 10.144.70.188:3389 the first match is rule 90 (DENY, Default deny).
-- TCP 10.144.50.17 → 10.144.80.19:22: For 10.144.50.17 → 10.144.80.19:22 the first match is rule 50 (ALLOW, Admin jump host).
-
-**Hints:** 1) Work through one flow at a time, top to bottom in Exhibit A. 2) Remember the broad rules near the top.
-
-**Takeaway:** Simulate each flow against the table in order; stop at the first match.
-
-Evidence: A:3,4,5,6,7,8,9,10,11
-
-## Task 4 (single, 1 pt, Containment by segmentation)
+## Task 3 (single, 1 pt, Network segmentation)
 
 Exhibit B’s incident ticket asks to isolate 10.144.70.199. Which change does that without disrupting other staff?
 
@@ -165,6 +136,33 @@ Exhibit B’s incident ticket asks to isolate 10.144.70.199. Which change does t
 **Takeaway:** Containment rules must be specific and placed above the rules they override.
 
 Evidence: C:1,11,13
+
+## Task 4 (hotspot, 1 pt, Network segmentation)
+
+Before any change, which destinations can 10.144.70.199 (staff zone) reach on TCP 443? Select 4.
+
+- SQL server (10.144.80.19)
+- Internet (198.51.100.91)
+- DMZ web (10.144.40.17)
+- Jump host (10.144.50.17)
+- App server (10.144.10.16)
+
+**Key:** Internet (198.51.100.91), DMZ web (10.144.40.17), App server (10.144.10.16), Jump host (10.144.50.17)
+
+**Why:** Rule 70 allows staff to any destination on 80 and 443, which includes internal servers, while rule 60 blocks the DB zone first. Broad "ANY" destinations in allow rules reach further than their comment suggests.
+
+**Per option / row:**
+- SQL server (10.144.80.19): 10.144.70.199 → 10.144.80.19:443 first matches rule 60 (DENY, Staff never reach DB zone).
+- Internet (198.51.100.91): 10.144.70.199 → 198.51.100.91:443 first matches rule 70 (ALLOW, Staff web browsing).
+- DMZ web (10.144.40.17): 10.144.70.199 → 10.144.40.17:443 first matches rule 10 (ALLOW, Public HTTPS to web).
+- Jump host (10.144.50.17): 10.144.70.199 → 10.144.50.17:443 first matches rule 70 (ALLOW, Staff web browsing).
+- App server (10.144.10.16): 10.144.70.199 → 10.144.10.16:443 first matches rule 70 (ALLOW, Staff web browsing).
+
+**Hints:** 1) Simulate the flow to each destination with the staff source address. 2) Check where the staff deny rule sits relative to the browsing rule.
+
+**Takeaway:** An allow rule with destination ANY includes internal zones, not just the internet.
+
+Evidence: A:7,9,10
 
 ## Walkthrough
 
