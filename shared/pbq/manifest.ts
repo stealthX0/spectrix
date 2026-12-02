@@ -24,4 +24,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'vuln-cred', version: 1, topic: 'vuln', name: 'Credentialed vs non-credentialed scan results', concepts: ['vuln-false-positive', 'credentialed-scan'], provides: [], accepts: [], mixable: false },
   { id: 'intel-feed', version: 1, topic: 'intel', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types', concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'], provides: [], accepts: [], mixable: false },
   { id: 'intel-actor', version: 1, topic: 'intel', name: 'Threat actors, motives, insider risk and hunting', concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'], provides: [], accepts: [], mixable: false },
+  { id: 'ir-cloud', version: 1, topic: 'ir', name: 'Cloud account takeover and impossible travel', concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'], provides: [], accepts: [], mixable: false },
+  { id: 'ir-metrics', version: 1, topic: 'ir', name: 'Incident metrics, targets and reporting', concepts: ['ir-metrics', 'ir-reporting'], provides: [], accepts: [], mixable: false },
 ];
