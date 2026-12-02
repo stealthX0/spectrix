@@ -203,11 +203,11 @@ Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0
 - Intelligence types (strategic / operational / tactical) and source types (open source, ISAC, commercial, internal): intel/feedTriage.
 - Threat actor typical capability order used as a judgment item: unskilled < hacktivist < organized crime < nation-state (intel/actors). Insiders are not ranked.
 - Normal Windows parents (windows/procTree): exited smss.exe instances → wininit.exe and winlogon.exe (PPID matches no live process); wininit.exe → services.exe and lsass.exe; services.exe → svchost.exe; svchost.exe → taskhostw.exe; IIS w3wp.exe under the WAS svchost. comsvcs.dll MiniDump against the LSASS PID as the credential-dump example.
-- Unquoted service path behaviour (windows/servicePersist): Windows tries each space-separated prefix of an unquoted path.
+- Unquoted service path behaviour (windows/servicePersist): Windows tries each space-separated prefix of an unquoted path plus .exe (C:\Program.exe, then C:\Program Files\Acme.exe, …); the explanation is computed from the actual path.
 - Magic bytes (malware/staticAnalysis): MZ 4D 5A, %PDF 25 50 44 46, ZIP/OOXML 50 4B 03 04, JPEG FF D8 FF; base64 of MZ starts "TVq". Packing judged by section entropy near 8 and a two-function import table (UPX section names).
 - CVSS v3.1 qualitative ratings and the temporal group holding Exploit Code Maturity (vuln/cvssRead); advisory sentences map one-to-one to metrics.
 - Debian/Ubuntu package revisions and backports (vuln/credScan): fixed revisions are compared numerically on the last component; version strings are fictional.
-- OWASP Top 10 (2021) categories as used by web/remediation: SQL injection and XSS under Injection; IDOR, CSRF and path traversal under Broken Access Control; cookie flags under Security Misconfiguration; SSRF as its own category. Confirmed against the 2021 CWE lists; in the 2025 edition SSRF sits under Broken Access Control.
+- OWASP Top 10 (2021) categories as used by web/remediation: SQL injection and XSS under Injection; IDOR, CSRF and path traversal under Broken Access Control; cookie flags under Security Misconfiguration; SSRF as its own category; clickjacking (CWE-1021) under Insecure Design. Confirmed against the 2021 CWE lists (A04 lists CWE-1021); in the 2025 edition SSRF sits under Broken Access Control.
 - Root-cause fixes per web flaw (web/remediation, web/idor) and WAF virtual patching as the VM-6 compensating control.
 - DNS tunneling tells and record types TXT/NULL/CNAME (siem/dnsTunnel); reputation lookups encoding hashes in DNS labels as a known false positive.
 - Subdomain takeover via dangling CNAME and passive sources (recon/surface): certificate transparency, WHOIS, passive DNS, search engines.

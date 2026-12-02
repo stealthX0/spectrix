@@ -1,28 +1,29 @@
 # 10. Web Application Security: Attacks against store.example.net
 
-Code: `web-attacks@1/20251/2` · template web-attacks@1 · variant traversal-success · self-check: passed
+Code: `web-attacks@2/20251/2` · template web-attacks@2 · variant traversal-success · self-check: passed
 
 An external researcher emailed about a possible injection flaw. Arcadia Software's storefront returns a custom error page with HTTP 200 for missing files.
 
 ## Exhibit A: Access log for store.example.net
 
 ```text
- 1  198.51.100.112 - - [23/Apr/2025:10:04:13 +0000] "GET /download.php?file=warranty.pdf HTTP/1.1" 200 269333 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
- 2  198.51.100.112 - - [23/Apr/2025:10:09:18 +0000] "GET /products.php?id=5 HTTP/1.1" 200 5215 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
- 3  198.51.100.235 - - [23/Apr/2025:10:27:01 +0000] "GET /search?q=boots HTTP/1.1" 200 3035 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)"
- 4  198.51.100.235 - - [23/Apr/2025:10:36:55 +0000] "GET /products.php?id=39 HTTP/1.1" 200 5468 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)"
- 5  10.20.30.236 - - [23/Apr/2025:10:37:01 +0000] "GET /.git/config HTTP/1.1" 404 1267 "-" "internal-vuln-scanner/4.2"
- 6  198.51.100.235 - - [23/Apr/2025:10:41:00 +0000] "GET /search?q=boots HTTP/1.1" 200 3224 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
- 7  198.51.100.13 - - [23/Apr/2025:10:41:19 +0000] "GET /search?q=o%27brien%20hiking%20boots HTTP/1.1" 200 3004 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)"
- 8  203.0.113.92 - - [23/Apr/2025:10:42:43 +0000] "GET /products.php?id=7%27 HTTP/1.1" 500 575 "-" "sqlmap/1.7.2"
- 9  203.0.113.92 - - [23/Apr/2025:10:42:48 +0000] "GET /products.php?id=7%27%20OR%20%271%27=%271 HTTP/1.1" 403 199 "-" "sqlmap/1.7.2"
-10  203.0.113.92 - - [23/Apr/2025:10:42:51 +0000] "GET /products.php?id=7%20UNION%20SELECT%20username,password%20FROM%20users-- HTTP/1.1" 200 17079 "-" "sqlmap/1.7.2"
-11  198.51.100.235 - - [23/Apr/2025:10:48:05 +0000] "GET /search?q=boots HTTP/1.1" 200 3088 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-12  198.51.100.235 - - [23/Apr/2025:10:48:06 +0000] "GET /search?q=tent HTTP/1.1" 200 3055 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)"
-13  192.0.2.68 - - [23/Apr/2025:10:49:03 +0000] "GET /search?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 403 199 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
-14  192.0.2.68 - - [23/Apr/2025:10:49:08 +0000] "GET /search?q=%22%3E%3Cimg%20src=x%20onerror=alert(1)%3E HTTP/1.1" 200 3057 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)"
-15  192.0.2.68 - - [23/Apr/2025:10:49:20 +0000] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 200 1718 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
-16  198.51.100.112 - - [23/Apr/2025:11:21:47 +0000] "GET /products.php?id=5 HTTP/1.1" 200 5342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+ 1  198.51.100.13 - - [23/Apr/2025:10:06:06 +0000] "GET / HTTP/1.1" 200 8584 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+ 2  10.20.30.236 - - [23/Apr/2025:10:13:31 +0000] "GET /admin/ HTTP/1.1" 404 1267 "-" "internal-vuln-scanner/4.2"
+ 3  198.51.100.13 - - [23/Apr/2025:10:28:53 +0000] "GET /search?q=o%27brien%20hiking%20boots HTTP/1.1" 200 3115 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+ 4  198.51.100.13 - - [23/Apr/2025:10:30:56 +0000] "GET /products.php?id=16 HTTP/1.1" 200 5327 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+ 5  198.51.100.235 - - [23/Apr/2025:10:40:17 +0000] "GET /products.php?id=38 HTTP/1.1" 200 5227 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+ 6  203.0.113.92 - - [23/Apr/2025:10:42:43 +0000] "GET /products.php?id=7%27 HTTP/1.1" 500 575 "-" "sqlmap/1.7.2"
+ 7  203.0.113.92 - - [23/Apr/2025:10:42:48 +0000] "GET /products.php?id=7%27%20OR%20%271%27=%271 HTTP/1.1" 403 199 "-" "sqlmap/1.7.2"
+ 8  203.0.113.92 - - [23/Apr/2025:10:42:51 +0000] "GET /products.php?id=7%20UNION%20SELECT%20username,password%20FROM%20users-- HTTP/1.1" 200 17079 "-" "sqlmap/1.7.2"
+ 9  198.51.100.235 - - [23/Apr/2025:10:48:05 +0000] "GET /search?q=boots HTTP/1.1" 200 3088 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+10  192.0.2.68 - - [23/Apr/2025:10:49:03 +0000] "GET /search?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 403 199 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+11  192.0.2.68 - - [23/Apr/2025:10:49:08 +0000] "GET /search?q=%22%3E%3Cimg%20src=x%20onerror=alert(1)%3E HTTP/1.1" 200 3057 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+12  192.0.2.68 - - [23/Apr/2025:10:49:22 +0000] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 200 1912 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+13  198.51.100.13 - - [23/Apr/2025:10:52:20 +0000] "GET /download.php?file=warranty.pdf HTTP/1.1" 200 408189 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+14  198.51.100.13 - - [23/Apr/2025:10:59:34 +0000] "GET / HTTP/1.1" 200 8390 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+15  198.51.100.13 - - [23/Apr/2025:10:59:46 +0000] "GET /search?q=stove HTTP/1.1" 200 3017 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+16  198.51.100.235 - - [23/Apr/2025:11:02:09 +0000] "GET /download.php?file=catalog-2025.pdf HTTP/1.1" 200 418738 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
+17  198.51.100.235 - - [23/Apr/2025:11:14:36 +0000] "GET /search?q=stove HTTP/1.1" 200 3031 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)"
 ```
 
 ## Exhibit B: Normal response sizes and known sources
@@ -42,36 +43,36 @@ An external researcher emailed about a possible injection flaw. Arcadia Software
 
 Which request most likely returned data from the database to the attacker?
 
-- Line 10 (203.0.113.92)
 - Line 8 (203.0.113.92)
-- Line 9 (203.0.113.92)
-- Line 7 (198.51.100.13)
+- Line 6 (203.0.113.92)
+- Line 7 (203.0.113.92)
+- Line 3 (198.51.100.13)
 
-**Key:** Line 10 (203.0.113.92)
+**Key:** Line 8 (203.0.113.92)
 
 **Why:** Only the UNION SELECT request returned 200 with a response far larger than the normal product page range in Exhibit B. The extra bytes are the injected query results.
 
 **Per option / row:**
-- Line 10 (203.0.113.92): Correct: a 200 response roughly three times the normal product page size (Exhibit B) means the UNION query added rows to the page.
-- Line 8 (203.0.113.92): The single quote caused a 500 error: it shows the parameter is injectable, but no data came back.
-- Line 9 (203.0.113.92): A 403 with 199 bytes is the WAF block page, so this attempt never reached the application.
-- Line 7 (198.51.100.13): This is a customer search containing an apostrophe; status and size are normal for the search page.
+- Line 8 (203.0.113.92): Correct: a 200 response roughly three times the normal product page size (Exhibit B) means the UNION query added rows to the page.
+- Line 6 (203.0.113.92): The single quote caused a 500 error: it shows the parameter is injectable, but no data came back.
+- Line 7 (203.0.113.92): A 403 with 199 bytes is the WAF block page, so this attempt never reached the application.
+- Line 3 (198.51.100.13): This is a customer search containing an apostrophe; status and size are normal for the search page.
 
 **Hints:** 1) Compare each response size with the normal ranges in Exhibit B. 2) A 500 or a 403 tells you something different from a large 200.
 
 **Takeaway:** Success = expected status AND an abnormal size compared with the page baseline.
 
-Evidence: A:10
+Evidence: A:8
 
 ## Task 2 (dropdown, 1 pt, SQL injection in logs)
 
 Classify each request from Exhibit A (payloads shown decoded).
 
 Rows:
-- Line 9: /products.php?id=7' OR '1'='1
-- Line 7: /search?q=o'brien hiking boots
-- Line 14: /search?q="><img src=x onerror=alert(1)>
-- Line 15: /download.php?file=../../../../etc/passwd
+- Line 7: /products.php?id=7' OR '1'='1
+- Line 3: /search?q=o'brien hiking boots
+- Line 11: /search?q="><img src=x onerror=alert(1)>
+- Line 12: /download.php?file=../../../../etc/passwd
 
 Choices:
 - SQL injection
@@ -79,25 +80,25 @@ Choices:
 - Directory traversal
 - Benign
 
-**Key:** Line 9: /products.php?id=7' OR '1'='1 -> SQL injection; Line 7: /search?q=o'brien hiking boots -> Benign; Line 14: /search?q="><img src=x onerror=alert(1)> -> Cross-site scripting; Line 15: /download.php?file=../../../../etc/passwd -> Directory traversal
+**Key:** Line 7: /products.php?id=7' OR '1'='1 -> SQL injection; Line 3: /search?q=o'brien hiking boots -> Benign; Line 11: /search?q="><img src=x onerror=alert(1)> -> Cross-site scripting; Line 12: /download.php?file=../../../../etc/passwd -> Directory traversal
 
 **Why:** Recognize the payload family from its syntax: quotes and SQL keywords, HTML or script injection, and ../ path sequences. A lone apostrophe in a natural-language search is not an attack.
 
 **Per option / row:**
-- Line 9: /products.php?id=7' OR '1'='1: A quote plus OR '1'='1' is a boolean SQL injection test.
-- Line 7: /search?q=o'brien hiking boots: An apostrophe inside a normal product search is ordinary input, a false positive for naive SQLi rules.
-- Line 14: /search?q="><img src=x onerror=alert(1)>: An injected img tag with an onerror handler is a cross-site scripting payload.
-- Line 15: /download.php?file=../../../../etc/passwd: Repeated ../ sequences try to escape the web root: directory traversal.
+- Line 7: /products.php?id=7' OR '1'='1: A quote plus OR '1'='1' is a boolean SQL injection test.
+- Line 3: /search?q=o'brien hiking boots: An apostrophe inside a normal product search is ordinary input, a false positive for naive SQLi rules.
+- Line 11: /search?q="><img src=x onerror=alert(1)>: An injected img tag with an onerror handler is a cross-site scripting payload.
+- Line 12: /download.php?file=../../../../etc/passwd: Repeated ../ sequences try to escape the web root: directory traversal.
 
 **Hints:** 1) Decode %27 (quote), %20 (space), %3C and %3E (angle brackets). 2) Which line contains an apostrophe but no SQL syntax?
 
 **Takeaway:** Decode the URL first, then classify by payload syntax, not by keywords alone.
 
-Evidence: A:9,14,15,7
+Evidence: A:7,11,12,3
 
 ## Task 3 (single, 1 pt, Directory traversal)
 
-Did the directory traversal on line 15 succeed?
+Did the directory traversal on line 12 succeed?
 
 - No: the response is exactly the custom error page size
 - Yes: a 200 with a small file size unlike any normal PDF
@@ -106,11 +107,11 @@ Did the directory traversal on line 15 succeed?
 
 **Key:** Yes: a 200 with a small file size unlike any normal PDF
 
-**Why:** The request returned 200 with 1718 bytes, which matches neither a PDF nor the error page in Exhibit B, so the server returned a different, small file.
+**Why:** The request returned 200 with 1912 bytes, which matches neither a PDF nor the error page in Exhibit B, so the server returned a different, small file.
 
 **Per option / row:**
-- No: the response is exactly the custom error page size: The error page is 1267 bytes; this response is 1718 bytes.
-- Yes: a 200 with a small file size unlike any normal PDF: Correct: 1718 bytes is neither a PDF (180000+) nor the 1267-byte error page, consistent with /etc/passwd.
+- No: the response is exactly the custom error page size: The error page is 1267 bytes; this response is 1912 bytes.
+- Yes: a 200 with a small file size unlike any normal PDF: Correct: 1912 bytes is neither a PDF (180000+) nor the 1267-byte error page, consistent with /etc/passwd.
 - Yes: a 200 response always proves the requested file was returned: Status alone is not proof: this application returns its error page with 200.
 - No: the WAF blocked the request and returned its 403 block page: The status is 200, not the 403 block page.
 
@@ -118,7 +119,7 @@ Did the directory traversal on line 15 succeed?
 
 **Takeaway:** Never judge success by status code alone; compare the size with known responses.
 
-Evidence: A:15 · B:6
+Evidence: A:12 · B:6
 
 ## Task 4 (single, 1 pt, Remediation vs compensating control)
 
@@ -143,12 +144,12 @@ Which action fixes the root cause of the vulnerability exploited on /products.ph
 
 **Takeaway:** Remediate SQLi in code with parameterized queries; WAF rules are compensating.
 
-Evidence: A:8,9,10
+Evidence: A:6,7,8
 
 ## Walkthrough
 
 1. Decode the payloads and group requests by source address.
 2. For each attack, compare status and size with Exhibit B: 403/199 bytes is the WAF; 500 is an error; a large 200 on the product page is data.
-3. The traversal returned 1718 bytes: not a PDF and not the error page, so it likely leaked /etc/passwd.
+3. The traversal returned 1912 bytes: not a PDF and not the error page, so it likely leaked /etc/passwd.
 4. Ignore the approved scanner and the apostrophe search: false positives.
 5. Candidates lose points by trusting status codes alone and by choosing WAF rules as the fix.

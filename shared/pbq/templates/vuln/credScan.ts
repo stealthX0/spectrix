@@ -22,7 +22,7 @@ const NET: Soft[] = [
 export const FINDING_PKG: Record<string, string> = Object.fromEntries(NET.map((s) => [s.finding, s.pkg]));
 const LOCAL = [
   { pkg: 'sudo', base: '1.9.9-1ubuntu2', note: 'local privilege escalation' },
-  { pkg: 'linux-image-generic', base: '5.15.0-91-generic-ubuntu0', note: 'kernel local privilege escalation' },
+  { pkg: 'linux-image-generic', base: '5.15.0-91', note: 'kernel local privilege escalation' },
   { pkg: 'policykit-1', base: '0.105-33ubuntu0', note: 'local privilege escalation' },
   { pkg: 'libc6', base: '2.35-0ubuntu3', note: 'local privilege escalation via loader' },
   { pkg: 'vim', base: '2:8.2.3995-1ubuntu2', note: 'code execution when opening a crafted file' },
@@ -184,7 +184,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const credScan: PbqTemplate<Facts> = {
-  id: 'vuln-cred', version: 1, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
+  id: 'vuln-cred', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
   concepts: ['vuln-false-positive', 'credentialed-scan'],
   variants: ['fp-1-loc-1', 'fp-1-loc-2', 'fp-2-loc-1', 'fp-2-loc-2', 'fp-3-loc-1', 'fp-3-loc-2'], provides: [], accepts: [],
   drawFacts, build, solve,

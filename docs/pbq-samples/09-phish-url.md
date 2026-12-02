@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Suspicious link analysis
 
-Code: `phish-url@2/20251/2` · template phish-url@2 · variant tech-subdomain-short-redirect · self-check: passed
+Code: `phish-url@3/20251/2` · template phish-url@3 · variant tech-subdomain-short-redirect · self-check: passed
 
 A user entered a password on a page that looked like the company sign-in. Meridian Retail Group hosts web images on a content delivery network.
 
@@ -12,7 +12,7 @@ A user entered a password on a page that looked like the company sign-in. Meridi
  3  L-1   Reset your password                       https://meridianretail.example.assets-hub.test/sso
  4  L-2   https://sso.meridianretail.example/login  https://s.shortlink.test/x2555
  5  L-3   View the shared file                      https://www.example.com/out?url=https://statics-docs.test/login
- 6  L-4   Read our newsletter                       https://click.mailvendor.test/r/x2555
+ 6  L-4   Read our newsletter                       https://click.mailvendor.test/r/c55527
  7  L-5   Company news                              https://www.meridianretail.example/news
 ```
 

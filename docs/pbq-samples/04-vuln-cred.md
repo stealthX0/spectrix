@@ -1,6 +1,6 @@
 # 4. Vulnerability Triage & Prioritization: Credentialed vs non-credentialed results
 
-Code: `vuln-cred@1/20251/2` · template vuln-cred@1 · variant fp-2-loc-2 · self-check: passed
+Code: `vuln-cred@2/20251/2` · template vuln-cred@2 · variant fp-2-loc-2 · self-check: passed
 
 An audit asked why credentialed scanning is worth the extra effort. Northwind Health has many staff laptops that rarely visit the office.
 
@@ -18,15 +18,15 @@ An audit asked why credentialed scanning is worth the extra effort. Northwind He
 ## Exhibit B: Credentialed scan: installed package versions against vendor fixed versions
 
 ```text
- 1  Host                  Package              Installed                    Fixed in
- 2  --------------------  -------------------  ---------------------------  ---------------------------
- 3  intra01.corp.example  php8.1               8.1.2-1ubuntu2.3             8.1.2-1ubuntu2.3
- 4  intra01.corp.example  apache2              2.4.52-1ubuntu4.3            2.4.52-1ubuntu4.8
- 5  intra01.corp.example  policykit-1          0.105-33ubuntu0.4            0.105-33ubuntu0.5
- 6  intra01.corp.example  linux-image-generic  5.15.0-91-generic-ubuntu0.2  5.15.0-91-generic-ubuntu0.5
- 7  intra01.corp.example  libc6                2.35-0ubuntu3.10             2.35-0ubuntu3.7
- 8  mail01.corp.example   postfix              3.6.4-1ubuntu1.4             3.6.4-1ubuntu1.5
- 9  web01.corp.example    libssl3              3.0.2-0ubuntu1.8             3.0.2-0ubuntu1.6
+ 1  Host                  Package              Installed          Fixed in
+ 2  --------------------  -------------------  -----------------  -----------------
+ 3  intra01.corp.example  php8.1               8.1.2-1ubuntu2.3   8.1.2-1ubuntu2.3
+ 4  intra01.corp.example  apache2              2.4.52-1ubuntu4.3  2.4.52-1ubuntu4.8
+ 5  intra01.corp.example  policykit-1          0.105-33ubuntu0.4  0.105-33ubuntu0.5
+ 6  intra01.corp.example  linux-image-generic  5.15.0-91.2        5.15.0-91.5
+ 7  intra01.corp.example  libc6                2.35-0ubuntu3.10   2.35-0ubuntu3.7
+ 8  mail01.corp.example   postfix              3.6.4-1ubuntu1.4   3.6.4-1ubuntu1.5
+ 9  web01.corp.example    libssl3              3.0.2-0ubuntu1.8   3.0.2-0ubuntu1.6
 ```
 
 ## Task 1 (multi, 1 pt, Scanner false positives)

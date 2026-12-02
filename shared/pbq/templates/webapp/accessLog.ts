@@ -37,7 +37,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
   const reqs: Req[] = [];
   let seq = 0;
-  const add = (t: number, ip: string, path: string, status: number, size: number, kind: Kind, ua = n.pick(UA_B)) => reqs.push({ t, seq: seq++, ip, path, status, size, kind, ua });
+  // One browser per client address (a real client does not switch between Windows, iPhone and Mac between requests).
+  const uaOf = new Map<string, string>();
+  const browser = (ip: string) => { if (!uaOf.has(ip)) uaOf.set(ip, n.pick(UA_B)); return uaOf.get(ip)!; };
+  const add = (t: number, ip: string, path: string, status: number, size: number, kind: Kind, ua = browser(ip)) => reqs.push({ t, seq: seq++, ip, path, status, size, kind, ua });
   const pSize = () => n.int(fa.prodSize[0], fa.prodSize[1]);
   let t = fa.base;
   // Attack sequence (attacker 1: SQLi; attacker 2: XSS and traversal).
@@ -207,7 +210,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const accessLog: PbqTemplate<Facts> = {
-  id: 'web-attacks', version: 1, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
+  id: 'web-attacks', version: 2, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
   concepts: ['web-status-size', 'sqli', 'traversal', 'xss', 'compensating-control', 'false-positive-triage'],
   variants: ['traversal-success', 'traversal-failed'], provides: ['attacker-ip'], accepts: [],
   drawFacts, build, solve,

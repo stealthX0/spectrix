@@ -48,7 +48,8 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   }
   for (let i = 0; i < nFp; i++) incs.push({ id: '', sev: f.pick<Sev>(['High', 'Medium']), fp: true, start: base + f.int(0, 20) * 86_400_000 + f.int(0, 600) * MIN, ttd: 0, ttc: f.int(10, 60), ttr: 0 });
   let num = 2400;
-  const sorted = f.shuffle(incs).map((x) => ({ ...x, id: `INC-${(num += f.int(1, 4))}` }));
+  // Ticket numbers follow the order tickets were opened (detection time), as a tracker assigns them.
+  const sorted = [...incs].sort((a, b) => a.start + a.ttd * MIN - (b.start + b.ttd * MIN)).map((x) => ({ ...x, id: `INC-${(num += f.int(1, 4))}` }));
   const real = sorted.filter((x) => !x.fp);
   return { incs: sorted, breach: sorted.findIndex((x) => x.late), ask: sorted.indexOf(real[f.int(0, real.length - 1)]), offset: level === 3 ? f.pick([60, 120, 330, -300]) : 0, stake: f.sample([0, 1, 2, 3, 4], 4), level, org: core?.org ?? f.pick(['Northwind Health', 'Pinecrest University', 'Brightwater Credit Union', 'Calder Freight']) };
 }
@@ -185,7 +186,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const metrics: PbqTemplate<Facts> = {
-  id: 'ir-metrics', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
+  id: 'ir-metrics', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
   concepts: ['ir-metrics', 'ir-reporting'],
   variants: ['fp-1', 'fp-2', 'fp-3', 'mixed-zones'], provides: [], accepts: [],
   drawFacts, build, solve,

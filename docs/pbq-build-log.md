@@ -267,3 +267,24 @@ input). Fixes:
 - Markdown exports: debrief fields are list items (viewers no longer merge them into one paragraph); report notes are
   quoted so free text cannot add headings.
 - Navigator: the answered/unanswered marker is a separate small dot (it read as "10", "20" on phones).
+
+## Third review pass: answer cues and realism (2 December 2026)
+
+Automated scans over thousands of seeds looked for ways to answer without reading the evidence. Fixed:
+
+- Timestamp seconds: events placed at whole-minute offsets shared the base time's seconds while attacker or noise rows
+  did not (ir-p0 89% of rows, win-service, siem-auth, win-proc, ir-cloud; uniform in four others). Every row now has
+  its own seconds; the incident tracker uses whole minutes. Guarded by a property test.
+- Names: attacker and benign domains came from small separate pools with different suffixes. Both are now generated
+  from one vocabulary and suffix set (178 and 188 names); attacker domains stay registrable two-label names. Fixed
+  winners and fixed distractors were removed from 12 tasks (service names, attachment names and extensions, disguised
+  executable names, dropped paths, shadow-IT and dangling-CNAME names, DNS documented services, web false-positive
+  titles, OWASP distractor order). CVSS rating rows now include Low and are no longer mostly Medium.
+- Prompt echo: ir-p0's containment prompt repeated the correct option's wording.
+- Realism: hints no longer mention decoys that are absent; one user per client in the ransomware and web logs; ticket
+  numbers follow detection order; scanner source ports and TTLs look like real iptables output; Ubuntu kernel package
+  versions use the real format; the shortener and tracker links no longer share a token.
+- Accessibility: matching tasks keep keyboard focus after a category is chosen; hints and reset keep focus in the
+  task; the run view has h2 headings for its two regions. Touch drag on the ordering handle verified with emulated
+  touch events.
+- Safety check: the domain regex no longer stops at a hyphen (it read "x.example.cloud-share.test" as .cloud).

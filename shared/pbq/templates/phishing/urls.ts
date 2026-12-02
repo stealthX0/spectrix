@@ -45,7 +45,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       case 'redirect': return { href: `https://www.example.com/out?url=https://${fa.ext[1]}/login`, reg: fa.ext[1] };
       case 'short': return { href: `https://s.shortlink.test/${fa.code}`, reg: 'shortlink.test' };
       case 'sso': return { href: `https://sso.${fa.domain}/login`, reg: fa.domain };
-      case 'tracker': return { href: `https://click.mailvendor.test/r/${fa.code}`, reg: 'mailvendor.test' };
+      // Its own campaign token (sharing the shortener's code would tie the two links together).
+      case 'tracker': return { href: `https://click.mailvendor.test/r/c${fa.code.split('').reverse().join('').replace(/x/g, '')}7`, reg: 'mailvendor.test' };
       case 'cdn': return { href: `https://${fa.base}.cdnvendor.test/assets/logo.png`, reg: 'cdnvendor.test' };
     }
   };
@@ -180,7 +181,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const urls: PbqTemplate<Facts> = {
-  id: 'phish-url', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
+  id: 'phish-url', version: 3, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
   concepts: ['url-analysis', 'false-positive-triage'],
   variants: ['tech-subdomain-<one or two of typo, combo, puny, redirect, short>'], provides: [], accepts: [],
   drawFacts, build, solve,
