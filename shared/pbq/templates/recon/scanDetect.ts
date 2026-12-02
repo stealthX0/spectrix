@@ -9,7 +9,8 @@ import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, hms, iso, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel, optionByText } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Decoy = 'vscan' | 'health' | 'backup';
@@ -137,8 +138,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   tasks.push(single({ ...tag, id: 'shape', exhibitRefs: ['A'], concept: 'scan-detection', prompt: 'What kind of scan does Exhibit A show from that source?',
     options: [
-      { id: 'sh-vertical', text: 'Vertical: many ports on a single host', why: fa.shape === 'vertical' ? `Correct: every probe goes to ${probes[0].dst}, each on a different port.` : 'The probes all use one port, spread across hosts.' },
-      { id: 'sh-horizontal', text: 'Horizontal: one port across many hosts', why: fa.shape === 'horizontal' ? `Correct: every probe uses port ${fa.sweepPort}, each to a different host.` : 'The probes all go to one host, each on a different port.' },
+      { id: 'sh-vertical', text: SHAPE_TEXT.vertical, why: fa.shape === 'vertical' ? `Correct: every probe goes to ${probes[0].dst}, each on a different port.` : 'The probes all use one port, spread across hosts.' },
+      { id: 'sh-horizontal', text: SHAPE_TEXT.horizontal, why: fa.shape === 'horizontal' ? `Correct: every probe uses port ${fa.sweepPort}, each to a different host.` : 'The probes all go to one host, each on a different port.' },
       { id: 'sh-ping', text: 'Ping sweep: ICMP echo to the subnet', why: 'There is no ICMP in the log; every probe is a TCP SYN.' },
       { id: 'sh-retry', text: 'Retries: one blocked connection repeated', why: 'Each probe has a different destination or port, so these are not retries.' },
     ], correct: `sh-${fa.shape}`,
@@ -156,12 +157,6 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Look at the prefix before IN= on the scanner’s lines.', 'Only one scanner line has ACCEPT.'],
     evidence: [ev('A', at1((e) => e.kind === 'scan' && e.ok))], plausible: [`p-${shownProbes[1].dst}-${shownProbes[1].port}`] }, o));
 
-  const PC: Record<string, string> = {
-    syn: 'Open port; scanner replied RST to the SYN-ACK: half-open SYN scan (nmap -sS)',
-    connect: 'Open port; scanner sent ACK, then RST: full connect scan (nmap -sT)',
-    closed: 'Closed port; the host answered the SYN with RST-ACK, so nothing is listening',
-    data: 'Full session; the scanner sent application data after completing the handshake',
-  };
   const PCW: Record<string, string> = {
     syn: fa.scanType === 'syn' ? `Correct: SYN, then SYN-ACK from ${acc.dst} (open), then a bare RST from the scanner. Never completing the handshake is the half-open SYN scan.` : 'The scanner sent the final ACK before resetting, so the handshake was completed: not half-open.',
     connect: fa.scanType === 'connect' ? `Correct: SYN, SYN-ACK, ACK completes the handshake, then the scanner sends RST-ACK straight away. A connect scan goes through the operating system’s socket call, so the handshake completes.` : 'The scanner never sent the final ACK; it reset the half-open connection.',
@@ -169,7 +164,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     data: 'No scanner packet carries data (every one is length 0); only the staff session sends [P.] data.',
   };
   tasks.push(single({ ...tag, id: 'pcap', exhibitRefs: ['A', 'C'], concept: 'packet-analysis', prompt: `Exhibit C was captured at ${acc.dst} during the accepted probe. What does the scanner’s exchange show?`,
-    options: ['syn', 'connect', 'closed', 'data'].map((x) => ({ id: `pc-${x}`, text: PC[x], why: PCW[x] })), correct: `pc-${fa.scanType}`,
+    options: (['syn', 'connect', 'closed', 'data'] as const).map((x) => ({ id: `pc-${x}`, text: PC[x], why: PCW[x] })), correct: `pc-${fa.scanType}`,
     reason: `Read the TCP flags in order: [S] is SYN, [S.] SYN-ACK, [.] ACK, [P.] data, [R] reset. ${acc.dst} answered SYN-ACK, so port ${acc.port} is open; ${fa.scanType === 'syn' ? 'the scanner then sent a reset instead of the final ACK, so the connection stayed half-open (a SYN scan)' : 'the scanner completed the handshake with an ACK and reset it at once, which is what a connect scan does'}. The staff session shows a normal handshake followed by data.`,
     takeaway: 'SYN-ACK = open, RST = closed; a scanner that never sends the final ACK is SYN-scanning.',
     hints: [`Follow only the packets between ${acc.src} and ${acc.dst}.`, 'What did the scanner send after the SYN-ACK?'],
@@ -230,6 +225,22 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
+/** What the scanner's exchange in a capture shows; the solver reads the TCP flags and picks the matching text. */
+const PC: Record<'syn' | 'connect' | 'closed' | 'data', string> = {
+  syn: 'Open port; scanner replied RST to the SYN-ACK: half-open SYN scan (nmap -sS)',
+  connect: 'Open port; scanner sent ACK, then RST: full connect scan (nmap -sT)',
+  closed: 'Closed port; the host answered the SYN with RST-ACK, so nothing is listening',
+  data: 'Full session; the scanner sent application data after completing the handshake',
+};
+const SHAPE_TEXT = { vertical: 'Vertical: many ports on a single host', horizontal: 'Horizontal: one port across many hosts' } as const;
+/** Response wording, read by the solver: which kind of step each option is. */
+const RESPOND_WORDING: readonly [RegExp, 'edge-block' | 'investigate' | 'ignore' | 'shutdown'][] = [
+  [/^block \S+ at the edge/i, 'edge-block'],
+  [/^investigate and isolate the host/i, 'investigate'],
+  [/^close the alert/i, 'ignore'],
+  [/^shut down the server/i, 'shutdown'],
+];
+
 const PRIV = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/;
 
 function solve(seg: SolverView): SolverResult {
@@ -249,14 +260,24 @@ function solve(seg: SolverView): SolverResult {
   if (acc.length !== 1) return { keys: {}, problems: ['expected one accepted probe'] };
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const s = t('source'); if (s) keys.source = { ids: [s.options.find((op) => op.text === src)!.id] };
-  if (t('shape')) keys.shape = { ids: [`sh-${shape}`] };
-  const re = t('reached'); if (re) keys.reached = { ids: [re.options.find((op) => op.text === `${acc[0].dst} port ${acc[0].port}`)!.id] };
+  const problems: string[] = [];
+  const put = (id: string, oid: string | undefined) => { if (!t(id)) return; if (oid) keys[id] = { ids: [oid] }; else problems.push(`${id}: no matching option`); };
+  put('shape', optionByText(t('shape'), SHAPE_TEXT[shape]));
+  put('reached', optionByText(t('reached'), `${acc[0].dst} port ${acc[0].port}`));
+  put('source', optionByText(t('source'), src));
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const who = op.text.split(':')[0]; return docs.has(who) && bySrc.has(who); }).map((op) => op.id) };
   const ap = t('activepassive');
-  if (ap) keys.activepassive = { rows: Object.fromEntries((ap.rows ?? []).map((row) => [row.id, /probes|banners|ICMP/.test(row.label) ? 'ap-a' : 'ap-p'])) };
-  if (t('respond')) keys.respond = { ids: [PRIV.test(src) ? 'r-host' : 'r-block'] };
+  // A technique is active when it sends traffic to the target (probes, banner grabs, ICMP echo); otherwise passive.
+  if (ap) keys.activepassive = { rows: Object.fromEntries((ap.rows ?? []).map((row) => [row.id, choiceByLabel(ap, /probes|banners|ICMP echo/.test(row.label) ? 'Active' : 'Passive') ?? '?'])) };
+  // An internal unapproved scanner is a possibly compromised host to investigate; an external one is blocked at the edge.
+  const rs = t('respond');
+  if (rs) {
+    const want = PRIV.test(src) ? 'investigate' : 'edge-block';
+    const hit = rs.options.filter((op) => RESPOND_WORDING.find(([re]) => re.test(op.text))?.[1] === want);
+    if (rs.options.some((op) => !RESPOND_WORDING.some(([re]) => re.test(op.text)))) problems.push('respond: an option does not read as a known step');
+    put('respond', hit.length === 1 ? hit[0].id : undefined);
+  }
   const pc = t('pcap');
   if (pc) {
     const C = seg.artifacts.find((a) => a.id === 'C')!;
@@ -264,9 +285,9 @@ function solve(seg: SolverView): SolverResult {
     const open = flow.some((x) => !x.fromScanner && x.f === 'S.');
     const scannerAck = flow.some((x) => x.fromScanner && x.f === '.');
     const kind = flow.some((x) => x.len > 0) ? 'data' : !open ? 'closed' : scannerAck ? 'connect' : 'syn';
-    keys.pcap = { ids: [`pc-${kind}`] };
+    put('pcap', optionByText(pc, PC[kind]));
   }
-  return { keys, problems: [] };
+  return { keys, problems };
 }
 
 export const scanDetect: PbqTemplate<Facts> = {

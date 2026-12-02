@@ -9,7 +9,8 @@ import { ORGS, distinct } from '../../engines/pools';
 import { drawBaseTime, day } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Provider = 'cloud' | 'pages' | 'cdn';
@@ -21,8 +22,6 @@ const VENDORS: { sub: string; target: string; note: string }[] = [
 ];
 /** Inventoried and shadow hosts come from one list (the inventory, not the name, tells them apart). */
 const HOSTS = ['www', 'vpn', 'mail', 'api', 'portal', 'sso', 'intranet-gw', 'files', 'dev-test', 'staging2', 'jenkins-old', 'grafana', 'temp-upload', 'demo', 'reports', 'backup-gw'];
-/** Other names for a vendor's site, used for an absent vendor's option when the dangling CNAME took its usual name. */
-const ALT_SUB: Record<string, string> = { status: 'uptime', shop: 'store', help: 'support' };
 /** A dangling CNAME can also carry a name a documented vendor would use, when that vendor is not in this PBQ. */
 const DANGLE = ['promo', 'events', 'campaign', 'beta', 'status', 'shop', 'help'];
 
@@ -118,13 +117,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Where would a takeover site actually be hosted?', 'What links our name to the provider?'],
     evidence: [ev('A', line((x) => x.kind === 'dangle'))], plausible: ['f-cert'] }, o));
 
-  const allV = [0, 1, 2];
-  const absent = allV.filter((v) => !fa.vendors.includes(v));
+  // Fillers are names that are in Exhibit A but are not CNAMEs to a third party (our own A records).
+  const fillers = [...shadows, ...R.filter((x) => x.kind === 'normal')].slice(0, 3 - fa.vendors.length);
   tasks.push(multi({ ...tag, id: 'thirdparty', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', prompt: `A review flagged every CNAME to a third party. Which flagged names in Exhibit A are expected? Select ${fa.vendors.length}.`,
     options: [
       ...fa.vendors.map((v) => ({ id: `v-${v}`, text: fq(VENDORS[v].sub), why: `Correct: the inventory documents it (${VENDORS[v].note.toLowerCase()}) and its CNAME resolves.` })),
       { id: 'v-dangle', text: dang.host, why: 'Its target does not resolve and the site was decommissioned, so it is not expected.' },
-      ...absent.slice(0, 3 - fa.vendors.length).map((v) => { const sub = VENDORS[v].sub === fa.dangle ? ALT_SUB[VENDORS[v].sub] : VENDORS[v].sub; return { id: `v-${v}`, text: fq(sub), why: `${fq(sub)} does not appear in Exhibit A.` }; }),
+      ...fillers.map((x, i) => ({ id: `v-a${i}`, text: x.host, why: `${x.host} is an A record to our own address range, not a CNAME to a third party, so the review did not flag it${x.kind === 'shadow' ? ' (it is shadow IT, a different finding)' : ''}.` })),
     ], correct: fa.vendors.map((v) => `v-${v}`),
     reason: 'Outsourced services are normally CNAMEs to the provider. When the inventory documents them and the target resolves, they are expected rather than findings.',
     takeaway: 'Third-party hosting is fine when it is documented and still claimed.',
@@ -176,15 +175,26 @@ function solve(seg: SolverView): SolverResult {
   if (dangling.length !== 1) return { keys: {}, problems: ['expected one dangling CNAME'] };
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const tk = t('takeover'); if (tk) keys.takeover = { ids: [tk.options.find((op) => op.text === dangling[0].host)!.id] };
+  const problems: string[] = [];
+  const one = (id: string, pick: (text: string) => boolean) => {
+    const task = t(id);
+    if (!task) return;
+    const hit = task.options.filter((op) => pick(op.text));
+    if (hit.length === 1) keys[id] = { ids: [hit[0].id] }; else problems.push(`${id}: ${hit.length} options match`);
+  };
+  one('takeover', (x) => x === dangling[0].host);
   const sh = t('shadow'); if (sh) keys.shadow = { ids: sh.options.filter((op) => rows.some((x) => x.host === op.text) && !inv.has(op.text)).map((op) => op.id) };
-  const fx = t('fix'); if (fx) keys.fix = { ids: [fx.options.find((op) => /CNAME record/.test(op.text))!.id] };
+  // The takeover lives at the provider, so only changing our DNS zone (removing the CNAME) closes it.
+  one('fix', (x) => /^delete the CNAME record from our DNS zone$/i.test(x));
   const tp = t('thirdparty');
   if (tp) keys.thirdparty = { ids: tp.options.filter((op) => rows.some((x) => x.host === op.text && x.type === 'CNAME' && x.status === 'resolves') && inv.has(op.text)).map((op) => op.id) };
   const so = t('sources');
-  if (so) keys.sources = { rows: Object.fromEntries((so.rows ?? []).map((row) => [row.id, /certificate/.test(row.label) ? 'g-ct' : /registrant/.test(row.label) ? 'g-whois' : /resolved to/.test(row.label) ? 'g-pdns' : 'g-search'])) };
-  const au = t('authorize'); if (au) keys.authorize = { ids: [au.options.find((op) => /^Port scan/.test(op.text))!.id] };
-  return { keys, problems: [] };
+  // Which data each question needs: certificates -> CT logs, registration -> WHOIS, past resolutions -> passive DNS,
+  // indexed public documents -> search engines.
+  if (so) keys.sources = { rows: Object.fromEntries((so.rows ?? []).map((row) => [row.id, choiceByLabel(so, /certificate/.test(row.label) ? 'Certificate transparency logs' : /registrant/.test(row.label) ? 'WHOIS / registration data' : /resolved to/.test(row.label) ? 'Passive DNS history' : 'Search engine queries') ?? '?'])) };
+  // Only a step that sends traffic to the hosts is active.
+  one('authorize', (x) => /^port scan\b/i.test(x));
+  return { keys, problems };
 }
 
 export const surface: PbqTemplate<Facts> = {

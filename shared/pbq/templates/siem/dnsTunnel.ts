@@ -7,10 +7,10 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { BENIGN_DOMAINS, EXT_DOMAINS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, parseIso, SEC } from '../../engines/time';
-import { bestContainment, type ActionId } from '../../rules/ir';
+import { bestContainment, classifyAction, type ActionId } from '../../rules/ir';
 import type { Rng, Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'rep' | 'tele' | 'probe';
@@ -36,6 +36,13 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   };
 }
 
+/** Control wording; the solver reads which layer each one acts on (only a resolver-level block of the domain stops DNS). */
+const CONTROL_TEXT = {
+  sink: (d: string) => `Sinkhole ${d}; only resolvers may send DNS out`,
+  https: 'Block outbound TCP 443 for all workstations at the perimeter firewall',
+  mail: (d: string) => `Add ${d} to the email gateway block list`,
+  ttl: 'Raise the resolver cache TTL to one day for every record',
+};
 const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 function label(n: Rng, len: number, enc: 'hex' | 'b32'): string {
   let s = '';
@@ -66,7 +73,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.decoys.includes('probe')) { const t0 = at(); for (let i = 0; i < 3; i++) Qs.push({ t: t0 + i * SEC, seq: seq++, res: 'hq', ip: dh.probe.ip, q: label(n, n.int(7, 15), 'b32').replace(/\d/g, 'q'), type: 'A', rcode: 'NXDOMAIN', kind: 'probe' }); }
   const room = (level === 3 ? 36 : 30) - Qs.length;
   const nNoise = Math.max(2, Math.min(room, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) Qs.push({ t: at(), seq: seq++, res: n.pick(['hq', 'branch'] as const), ip: n.pick(fa.hosts).ip, q: n.pick(BENIGN_DOMAINS), type: n.pick(['A', 'A', 'AAAA']), rcode: 'NOERROR', kind: 'noise' });
+  // The first ordinary lookup is the web name offered as a distractor, so every option value is in the log.
+  for (let i = 0; i < nNoise; i++) Qs.push({ t: at(), seq: seq++, res: n.pick(['hq', 'branch'] as const), ip: n.pick(fa.hosts).ip, q: i === 0 ? fa.web : n.pick(BENIGN_DOMAINS), type: n.pick(['A', 'A', 'AAAA']), rcode: 'NOERROR', kind: 'noise' });
   Qs.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const stamp = (q: Q) => (fa.offset && q.res === 'branch' ? iso(q.t, fa.offset) : iso(q.t));
   const A = { id: 'A', kind: 'table' as const, title: fa.offset ? 'Resolver query log (dns-hq logs UTC; dns-branch logs local time, offset shown)' : 'Resolver query log (times UTC)', source: 'DNS resolver export',
@@ -94,7 +102,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: `Every query from ${th.ip} to ${fa.domain} carries a different 36 to 52 character label and asks for ${fa.rtype} records. Encoded data in labels, many unique names and an undocumented domain are the tunneling pattern.`,
     takeaway: 'Long, unique, random labels under one undocumented domain point to DNS tunneling.',
     hints: ['Group the queries by the domain at the end of each name.', 'Which long-label domain is not in Exhibit B?'],
-    evidence: [ev('A', tl)], plausible: [`h-${dh[fa.decoys[0]].ip}`] }, o));
+    evidence: [ev('A', tl), ev('B', [fa.tun + 3])], plausible: [`h-${dh[fa.decoys[0]].ip}`] }, o));
 
   tasks.push(single({ ...tag, id: 'domain', exhibitRefs: ['A', 'B'], concept: 'dns-tunneling', prompt: 'Which domain should be sinkholed on the internal resolver?',
     options: [
@@ -180,10 +188,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: 'Which control would stop this channel for every host, not just this one?',
     options: [
-      { id: 'c-sink', text: `Sinkhole ${fa.domain}; only resolvers may send DNS out`, why: 'Correct: the domain stops resolving everywhere, and clients cannot bypass the resolvers.' },
-      { id: 'c-443', text: 'Block outbound TCP 443 for all workstations at the perimeter firewall', why: 'The channel is DNS, not HTTPS; this breaks the web and leaves the tunnel open.' },
-      { id: 'c-mail', text: `Add ${fa.domain} to the email gateway block list`, why: 'An email block list has no effect on DNS resolution.' },
-      { id: 'c-ttl', text: 'Raise the resolver cache TTL to one day for every record', why: 'Caching does nothing when every name is unique, which is the case here.' },
+      { id: 'c-sink', text: CONTROL_TEXT.sink(fa.domain), why: 'Correct: the domain stops resolving everywhere, and clients cannot bypass the resolvers.' },
+      { id: 'c-443', text: CONTROL_TEXT.https, why: 'The channel is DNS, not HTTPS; this breaks the web and leaves the tunnel open.' },
+      { id: 'c-mail', text: CONTROL_TEXT.mail(fa.domain), why: 'An email block list has no effect on DNS resolution.' },
+      { id: 'c-ttl', text: CONTROL_TEXT.ttl, why: 'Caching does nothing when every name is unique, which is the case here.' },
     ], correct: 'c-sink',
     reason: 'Tunnels rely on the resolver forwarding unique names to the operator’s name server. Sinkholing the domain breaks that path, and egress rules stop clients from querying outside resolvers directly.',
     takeaway: 'Sinkhole on the resolver and force DNS through it.',
@@ -234,8 +242,15 @@ function solve(seg: SolverView): SolverResult {
   const ip = [...ips][0];
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const h = t('host'); if (h) keys.host = { ids: [h.options.find((op) => op.text.endsWith(`(${ip})`))!.id] };
-  const d = t('domain'); if (d) keys.domain = { ids: [d.options.find((op) => op.text === dom)!.id] };
+  const one = (id: string, pick: (text: string) => boolean) => {
+    const task = t(id);
+    if (!task) return;
+    const hit = task.options.filter((op) => pick(op.text));
+    if (hit.length === 1) keys[id] = { ids: [hit[0].id] }; else problems.push(`${id}: ${hit.length} options match`);
+  };
+  one('host', (x) => x.endsWith(`(${ip})`));
+  // The tunnel's registered domain may be longer than two labels: match the option that the tunnel names end in.
+  one('domain', (x) => xs.every((r) => r.q.endsWith(`.${x}`)) && !docs.includes(x));
   if (t('count')) keys.count = { text: String(xs.length) };
   const s = t('signals'); if (s) keys.signals = { ids: s.options.filter((op) => /random-looking|is different|record type/.test(op.text)).map((op) => op.id) };
   const be = t('benign');
@@ -248,9 +263,16 @@ function solve(seg: SolverView): SolverResult {
   }).map((op) => op.id) };
   const rx = t('regex');
   if (rx) { const hit = rx.options.filter((op) => { const re = new RegExp(op.text); return rows.every((x) => re.test(x.q) === xs.includes(x)); }); keys.regex = { ids: hit.map((op) => op.id) }; if (hit.length !== 1) problems.push(`regex: ${hit.length} options match exactly the tunnel`); }
-  const c = t('control'); if (c) keys.control = { ids: [c.options.find((op) => /^Sinkhole/.test(op.text))!.id] };
+  // A control stops the channel for every host only if it acts on DNS resolution of the tunnel domain itself.
+  one('control', (x) => /^sinkhole\b/i.test(x) && xs.every((r) => r.q.endsWith(`.${x.split(/[ ;]/)[1]}`)));
   const rt = t('respond');
-  if (rt) { const v = bestContainment(rt.options.map((op) => op.id.replace(/^r-/, '') as ActionId), { activeThreat: true }); keys.respond = { ids: [`r-${v.best}`] }; }
+  if (rt) {
+    const acts = rt.options.map((op) => ({ id: op.id, a: classifyAction(op.text) }));
+    if (acts.some((x) => !x.a)) problems.push('respond: an option does not read as a known action');
+    const v = bestContainment(acts.flatMap((x) => (x.a ? [x.a as ActionId] : [])), { activeThreat: true });
+    const hit = acts.filter((x) => x.a === v.best);
+    if (v.best && hit.length === 1) keys.respond = { ids: [hit[0].id] }; else problems.push('respond: rules do not give exactly one answer');
+  }
   return { keys, problems };
 }
 
