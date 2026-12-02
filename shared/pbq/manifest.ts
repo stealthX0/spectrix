@@ -20,4 +20,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'recon-surface', version: 1, topic: 'recon', name: 'Passive attack-surface review', concepts: ['attack-surface', 'false-positive-triage', 'active-passive'], provides: [], accepts: [], mixable: false },
   { id: 'win-service', version: 1, topic: 'windows', name: 'Service persistence and unquoted paths', concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'win-proc', version: 1, topic: 'windows', name: 'Process tree anomalies', concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
+  { id: 'vuln-cvss', version: 1, topic: 'vuln', name: 'Reading CVSS v3.1 vectors and advisories', concepts: ['cvss-base'], provides: [], accepts: [], mixable: false },
+  { id: 'vuln-cred', version: 1, topic: 'vuln', name: 'Credentialed vs non-credentialed scan results', concepts: ['vuln-false-positive', 'credentialed-scan'], provides: [], accepts: [], mixable: false },
 ];

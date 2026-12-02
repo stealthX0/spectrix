@@ -50,6 +50,7 @@ export const CONCEPTS: readonly ConceptCard[] = [
   C('attack-surface', 'External attack surface', 'Compare what passive sources (certificate transparency, passive DNS) reveal with the asset inventory. Unlisted hosts are shadow IT with no owner or patching. A CNAME pointing to a provider resource that no longer exists is dangling: whoever claims it can serve content under your name, so remove the record.'),
   C('unquoted-path', 'Unquoted service paths', 'If a service path contains spaces and is not in quotes, Windows tries each space-separated prefix as a program (C:\Program.exe first). A user who can write to one of those folders gets code run with the service account, often LocalSystem. Quote the path and restrict folder permissions.'),
   C('process-tree', 'Process tree anomalies', 'Core Windows processes have fixed locations and parents: services.exe starts svchost.exe, wininit.exe starts lsass.exe and services.exe, all from System32. A system name in the wrong folder, a web server spawning a shell, or anything dumping LSASS memory stands out once you know the normal tree.'),
+  C('credentialed-scan', 'Credentialed scanning', 'An unauthenticated scan judges only what services reveal over the network, such as banners. A credentialed scan (or an agent) logs on and reads installed package versions and settings, confirming or clearing banner findings and finding local flaws. Use a dedicated least-privilege account with a vaulted secret.'),
 ];
 
 export const conceptCard = (id: string): ConceptCard | undefined => CONCEPTS.find((c) => c.id === id);
