@@ -7,7 +7,8 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
-import { bestContainment, type ActionId } from '../../rules/ir';
+import { bestContainment, classifyAction, type ActionId } from '../../rules/ir';
+import { choiceByLabel, optionByText } from '../../solverView';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
@@ -33,6 +34,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   };
 }
 
+/** Option wording per technique and its follow-up; the solver reads the same table (an analyst's naming of the behaviour). */
+const TECHNIQUE: Record<Kind, string> = { masq: 'Masquerading as a system process', dump: 'OS credential dumping from LSASS', webshell: 'Server-side web shell' };
+const IMPACT: Record<Kind, string> = { masq: 'Collect the fake binary and hunt for its hash on other hosts', dump: 'Reset passwords of every account that logged on to this server', webshell: 'Find and remove the script in the web root; review uploads' };
+
 interface P { pid: number; ppid: number; user: string; image: string; cmd: string; t: number; role: string }
 
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
@@ -45,8 +50,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const add = (ppid: number, user: string, image: string, cmd: string, t: number, role = 'base') => { const p = { pid: take(), ppid, user, image, cmd, t, role }; P.push(p); return p; };
   add(4, 'SYSTEM', `${S32}\\smss.exe`, 'smss.exe', boot);
   // wininit.exe (session 0) and winlogon.exe (session 1) are each started by a child smss.exe instance that then exits, so
-  // their PPIDs point at processes that are no longer in the list (SANS "Hunt Evil"). At most 24 PIDs are taken above
-  // index 23, so fa.pids[27] and fa.pids[28] are never live.
+  // their PPIDs point at processes that are no longer in the list (SANS "Hunt Evil"). At most 25 PIDs are taken (indexes
+  // 0-24), so fa.pids[26] to fa.pids[29] are never live.
   const wininit = add(fa.pids[27], 'SYSTEM', `${S32}\\wininit.exe`, 'wininit.exe', boot + 2 * SEC);
   add(fa.pids[28], 'SYSTEM', `${S32}\\winlogon.exe`, 'winlogon.exe', boot + 2 * SEC);
   const services = add(wininit.pid, 'SYSTEM', `${S32}\\services.exe`, 'services.exe', boot + 3 * SEC);
@@ -62,9 +67,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const explorer = add(fa.pids[29], fa.admin, 'C:\\Windows\\explorer.exe', 'explorer.exe', logon);
   const t0 = fa.base;
   let bad: P;
-  if (fa.kind === 'masq') bad = add(explorer.pid, fa.user, `C:\\Users\\${fa.user}\\AppData\\Roaming\\svchost.exe`, 'svchost.exe', t0, 'bad');
+  // The attacker works in fa.user's own (RDP) session: a child process runs as the same user as its explorer.exe. Its
+  // PPID points at that session's exited userinit.exe (fa.pids[26] is never live, see above).
+  const userExplorer = fa.kind === 'webshell' ? explorer : add(fa.pids[26], fa.user, 'C:\\Windows\\explorer.exe', 'explorer.exe', t0 - n.int(10, 50) * MIN - n.int(0, 59) * SEC);
+  if (fa.kind === 'masq') bad = add(userExplorer.pid, fa.user, `C:\\Users\\${fa.user}\\AppData\\Roaming\\svchost.exe`, 'svchost.exe', t0, 'bad');
   else if (fa.kind === 'dump') {
-    const ps = add(explorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN - n.int(0, 59) * SEC, 'bad-parent');
+    const ps = add(userExplorer.pid, fa.user, `${S32}\\WindowsPowerShell\\v1.0\\powershell.exe`, 'powershell.exe -nop', t0 - n.int(1, 4) * MIN - n.int(0, 59) * SEC, 'bad-parent');
     bad = add(ps.pid, fa.user, `${S32}\\rundll32.exe`, `rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump ${lsass.pid} C:\\Windows\\Temp\\d.dmp full`, t0, 'bad');
   } else bad = add(w3wp.pid, 'IIS APPPOOL\\Portal', `${S32}\\cmd.exe`, 'cmd.exe /c whoami & net localgroup administrators', t0, 'bad');
   const at = () => logon + n.int(60, Math.floor((t0 - logon) / SEC) + 1800) * SEC;
@@ -93,6 +101,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tasks = [];
   const decoyRows = P.filter((p) => fa.decoys.includes(p.role as Decoy));
   const normalSvc = P.find((p) => p.cmd.startsWith('svchost.exe -k netsvcs'))!;
+  const KIND_NAME: Record<Kind, string> = { masq: 'a masquerading svchost.exe', dump: 'an LSASS credential dump', webshell: 'a web shell under w3wp.exe' };
+  const DECOY_NAME: Record<Decoy, string> = { procdump: 'procdump of the app pool', sccm: 'the SCCM inventory script', backup: 'the pre-backup script' };
 
   tasks.push(single({ ...tag, id: 'process', exhibitRefs: ['A', 'B'], concept: 'process-tree', prompt: 'Which process is malicious?',
     options: [
@@ -101,16 +111,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'p-svc', text: label(normalSvc), why: 'This svchost.exe runs from System32 under services.exe with a -k service group: normal.' },
       ...(decoyRows.length < 2 ? [{ id: 'p-lsass', text: label(lsass), why: 'This is the genuine lsass.exe: System32, parent wininit.exe.' }] : []),
     ], correct: 'p-bad',
-    reason: fa.kind === 'masq' ? 'Masquerading binaries copy a system name but not its location or parent. svchost.exe always runs from System32 as a child of services.exe and carries a -k group.' : fa.kind === 'dump' ? 'comsvcs.dll MiniDump against the LSASS PID writes LSASS memory, with every cached credential, to a file. Nothing legitimate on a server does this from an interactive PowerShell.' : 'An IIS worker process has no reason to start a shell. cmd.exe under w3wp.exe running whoami and group lookups is a web shell executing an attacker’s commands.',
+    reason: fa.kind === 'masq' ? 'Masquerading binaries copy a system name but not its location or parent. A genuine svchost.exe runs from System32 as a child of services.exe and carries a -k group.' : fa.kind === 'dump' ? 'comsvcs.dll MiniDump against the LSASS PID writes LSASS memory, including the credential material it holds, to a file. Legitimate administration rarely does this from an interactive PowerShell, and nothing in Exhibit B covers it.' : 'An IIS worker process rarely has a legitimate reason to start a shell. cmd.exe under w3wp.exe running whoami and group lookups is a web shell executing an attacker’s commands.',
     takeaway: 'Check image path, parent and command line against what is normal.',
     hints: ['For each suspicious row, find its parent by PPID.', 'Compare the path and parent with the normal instances of the same program.'],
     evidence: [ev('A', aL((p) => p.role === 'bad' || p.role === 'bad-parent'))], plausible: decoyRows.length ? [`p-${decoyRows[0].role}`] : ['p-svc'] }, o));
 
   tasks.push(single({ ...tag, id: 'technique', exhibitRefs: ['A'], concept: 'process-tree', prompt: 'Which technique does the malicious process show?',
     options: [
-      { id: 'k-masq', text: 'Masquerading as a system process', why: fa.kind === 'masq' ? 'Correct: a system binary name in the wrong folder with the wrong parent.' : 'No process uses a system name from the wrong folder.' },
-      { id: 'k-dump', text: 'OS credential dumping from LSASS', why: fa.kind === 'dump' ? 'Correct: MiniDump of the LSASS PID copies credential material to disk.' : 'Nothing reads LSASS memory here.' },
-      { id: 'k-webshell', text: 'Server-side web shell', why: fa.kind === 'webshell' ? 'Correct: the web server worker spawns a shell that runs commands.' : 'The web worker process has no unexpected children.' },
+      { id: 'k-masq', text: TECHNIQUE.masq, why: fa.kind === 'masq' ? 'Correct: a system binary name in the wrong folder with the wrong parent.' : 'No process uses a system name from the wrong folder.' },
+      { id: 'k-dump', text: TECHNIQUE.dump, why: fa.kind === 'dump' ? 'Correct: MiniDump of the LSASS PID copies credential material to disk.' : 'Nothing reads LSASS memory here.' },
+      { id: 'k-webshell', text: TECHNIQUE.webshell, why: fa.kind === 'webshell' ? 'Correct: the web server worker spawns a shell that runs commands.' : 'The web worker process has no unexpected children.' },
       { id: 'k-inject', text: 'Injection into explorer.exe', why: 'There is no sign of code injected into explorer.exe in a process list like this.' },
     ], correct: `k-${fa.kind}`,
     reason: fa.kind === 'masq' ? 'The name is legitimate but the folder and parent are not: masquerading.' : fa.kind === 'dump' ? 'Dumping LSASS memory to collect hashes and tickets is OS credential dumping.' : 'A shell under the web server process means commands arrive through the web application: a web shell.',
@@ -126,21 +136,24 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Follow each PPID to the matching PID.', 'Use the instances that run from System32.'],
     evidence: [ev('A', aL((p) => p.role === 'base'))], plausible: ['pp-explorer.exe'] }, o));
 
-  const all: Decoy[] = ['procdump', 'sccm', 'backup'];
-  const absent = all.filter((d) => !fa.decoys.includes(d));
-  const ghost = (d: Decoy) => `PID ${fa.pids[20 + all.indexOf(d)]} ${d === 'procdump' ? 'procdump64.exe' : d === 'sccm' ? 'powershell.exe' : 'cmd.exe'}`;
+  // Fillers are real rows of Exhibit A that no runbook entry covers (the attacker's PowerShell parent when there is one,
+  // then genuine system processes), so no option can be ruled out just because its PID is missing.
+  const parentPs = P.find((p) => p.role === 'bad-parent');
+  const fillers = [...(parentPs ? [{ p: parentPs, why: `${label(parentPs)} is PowerShell started by ${fa.user} from explorer.exe; no runbook entry covers an interactive PowerShell, and it launched the LSASS dump.` }] : []),
+    { p: normalSvc, why: `${label(normalSvc)} is a genuine Windows service host (System32, parent services.exe), not administrative tooling from Exhibit B.` },
+    { p: lsass, why: `${label(lsass)} is the genuine lsass.exe (System32, parent wininit.exe), not administrative tooling from Exhibit B.` }];
   tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', prompt: `EDR also flagged other processes. Which are documented tooling? Select ${fa.decoys.length}.`,
     options: [
       ...decoyRows.map((p) => ({ id: `b-${p.role}`, text: label(p), why: `Correct: ${label(p)} and its parent match a documented entry in Exhibit B.` + (p.role === 'procdump' ? ' It dumps the app pool, not LSASS.' : '') })),
       { id: 'b-bad', text: label(bad), why: 'Nothing in Exhibit B explains this process; it is the malicious one.' },
-      ...absent.slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: ghost(d), why: `There is no PID ${ghost(d).split(' ')[1]} in Exhibit A.` })),
+      ...fillers.slice(0, 3 - fa.decoys.length).map((x, i) => ({ id: `b-x${i}`, text: label(x.p), why: x.why })),
     ], correct: decoyRows.map((p) => `b-${p.role}`),
     reason: 'Dump tools, PowerShell with -ExecutionPolicy Bypass and cmd.exe children all trigger EDR rules. When the parent, child and target match documented tooling, the alert is a false positive.',
     takeaway: 'Match parent, child and target with documented tooling.',
     hints: ['Look up each process’s parent by PPID.', 'Compare the pair with Exhibit B.'],
     evidence: [ev('A', aL((p) => fa.decoys.includes(p.role as Decoy)))], plausible: ['b-bad'] }, o));
 
-  const imp: Record<Kind, string> = { masq: 'Collect the fake binary and hunt for its hash on other hosts', dump: 'Reset passwords of every account that logged on to this server', webshell: 'Find and remove the script in the web root; review uploads' };
+  const imp = IMPACT;
   const impWhy: Record<Kind, string> = { masq: 'the fake binary is the sample: its hash and location tell you where else it runs', dump: 'credentials cached in LSASS must be considered stolen, so they need resetting', webshell: 'the shell lives in the web application, so it must be found and the upload path closed' };
   tasks.push(single({ ...tag, id: 'impact', exhibitRefs: ['A'], concept: 'process-tree', prompt: 'Which follow-up matters most for this finding?',
     options: [
@@ -155,7 +168,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const cand: ActionId[] = ['isolate', 'poweroff', 'reimage', 'monitor'];
   const v = bestContainment(cand, { activeThreat: true });
   const txt: Record<string, string> = { isolate: `Isolate ${fa.host} with the EDR agent`, poweroff: `Power off ${fa.host} at once`, reimage: `Rebuild ${fa.host} from the gold image now`, monitor: `Keep watching ${fa.host} until the weekend` };
-  const cw: Record<string, string> = { isolate: 'Correct: cuts the attacker off and keeps memory for analysis (IR-1, IR-3).', poweroff: 'Violates IR-3: memory, including the malicious process, is lost.', reimage: 'Violates IR-3: evidence is wiped before scoping.', monitor: 'Violates IR-4: the attacker is active on the host now.' };
+  const cw: Record<string, string> = { isolate: 'Correct: cuts the attacker off and keeps memory for analysis (IR-1, IR-3).', poweroff: 'Violates IR-3: memory, including the malicious process and its network connections, is lost.', reimage: 'Violates IR-3: evidence is wiped before scoping.', monitor: 'Violates IR-4: the attacker is active on the host now.' };
   tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'What should happen first?',
     options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: cw[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
     reason: 'Network isolation through the EDR agent stops the attacker while the host keeps running, so memory can still be captured for analysis.',
@@ -171,9 +184,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     variant: fa.kind, artifacts: [A, B], tasks,
     walkthrough: [
       { text: 'For each flagged process, find the parent by PPID and compare path and parent with the normal instances.', evidenceRefs: [ev('A', aL((p) => p.role === 'base'))] },
-      { text: `Rule out documented tooling with Exhibit B (${fa.decoys.join(', ')}).` },
-      { text: `${label(bad)} is the anomaly: ${fa.kind}.`, evidenceRefs: [ev('A', aL((p) => p.role === 'bad'))] },
-      { text: 'Candidates lose points by treating procdump of the app pool as an LSASS dump.' },
+      { text: `Rule out documented tooling with Exhibit B (${fa.decoys.map((d) => DECOY_NAME[d]).join(', ')}).` },
+      { text: `${label(bad)} is the anomaly: ${KIND_NAME[fa.kind]}.`, evidenceRefs: [ev('A', aL((p) => p.role === 'bad'))] },
+      { text: fa.decoys.includes('procdump') ? 'Candidates lose points by treating procdump of the app pool as an LSASS dump.' : 'Candidates lose points by flagging documented tooling just because it runs PowerShell or cmd.exe.' },
     ],
     meta: { falsePositives: fa.decoys.length, mixedFormat: fa.offset !== 0 },
     fingerprint: ['win-proc', fa.host, fa.kind, String(bad.pid)],
@@ -199,22 +212,29 @@ function solve(seg: SolverView): SolverResult {
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const pidOf = (text: string) => Number(text.split(' ')[1]);
   const pr = t('process'); if (pr) keys.process = { ids: [pr.options.find((op) => pidOf(op.text) === bad[0].pid)!.id] };
-  if (t('technique')) keys.technique = { ids: [`k-${bad[0].kind}`] };
+  const tech = t('technique'); if (tech) keys.technique = { ids: [optionByText(tech, TECHNIQUE[bad[0].kind])!] };
   const pa = t('parents');
   if (pa) keys.parents = { rows: Object.fromEntries((pa.rows ?? []).map((row) => {
     const normal = rows.find((x) => nm(x) === row.label && x.image.toLowerCase().startsWith('c:\\windows\\system32\\') && byPid.has(x.ppid));
-    return [row.id, `pp-${nm(byPid.get(normal!.ppid))}`];
+    return [row.id, choiceByLabel(pa, nm(byPid.get(normal!.ppid)))!];
   })) };
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => { const x = byPid.get(pidOf(op.text)); return !!x && nm(x) === op.text.split(' ')[2] && docs.some(([par, ch]) => ch === nm(x) && nm(byPid.get(x.ppid)) === par); }).map((op) => op.id) };
-  if (t('impact')) keys.impact = { ids: [`i-${bad[0].kind}`] };
+  const im = t('impact'); if (im) keys.impact = { ids: [optionByText(im, IMPACT[bad[0].kind])!] };
   const rt = t('respond');
-  if (rt) { const v = bestContainment(rt.options.map((op) => op.id.replace(/^r-/, '') as ActionId), { activeThreat: true }); keys.respond = { ids: [`r-${v.best}`] }; }
+  if (rt) {
+    // Read each option's wording as an IR action and apply the containment rules (IR-1, IR-3, IR-4) to it.
+    const acts = rt.options.map((op) => ({ id: op.id, a: classifyAction(op.text) }));
+    if (acts.some((x) => !x.a)) return { keys, problems: ['respond: an option does not read as a known action'] };
+    const v = bestContainment(acts.map((x) => x.a!), { activeThreat: true });
+    const hit = acts.filter((x) => x.a === v.best);
+    if (hit.length === 1) keys.respond = { ids: [hit[0].id] };
+  }
   return { keys, problems: [] };
 }
 
 export const procTree: PbqTemplate<Facts> = {
-  id: 'win-proc', version: 4, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
+  id: 'win-proc', version: 5, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
   concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['masq', 'dump', 'webshell'], provides: [], accepts: [],
   drawFacts, build, solve,

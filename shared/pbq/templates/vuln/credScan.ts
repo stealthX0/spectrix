@@ -6,7 +6,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import type { Streams } from '../../rng';
-import { table } from '../../text';
+import { joinList, table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
@@ -15,8 +15,10 @@ const NET: Soft[] = [
   { finding: 'OpenSSH outdated', port: 22, banner: 'SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0', pkg: 'openssh-server', base: '1:8.9p1-3ubuntu0' },
   { finding: 'Apache httpd outdated', port: 443, banner: 'Server: Apache/2.4.52 (Ubuntu)', pkg: 'apache2', base: '2.4.52-1ubuntu4' },
   { finding: 'OpenSSL outdated', port: 443, banner: 'TLS stack reports OpenSSL/3.0.2', pkg: 'libssl3', base: '3.0.2-0ubuntu1' },
-  { finding: 'PHP outdated', port: 80, banner: 'X-Powered-By: PHP/8.1.2-1ubuntu2', pkg: 'php8.1', base: '8.1.2-1ubuntu2' },
-  { finding: 'Postfix outdated', port: 25, banner: '220 ESMTP Postfix (Ubuntu)', pkg: 'postfix', base: '3.6.4-1ubuntu1' },
+  // Banners must carry an upstream version for a banner check to fire: Postfix's default banner has none, and a PHP
+  // X-Powered-By header may carry the distribution revision, so neither is used (see docs/audit/vuln.md).
+  { finding: 'nginx outdated', port: 80, banner: 'Server: nginx/1.18.0 (Ubuntu)', pkg: 'nginx-core', base: '1.18.0-6ubuntu14' },
+  { finding: 'Exim outdated', port: 25, banner: '220 ESMTP Exim 4.95 Ubuntu', pkg: 'exim4-daemon-light', base: '4.95-4ubuntu2' },
 ];
 /** Network finding -> package, used by the solver to join the two exhibits. */
 export const FINDING_PKG: Record<string, string> = Object.fromEntries(NET.map((s) => [s.finding, s.pkg]));
@@ -109,12 +111,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which Exhibit B packages have no matching Exhibit A finding?', 'Of those, which are below the fixed revision?'],
     evidence: [ev('B', bL((x) => x.kind === 'local'))], plausible: ['l-ok'] }, o));
 
+  const nonWeb = [...new Set(fa.net.filter((x) => nf(x).port !== 80 && nf(x).port !== 443).map((x) => `${nf(x).finding.replace(/ outdated$/, '')} (${nf(x).port}/tcp)`))];
   tasks.push(single({ ...tag, id: 'whymiss', exhibitRefs: ['A', 'B'], concept: 'credentialed-scan', prompt: 'Why can the network scan in Exhibit A not find vulnerable local packages such as the kernel or libc?',
     options: [
       { id: 'm-local', text: 'They need a login to read installed packages', why: 'Correct: the packages expose nothing on the network, so only an authenticated check can read their versions.' },
       { id: 'm-ports', text: 'The scan policy skipped the high port range', why: 'The packages do not listen on any port, high or low.' },
       { id: 'm-icmp', text: 'The hosts block ICMP echo requests', why: 'The network scan clearly reached the hosts and read their banners.' },
-      { id: 'm-web', text: 'Unauthenticated scans test web applications only', why: 'Exhibit A shows SSH and mail findings too, so that is not the limit.' },
+      { id: 'm-web', text: 'Unauthenticated scans test web applications only', why: `Exhibit A also shows ${joinList(nonWeb)}, so web applications are not the limit.` },
     ], correct: 'm-local',
     reason: 'An unauthenticated scan can only judge what services reveal over the network. Local software needs a login (or an agent) to inventory.',
     takeaway: 'No credentials, no view of local software.',
@@ -184,7 +187,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const credScan: PbqTemplate<Facts> = {
-  id: 'vuln-cred', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
+  id: 'vuln-cred', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
   concepts: ['vuln-false-positive', 'credentialed-scan'],
   variants: ['fp-1-loc-1', 'fp-1-loc-2', 'fp-2-loc-1', 'fp-2-loc-2', 'fp-3-loc-1', 'fp-3-loc-2'], provides: [], accepts: [],
   drawFacts, build, solve,
