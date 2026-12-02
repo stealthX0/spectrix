@@ -61,6 +61,7 @@ export const CONCEPTS: readonly ConceptCard[] = [
   C('ir-metrics', 'Incident response metrics', 'Time to detect (dwell time) runs from first malicious activity to detection; time to contain from detection to containment; time to recover to full restoration. Exclude false positives, normalize time zones before subtracting, and compare each incident with the target for its own severity.'),
   C('ir-reporting', 'Incident communication and reporting', 'Tailor the message: executives get impact and decisions, engineers get IOCs and steps, the public gets an approved statement through PR, regulators get formal notice within legal deadlines, and legal counsel is involved early. Lessons-learned reports are blameless: root cause, timeline, recommendations with owners.'),
   C('egress-filtering', 'Egress filtering', 'Outbound traffic needs an allow list too: only named servers send mail, DNS or time queries to the internet, and staff browse on 80/443. Workstations sending SMTP, SMB, IRC or DNS directly out suggest malware. A leftover allow-all rule defeats the list; remove it and let the default deny work.'),
+  C('ransomware', 'Ransomware on shared drives', 'Ransomware on one PC encrypts every share its user can write to: a burst of renames to a new extension and ransom notes from one client session. Shadow copy deletion and disabled recovery come first. Disable the account, isolate the host, then restore from offline backups once the source is clean.'),
 ];
 
 export const conceptCard = (id: string): ConceptCard | undefined => CONCEPTS.find((c) => c.id === id);

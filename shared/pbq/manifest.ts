@@ -28,4 +28,5 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'ir-metrics', version: 1, topic: 'ir', name: 'Incident metrics, targets and reporting', concepts: ['ir-metrics', 'ir-reporting'], provides: [], accepts: [], mixable: false },
   { id: 'fw-egress', version: 1, topic: 'firewall', name: 'Egress filtering and an allow-all rule', concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'fw-segment', version: 1, topic: 'firewall', name: 'Segmentation design and flow audit', concepts: ['segmentation', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
+  { id: 'mal-ransom', version: 1, topic: 'malware', name: 'Ransomware on a file server', concepts: ['ransomware', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
 ];
