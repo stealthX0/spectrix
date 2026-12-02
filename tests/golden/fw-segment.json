@@ -1,0 +1,216 @@
+{
+ "id": "fw-segment",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "666ee5d18b090927a5caea7b17a44a03c59c51269f07d1c5e0c446ebdcdf6f45",
+   "title": "Segmentation design review",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "eastwest:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "b256b05e402d5c1ac11675dfea02203aff51540ece3ed86e4967b6df9973f03e",
+   "title": "Segmentation design review",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "93e449c5e536413b05e24892a7890fb6578b85706c536b0ba39f375b8a735f88",
+   "title": "Segmentation design review",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "b70bb6a73410182ebfdd0121faa5146752825d5c96348da20d5d40133663fe5a",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "5c27a015a356c1a910c30e2eee2bf69943e2053e8198149c1e9ff36a949ba103",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "ba7aaa5089437c48043d71dfab8c83415d5b92d8f25e96075aef615533dfccb8",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "bd61d75baac6e6acebddbac0d950155fac6f58fee3bceca2820bd82a512630b3",
+   "title": "Is the network built as designed?",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "eccfa5685e915bd309b995710d37212dbb88bf96516dab62200b810927f861ae",
+   "title": "Is the network built as designed?",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "8b930d7f6fac51c24a4a946a22d03941081f492bbd22fe038082793b282efe23",
+   "title": "Is the network built as designed?",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "740209981381e1962985bb61752429087c66cd74114c2fc67aab0b605828a4cc",
+   "title": "Three-tier segmentation check",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "d64489b2185313e305e6e1a45b566049bca81dc08b7cbba20278e4ddd68a9d3f",
+   "title": "Three-tier segmentation check",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "297a404f4bd6fa59ecbb1922ee86c9b089ed062b24e688458710b0abd01a0c28",
+   "title": "Three-tier segmentation check",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "294bfec20ea1ccd978d4fc8fef883c6dd1cc80ae5c53128285d144cc712543a5",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "admin:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "ce1b91c3f8a72097c9f22c73773be10d40b5dc5873d2112851965c12c5ea05ee",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "1c1f0b2c438b88aff891c0ccddb7a5a6617782ef9433482e42f813921a51c5aa",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "place:hotspot",
+    "flows:dropdown",
+    "violations:multi",
+    "admin:single",
+    "eastwest:single",
+    "benign:multi"
+   ],
+   "firstLine": "Internet       any public address  Customers, partners, attackers"
+  }
+ ]
+}

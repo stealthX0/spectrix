@@ -1,0 +1,216 @@
+{
+ "id": "win-service",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "5a4333fe8e36df597cb0adc2dd7fb6cd7bbd6744d60f0e2e0f18688b133045c1",
+   "title": "Suspicious Windows service",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "benign:multi"
+   ],
+   "firstLine": "MSSQLSERVER  Auto       NT Service\\MSSQLSERVER  Microsoft Corporation  \"C:\\Program Files\\Microsoft SQL Server\\MSSQL15.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe\" -sMSSQLSERVER"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "4b52dc44108db269630fc791d7ad4469418eb7afde90c14602b1c0b25a88f76a",
+   "title": "Suspicious Windows service",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi"
+   ],
+   "firstLine": "Dnscache     Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "f2867fbab2195848a2c26138d981599fd9841162273de855978a31105a27f845",
+   "title": "Suspicious Windows service",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "Dnscache     Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "63e1fa6b4d787e5a8bce07b48bc3e1d05eb171581b36bc0d5e9550b7760bbafa",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single"
+   ],
+   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "a812f12944549a932c3ca9481c5105a9d5356769a0514de063c5e7aba7ca32d4",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi"
+   ],
+   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "4e35466ad9e96096d37e30b7db56852deeea9205ec006fc377be86d68d9d4fec",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "EventLog     Auto       LocalService            Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "45a914075f2b14d57ab93c992e28b61fd81e896cb1934f0583ea963c037bb8e2",
+   "title": "Service persistence hunt",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "Spooler        Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "22b177dee1411e86e0ed64353542f59662d1e9ef5df1dc5ee78a53dffab53b8e",
+   "title": "Service persistence hunt",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "EventLog       Auto       LocalService            Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "24ac1ee5210e35df17fd7a832d9a4a4e61671b0a308a6f6a2cce9051bde2d317",
+   "title": "Service persistence hunt",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "BkAgent        Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "f9216855fe006806750a7853a76a3629dd543576b1ae52d5df673e35064889db",
+   "title": "Server autostart review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single"
+   ],
+   "firstLine": "W32Time        Manual     LocalService            Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k LocalService"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "4b9664eecb7b7031c786396200957d564d2e1afe8b7996c93037215b503d759d",
+   "title": "Server autostart review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi"
+   ],
+   "firstLine": "Dnscache       Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "6d74fe7346b266286e0bef07927b470b77da2b05e57316e1dbcf0fbb52b22ccf",
+   "title": "Server autostart review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "Dnscache       Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "1a410a317f1b76ce637e735f33f46601aa56d3f00d5068e647676f228b704c96",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "unquoted:single",
+    "order:order"
+   ],
+   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "7980d5a8b57cb41656eb12fa17f44f7156392e689702b1d80089800948caf389",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "DocBridge    Auto       LocalSystem             DocBridge GmbH         C:\\Program Files\\Doc Bridge\\Bridge Agent\\docbridge.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "4f4b9d8836261a486d047cc93d786bd968d5f3162448a7052816ead7b5cd664b",
+   "title": "New service alert review",
+   "tasks": [
+    "service:single",
+    "signals:multi",
+    "installer:single",
+    "unquoted:single",
+    "benign:multi",
+    "order:order"
+   ],
+   "firstLine": "PayrollBridge  Auto       .\\svc_payroll           (unsigned)             D:\\Apps\\PayrollBridge\\bridge.exe"
+  }
+ ]
+}

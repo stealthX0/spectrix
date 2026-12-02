@@ -1,0 +1,216 @@
+{
+ "id": "phish-url",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "b80f82b21bf3484388db5bc66988b076cc083939247cd0325a18e058d0604df9",
+   "title": "Suspicious link analysis",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "benign:multi"
+   ],
+   "firstLine": "L-1   Open the secure portal                    https://meridianretail.example.cdn-check.invalid/sso"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "d3dc68f87a6fdbe52993c73802548af9803a83994aa32cf7792a7327f4361ad7",
+   "title": "Suspicious link analysis",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi"
+   ],
+   "firstLine": "L-1   Read our newsletter                       https://click.mailvendor.test/r/c5168a7"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "536eb2e94ba0a98b5c06d453fea3798693d527c7354915338910ac9ae6c5d7bc",
+   "title": "Suspicious link analysis",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Open the secure portal                    https://meridianretail.example.cdn-check.invalid/sso"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "1857a030d24739e4a689bb57fdc6104aa500ee5069f0b7ba6419f6c15f75b01e",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single"
+   ],
+   "firstLine": "L-1   https://sso.meridianretail.example/login  https://meridianretail.example.update-store.test/sso"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "f215c1c76a1b7bfa54b84e74fade24e08d13c16a6c45c815dcd2732f36a853a9",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi"
+   ],
+   "firstLine": "L-1   Reset your password                       https://merldianretail.example/login"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "2e365fe79ad44646315455c027a7fcbe8b1e9ef19383212343527a1c38a7a9ff",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Reset your password                       https://merldianretail.example/login"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "69a9109785df2918ae6c41c5d3ea9965c49e12dab676e2d7c9a2dd6221b187b6",
+   "title": "Look-alike domains in reported mail",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   https://www.northwind-health.example/news   https://www.northwind-health.example/news"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "0c802783d94c37540dc9ff92832d17f174eda5182b56d1a461054cd1c05bff33",
+   "title": "Look-alike domains in reported mail",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Reset your password                         https://northwind-health.example.assets-host.invalid/sso"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "16ee0c9f69160460f4bf29563ae2a58b3b75e5c0608f779a89a78b40950444b3",
+   "title": "Look-alike domains in reported mail",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   https://sso.northwind-health.example/login  https://northwlnd-health.example/login"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "98c242ea13eab91d1ab9c712d9591538360d0c98dc7769a92984c54a30a223b7",
+   "title": "URL triage from the report button",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single"
+   ],
+   "firstLine": "L-1   https://sso.brightwater-cu.example/login  https://www.example.com/out?url=https://sync-drive.test/login"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "14f9695aaca36b83c2099cdb56982e18d4f8d38cdb7fb46ca151ba65c60a8954",
+   "title": "URL triage from the report button",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi"
+   ],
+   "firstLine": "L-1   (company logo image)                      https://brightwater-cu.cdnvendor.test/assets/logo.png"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "a8bce4090f0c96da8cf1e67b437b279abf41840bd7e750bb20c12b82cb86aa9f",
+   "title": "URL triage from the report button",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Track your delivery                       https://www.example.com/out?url=https://sync-drive.test/login"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "99d0d498757877ef82a6b0597851787b61eba0e16934c0b02f6398e029f71595",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "mismatch:single",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Confirm your details                       https://larkspur-county.example.login-hub.invalid/sso"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "6d0b146544127df202ce6d2f42deb2d01f9e6893810f3d2ba4e48aa252bccd1b",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Confirm your details                       https://larkspur-county.example.login-hub.invalid/sso"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "3f2a270a70b82cfa4281bf46a4b8b543acdd565244fcd3145bd679f816c1406d",
+   "title": "Where do these links really go?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "registered:single",
+    "mismatch:single",
+    "benign:multi",
+    "handle:single"
+   ],
+   "firstLine": "L-1   Confirm your details                       https://larkspur-c0unty.example/login"
+  }
+ ]
+}

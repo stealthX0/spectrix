@@ -1,0 +1,216 @@
+{
+ "id": "win-proc",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "041c56f5a14a7fb72abd76d3f973d668a321b13637bce4d471d4bfcc26940a10",
+   "title": "Process tree review",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "impact:single"
+   ],
+   "firstLine": "440   5424  NETWORK SERVICE     2025-02-03T12:39:43Z  C:\\Windows\\System32\\svchost.exe                            svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "020f60fdcc6054440815fa1c758f89938dddf49d3e9bf39327542aa29364c4f5",
+   "title": "Process tree review",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single"
+   ],
+   "firstLine": "367   3875  rosa.adeyemi        2025-02-11T11:51:31Z  C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe  msedge.exe"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "a0a54a37e1831177681c60cf8c82143b044c54de81dbb68ed9052e4ec0d8c129",
+   "title": "Process tree review",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "367   3875  rosa.adeyemi        2025-02-11T13:13:13+01:00  C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe  msedge.exe"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "6b08c517d565c92e4965fb1625e4508ef7af881017bde65d49d77bfbb5096e98",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi"
+   ],
+   "firstLine": "950   5734  SYSTEM              2025-09-02T13:24:24Z  C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe  powershell.exe -ExecutionPolicy Bypass -File C:\\Windows\\CCM\\SystemTemp\\inventory.ps1"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "c2335ecabdfed999b8f881372837fd61a349550e88c2a5967c9922d1601a9f6e",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single"
+   ],
+   "firstLine": "950   5734  SYSTEM              2025-09-02T13:24:24Z  C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe     powershell.exe -ExecutionPolicy Bypass -File C:\\Windows\\CCM\\SystemTemp\\inventory.ps1"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "f7b7bb53ca3e14de2f508b5ef1b336e07cab7f2b48f5a4901125dba47941476b",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "571   6335  nadia.duarte        2025-09-02T15:39:53+02:00  C:\\Windows\\System32\\notepad.exe                               notepad.exe"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "520379d2ba5b856dd9b54efc9faf5781042458a4bd11c5a61805c88ef6d8b7e7",
+   "title": "Suspicious process on a server",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "624   7823  wen.mensah          2025-01-06T07:05:40Z  C:\\Windows\\explorer.exe                                    explorer.exe"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "7e1e27a211219e578e9509ac2cd789253be72b13a6b22e085cb71f4f6241ba65",
+   "title": "Suspicious process on a server",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "624   7823  wen.mensah          2025-01-06T07:05:40Z  C:\\Windows\\explorer.exe                                    explorer.exe"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "8ec339952feee642e27e23452091c3c7a270c7b2e4335fd1124f07ca5c291e6d",
+   "title": "Suspicious process on a server",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "624   7823  wen.mensah          2025-01-06T08:05:40+01:00  C:\\Windows\\explorer.exe                                    explorer.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "4aa90e69f3ef3ee57ab52b975f25369e6d2158dc7cd4373902fe45858e405677",
+   "title": "What is running on the web server?",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi"
+   ],
+   "firstLine": "679   1451  NETWORK SERVICE     2025-12-09T11:34:49Z  C:\\Windows\\System32\\svchost.exe                            svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "b2421aada4f7a63945cd93458928f0edaf031059ba90fb528cbf22d576f57435",
+   "title": "What is running on the web server?",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single"
+   ],
+   "firstLine": "679   1451  NETWORK SERVICE     2025-12-09T11:34:49Z  C:\\Windows\\System32\\svchost.exe                            svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "116383df74d1b76b41c82a9e301ca8af235a63e26f2524a075e121b8fac9c35a",
+   "title": "What is running on the web server?",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "679   1451  NETWORK SERVICE     2025-12-09T06:34:49-05:00  C:\\Windows\\System32\\svchost.exe                               svchost.exe -k NetworkService -p"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "5e6237b703a3ee136448932c866e6e70c7a3716a3313cf12b5e163630011794c",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "benign:multi",
+    "respond:single"
+   ],
+   "firstLine": "394   5453  SYSTEM              2025-04-29T15:32:11Z  C:\\Windows\\System32\\wininit.exe                               wininit.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "13a7ac37577ff52b11f043dcafa899b8f4dee4bac8d40b6e97994d79a2eca662",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "394   5453  SYSTEM              2025-04-29T15:32:11Z  C:\\Windows\\System32\\wininit.exe                               wininit.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "cc83d4b11bf220405fbec38695735f0d476ed8210c861f80c3eb15d1056266fb",
+   "title": "EDR process snapshot triage",
+   "tasks": [
+    "process:single",
+    "technique:single",
+    "parents:dropdown",
+    "benign:multi",
+    "impact:single",
+    "respond:single"
+   ],
+   "firstLine": "394   5453  SYSTEM              2025-04-29T10:32:11-05:00  C:\\Windows\\System32\\wininit.exe                               wininit.exe"
+  }
+ ]
+}

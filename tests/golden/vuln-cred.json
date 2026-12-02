@@ -1,0 +1,216 @@
+{
+ "id": "vuln-cred",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "af1e878bea9821059a96705d33b4fc1742839f9e1c188e69b98874f35030f872",
+   "title": "Credentialed vs non-credentialed results",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "account:single"
+   ],
+   "firstLine": "web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "5ecf83d56de5db4a7d774bba721898c43c75f0a1a48cdfe2ade1c9616a85cb3a",
+   "title": "Credentialed vs non-credentialed results",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single"
+   ],
+   "firstLine": "web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "c6ab5e3fb802ce999aaafd236fd7335f9ccc3470f7d56926b526e962217e5a8c",
+   "title": "Credentialed vs non-credentialed results",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "web01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "8166c2b9540e03e0055bea204f9fc301127b103f333c4606d61fa2e38c29aa0d",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single"
+   ],
+   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "a6fbe8f32cfa6dec3e92064ee35287f5e5f92781267dc847079785091dc9be2c",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single"
+   ],
+   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "34b779aa66b69f4464f636a93777bab4851e6299d82f55fcf779b2bdd9f4517a",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "953dd2fd05af0d1aa79a522de51de1512d23c41016b5b0cf327b9b7b032caf55",
+   "title": "Confirming banner findings",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "a98a391f42e385e7e234897dd6d3202149fda0d85106f94506b167d4b1221b5c",
+   "title": "Confirming banner findings",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "fad1ae08b0a627a5ea7a378bf357c73ea90b6beb029676de156c00ff4245eb16",
+   "title": "Confirming banner findings",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "8c7cfc0e2c6b118f7d45e6a7b4b20c4cb7851f65a2af3263d66f5fd74e5ffaff",
+   "title": "Scan result validation",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single"
+   ],
+   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "27e8a1397fba287cd2bc6e7097e95a9e3adfd231389f2865cf6c38d56047448d",
+   "title": "Scan result validation",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single"
+   ],
+   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "547481797d4cf9a2c8d7afe512aeaeb81f871a7c9355b2e1669f286084b9f82d",
+   "title": "Scan result validation",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "f597a22b4cd59b1c29bb7b72050460c16f66544b56dc02ee4273a067ac518840",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "whymiss:single",
+    "agent:single"
+   ],
+   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "0d81457376023b4282536c3a708d7706117d82bacdf2e328bdf5ad4cee3f9a68",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "a0337675b4d57a8bafce86ab07a9807d78549256afc19d8d1db72481f509a2b2",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "whymiss:single",
+    "account:single",
+    "agent:single"
+   ],
+   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+  }
+ ]
+}

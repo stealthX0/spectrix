@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Reported phish: "Action required: password expires today"
 
-Code: `phish-headers@5/20251/2` · template phish-headers@5 · variant spf-fail · self-check: passed
+Code: `phish-headers@6/20251/2` · template phish-headers@6 · variant spf-fail · self-check: passed
 
 The SOC is scoping a phishing wave that started this morning. Meridian Retail Group publishes a DMARC quarantine policy and is rolling out enforcement on its gateway, starting with a pilot group.
 
@@ -10,14 +10,15 @@ The SOC is scoping a phishing wave that started this morning. Meridian Retail Gr
  1  Return-Path: <bounce@meridianretail.example>
  2  Received: from mx02.meridianretail.example (mx02.meridianretail.example [10.40.12.5]) by mbx03.meridianretail.example with SMTP id 32115b5b24; Fri, 10 Oct 2025 13:28:18 +0000
  3  Received: from mail.cdn-host.example (mail.cdn-host.example [192.0.2.13]) by mx02.meridianretail.example with ESMTPS id 98d479c41f; Fri, 10 Oct 2025 13:28:16 +0000
- 4  Received: from [192.168.8.216] (unknown [192.168.8.216]) by mail.cdn-host.example with ESMTPSA id 656df8c701; Fri, 10 Oct 2025 13:28:14 +0000
- 5  Authentication-Results: mx02.meridianretail.example; spf=fail (sender IP is 192.0.2.13) smtp.mailfrom=meridianretail.example; dkim=none (message not signed); dmarc=fail (p=quarantine) header.from=meridianretail.example
- 6  From: "IT Service Desk" <it-support@meridianretail.example>
- 7  Reply-To: helpdesk@sync-metrics.example
- 8  To: undisclosed-recipients:;
- 9  Subject: Action required: password expires today
-10  Date: Fri, 10 Oct 2025 13:28:13 +0000
-11  Message-ID: <14b72f305b21e2b7@mail.cdn-host.example>
+ 4  Received: from smtp.cdn-host.example (smtp.cdn-host.example [203.0.113.167]) by mail.cdn-host.example with ESMTPS id 656df8c701; Fri, 10 Oct 2025 13:28:15 +0000
+ 5  Received: from [192.168.8.216] (unknown [192.168.8.216]) by smtp.cdn-host.example with ESMTPSA id 14b72f305b; Fri, 10 Oct 2025 13:28:14 +0000
+ 6  Authentication-Results: mx02.meridianretail.example; spf=fail (sender IP is 192.0.2.13) smtp.mailfrom=meridianretail.example; dkim=none (message not signed); dmarc=fail (p=quarantine) header.from=meridianretail.example
+ 7  From: "IT Service Desk" <it-support@meridianretail.example>
+ 8  Reply-To: helpdesk@sync-metrics.example
+ 9  To: undisclosed-recipients:;
+10  Subject: Action required: password expires today
+11  Date: Fri, 10 Oct 2025 13:28:13 +0000
+12  Message-ID: <e49e8f2589c31a9f@mail.cdn-host.example>
 ```
 
 ## Exhibit B: Mail gateway message trace for this campaign (DMARC quarantine is enforced only for the pilot group so far)
@@ -25,41 +26,40 @@ The SOC is scoping a phishing wave that started this morning. Meridian Retail Gr
 ```text
  1  Recipient                              Delivery            Message ID
  2  -------------------------------------  ------------------  ----------------------------------------
- 3  lena.moreau@meridianretail.example     Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
- 4  mateo.kowalski@meridianretail.example  Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
- 5  rosa.adeyemi@meridianretail.example    Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
- 6  zoe.castillo@meridianretail.example    Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
- 7  uma.novak@meridianretail.example       Quarantined         <14b72f305b21e2b7@mail.cdn-host.example>
- 8  quinn.olsen@meridianretail.example     Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
- 9  jonas.kowalski@meridianretail.example  Delivered to inbox  <14b72f305b21e2b7@mail.cdn-host.example>
+ 3  lena.moreau@meridianretail.example     Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
+ 4  mateo.kowalski@meridianretail.example  Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
+ 5  rosa.adeyemi@meridianretail.example    Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
+ 6  zoe.castillo@meridianretail.example    Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
+ 7  uma.novak@meridianretail.example       Quarantined         <e49e8f2589c31a9f@mail.cdn-host.example>
+ 8  quinn.olsen@meridianretail.example     Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
+ 9  jonas.kowalski@meridianretail.example  Delivered to inbox  <e49e8f2589c31a9f@mail.cdn-host.example>
 ```
 
 ## Exhibit C: Web proxy log (times UTC)
 
 ```text
- 1  2025-10-10 13:10:24 10.40.12.145 jonas.kowalski GET https://media-store.example/ 200 31116 "Mozilla/5.0"
- 2  2025-10-10 13:12:07 10.40.12.43 zoe.castillo GET https://docs-share.invalid/ 200 27174 "Mozilla/5.0"
- 3  2025-10-10 13:28:34 10.40.12.253 - GET https://sync-metrics.example/reset?u=quinn.olsen 200 4102 "url-scanner/2.1"
- 4  2025-10-10 13:34:11 10.40.12.145 jonas.kowalski GET https://sync-metrics.example/reset?u=jonas.kowalski 200 5887 "Mozilla/5.0"
- 5  2025-10-10 13:42:08 10.40.12.218 lena.moreau GET https://files-verify.invalid/ 200 53667 "Mozilla/5.0"
- 6  2025-10-10 13:44:56 10.40.12.218 lena.moreau GET https://portal-update.example/ 200 43897 "Mozilla/5.0"
- 7  2025-10-10 13:58:31 10.40.12.87 quinn.olsen GET https://help-metrics.example/ 200 76373 "Mozilla/5.0"
- 8  2025-10-10 13:59:17 10.40.12.39 mateo.kowalski GET https://sync-metrics.example/reset?u=mateo.kowalski 200 4949 "Mozilla/5.0"
- 9  2025-10-10 13:59:57 10.40.12.39 mateo.kowalski POST https://sync-metrics.example/reset/submit 302 487 "Mozilla/5.0"
-10  2025-10-10 14:04:47 10.40.12.218 lena.moreau GET https://sync-metrics.example/reset?u=lena.moreau 200 5076 "Mozilla/5.0"
-11  2025-10-10 14:05:18 10.40.12.218 lena.moreau POST https://sync-metrics.example/reset/submit 302 597 "Mozilla/5.0"
-12  2025-10-10 14:18:33 10.40.12.218 lena.moreau GET https://docs.example.com/ 200 12250 "Mozilla/5.0"
-13  2025-10-10 14:18:58 10.40.12.145 jonas.kowalski GET https://secure-review.example/ 200 48061 "Mozilla/5.0"
+ 1  2025-10-10 13:17:56 10.40.12.218 lena.moreau GET https://pay-store.example/ 200 50475 "Mozilla/5.0"
+ 2  2025-10-10 13:29:00 10.40.12.253 - GET https://sync-metrics.example/reset?u=quinn.olsen 200 4586 "url-scanner/2.1"
+ 3  2025-10-10 13:32:17 10.40.12.39 mateo.kowalski GET https://sync-metrics.example/reset?u=mateo.kowalski 200 5920 "Mozilla/5.0"
+ 4  2025-10-10 13:33:44 10.40.12.39 mateo.kowalski POST https://sync-metrics.example/reset/submit 302 467 "Mozilla/5.0"
+ 5  2025-10-10 13:34:18 10.40.12.87 quinn.olsen GET https://acct-hub.test/ 200 82085 "Mozilla/5.0"
+ 6  2025-10-10 13:40:51 10.40.12.218 lena.moreau GET https://sync-metrics.example/reset?u=lena.moreau 200 4184 "Mozilla/5.0"
+ 7  2025-10-10 13:41:22 10.40.12.218 lena.moreau POST https://sync-metrics.example/reset/submit 302 378 "Mozilla/5.0"
+ 8  2025-10-10 13:42:00 10.40.12.145 jonas.kowalski GET https://sync-metrics.example/reset?u=jonas.kowalski 200 5235 "Mozilla/5.0"
+ 9  2025-10-10 13:47:11 10.40.12.43 zoe.castillo GET https://data-verify.test/ 200 67565 "Mozilla/5.0"
+10  2025-10-10 13:51:07 10.40.12.218 lena.moreau GET https://static.example.com/ 200 16855 "Mozilla/5.0"
+11  2025-10-10 13:55:23 10.40.12.39 mateo.kowalski GET https://data-verify.test/ 200 30783 "Mozilla/5.0"
+12  2025-10-10 14:16:21 10.40.12.145 jonas.kowalski GET https://statics-service.example/ 200 64739 "Mozilla/5.0"
 ```
 
 ## Task 1 (single, 1 pt, Reading the Received chain)
 
-Based on the Received headers in Exhibit A, what is the most trustworthy originating IP address?
+Received lines written by servers outside your organization can be forged. Based on Exhibit A, which originating IP address is the most trustworthy?
 
 - 192.0.2.13
 - 192.168.8.216
 - 10.40.12.5
-- 10.40.12.253
+- 203.0.113.167
 
 **Key:** 192.0.2.13
 
@@ -67,9 +67,9 @@ Based on the Received headers in Exhibit A, what is the most trustworthy origina
 
 **Per option / row:**
 - 192.0.2.13: Correct: mx02.meridianretail.example recorded the connection from 192.0.2.13; it is the first hop your own server observed.
-- 192.168.8.216: 192.168.8.216 is a private address written by the sender’s own relay; it cannot be verified and is not routable.
+- 192.168.8.216: 192.168.8.216 is a private address written by the sender’s own submission server; it cannot be verified and is not routable.
 - 10.40.12.5: 10.40.12.5 is your internal MX handing the message to the mailbox server.
-- 10.40.12.253: 10.40.12.253 is your gateway’s link scanner, which appears in the proxy log, not in the headers.
+- 203.0.113.167: 203.0.113.167 appears in a Received line written by mail.cdn-host.example, a server outside your organization; whoever runs it could have written any address there.
 
 **Hints:** 1) Read the Received headers from the bottom up. 2) Which header was added by a server in your own domain?
 
@@ -100,7 +100,7 @@ According to the Authentication-Results header in Exhibit A, why did DMARC fail?
 
 **Takeaway:** DMARC = SPF or DKIM pass AND alignment with the visible From domain.
 
-Evidence: A:5
+Evidence: A:6
 
 ## Task 3 (multi, 1 pt, Scoping a phishing campaign)
 
@@ -129,37 +129,37 @@ Which accounts must have their passwords reset and sessions revoked? Select 2.
 
 **Takeaway:** Clicked is at risk; submitted credentials is compromised.
 
-Evidence: C:9,11
+Evidence: C:4,7
 
 ## Task 4 (order, 1 pt, IR lifecycle)
 
-Put the response steps in the correct order.
+Put the response steps in order. Preserve evidence a later step would destroy (IR-3), stop the campaign before removing the attacker’s access (IR-1), and finish with post-incident activity (IR-6).
 
 - Run targeted awareness training and tune mail filters
-- Block sync-metrics.example at the proxy and purge the message
+- Block sync-metrics.example at the proxy and purge the message from every mailbox
 - Preserve the original message with full headers as evidence
-- Reset passwords and revoke sessions for submitters
+- Reset passwords and revoke sessions for every account that submitted credentials
 
-**Key:** Preserve the original message with full headers as evidence > Block sync-metrics.example at the proxy and purge the message > Reset passwords and revoke sessions for submitters > Run targeted awareness training and tune mail filters
+**Key:** Preserve the original message with full headers as evidence > Block sync-metrics.example at the proxy and purge the message from every mailbox > Reset passwords and revoke sessions for every account that submitted credentials > Run targeted awareness training and tune mail filters
 
-**Why:** Preserve the evidence before purging it, contain the campaign by blocking the site and removing the message, then remove the attacker’s access by resetting stolen credentials, and finish with lessons learned.
+**Why:** Preserve the evidence before purging it, contain the campaign by blocking the site and purging the message so no one else submits, then remove the attacker’s access by resetting every stolen credential, and finish with lessons learned. In practice the block and the resets often run minutes apart; blocking first means no new submitter is missed.
 
 **Per option / row:**
-- Preserve the original message with full headers as evidence: Step 1 (preserve evidence first, IR-3).
-- Block sync-metrics.example at the proxy and purge the message: Step 2 (containment, IR-1).
-- Reset passwords and revoke sessions for submitters: Step 3 (eradication after containment).
-- Run targeted awareness training and tune mail filters: Step 4 (post-incident activity, IR-6).
+- Preserve the original message with full headers as evidence: Step 1: the purge in the containment step destroys the message, so preserve it first (IR-3).
+- Block sync-metrics.example at the proxy and purge the message from every mailbox: Step 2: containment stops new clicks and submissions before anything else changes (IR-1).
+- Reset passwords and revoke sessions for every account that submitted credentials: Step 3: with the campaign contained, the list of submitters is final; resetting their credentials removes the attacker’s access (eradication, after containment: IR-1).
+- Run targeted awareness training and tune mail filters: Step 4: awareness training and filter tuning are post-incident activity (IR-6).
 
-**Hints:** 1) What would be lost if you purged first? 2) Lessons learned always come last.
+**Hints:** 1) What would be lost if you purged first? 2) Which step makes the list of affected accounts final?
 
 **Takeaway:** Evidence, containment, eradication, then post-incident improvements.
 
-Evidence: C:9,11 · rules IR-3, IR-1, IR-6
+Evidence: C:4,7 · rules IR-3, IR-1, IR-6
 
 ## Walkthrough
 
-1. Read Exhibit A bottom-up: the line written by mx02.meridianretail.example gives the origin 192.0.2.13.
+1. Read Exhibit A bottom-up: the line written by mx02.meridianretail.example gives the origin 192.0.2.13; the lines below it were written by the sender’s own servers.
 2. Authentication-Results: SPF fails and nothing is signed, so DMARC fails.
-3. In Exhibit C, separate user clicks from gateway scanner fetches (10.40.12.253).
+3. In Exhibit C, separate user clicks from gateway scanner fetches (10.40.12.253, url-scanner).
 4. POST requests mark credential submission: lena.moreau and mateo.kowalski.
 5. Candidates lose points by trusting the bottom Received line or by counting scanner prefetches as clicks.

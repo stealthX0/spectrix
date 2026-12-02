@@ -1,0 +1,216 @@
+{
+ "id": "phish-headers",
+ "version": 6,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "574ec5c3de74a0d13a142929076dca8480ce6e147cdd33da8b3e1fc3e6719f21",
+   "title": "Reported phish: \"Mailbox storage full: verify account\"",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "classify:dropdown"
+   ],
+   "firstLine": "Received: from mail.update-store.test (mail.update-store.test [203.0.113.203]) by mx03.meridianretail.example with ESMTPS id 96166d589f; Mon, 3 Mar 2025 14:07:17 +0000"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "c13e23cbfe60d866bf6cf12890f378f4279a505f5f315471f5d7cb2db697f47b",
+   "title": "Reported phish: \"Payroll update needs your confirmation\"",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown"
+   ],
+   "firstLine": "Received: from mail.update-store.test (mail.update-store.test [203.0.113.203]) by mx03.meridianretail.example with ESMTPS id 96166d589f; Tue, 4 Nov 2025 10:28:52 +0000"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "8c8c074801ac568b5d256b3db0179254e737dbfb441d6df7775867111b4ae1cb",
+   "title": "Reported phish: \"Unusual sign-in detected on your account\"",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.update-store.test (mail.update-store.test [203.0.113.203]) by mx03.meridianretail.example with ESMTPS id 96166d589f; Fri, 7 Feb 2025 11:50:48 +0000"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "9d1571371a9a60a9063d7072662527ac6856db3ce8e10c1208d0d0ce88f89fd7",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi"
+   ],
+   "firstLine": "Received: from mail.files-update.test (mail.files-update.test [198.51.100.77]) by mx03.meridianretail.example with ESMTPS id f08824d094; Mon, 1 Dec 2025 12:09:41 +0000"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "e63ee71c5985b83c4918f3f66640e819d5066f1946839c71e9a8d626c80b1ada",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown"
+   ],
+   "firstLine": "Received: from mail.files-update.test (mail.files-update.test [198.51.100.77]) by mx03.meridianretail.example with ESMTPS id f08824d094; Tue, 5 Aug 2025 13:06:30 +0000"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "b3ea438b09a391e0203ce289e7cfc22e60ba38acb51c4426f9fdedaed5de3423",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.files-update.test (mail.files-update.test [198.51.100.77]) by mx03.meridianretail.example with ESMTPS id f08824d094; Mon, 17 Feb 2025 08:28:49 +0000"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "1067c61cf0d4f59bd9bd76ea2c226bc8b0ec0803827af3ba6f3c6ec86a27bf9e",
+   "title": "Credential phishing campaign",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.pay-hub.test (mail.pay-hub.test [203.0.113.165]) by mx02.northwind-health.example with ESMTPS id 02936e6827; Mon, 6 Oct 2025 15:54:18 +0000"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "8b88f3aa304c6d93d6832150334df902394884ffa7092f4254d3d3fb203dc522",
+   "title": "Credential phishing campaign",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.pay-hub.test (mail.pay-hub.test [203.0.113.165]) by mx02.northwind-health.example with ESMTPS id 02936e6827; Mon, 24 Nov 2025 10:08:22 +0000"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "08d12cd5e08225e38bd9de6e36f69fca8130ebe1de707487a1341753aa53d9dc",
+   "title": "Credential phishing campaign",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.pay-hub.test (mail.pay-hub.test [203.0.113.165]) by mx02.northwind-health.example with ESMTPS id 02936e6827; Mon, 10 Nov 2025 09:20:03 +0000"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "a7a508301fbd3a880366c34937cf5a48a563b2c1cd2a8578fbd846bf1cf0d300",
+   "title": "Phishing triage and scoping",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi"
+   ],
+   "firstLine": "Received: from mail.portal-link.invalid (mail.portal-link.invalid [203.0.113.9]) by mx02.brightwater-cu.example with ESMTPS id d401240317; Mon, 24 Nov 2025 12:16:09 +0000"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "9e109a96b74bf2513eac5f32f74e2b6f17d1161498876f9d92d5418e6c66b8ca",
+   "title": "Phishing triage and scoping",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown"
+   ],
+   "firstLine": "Received: from mail.portal-link.invalid (mail.portal-link.invalid [203.0.113.9]) by mx02.brightwater-cu.example with ESMTPS id d401240317; Tue, 8 Jul 2025 08:42:13 +0000"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "7bfc2ac7309b789e4f1e58559c12cd3b1e8328c5cee961d4f32d6d5c2b6e08db",
+   "title": "Phishing triage and scoping",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.portal-link.invalid (mail.portal-link.invalid [203.0.113.9]) by mx02.brightwater-cu.example with ESMTPS id d401240317; Fri, 4 Apr 2025 13:11:33 +0000"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "c182e671e034ef9229e6e124885e5d49e76beafee6e19a5394f01657a4b699f8",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "reset:multi",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.assets-check.test (mail.assets-check.test [203.0.113.151]) by mx01.larkspur-county.example with ESMTPS id 8ff41a2729; Tue, 14 Jan 2025 08:09:41 +0000"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "4ac9a13f9803c24b6745713a1097f0274d5d343bbf276c4b2522101cde922ca3",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.assets-check.test (mail.assets-check.test [203.0.113.151]) by mx01.larkspur-county.example with ESMTPS id 8ff41a2729; Mon, 6 Jan 2025 13:57:25 +0000"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "3405803cbc807571e7710a015a3fc629d6532c884703ae5083f518208dde35b3",
+   "title": "User-reported suspicious email",
+   "tasks": [
+    "origin:single",
+    "dmarc:single",
+    "clicked:multi",
+    "reset:multi",
+    "classify:dropdown",
+    "order:order"
+   ],
+   "firstLine": "Received: from mail.assets-check.test (mail.assets-check.test [203.0.113.151]) by mx01.larkspur-county.example with ESMTPS id 8ff41a2729; Tue, 18 Feb 2025 15:23:17 +0000"
+  }
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "id": "siem-dns",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "0099aa8f9f4dca29770415a8cc0eb8dacb439089cf8b5928b9468472141d8c9e",
+   "title": "Suspected DNS tunneling",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "signals:multi",
+    "control:single"
+   ],
+   "firstLine": "2025-05-19T13:00:24Z  dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "dc907d4906700617124ecf007264dc191dcb48c7167508e6084ed3d503824fab",
+   "title": "Suspected DNS tunneling",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "control:single"
+   ],
+   "firstLine": "2025-05-19T13:00:24Z  dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "c3b05b9c82f07ed63e444e886101d4738789a0130fe968e272db5d12e0034daf",
+   "title": "Suspected DNS tunneling",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "regex:single",
+    "control:single"
+   ],
+   "firstLine": "2025-05-19T13:00:24Z       dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "c1c8769a19254f71aec7596947f6068325603cc84df190ddff8f395f5a7940fc",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "signals:multi",
+    "benign:multi"
+   ],
+   "firstLine": "2025-07-02T13:09:41Z  dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "4b7cfbe233c79c5467b8a3a4f6205ecbd1cad316c9e4663c62778ffa9bcbd827",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "benign:multi"
+   ],
+   "firstLine": "2025-07-02T13:09:41Z  dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "b5f1f40ec9eda792c4d731c3ded86d427b68c8b65f8a907f2c83c6e078f9510a",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "regex:single",
+    "benign:multi"
+   ],
+   "firstLine": "2025-07-02T13:09:41Z       dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "7fad1e6702f222cce1b1da03521c5c94bc0b0603cfd15ecb7d4f8e9709e99c3c",
+   "title": "Unusual DNS query names",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "signals:multi",
+    "control:single"
+   ],
+   "firstLine": "2025-07-28T08:25:54Z  dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "12cc984eb468545218df9b40b03563f81ceb406bb6785a19732c07ae5ea69528",
+   "title": "Unusual DNS query names",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "signals:multi",
+    "benign:multi",
+    "control:single"
+   ],
+   "firstLine": "2025-07-28T08:25:54Z  dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "a17fdc39e0b8dd6958368394a15586f490dffc4b4e73a806039ad3c5ee7f1a38",
+   "title": "Unusual DNS query names",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "signals:multi",
+    "benign:multi",
+    "control:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-07-28T08:25:54Z       dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "15619db34792610d9f897ac6d30ddab321a7c551ea635e9f78f5a98d1d1e8811",
+   "title": "Threat hunt: data in DNS labels",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi"
+   ],
+   "firstLine": "2025-07-23T11:32:31Z  dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "6e69951a6b2cb84fa73245faa130955d05a508ab476c83616bd7bd8b278690bb",
+   "title": "Threat hunt: data in DNS labels",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "regex:single"
+   ],
+   "firstLine": "2025-07-23T11:32:31Z  dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "49e1786bf50674f70b78b7bc4126194f80d529816c1223d5cb21ed4389658bbe",
+   "title": "Threat hunt: data in DNS labels",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "signals:multi",
+    "regex:single",
+    "benign:multi"
+   ],
+   "firstLine": "2025-07-23T11:32:31Z       dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "022d2895163bc0c256500835ebfc3b630dc1238c7fce8d68c488b2aaf560cdbd",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "control:single"
+   ],
+   "firstLine": "2025-06-04T11:05:46Z  dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "054bfa958c7bfe9f3dffbbe6fa228fc9361396ed485b877eaa971496bddd8e97",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "control:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-06-04T11:05:46Z  dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "9e28a4c8c472c29ce0adee23da4200d8fd3ff88076eafaf400fc8742e9d2c603",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "host:single",
+    "domain:single",
+    "count:terminal",
+    "regex:single",
+    "control:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-06-04T11:05:46Z       dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+  }
+ ]
+}

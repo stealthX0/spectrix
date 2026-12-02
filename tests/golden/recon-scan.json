@@ -1,0 +1,216 @@
+{
+ "id": "recon-scan",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "3a7f168fd49e7e9a70472883a797f9b592b08bbd33dc679b5f4389901fb14278",
+   "title": "Port scan alert triage",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "May  5 13:35:12 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=203.0.113.66 DST=172.20.4.237 LEN=60 TTL=54 PROTO=TCP SPT=43153 DPT=22 SYN"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "19d1d371bfca51553f7b5c5186fa3f9216e5794b1a2fdd33d3f63f5f8df35d22",
+   "title": "Port scan alert triage",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "Feb 18 12:09:27 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.138 DST=172.20.4.104 LEN=60 TTL=64 PROTO=TCP SPT=49839 DPT=443 SYN"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "26925ffb50571fab1bdcd579de70fd82fe71f658d206bae6d628a98f6f1e634b",
+   "title": "Port scan alert triage",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "benign:multi",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "Feb 18 12:09:26 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.96 DST=172.20.4.104 LEN=60 TTL=49 PROTO=TCP SPT=53554 DPT=22 SYN"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "35caaa7932daf6ade8c75835ccbc95692265da711ece479c28886dcb0fd477c1",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "benign:multi"
+   ],
+   "firstLine": "Sep 22 09:17:09 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.123 DST=172.20.4.189 LEN=60 TTL=49 PROTO=TCP SPT=45910 DPT=3389 SYN"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "328c376c62d98a043dce49ac2aa6cf6319123a5e73fca8280fe3a36674997764",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "benign:multi"
+   ],
+   "firstLine": "Feb 19 14:08:18 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.92 DST=172.20.4.144 LEN=60 TTL=128 PROTO=TCP SPT=51248 DPT=443 SYN"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "26890ae7f3cef4e3cb58aedb2d448af3bc87eaae187da72d9726fa8daaf3e09d",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "benign:multi",
+    "respond:single"
+   ],
+   "firstLine": "2025-02-19T14:08:19Z ids-01 alert: port probe sequence src=172.20.4.43 dst=172.20.4.49 dport=80"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "3f5a8b86e85a7f1e3caac4fced0fd442feb427a6bcb4ff3ab36a14c6742f9ffc",
+   "title": "Scanning activity in firewall logs",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "pcap:single",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "Jul  4 15:55:59 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.10 DST=10.10.20.208 LEN=60 TTL=54 PROTO=TCP SPT=57484 DPT=143 SYN"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "84d6a6d71e89abe77bcd58e1a9d316c835250467e03ed7de18060661172adeee",
+   "title": "Scanning activity in firewall logs",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "pcap:single",
+    "activepassive:dropdown",
+    "respond:single"
+   ],
+   "firstLine": "Feb 24 15:56:41 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.99 DST=10.10.20.200 LEN=60 TTL=52 PROTO=TCP SPT=50167 DPT=3389 SYN"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "4b47806cca5c4762ed2161e6d4396e0a11b080cff11ac4929c4a9784d239f18a",
+   "title": "Scanning activity in firewall logs",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "activepassive:dropdown",
+    "respond:single"
+   ],
+   "firstLine": "Feb 24 15:56:41 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.99 DST=10.10.20.200 LEN=60 TTL=51 PROTO=TCP SPT=35459 DPT=3389 SYN"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "b301dec48b11795e79bc9104a1405a19666c20222bf35af8397d74215638b2b9",
+   "title": "Reconnaissance detection",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single"
+   ],
+   "firstLine": "Jul 25 12:59:01 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.215 DST=10.40.12.237 LEN=60 TTL=54 PROTO=TCP SPT=53636 DPT=53 SYN"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "fa6e8402bb548591a79057ac005dcfe1e7400a6e8bf2d2593d5dd7e289f43e58",
+   "title": "Reconnaissance detection",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "benign:multi"
+   ],
+   "firstLine": "Dec 15 15:58:53 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=10.40.12.247 DST=10.40.12.249 LEN=60 TTL=128 PROTO=TCP SPT=50610 DPT=443 SYN"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "1fc69597602c2f9208ef65cdd2552c9489bb23deb7010b021355fecce3347fcc",
+   "title": "Reconnaissance detection",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "pcap:single",
+    "benign:multi",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "Dec 15 15:58:53 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=10.40.12.38 DST=10.40.12.25 LEN=60 TTL=64 PROTO=TCP SPT=46869 DPT=443 SYN"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "fd767736c3dbdf693bcbd378cae1a660a9ccb53f8bdb0362bd2cc7d8cffe1b4a",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "activepassive:dropdown"
+   ],
+   "firstLine": "Oct 20 08:32:47 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=203.0.113.234 DST=192.168.50.230 LEN=60 TTL=47 PROTO=TCP SPT=58082 DPT=135 SYN"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "281ac42bbb555e32de43d7335968abcd56e5e312482e011f03ba6f2e88356308",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "activepassive:dropdown",
+    "respond:single"
+   ],
+   "firstLine": "Sep  4 12:46:37 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=192.168.50.133 DST=192.168.50.142 LEN=60 TTL=128 PROTO=TCP SPT=34448 DPT=443 SYN"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "8c0fd8be59e1fb03c898ba090385ee42f39253f49ff252a7c18e8abb22a09c70",
+   "title": "Who is probing the servers?",
+   "tasks": [
+    "source:single",
+    "shape:single",
+    "reached:single",
+    "benign:multi",
+    "activepassive:dropdown",
+    "respond:single"
+   ],
+   "firstLine": "Sep  4 12:46:37 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=192.168.50.133 DST=192.168.50.116 LEN=60 TTL=64 PROTO=TCP SPT=45809 DPT=80 SYN"
+  }
+ ]
+}

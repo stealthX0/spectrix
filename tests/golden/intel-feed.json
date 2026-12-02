@@ -1,0 +1,216 @@
+{
+ "id": "intel-feed",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "6e694843a30980eaebb0693c96f8e3ec123a68c904aa55e1eab4713b85ced7f2",
+   "title": "IOC feed triage",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "types:dropdown"
+   ],
+   "firstLine": "data-check.test                                                   domain  High        2025-02-23  C2"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "e4fea5ffabaf80099ae0891176c86b1a3a13adb0d9e6ca4be10d6f20d2f37240",
+   "title": "IOC feed triage",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown"
+   ],
+   "firstLine": "data-check.test                                                   domain  High        2025-02-06  C2"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "f77214fd24864a8813fa6d723cc4d07e3b4c469e0d266a1914f29d1a3a38b696",
+   "title": "IOC feed triage",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "1e6764fe25c0d5fb32c0a288d0a5f6d16f8b4d88d37bf7aa5b1bdf23ebeff434  sha256  High        2025-06-05  loader"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "ce8fabfc14080e18b7af0c8cbff1c2faf96f3eacbb54d0fa7bcd1e0f00416192",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single"
+   ],
+   "firstLine": "203.0.113.189                                                     ipv4    Medium      2025-01-05  C2"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "3a1e121de88dbf987e859e8d4c197185e71f2ae3374b5b4eb3c8480bc060ab53",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown"
+   ],
+   "firstLine": "files-relay.invalid                                               domain  High        2024-03-22  C2"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "3c7df02528e88183c47cf6e7ad4d5eca6aee668ff4cca2e9aa0b5be1f215cb2d",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "27927d5b0caebbe2918ae356ed056a49d4a6dad6dc753592c4bf931ca804cae4  sha256  High        2025-01-25  loader"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "1730d487177ac4b5277d5f40d06f2de4a13a3fa1e0588020bcc3e1607905f29a",
+   "title": "What should we block?",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "203.0.113.3                                                       ipv4    High        2025-03-09  C2"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "b890544cd9b14395e02f1ce13e94bb2415c51a4bea07e136b085d5339ef0b5ef",
+   "title": "What should we block?",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "203.0.113.3                                                       ipv4    High        2025-03-09  C2"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "f77ec98519322adfb494851c636609aac41f12c8fa49d9651d1539e011fa2125",
+   "title": "What should we block?",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "auth-hub.test                                                     domain  High        2025-02-16  C2"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "0cc7c9a27f7e78750abf94b23806f69f6f2f224eb42f2eb07e78deb626cd90e3",
+   "title": "Indicators to action",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single"
+   ],
+   "firstLine": "203.0.113.230                                                     ipv4    Medium      2025-08-17  scanner"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "9458c077ad3b70eeac194f34405c129f651737c42f7d1228d1931acfaa7ed3ec",
+   "title": "Indicators to action",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown"
+   ],
+   "firstLine": "203.0.113.230                                                     ipv4    Medium      2025-08-17  scanner"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "cbebf065ed6a9ec7ad15bcfe6f557760644109b36b29b95c43262f3cd1fbcc0b",
+   "title": "Indicators to action",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "192.0.2.122                                                       ipv4    High        2025-07-04  C2"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "780d16aba8c503c3cf823a2372989bd89e3832b957c89e5f687d9a9dfff9d22d",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "tlp:single",
+    "sources:dropdown"
+   ],
+   "firstLine": "d291b747f9d4e3a31153995fcaffdf7f1156ad4c81ac9aab542d5348ecfc004e  sha256  High        2024-12-29  loader"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "1b43d37f97965e284aeb6dc680249c511e21f4c725e4711e84a9d2f60287ce59",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "192.0.2.6                                                         ipv4    High        2025-01-01  C2"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "186f9c05acb31cd2e011ee301baaa6ae43a31d368382f7c5e4d41127d2d3eb2e",
+   "title": "Threat intel feed review",
+   "tasks": [
+    "block:multi",
+    "host:single",
+    "pyramid:order",
+    "tlp:single",
+    "types:dropdown",
+    "sources:dropdown"
+   ],
+   "firstLine": "198.51.100.206                                                    ipv4    Medium      2025-08-12  shared hosting / CDN"
+  }
+ ]
+}

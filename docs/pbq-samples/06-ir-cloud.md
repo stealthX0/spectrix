@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Cloud account takeover
 
-Code: `ir-cloud@5/20251/2` · template ir-cloud@5 · variant far-lagos · self-check: passed
+Code: `ir-cloud@6/20251/2` · template ir-cloud@6 · variant far-lagos · self-check: passed
 
 A user said mail they never saw was answered from their account. Larkspur County Services has staff in several offices and some on travel this week.
 
@@ -26,7 +26,7 @@ A user said mail they never saw was answered from their account. Larkspur County
 17  2025-03-03T12:20:28Z  grace.olsen    198.51.100.48   London, GB     Chat          Success (MFA)
 ```
 
-## Exhibit B: Audit log for viktor.nguyen (UTC)
+## Exhibit B: Tenant audit log for the account under review (UTC)
 
 ```text
  1  time                  ip              action
@@ -65,11 +65,11 @@ Which account shows impossible travel that nothing in Exhibit C explains?
 
 **Key:** viktor.nguyen
 
-**Why:** About 9600 km in under two hours is impossible by any transport, and neither address is a documented egress point. The MFA denials just before the success point to push fatigue.
+**Why:** About 9600 km in 43 minutes is far faster than any commercial flight, and neither address is a documented egress point. The MFA denials just before the success point to push fatigue.
 
 **Per option / row:**
 - jonas.silva: jonas.silva’s second location is a documented egress point in Exhibit C.
-- viktor.nguyen: Correct: viktor.nguyen signs in from Chicago, US and then from Lagos, NG, about 9600 km away, within the hour.
+- viktor.nguyen: Correct: viktor.nguyen signs in from Chicago, US and then from Lagos, NG, about 9600 km away, 43 minutes later.
 - grace.olsen: grace.olsen only signs in from the London, GB office.
 - dana.nguyen: dana.nguyen only signs in from the Madrid, ES office.
 

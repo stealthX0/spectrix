@@ -42,7 +42,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const decoys = f.int(k.falsePositives[0], k.falsePositives[1]);
-  const products = f.sample(PRODUCTS, 8);
+  const products = f.sample(PRODUCTS, 9);
   const nRemote = f.int(1, 2);
   const fs: Finding[] = [];
   // Spread of ratings (otherwise no finding is ever Low and Medium answers most rating rows): remote findings are
@@ -52,14 +52,15 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   for (let i = 0; i < nRemote; i++) fs.push({ id: '', product: products[fs.length], v: { AV: 'N', AC: f.pick(['L', 'H'] as const), PR: 'N', UI: 'N', S: 'U', ...(f.chance(0.5) ? full : cia(f)) }, role: 'remote' });
   // The scope-changed finding is one of the AV:N look-alikes when there are any; otherwise adjacent.
   fs.push({ id: '', product: products[fs.length], v: decoys > 0 ? { AV: 'N', AC: 'L', PR: 'L', UI: 'R', S: 'C', C: 'L', I: 'L', A: 'N' } : { AV: 'A', AC: 'L', PR: 'N', UI: 'N', S: 'C', ...cia(f) }, role: 'scope' });
-  for (let i = 1; i < decoys; i++) fs.push({ id: '', product: products[fs.length], v: f.chance(0.5) ? { AV: 'N', AC: 'L', PR: 'L', UI: 'N', S: 'U', ...cia(f) } : { AV: 'N', AC: 'L', PR: 'N', UI: 'R', S: 'U', ...cia(f) }, role: 'decoy' });
+  // L2/L3 add one more look-alike row (AV:N but needs an account or a click) so reading tasks need a scan of the table.
+  for (let i = 1; i < decoys + (level >= 2 ? 1 : 0); i++) fs.push({ id: '', product: products[fs.length], v: f.chance(0.5) ? { AV: 'N', AC: 'L', PR: 'L', UI: 'N', S: 'U', ...cia(f) } : { AV: 'N', AC: 'L', PR: 'N', UI: 'R', S: 'U', ...cia(f) }, role: 'decoy' });
   fs.push({ id: '', product: products[fs.length], v: { AV: 'L', AC: f.pick(['L', 'H'] as const), PR: 'L', UI: 'N', S: 'U', ...cia(f) }, role: 'local' });
   fs.push({ id: '', product: products[fs.length], v: { AV: 'P', AC: 'L', PR: 'N', UI: 'N', S: 'U', ...(f.chance(0.5) ? lowOne() : cia(f)) }, role: 'phys' });
   const shuffled = f.shuffle(fs).map((x, i) => ({ ...x, id: `F-${i + 1}` }));
   const adv: CvssVector = { AV: f.pick(['N', 'N', 'A', 'L'] as const), AC: f.pick(['L', 'H'] as const), PR: f.pick(['N', 'L', 'H'] as const), UI: f.pick(['N', 'R'] as const), S: f.pick(['U', 'U', 'C'] as const), C: f.pick(['H', 'L', 'N'] as const), I: f.pick(['H', 'L', 'N'] as const), A: f.pick(['H', 'L', 'N'] as const) };
   if (adv.C === 'N' && adv.I === 'N' && adv.A === 'N') adv.A = 'H';
   const nRows = level === 1 ? 5 : level === 2 ? 6 : 8;
-  return { advisory: adv, advProduct: products[7], advId: `VA-${f.int(1000, 9999)}`, findings: shuffled, rows: f.sample([...METRICS], nRows).sort((a, b) => METRICS.indexOf(a) - METRICS.indexOf(b)), level, org: core?.org ?? f.pick(['Pinecrest University', 'Calder Freight', 'Meridian Retail Group', 'Larkspur County Services']), decoys };
+  return { advisory: adv, advProduct: products[8], advId: `VA-${f.int(1000, 9999)}`, findings: shuffled, rows: f.sample([...METRICS], nRows).sort((a, b) => METRICS.indexOf(a) - METRICS.indexOf(b)), level, org: core?.org ?? f.pick(['Pinecrest University', 'Calder Freight', 'Meridian Retail Group', 'Larkspur County Services']), decoys };
 }
 
 const spaced = (v: CvssVector) => METRICS.map((m) => `${m}:${v[m]}`).join(' ');

@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Incident metrics review
 
-Code: `ir-metrics@4/20251/2` · template ir-metrics@4 · variant fp-2 · self-check: passed
+Code: `ir-metrics@5/20251/2` · template ir-metrics@5 · variant fp-2 · self-check: passed
 
 You are checking the incident tracker before the monthly report. Pinecrest University must notify a regulator when customer data is exposed.
 

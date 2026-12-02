@@ -1,0 +1,216 @@
+{
+ "id": "web-attacks",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "7cb21c45b086a35d32870d1fd8abc070577e66c0b773680539f924116114d3dc",
+   "title": "Attacks against shop.example.com",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "sources:multi"
+   ],
+   "firstLine": "198.51.100.159 - - [19/Feb/2025:15:25:55 +0000] \"GET /products.php?id=30 HTTP/1.1\" 200 5216 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)\""
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "e1b420802c8d654f0dc2cd0163fcc3028a87f17ef42a0352f502757ddec76722",
+   "title": "Attacks against shop.example.com",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi"
+   ],
+   "firstLine": "198.51.100.186 - - [19/Feb/2025:15:30:33 +0000] \"GET / HTTP/1.1\" 200 8576 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "8132b8d13ed11d78fe6a612df25101a2235ab2832f89db6d522decceaae9ac35",
+   "title": "Attacks against portal.example.org",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "198.51.100.33 - - [19/Feb/2025:16:57:00 +0200] \"GET / HTTP/1.1\" 200 8203 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "16907d12e774ccb955027e8598df888a4eeaf7bbfca73f34e1b945008c7032a4",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single"
+   ],
+   "firstLine": "198.51.100.81 - - [04/Apr/2025:13:13:16 +0000] \"GET /products.php?id=19 HTTP/1.1\" 200 5446 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)\""
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "1ca69a4fca9ddcaf309c2339125a291f24448d45444c335307223caad31289d5",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi"
+   ],
+   "firstLine": "203.0.113.240 - - [04/Apr/2025:13:18:48 +0000] \"GET /products.php?id=7%27 HTTP/1.1\" 500 561 \"-\" \"sqlmap/1.7.2\""
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "7f48fb288a800edb1c54bdd3f5feac4856a9fe48a79200686696193ea0e0d23c",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "172.20.4.238 - - [04/Apr/2025:12:57:25 +0000] \"GET /admin/ HTTP/1.1\" 404 1308 \"-\" \"internal-vuln-scanner/4.2\""
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "93fd7e797559a496adedc6a5678c3707dbcf6ca8afeb385ded38770771eeef1d",
+   "title": "WAF alerts on the storefront",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "192.0.2.175 - - [27/Oct/2025:15:45:14 +0000] \"GET /products.php?id=8 HTTP/1.1\" 200 5310 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)\""
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "d97529a43e6e360db4fff93c05680e22ef297fb3949620abe889f42d1dfc03ce",
+   "title": "WAF alerts on the storefront",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "192.0.2.175 - - [27/Oct/2025:15:17:22 +0000] \"GET /products.php?id=59 HTTP/1.1\" 200 5234 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)\""
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "ad96dd2b2c21691fb0b9b3391c711559eb55e43021263ad9722ef3e0723b6ae8",
+   "title": "WAF alerts on the storefront",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "192.0.2.175 - - [27/Oct/2025:16:15:33 +0100] \"GET /search?q=tent HTTP/1.1\" 200 3299 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "61c2bc0f957c137704585f481bb83e9224aa65fbff80a57f75217228c0028997",
+   "title": "Injection attempts on the web app",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single"
+   ],
+   "firstLine": "192.0.2.62 - - [22/May/2025:07:50:50 +0000] \"GET /download.php?file=manual-x2.pdf HTTP/1.1\" 200 261819 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "2fee433d402bac755fbc2b554ed4038d8c54c5a05da01ae5c8ec035d091b0913",
+   "title": "Injection attempts on the web app",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi"
+   ],
+   "firstLine": "203.0.113.49 - - [22/May/2025:08:08:18 +0000] \"GET /products.php?id=7%27 HTTP/1.1\" 500 573 \"-\" \"sqlmap/1.7.2\""
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "e605588c286ae6cbebaec2603da9e75bbec8dbe10462169f7ced2c58267d5875",
+   "title": "Injection attempts on the web app",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "192.0.2.62 - - [22/May/2025:02:47:06 -0500] \"GET /products.php?id=6 HTTP/1.1\" 200 4985 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "ad7590ddf0390a338b8f3fd1d6fa31e1c194eecd4de081f01b693e508724359d",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "fix:single",
+    "xss:single"
+   ],
+   "firstLine": "198.51.100.132 - - [03/Feb/2025:08:13:49 +0000] \"GET /download.php?file=manual-x2.pdf HTTP/1.1\" 200 246899 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5)\""
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "fd5a77ffdfb3711f17571a14da2fdea052bb74eb026f66d78a8317da69e05561",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "198.51.100.132 - - [03/Feb/2025:08:07:21 +0000] \"GET / HTTP/1.1\" 200 8426 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "9bd9878fd1b1861472c9e5789be8c900c0dfc0a0b8867fb3bfb9f2c4b18d7789",
+   "title": "Suspicious requests in the access log",
+   "tasks": [
+    "sqli:single",
+    "classify:dropdown",
+    "trav:single",
+    "fix:single",
+    "sources:multi",
+    "xss:single"
+   ],
+   "firstLine": "198.51.100.132 - - [03/Feb/2025:02:59:17 -0500] \"GET / HTTP/1.1\" 200 8325 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)\""
+  }
+ ]
+}

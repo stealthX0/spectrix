@@ -1,0 +1,216 @@
+{
+ "id": "intel-actor",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "843bd18ebc03dcdb23e1c4fea5369ab0f9aaf078ca991d2611e55499d9da05f0",
+   "title": "Threat actor profiling",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "hunt:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "72a6177f6f5c85fba9a6674444195ef49f971e6f6efb4b53d4e274dc9fefc5aa",
+   "title": "Threat actor profiling",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "6108e99d0030ef7a1d3a43e02563eb1aa3f9b283f313c84b2e7574be24897618",
+   "title": "Threat actor profiling",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "f882ebe99172829f374be8b02739e8a0931fce97a674cbad61c65f2e86abc744",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order"
+   ],
+   "firstLine": "I-3: A public proof-of-concept was run unchanged against the VPN, with the tool’s default user agent; every attempt failed on a patched system."
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "95c4ba78a405ee99624c6a33edf0a3367fe92f31392afe9902d4c7b070167467",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single"
+   ],
+   "firstLine": "I-3: A public proof-of-concept was run unchanged against the VPN, with the tool’s default user agent; every attempt failed on a patched system."
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "571f187915aa08a06ca161d641bb4359d2e1d3ac04ad36fa05165aca0e396dee",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: A public proof-of-concept was run unchanged against the VPN, with the tool’s default user agent; every attempt failed on a patched system."
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "60bc2a43fdd3be24dc619411e1cec0bceb24f5d8fbb2dccce29977ab5ac5d0d5",
+   "title": "Who is behind it?",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "1dd960a1e00db5eab4059859f9e15038681920e39c6672a8ef3db0a2559e171c",
+   "title": "Who is behind it?",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "98690854b7a95bb6088c6491277b729777dd74d4be7ce99830305c63a30a7c71",
+   "title": "Who is behind it?",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: Staff names and emails were dumped on a paste site with a statement opposing the company’s environmental record."
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "ffcc29c6933b098696095f5e3aa8f65db78789c4a811ce4169efe37878c5c7a5",
+   "title": "Sector threat briefing review",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order"
+   ],
+   "firstLine": "I-3: Months of quiet access to engineering shares with a custom implant never seen before; bid documents for a defense contract were copied; no ransom, no public claim."
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "da053ad6f62ac8c53beb1614a5fce975719dfc9c86a5e7f70b295abecd4faecb",
+   "title": "Sector threat briefing review",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single"
+   ],
+   "firstLine": "I-3: Months of quiet access to engineering shares with a custom implant never seen before; bid documents for a defense contract were copied; no ransom, no public claim."
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "250f22033556625b97513ed000d425ff07ad2c22e3a3b93e345fe6fa61609761",
+   "title": "Sector threat briefing review",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: Months of quiet access to engineering shares with a custom implant never seen before; bid documents for a defense contract were copied; no ransom, no public claim."
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "5ec0b82f40696719a7b5de1399616f06d72092e783f95779818ee17ed011da37",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "capability:order",
+    "detect:single"
+   ],
+   "firstLine": "I-3: A supplier’s mailbox was taken over and used to change bank details on invoices; the money went to mule accounts abroad."
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "cc3a3d4c20e4d9e32e485e65787d826679b3ebbd3de9e65b76f3c6b8716bf4eb",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: A supplier’s mailbox was taken over and used to change bank details on invoices; the money went to mule accounts abroad."
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "f39d5600f1cf1a284ed494e354e84f26dffacd5a2ce17c1405d613700a7b94c6",
+   "title": "Actors, motives and insider risk",
+   "tasks": [
+    "actors:dropdown",
+    "motive:single",
+    "insider:multi",
+    "capability:order",
+    "hunt:single",
+    "detect:single"
+   ],
+   "firstLine": "I-3: A supplier’s mailbox was taken over and used to change bank details on invoices; the money went to mule accounts abroad."
+  }
+ ]
+}

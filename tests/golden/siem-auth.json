@@ -1,0 +1,216 @@
+{
+ "id": "siem-auth",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "66d99b74e4bbdeb084d96b1d8a725bd2afe746288995a1de0a2eda23423de8f9",
+   "title": "Authentication anomaly on SRV-RDS-01",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-12 08:07:23  SRV-RDS-01  4624       quinn.olsen    192.168.50.76           3"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "b1ee6fba2fa5e759e2ed2b95186d7f5b10cf710222c327483d5e93cb05c97d26",
+   "title": "Authentication anomaly on SRV-RDS-01",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-12 08:11:49  SRV-RDS-01  4624       grace.nguyen   192.168.50.104          10"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "88d63d7efb5e408308ca0237afc0ac956e8f02ed9782b7bc116b8cd5c67fbdc2",
+   "title": "Authentication anomaly on SRV-RDS-01",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "time:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-12 08:01:18  SRV-RDS-01  4624       grace.nguyen    192.168.50.104          10"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "28d18009cc7e54a67f4259002cd8df366e1fa5f9866fa0794637c0a921d477b4",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "time:single"
+   ],
+   "firstLine": "2025-01-20 08:18:50  SRV-RDS-08  4624       nadia.novak    172.20.4.11             3"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "91e4b6372ccc037069d64a34fafbc0c339b76ec8b717e5cb6cd4071bcb3ef634",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "time:single"
+   ],
+   "firstLine": "2025-01-20 08:18:50  SRV-RDS-08  4624       nadia.novak    192.0.2.158             10"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "d0a354a9788a61e966386372115d749a11319049a95d116300cbea68052e9c30",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "time:single",
+    "post:multi"
+   ],
+   "firstLine": "2025-01-20 08:11:22  SRV-RDS-08  4624       ben.rahman     172.20.4.50             10"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "ca80c1908410ff0e2e675e6a3221bc2120d753a763175603b87c7d03578956aa",
+   "title": "Repeated logon failures on vpn-07",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "Oct  2 09:10:26 vpn-07 sshd[5226]: Failed password for zoe.duarte from 172.18.22.202 port 40259 ssh2"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "264e10a6c00348514bfe600383e7ee79b3af6a698c6935cfd3caef0d58ddc9cc",
+   "title": "Repeated logon failures on vpn-07",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "next:single",
+    "class:dropdown",
+    "post:multi"
+   ],
+   "firstLine": "Oct  2 08:44:14 vpn-07 sshd[3654]: Failed password for sam.mensah from 172.18.22.42 port 40370 ssh2"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "ecfca53781938621cdf17caf4daf83c53ebe89f9e4975fcd2ed45dd60039a668",
+   "title": "Repeated logon failures on vpn-07",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "class:dropdown",
+    "post:multi"
+   ],
+   "firstLine": "Oct  2 08:40:41 vpn-07 sshd[3441]: Accepted password for sam.mensah from 172.18.22.42 port 40481 ssh2"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "36169ea33579541d9c55f5dd88629e389b4eae0ead491430c8b9c180b8c1f3ae",
+   "title": "Logon burst on jump-05",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single"
+   ],
+   "firstLine": "Mar 19 12:33:20 jump-05 sshd[4600]: Failed password for invalid user admin from 198.51.100.240 port 40000 ssh2"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "57c38ab1ee36af0962643b7ffe0333da2a28fb5ebdeea13482757fb50d92c140",
+   "title": "Logon burst on jump-05",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "time:single"
+   ],
+   "firstLine": "Mar 19 12:29:23 jump-05 sshd[4363]: Accepted publickey for viktor.castillo from 10.40.12.193 port 40555 ssh2"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "4ec0dd72657cd8b92b2ba45df335afa2071ab47de4504638505ca91701ba65cb",
+   "title": "Logon burst on jump-05",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "next:single",
+    "time:single",
+    "class:dropdown"
+   ],
+   "firstLine": "Mar 19 12:07:27 jump-05 sshd[3047]: Accepted password for viktor.brennan from 10.40.12.239 port 40629 ssh2"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "e409a29f7cd1f5d7620585cf4433edeab7f01ccb207557f8808866978c707d7f",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-03 11:57:28  SRV-RDS-08  4624       wen.rahman       172.20.4.227            10"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "42dfeac4df840da3e7fa4595e30c9972d3a029a6b6ade99844fa8ac5d9f75983",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "class:dropdown",
+    "post:multi"
+   ],
+   "firstLine": "2025-02-03 12:00:07  SRV-RDS-08  4624       dana.nguyen      172.20.4.230            3"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "ba9acdb40018187c2ccebf1070d50bd2e5c7b7b39eead574819a763cfd118ef6",
+   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "tasks": [
+    "src:single",
+    "tech:single",
+    "acct:single",
+    "time:single",
+    "class:dropdown",
+    "post:multi"
+   ],
+   "firstLine": "2025-02-03 11:59:33  SRV-RDS-08  4624       wen.rahman       172.20.4.227            3"
+  }
+ ]
+}

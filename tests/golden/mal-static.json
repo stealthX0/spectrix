@@ -1,0 +1,216 @@
+{
+ "id": "mal-static",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "35fb510b1e24c3bd8d048fce2bd634734df0e045a9b0bfd6537e1548609c0e27",
+   "title": "Attachment and static analysis",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "hunt:single"
+   ],
+   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "f8c77f266f77cb447b01fec1b83dd9ced36c44bfe75178eb51fb5554e58d1083",
+   "title": "Attachment and static analysis",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single"
+   ],
+   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "2ecd75fd51f2a795f96b622528049183398e6236f8463bad32ec66d001e3f469",
+   "title": "Attachment and static analysis",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "ea85084a1d72825fbf3a95a3997c15bf39b983b87de245a8bf9e77e08f34aa80",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi"
+   ],
+   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "45f285bbfc1e03a847e338c48d3ede88ae61b00977be471b41128f9c63d24f15",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single"
+   ],
+   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "f4d7fcb6e066946cef54216fecaee3a39ec160d5e7742a17f49e30b0d3759cb3",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "6817d6a0639363b227c25910fd7a5840ee12f1797ee0d8648d92fb721fbe946c",
+   "title": "What is this file really?",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "f2470bb18ceb7d5db58838e0c4089e038be176e0d1b7fc9ac8f16b81454e3368",
+   "title": "What is this file really?",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "c0217b7865ede183b3f803cca15e0f6f4303c668e4d059187a88dca1550147e3",
+   "title": "What is this file really?",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "d66426d6a1fa21c8d9004f8ba12039713057cbb3409c249f08de497c465f6abb",
+   "title": "Magic bytes, imports and strings",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi"
+   ],
+   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "38e6b7f4eb671bdbc56f2fb880b53bb2e2c51fd5937bbb21c87eba1e6dab2387",
+   "title": "Magic bytes, imports and strings",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single"
+   ],
+   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "04ba4695666b17d7b297566cbe6799dacc7ea710ad889ce8e1e7bc9fce882f29",
+   "title": "Magic bytes, imports and strings",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "a53ea3206821f3fcaf46f6ccf8bcc0661f172a9d60d6260f11a795e91869d1d2",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "iocs:multi",
+    "dynamic:single"
+   ],
+   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "687a0f6394267d24e1b699855ed086e7de344c9b95243f46e53d31f4f4efe2c3",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "c4dc13f7b05124d30f0b636a1e36a5a9d70de99e4c1203bb94eb862e2eb81c40",
+   "title": "Static triage of a suspicious attachment",
+   "tasks": [
+    "disguised:single",
+    "packed:single",
+    "caps:multi",
+    "iocs:multi",
+    "hunt:single",
+    "dynamic:single"
+   ],
+   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+  }
+ ]
+}

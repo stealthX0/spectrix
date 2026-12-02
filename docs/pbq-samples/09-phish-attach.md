@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Malicious attachments review
 
-Code: `phish-attach@4/20251/2` · template phish-attach@4 · variant tech-zip-iso-smuggle · self-check: passed
+Code: `phish-attach@5/20251/2` · template phish-attach@5 · variant tech-zip-iso-smuggle · self-check: passed
 
 The mail team asked which flagged attachments need action. Meridian Retail Group finance staff exchange macro workbooks every month.
 
@@ -42,7 +42,7 @@ The mail team asked which flagged attachments need action. Meridian Retail Group
 
 ## Task 1 (multi, 1 pt, Malicious attachment techniques)
 
-Which attachments are malicious? Select 3.
+Which attachments should be treated as malicious? Select 3.
 
 - Policy_Update.iso
 - Travel_Itinerary.html
@@ -54,10 +54,10 @@ Which attachments are malicious? Select 3.
 **Why:** Each malicious attachment hides or delivers executable content: an executable behind a second extension, script that builds a file in the browser, an unscannable archive with its password in the body, a disk image with a shortcut, or an unsigned macro.
 
 **Per option / row:**
-- Policy_Update.iso: Correct: iso image containing policy_update.lnk that runs powershell.exe -w hidden, from an unknown external sender.
-- Travel_Itinerary.html: Travel_Itinerary.html matches an approved exception in Exhibit C: html with inline styles and text only.
-- E-Ticket.zip: Correct: zip, aes encrypted, cannot be scanned, from an unknown external sender.
-- Invoice_7731.html: Correct: html with script that decodes a base64 blob and saves invoice_7731.iso in the browser, from an unknown external sender.
+- Policy_Update.iso: Correct: ISO image containing Policy_Update.lnk that runs powershell.exe -w hidden, from an external sender no exception covers.
+- Travel_Itinerary.html: Travel_Itinerary.html matches an approved exception in Exhibit C (sender and content): HTML with inline styles and text only.
+- E-Ticket.zip: Correct: ZIP, AES encrypted, cannot be scanned, from an external sender no exception covers.
+- Invoice_7731.html: Correct: HTML with script that decodes a base64 blob and saves Invoice_7731.iso in the browser, from an external sender no exception covers.
 
 **Hints:** 1) Read Exhibit B for what each file really is. 2) Check senders against the exceptions in Exhibit C.
 
@@ -83,12 +83,12 @@ Choices:
 
 **Key:** Policy_Update.iso -> Disk image hiding a shortcut; Invoice_7731.html -> HTML smuggling; E-Ticket.zip -> Encrypted archive to dodge scanning
 
-**Why:** Each technique gets past a different control: double extensions fool users, smuggling builds the file past the gateway, encrypted archives cannot be scanned, disk images drop the internet mark, and macros abuse a trusted application.
+**Why:** Each technique gets past a different control: double extensions fool users, smuggling builds the file in the browser after the gateway, encrypted archives cannot be scanned, disk images were used to keep the Mark-of-the-Web off the files inside (unpatched Windows), and macros abuse a trusted application.
 
 **Per option / row:**
-- Policy_Update.iso: Policy_Update.iso: disk image hiding a shortcut (iso image containing policy_update.lnk that runs powershell.exe -w hidden).
-- Invoice_7731.html: Invoice_7731.html: html smuggling (html with script that decodes a base64 blob and saves invoice_7731.iso in the browser).
-- E-Ticket.zip: E-Ticket.zip: encrypted archive to dodge scanning (zip, aes encrypted, cannot be scanned).
+- Policy_Update.iso: Policy_Update.iso: disk image hiding a shortcut (ISO image containing Policy_Update.lnk that runs powershell.exe -w hidden).
+- Invoice_7731.html: Invoice_7731.html: html smuggling (HTML with script that decodes a base64 blob and saves Invoice_7731.iso in the browser).
+- E-Ticket.zip: E-Ticket.zip: encrypted archive to dodge scanning (ZIP, AES encrypted, cannot be scanned).
 
 **Hints:** 1) What does the analysis say is inside? 2) Which trick explains why the gateway delivered it?
 
@@ -144,7 +144,7 @@ How should an analyst inspect a suspicious HTML attachment?
 
 **Takeaway:** Inspect active content as text, in isolation.
 
-Evidence: B:3
+Evidence: B:3,8
 
 ## Walkthrough
 

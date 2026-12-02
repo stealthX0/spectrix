@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Attachment and static analysis
 
-Code: `mal-static@3/20251/2` · template mal-static@3 · variant docx-packed · self-check: passed
+Code: `mal-static@4/20251/2` · template mal-static@4 · variant docx-packed · self-check: passed
 
 The SOC asked you to triage a sample before anyone runs it. Arcadia Software hunts across endpoints with its EDR’s file search.
 
@@ -15,7 +15,7 @@ The SOC asked you to triage a sample before anyone runs it. Arcadia Software hun
  6  policy_update.docx    491 KB  4D 5A 90 00 03 00 00 00
 ```
 
-## Exhibit B: Static analysis of policy_update.docx
+## Exhibit B: Static analysis of the quarantined sample
 
 ```text
  1  SHA256: 5af7c1101e9233a40f7368e82edd3ee34a843d1e41b2f47483cf1569bf814aac
@@ -23,7 +23,7 @@ The SOC asked you to triage a sample before anyone runs it. Arcadia Software hun
  3    UPX0  0 KB  entropy 0.00 (empty on disk; filled at run time)
  4    UPX1  417 KB  entropy 7.97
  5    .rsrc  4 KB  entropy 3.04
- 6  Imports in the file as shipped: LoadLibraryA, GetProcAddress (2 functions)
+ 6  Imports in the file as shipped: LoadLibraryA, GetProcAddress, VirtualProtect, ExitProcess (4 functions)
  7  APIs resolved at run time in the sandbox: GetDC, BitBlt, CloseHandle, Sleep, CheckRemoteDebuggerPresent, GetModuleHandleA, IsDebuggerPresent, InternetOpenUrlA, HttpSendRequestA
  8  Strings of interest:
  9    "This program cannot be run in DOS mode."
@@ -60,26 +60,26 @@ Evidence: A:6
 
 ## Task 2 (single, 1 pt, Static malware analysis)
 
-Is policy_update.docx packed?
+Is the sample analysed in Exhibit B packed?
 
 - No: normal entropy and a full import table
-- Yes: near-8 entropy and only two imports
+- Yes: near-8 entropy and a tiny import table
 - It is a .NET assembly, so packing does not apply
 - Cannot tell without a code signature
 
-**Key:** Yes: near-8 entropy and only two imports
+**Key:** Yes: near-8 entropy and a tiny import table
 
-**Why:** Packed files have high-entropy (compressed or encrypted) sections and a tiny import table, because the real imports are resolved after unpacking at run time.
+**Why:** Packed files usually show high-entropy (compressed or encrypted) sections and a tiny import table, because the real imports are resolved after unpacking at run time. Section names such as UPX0/UPX1 point to the packer.
 
 **Per option / row:**
-- No: normal entropy and a full import table: The UPX1 section is close to 8 and the shipped import table has two functions: it is packed.
-- Yes: near-8 entropy and only two imports: Correct: an empty UPX0 section, a UPX1 section with entropy close to 8 and an import table of just LoadLibraryA and GetProcAddress mean the real code is compressed.
+- No: normal entropy and a full import table: The UPX1 section is close to 8 and the shipped import table holds only a few loader functions: it is packed.
+- Yes: near-8 entropy and a tiny import table: Correct: an empty UPX0 section, a UPX1 section with entropy close to 8 and a shipped import table of a few loader functions (LoadLibraryA, GetProcAddress, VirtualProtect) mean the real code is compressed.
 - It is a .NET assembly, so packing does not apply: Nothing in Exhibit B points to .NET, and .NET files can be packed too.
 - Cannot tell without a code signature: Signing says nothing about packing; entropy and imports do.
 
 **Hints:** 1) Look at the entropy values. 2) Compare the shipped imports with the ones resolved at run time.
 
-**Takeaway:** High entropy + tiny import table = packed.
+**Takeaway:** High entropy plus a tiny import table strongly suggests packing.
 
 Evidence: B:2,3,4,5,6
 
@@ -124,7 +124,7 @@ You now want to watch the sample run. What is the safest approach?
 **Why:** Dynamic analysis belongs in an isolated, instrumented environment that can be reverted. Public services may share the sample with others, including the attacker.
 
 **Per option / row:**
-- Open it on the file server to see what it touches: Never detonate a sample on production systems.
+- Open it on the file server to see what it touches: Detonating a sample on a production server risks infecting live data and other hosts.
 - Upload it to a public multi-scanner first: Public uploads can tip off the attacker and expose internal data in the sample.
 - Run it on an analyst laptop with Wi-Fi switched off: A work laptop holds credentials and data and can be reconnected by mistake.
 - Run it in an isolated sandbox VM: Correct: an isolated, disposable VM with monitoring keeps production safe and records behaviour.
@@ -138,6 +138,6 @@ Evidence: B:1
 ## Walkthrough
 
 1. policy_update.docx starts with MZ: an executable with a .docx name.
-2. An empty UPX0 section, UPX1 near entropy 8 and two shipped imports: packed.
+2. An empty UPX0 section, UPX1 near entropy 8 and a tiny shipped import table: packed.
 3. Capabilities from the run-time APIs: debugger detection, http communication, screen capture.
 4. Candidates lose points by listing kernel32.dll or a connectivity-check site as IOCs.

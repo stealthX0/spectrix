@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Threat actor profiling
 
-Code: `intel-actor@3/20251/2` · template intel-actor@3 · variant set-uinc · self-check: passed
+Code: `intel-actor@4/20251/2` · template intel-actor@4 · variant set-uinc · self-check: passed
 
 You are preparing a threat briefing and a hunt plan. Arcadia Software has staff at a head office and a branch in another time zone.
 
@@ -39,14 +39,14 @@ Choices:
 - Organized crime
 - Hacktivist
 - Insider threat
-- Unskilled attacker
+- Script kiddie
 
-**Key:** I-1 -> Unskilled attacker; I-2 -> Insider threat; I-3 -> Nation-state; I-4 -> Organized crime
+**Key:** I-1 -> Script kiddie; I-2 -> Insider threat; I-3 -> Nation-state; I-4 -> Organized crime
 
-**Why:** Actor types differ in motivation and capability: nation-states seek intelligence with bespoke tools and patience, organized crime seeks money, hacktivists want publicity for a cause, insiders abuse trusted access, and unskilled attackers run public tools as-is.
+**Why:** Actor types differ in motivation and capability: nation-states seek intelligence with bespoke tools and patience, organized crime seeks money, hacktivists want publicity for a cause, insiders abuse trusted access, and script kiddies run public tools as-is.
 
 **Per option / row:**
-- I-1: I-1 shows an unmodified public tool that failed against a patched system: unskilled attacker.
+- I-1: I-1 shows an unmodified public tool that failed against a patched system: script kiddie.
 - I-2: I-2 shows misuse of legitimate, trusted access: insider threat.
 - I-3: I-3 shows bespoke tools, long dwell time and theft of strategic information without any payment demand: nation-state.
 - I-4: I-4 shows a direct money motive and an organized operation: organized crime.
@@ -68,11 +68,11 @@ What was the most likely motivation behind I-2?
 
 **Key:** Revenge or grievance
 
-**Why:** Motivation is read from what the actor did and did not do: misuse of legitimate, trusted access.
+**Why:** Motivation is read from what the actor did and did not do: deliberate damage right after a disciplinary meeting.
 
 **Per option / row:**
 - Espionage: No strategic information was the aim here.
-- Revenge or grievance: Correct: I-2 shows misuse of legitimate, trusted access.
+- Revenge or grievance: Correct: in I-2, deliberate damage right after a disciplinary meeting.
 - Financial gain: Nothing here points to an attempt to make money.
 - Ideology or a cause: No cause was claimed or publicized.
 
@@ -86,51 +86,51 @@ Evidence: A:2
 
 Order these actor types by typical capability and resources, lowest first.
 
-- Unskilled attacker
+- Script kiddie
 - Organized crime
 - Hacktivist
 - Nation-state
 
-**Key:** Unskilled attacker > Hacktivist > Organized crime > Nation-state
+**Key:** Script kiddie > Hacktivist > Organized crime > Nation-state
 
-**Why:** Unskilled attackers run what they find; hacktivists usually use simple, visible attacks; organized crime is well resourced; nation-states have the most resources and patience.
+**Why:** Script kiddies run what they find; hacktivists usually use simple, visible attacks (capable groups exist, but this is the typical case); organized crime is well resourced; nation-states have the most resources and patience.
 
 **Per option / row:**
-- Unskilled attacker: Position 1: uses public tools with little skill.
+- Script kiddie: Position 1: uses public tools with little skill.
 - Hacktivist: Position 2: often relies on simple attacks such as defacement and DDoS.
 - Organized crime: Position 3: well funded, with specialist tools and services.
 - Nation-state: Position 4: state resources, bespoke tools and long-term operations.
 
 **Hints:** 1) Who writes their own tools? 2) Who runs public exploits unchanged?
 
-**Takeaway:** Unskilled < hacktivist < organized crime < nation-state.
+**Takeaway:** Typically: script kiddie < hacktivist < organized crime < nation-state.
 
 Evidence: A:1,2,3,4
 
 ## Task 4 (single, 1 pt, Pyramid of Pain)
 
-Which detection is most likely to keep working when Group 14 changes its infrastructure?
+Intel says Group 14 creates scheduled tasks named like updaters that launch HTTPS beacons. Which detection is most likely to keep working after the group changes its servers, domains and malware builds?
 
-- Alert on Office apps launching hidden PowerShell
-- Sinkhole the domain from the last Group 14 report
-- Block the group’s C2 address from last month’s report
-- Block the hash of the latest sample
+- Alert on new scheduled tasks that start HTTPS beacons
+- Sinkhole the C2 domain named in the last Group 14 report
+- Block the group’s C2 address from last month’s report at the firewall
+- Block the SHA-256 hash of the latest sample on every endpoint
 
-**Key:** Alert on Office apps launching hidden PowerShell
+**Key:** Alert on new scheduled tasks that start HTTPS beacons
 
 **Why:** Hashes, addresses and domains sit low on the Pyramid of Pain and change with each campaign. Behavioural detections cover the technique itself.
 
 **Per option / row:**
-- Alert on Office apps launching hidden PowerShell: Correct: it detects behaviour (a TTP), which the group cannot change as easily as servers or files.
-- Sinkhole the domain from the last Group 14 report: Domains are cheap to replace.
-- Block the group’s C2 address from last month’s report: New infrastructure means a new address; the block stops working.
-- Block the hash of the latest sample: A recompiled sample has a new hash.
+- Alert on new scheduled tasks that start HTTPS beacons: Correct: it detects behaviour (a TTP), which the group cannot change as easily as servers or files.
+- Sinkhole the C2 domain named in the last Group 14 report: Domains are cheap to replace.
+- Block the group’s C2 address from last month’s report at the firewall: New infrastructure means a new address; the block stops working.
+- Block the SHA-256 hash of the latest sample on every endpoint: A recompiled sample has a new hash.
 
 **Hints:** 1) Which option does not depend on a specific server or file? 2) Think Pyramid of Pain.
 
 **Takeaway:** Detect behaviour to survive infrastructure changes.
 
-Evidence: A:1
+Evidence: none
 
 ## Walkthrough
 

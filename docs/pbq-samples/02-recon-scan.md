@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: Port scan alert triage
 
-Code: `recon-scan@3/20251/2` · template recon-scan@3 · variant horizontal-external · self-check: passed
+Code: `recon-scan@4/20251/2` · template recon-scan@4 · variant horizontal-external · self-check: passed
 
 A weekly review of dropped traffic turned up a cluster of probes. Meridian Retail Group backs up servers with agents that listen on a fixed port.
 
@@ -38,7 +38,7 @@ A weekly review of dropped traffic turned up a cluster of probes. Meridian Retai
  6  172.20.4.159, 172.20.4.41  Staff workstations
 ```
 
-## Exhibit C: Packet capture on the server segment: tcpdump -nn host 172.20.4.99 (UTC)
+## Exhibit C: Packet capture on the server segment, filtered to one server (tcpdump -nn, UTC)
 
 ```text
  1  11:09:38.000942 IP 172.20.4.159.63575 > 172.20.4.99.443: Flags [S], seq 2389776232, win 64240, options [mss 1460], length 0
@@ -130,7 +130,7 @@ Evidence: A:2,12,13,14,15
 
 ## Task 4 (single, 1 pt, Detecting port scans)
 
-What is the best next step?
+What is the best next step for the scanning source?
 
 - Block 198.51.100.166 at the edge; check the open service
 - Close the alert: scans are routine background noise

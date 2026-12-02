@@ -1,0 +1,216 @@
+{
+ "id": "siem-beacon",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "d1b3d69592358fc9d3327910201d73dc6c907837d36093eec74e8d46d2f2f875",
+   "title": "Suspected C2 beaconing",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "exfil:single"
+   ],
+   "firstLine": "2025-09-01 11:07:41  fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "37721db7caa1c095e0ebd4bfb3d4a88a1109dae8ed9bba52e18c944319b6e109",
+   "title": "Suspected C2 beaconing",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "exfil:single"
+   ],
+   "firstLine": "2025-09-01 11:07:41  fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "f02eeeed6cc655df471aa7cf122db043214103f9f3dcdae149bc8b6c22707b96",
+   "title": "Suspected C2 beaconing",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "signal:single",
+    "exfil:single"
+   ],
+   "firstLine": "2025-09-01T11:07:41Z       fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "dea132f7458204a99065cd1a80b61c8978c392014e8f822f50f1f484a6bee3ba",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "signal:single"
+   ],
+   "firstLine": "2025-08-05 13:45:08  fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "23edbc8770e1f7842febc3c0a2b14659ad7210d88d9cb466d0f04b0730d0e876",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "signal:single"
+   ],
+   "firstLine": "2025-08-05 13:45:08  fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "21e4cfe91507435f4dbe6dc41c1d7c51c9f4289ac938c283e2c6ddf6bd2537b6",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "signal:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-08-05T13:45:08Z       fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "36f31cc4d498ca37e8d91e22abaec5e8cc2fcc7f45d3db05420f3116bb5d96a3",
+   "title": "Periodic outbound connections",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "benign:multi",
+    "exfil:single"
+   ],
+   "firstLine": "2025-02-12 15:30:07  fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "7ea0e8ce7269a52f09f5c8763095b81eba4d3bb2d9dad87101c89c0af994082a",
+   "title": "Periodic outbound connections",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "benign:multi",
+    "exfil:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-02-12 15:30:07  fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "f382849c9f5829a746cf0635c31bbef85b37c865b8cb1e48ddffae684f0f33b4",
+   "title": "Periodic outbound connections",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "exfil:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-02-12T15:30:07Z       fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "2b9dd2555eb3d9b6136f7a474da4cde6bae0b3af03ae9cb123035fcb82d55bac",
+   "title": "Flow log anomaly review",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi"
+   ],
+   "firstLine": "2025-06-16 12:56:32  fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "c174e55a60f06ea4a02015e2b6bb8b7cd8802e963e51032f2d3bff980e8fe5a8",
+   "title": "Flow log anomaly review",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "signal:single"
+   ],
+   "firstLine": "2025-06-16 12:56:32  fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "35bd423128ed050f601c1e0d13ad0ae08d24b6953d6db690f1d016598c768c28",
+   "title": "Flow log anomaly review",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "benign:multi",
+    "signal:single",
+    "exfil:single"
+   ],
+   "firstLine": "2025-06-16T12:56:32Z       fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "4dd26ce1d3e0bff26823004a4a7aecb35146945cb0cd9d1a5efd00fa8fab4364",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "exfil:single"
+   ],
+   "firstLine": "2025-05-05 14:41:07  fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "75881a73676cbf4f1e298aa3c238c767f058b5dfe6235ad9a079d5f4e54b0885",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "exfil:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-05-05 14:41:07  fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "4255a0eaa632b7490b94e72a0e487adc6934d214226651c2870044a8f010aaa6",
+   "title": "Threat hunt: regular check-ins",
+   "tasks": [
+    "host:single",
+    "interval:single",
+    "block:single",
+    "signal:single",
+    "exfil:single",
+    "respond:single"
+   ],
+   "firstLine": "2025-05-05T14:41:07Z       fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+  }
+ ]
+}

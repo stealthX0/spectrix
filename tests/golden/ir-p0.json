@@ -1,0 +1,216 @@
+{
+ "id": "ir-p0",
+ "version": 6,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "8411407b8329654bcbb15cee8e2f3a6bfc5b39502d95327d07b1bc47e7f83755",
+   "title": "Multi-host intrusion: find Patient Zero",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "custody:single"
+   ],
+   "firstLine": "2025-11-07T09:08:12Z  WS-FIN-189  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "8ba77445e16be8d357c7269efef125a94a301c037a0342e55ec5e87403ab6d36",
+   "title": "Multi-host intrusion: find Patient Zero",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single"
+   ],
+   "firstLine": "2025-04-10T07:18:44Z  WS-LEG-137  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "edf1e54a535f935290af5e951e79463848bb7c8e56d6d062e23c95ca9d30a84c",
+   "title": "Multi-host intrusion: find Patient Zero",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-09-22T03:19:11-04:00  WS-OPS-189  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "327be751d313c2e44c73455f73e00184b6a1cb80c4d97b2474699bef6039ecfd",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order"
+   ],
+   "firstLine": "2025-02-13T13:31:33Z  WS-OPS-112  User dana.haddad opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "752febb50c37f271a10400f1cf25bc25c07b3b0b479200abee055ceae92879e8",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single"
+   ],
+   "firstLine": "2025-06-17T12:02:47Z  WS-ENG-072  PsExec used by it.admin under change CHG-2291 (approved)"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "5f9506591378dade1f3a0fbbc1148d2ee2e1a3e963efec95c269b596161c872f",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-01-17T04:15:19-05:00  WS-OPS-174  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "96fe3aa1cd8211904b13705e0ce487e87c52646c282fc9a96a0b0672c14a0581",
+   "title": "EDR alerts across several workstations",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-06-12T07:22:28Z  WS-HR-043   Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "fdc8a2fc7a2445402544ae874169509b34748ab1a2e256835658012abfa9947a",
+   "title": "EDR alerts across several workstations",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-06-02T11:10:42Z  WS-LEG-043  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "74c7c6617c2b8c348b7c6bb97621829989be53d9001a4956e41e1698e3bf6d9e",
+   "title": "EDR alerts across several workstations",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-12-03T06:54:30-05:00  WS-LEG-043  User lena.okafor opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "a6c10dcab03c471cb4c939538fb9541ab4ed2d421a35f0f691cf5a25eda7b101",
+   "title": "Containment and evidence handling",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order"
+   ],
+   "firstLine": "2025-01-22T10:36:29Z  WS-OPS-198  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "073df02d94b494871c1846dbeae43784ed6b3c5f3b1873ad50bb2ce3dd4792a7",
+   "title": "Containment and evidence handling",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single"
+   ],
+   "firstLine": "2025-11-13T10:54:08Z  WS-OPS-062  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "fddee21639efb71892cae3816ae5d64aa18c781f83e76653025ceb937a61cbf4",
+   "title": "Containment and evidence handling",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-11-11T07:00:24-05:00  WS-LEG-014  PsExec used by it.admin under change CHG-2291 (approved)"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "dce62000501b43bf6d6a4532b08b7be844a86b5ead6d8792728267031222810d",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "volatility:order",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-09-24T12:50:29Z  WS-ENG-126  User yusuf.adeyemi opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "321958ffe0090513cacadb54dd218c543addb5e58abcfb50f4c609f195972db2",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-12-16T14:08:55Z  WS-HR-191   Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "50c706f1b3bbd879c8501d6c5e855ff2c73043128ddf71e5ea82449a50537498",
+   "title": "Incident response coordination",
+   "tasks": [
+    "p0:single",
+    "contain:single",
+    "sequence:order",
+    "volatility:order",
+    "custody:single",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-02-11T03:26:29-05:00  WS-SAL-126  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Segmentation design review
 
-Code: `fw-segment@3/20251/2` · template fw-segment@3 · variant place-db · self-check: passed
+Code: `fw-segment@4/20251/2` · template fw-segment@4 · variant place-db · self-check: passed
 
 The network team wants a second opinion on the zone design. Pinecrest University requires all server administration to go through a jump host.
 
@@ -55,7 +55,7 @@ The network team wants a second opinion on the zone design. Pinecrest University
 
 ## Task 1 (hotspot, 1 pt, Network segmentation)
 
-Click the zone where a new database server for the customer app should go.
+Click the zone where a new SQL Server instance, queried only by the application servers, should go.
 
 - DMZ
 - App tier
@@ -65,20 +65,20 @@ Click the zone where a new database server for the customer app should go.
 
 **Key:** Database tier
 
-**Why:** Databases belong in the innermost tier, reachable only from the app servers that use them, so that no exposed system can query them directly.
+**Why:** Data stores belong in the innermost tier, reachable only from the app servers that use them, so that no exposed system can query them directly.
 
 **Per option / row:**
-- DMZ: The DMZ is exposed to the internet; a database belongs deeper inside.
-- App tier: The app tier holds application servers and is not reachable from the internet.
-- Database tier: Correct: databases go in the database tier, reachable only from the app tier.
-- User LAN: Servers never belong on the user LAN with staff devices.
+- DMZ: The DMZ is exposed to the internet; a data store belongs deeper inside.
+- App tier: The DMZ can reach the app tier, so data placed there loses the layer that separates it from the web servers.
+- Database tier: Correct: the database tier is reachable only from the app tier on TCP 1433.
+- User LAN: Production servers do not belong on the user LAN with staff devices; any compromised PC could reach them.
 - Management: The management zone is for admin tools such as the jump host, not production services.
 
-**Hints:** 1) Which zones may the internet reach in Exhibit B? 2) Which zone may reach the database tier?
+**Hints:** 1) Which zones may the internet reach in Exhibit B? 2) Which zone pair and port in Exhibit B matches who must call the new server?
 
 **Takeaway:** Exposed services in the DMZ; data in the innermost tier.
 
-Evidence: B:3,5
+Evidence: B:3,4,5
 
 ## Task 2 (dropdown, 1 pt, Network segmentation)
 
@@ -137,7 +137,7 @@ Evidence: B:7,8,9
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 
-A new detection flagged several flows into server zones. Which flagged flows are approved? Select 2.
+Before tuning a new detection for flows into server zones, you review the zone pairs below. Which both appear in Exhibit C and are approved by Exhibit B? Select 2.
 
 - App tier → Database tier TCP 1433
 - Management → DMZ UDP 161
@@ -149,9 +149,9 @@ A new detection flagged several flows into server zones. Which flagged flows are
 **Why:** Database connections from the app tier, admin protocols from the jump host and SNMP from monitoring all look like attacks out of context, but the design approves them.
 
 **Per option / row:**
-- App tier → Database tier TCP 1433: Exhibit C shows no App tier → Database tier TCP 1433 flow this week.
-- Management → DMZ UDP 161: Correct: Exhibit B approves Management → DMZ UDP 161 (snmp monitoring).
-- Management → Database tier TCP 3389: Correct: Exhibit B approves Management → Database tier TCP 3389 (admin access via the jump host).
+- App tier → Database tier TCP 1433: Exhibit B would approve it, but Exhibit C shows no App tier → Database tier TCP 1433 flow this week.
+- Management → DMZ UDP 161: Correct: Exhibit B approves Management → DMZ UDP 161 (purpose: SNMP monitoring).
+- Management → Database tier TCP 3389: Correct: Exhibit B approves Management → Database tier TCP 3389 (purpose: Admin access via the jump host).
 - Guest Wi-Fi → User LAN TCP 445: No line in Exhibit B covers this flow.
 
 **Hints:** 1) Map each flagged flow to a line in Exhibit B. 2) Confirm the flow really appears in Exhibit C.

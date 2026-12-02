@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: IOC feed triage
 
-Code: `intel-feed@4/20251/2` · template intel-feed@4 · variant tlp-green · self-check: passed
+Code: `intel-feed@5/20251/2` · template intel-feed@5 · variant tlp-green · self-check: passed
 
 You are reviewing the intel team’s feed policy with a new analyst. Northwind Health shares intelligence with clients only where TLP allows.
 
@@ -20,17 +20,17 @@ You are reviewing the intel team’s feed policy with a new analyst. Northwind H
 ## Exhibit B: Web proxy log (UTC)
 
 ```text
- 1  2025-06-09T10:31:00Z proxy01 client=WS-ENG-075 CONNECT mail-docs.invalid:443 status=200
- 2  2025-06-09T10:37:39Z proxy01 client=WS-FIN-007 CONNECT acct-relay.test:443 status=200
- 3  2025-06-09T10:51:31Z proxy01 client=WS-MKT-130 CONNECT data-drive.test:443 status=200
- 4  2025-06-09T10:54:46Z proxy01 client=WS-ENG-075 CONNECT acct-update.example:443 status=200
- 5  2025-06-09T10:56:39Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
- 6  2025-06-09T10:57:36Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
- 7  2025-06-09T10:58:25Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
- 8  2025-06-09T11:02:39Z proxy01 client=WS-ENG-075 CONNECT sync-box.invalid:443 status=200
- 9  2025-06-09T11:16:13Z proxy01 client=WS-FIN-053 CONNECT cdn-box.example:443 status=200
-10  2025-06-09T11:34:39Z proxy01 client=WS-MKT-130 CONNECT auth-docs.test:443 status=200
-11  2025-06-09T11:34:41Z proxy01 client=WS-FIN-053 CONNECT update-hub.invalid:443 status=200
+ 1  2025-06-09T10:18:07Z proxy01 client=WS-MKT-130 CONNECT acct-relay.test:443 status=200
+ 2  2025-06-09T10:22:50Z proxy01 client=WS-OPS-061 CONNECT data-box.invalid:443 status=200
+ 3  2025-06-09T10:56:39Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 4  2025-06-09T10:57:36Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 5  2025-06-09T10:58:25Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 6  2025-06-09T11:02:39Z proxy01 client=WS-ENG-075 CONNECT sync-box.invalid:443 status=200
+ 7  2025-06-09T11:05:07Z proxy01 client=WS-OPS-061 CONNECT secure-metrics.test:443 status=200
+ 8  2025-06-09T11:14:22Z proxy01 client=WS-FIN-007 CONNECT cdn-portal.test:443 status=200
+ 9  2025-06-09T11:25:02Z proxy01 client=WS-FIN-007 CONNECT mail-metrics.test:443 status=200
+10  2025-06-09T11:34:39Z proxy01 client=WS-ENG-075 CONNECT update-center.example:443 status=200
+11  2025-06-09T11:34:41Z proxy01 client=WS-FIN-053 CONNECT static.example.com:443 status=200
 ```
 
 ## Exhibit C: Feed policy and sharing note
@@ -95,11 +95,11 @@ Which host contacted an indicator that the policy says to block?
 
 **Takeaway:** A sighting matters when the indicator is actionable.
 
-Evidence: B:5,6,7
+Evidence: B:3,4,5
 
 ## Task 3 (single, 1 pt, Traffic Light Protocol (TLP 2.0))
 
-Who may you share the analyst report with?
+Under TLP 2.0, who may you share the analyst report described in Exhibit C with?
 
 - Only within your own organization
 - Only the people who received it directly
@@ -127,7 +127,7 @@ Evidence: C:5
 Classify each intelligence source.
 
 Rows:
-- A sector ISAC bulletin shared with members
+- A members-only alert from your industry’s sharing and analysis center
 - A security researcher’s public blog post
 - Indicators taken from your own incident tickets
 - A paid vendor feed with analyst notes
@@ -138,12 +138,12 @@ Choices:
 - Commercial
 - Internal
 
-**Key:** A sector ISAC bulletin shared with members -> Information-sharing community (ISAC); A security researcher’s public blog post -> Open source; Indicators taken from your own incident tickets -> Internal; A paid vendor feed with analyst notes -> Commercial
+**Key:** A members-only alert from your industry’s sharing and analysis center -> Information-sharing community (ISAC); A security researcher’s public blog post -> Open source; Indicators taken from your own incident tickets -> Internal; A paid vendor feed with analyst notes -> Commercial
 
 **Why:** Open-source intelligence is public; ISACs share within a trusted sector; commercial feeds are paid; internal intelligence comes from your own incidents and telemetry and is often the most relevant.
 
 **Per option / row:**
-- A sector ISAC bulletin shared with members: Shared among members of a sector community: ISAC.
+- A members-only alert from your industry’s sharing and analysis center: Shared among members of a sector community: ISAC.
 - A security researcher’s public blog post: Publicly available to anyone, so “a security researcher’s public blog post” is open source.
 - Indicators taken from your own incident tickets: Produced from your own environment: internal.
 - A paid vendor feed with analyst notes: Bought from a vendor: commercial.
@@ -152,7 +152,7 @@ Choices:
 
 **Takeaway:** Know the source type: it affects trust, cost and sharing rules.
 
-Evidence: A:1
+Evidence: none
 
 ## Walkthrough
 
