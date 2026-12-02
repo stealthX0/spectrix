@@ -8,7 +8,7 @@ import { cells } from '../../engines/log';
 import { nmapGrepable, nmapNormal, parseNmapGrepable, parseNmapNormal, type Port, type ScanHost } from '../../engines/net';
 import { PRIVATE_NETS, distinct } from '../../engines/pools';
 import type { Streams } from '../../rng';
-import { joinList, table } from '../../text';
+import { joinList, table, withArticle } from '../../text';
 import { choiceByLabel } from '../../solverView';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single, type Opt } from '../helpers';
@@ -63,14 +63,21 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const rogue = { hostIdx: rogueHost, port: f.pick(ROGUES) };
   hosts[rogueHost].ports = [...hosts[rogueHost].ports, rogue.port];
   const nDecoy = f.int(k.falsePositives[0], k.falsePositives[1]);
-  const decoyHosts = f.sample(hosts.map((_, i) => i).filter((i) => i !== rogueHost), nDecoy);
+  // Unusual-but-approved ports go to servers first; a printer only gets one when no other host is left, and then the
+  // embedded web console on 8080 (DECOYS[0]) rather than a database.
+  const isPrn = (i: number) => hosts[i].role === 'printer';
+  const pool = hosts.map((_, i) => i).filter((i) => i !== rogueHost);
+  const picked = f.sample(pool.filter((i) => !isPrn(i)), Math.min(nDecoy, pool.filter((i) => !isPrn(i)).length));
+  const decoyHosts = picked.length < nDecoy ? [...pool.filter(isPrn), ...picked].slice(0, nDecoy) : picked;
   const decoys = decoyHosts.map((hi, j) => ({ hostIdx: hi, port: DECOYS[j] }));
   for (const d of decoys) { hosts[d.hostIdx].ports = [...hosts[d.hostIdx].ports, d.port]; hosts[d.hostIdx].approved.push(`${d.port.port}/${d.port.proto}`); }
   const webIdx = hosts.findIndex((h) => h.role === 'web' || h.role === 'mail');
   // Every PBQ has a filtered port on a host shown in normal output (never the last host, which is grepable at L3).
   const fh = hosts.slice(0, -1).find((h) => h.ports.some((p) => p.state === 'filtered')) ?? hosts[0];
   if (!fh.ports.some((p) => p.state === 'filtered')) {
-    const port = [3389, 22, 443].find((x) => !fh.ports.some((p) => p.port === x))!;
+    // A filtered management port that fits the host: RDP on Windows roles, SSH or HTTPS elsewhere.
+    const prefs = ['file', 'db', 'ws'].includes(fh.role) ? [3389, 443, 22] : [22, 443, 3389];
+    const port = prefs.find((x) => !fh.ports.some((p) => p.port === x))!;
     fh.ports.push(P(port, 'tcp', '', 'filtered'));
   }
   return { hosts, rogue, decoys, net, level, org: core?.org ?? f.pick(['Pinecrest University', 'Hollis Manufacturing', 'Northwind Health', 'Larkspur County Services']), oldBannerIdx: webIdx };
@@ -137,7 +144,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const db = fa.hosts.find((h) => h.role === 'db')!;
   const others = fa.hosts.filter((h) => h !== db).slice(0, 3);
   tasks.push(single({ ...tag, id: 'db', exhibitRefs: refs, concept: 'nmap-reading', prompt: 'Based on the scan output alone, which host is the database server?',
-    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of a ${ROLE_LABEL[h.role]}.` })),
+    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of ${withArticle(ROLE_LABEL[h.role])}.` })),
     correct: `h-${db.ip}`,
     reason: `Port 1433/tcp with the service ms-sql-s and a SQL Server version banner identifies ${db.ip} as the database server. Read the open ports and VERSION column, not the hostname.`,
     takeaway: 'Identify roles from open ports and version banners.',
@@ -173,7 +180,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const repChoices = REP_CHOICES;
   const repRows = insecure.filter((x, i, arr) => arr.findIndex((y) => y.p.port === x.p.port) === i).slice(0, 4);
   if (repRows.length >= 2) tasks.push(rowsTask('dropdown', { ...tag, id: 'replace', exhibitRefs: refs, concept: 'insecure-protocols', prompt: 'Choose the secure replacement for each insecure service.', choices: repChoices,
-    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: svcLabel(x), correct: repId(x.p.port), why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${REPLACEMENT[x.p.port]}: ${x.p.port === 445 ? 'SMBv3 adds signing and encryption' : portInfo(x.p.port)?.insecure}.` })),
+    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: svcLabel(x), correct: repId(x.p.port), why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${REPLACEMENT[x.p.port]}: ${x.p.port === 445 ? 'SMBv1 is deprecated and lacks the protections of SMB 2 and 3 (SMB 3 adds encryption)' : portInfo(x.p.port)?.insecure}.` })),
     reason: 'Each clear-text protocol has an encrypted, authenticated successor: SSH for Telnet, SFTP/FTPS for FTP and TFTP, SNMPv3 with authentication and privacy, and SMBv3 instead of SMBv1.',
     takeaway: 'Replace, do not just filter, clear-text management protocols.',
     hints: ['Think about which protocol encrypts the same job.', 'SNMP has a version with authentication and privacy.'],
@@ -264,7 +271,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

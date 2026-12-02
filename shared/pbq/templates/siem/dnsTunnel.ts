@@ -47,7 +47,8 @@ const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 function label(n: Rng, len: number, enc: 'hex' | 'b32'): string {
   let s = '';
   for (let i = 0; i < len; i++) s += enc === 'hex' ? n.int(0, 15).toString(16) : B32[n.int(0, 31)];
-  return /^\d/.test(s) ? `a${s.slice(1)}` : s;
+  // Labels start with a letter (hostname rules), drawn from the label's own alphabet.
+  return /^\d/.test(s) ? `${(enc === 'hex' ? 'abcdef' : 'abcdefghijklmnopqrstuvwxyz')[n.int(0, enc === 'hex' ? 5 : 25)]}${s.slice(1)}` : s;
 }
 
 interface Q { t: number; seq: number; res: 'hq' | 'branch'; ip: string; q: string; type: string; rcode: string; kind: string }
@@ -94,7 +95,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     if (d === 'rep') return `${h.ip} sends long hashed names, but only to the documented reputation service ${fa.rep}.`;
     if (d === 'tele') return `${h.ip}’s hashed subdomains go to the approved telemetry domain.`;
     if (d === 'probe') return `${h.ip}’s random names are the browser start-up check: three quick NXDOMAIN lookups.`;
-    return `${h.ip} only resolves ordinary, documented web names.`;
+    return `${h.ip} makes no lookups with long encoded labels; its queries are ordinary short web names.`;
   };
   tasks.push(single({ ...tag, id: 'host', exhibitRefs: ['A', 'B'], concept: 'dns-tunneling', prompt: 'Which host is most likely tunneling data over DNS?',
     options: fa.hosts.map((h, i) => ({ id: `h-${h.ip}`, text: `${h.name} (${h.ip})`, why: i === fa.tun ? `Correct: ${h.ip} sends a stream of long, unique, random-looking names under ${fa.domain}, an undocumented domain.` : why(h) })),
@@ -127,13 +128,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: 'Which characteristics of the suspect queries indicate tunneling? Select 3.',
     options: [
       { id: 's-len', text: 'Labels of 36+ random-looking characters', why: 'Correct: data is encoded into the labels, so they are long and high-entropy.' },
-      { id: 's-uniq', text: 'Every query name is different', why: 'Correct: each query carries a new chunk of data, so names never repeat (no caching).' },
-      { id: 's-type', text: `${tooLong} record type requested`, why: `Correct: ${tooLong} answers can carry data back, which is why tunnels prefer them over plain A lookups.` },
-      { id: 's-port', text: 'The queries use UDP port 53', why: 'All DNS uses port 53; it does not separate tunneling from normal lookups.' },
+      { id: 's-uniq', text: 'Every query name is different', why: 'Correct: each query carries a new chunk of data, so names do not repeat and the resolver cannot answer from its cache.' },
+      { id: 's-type', text: `${tooLong} record type requested`, why: `Correct: ${tooLong} answers can carry more data back than an A record, which is why many tunneling tools use them.` },
+      { id: 's-port', text: 'The queries use UDP port 53', why: 'Ordinary DNS lookups use port 53 too, so the port does not separate tunneling from normal lookups.' },
       { id: 's-rcode', text: 'The responses return NOERROR', why: 'Most normal lookups succeed with NOERROR too.' },
       { id: 's-res', text: 'They go through the internal resolver', why: 'Every client in Exhibit A uses the internal resolvers.' },
     ], correct: ['s-len', 's-uniq', 's-type'],
-    reason: 'Tunneling tools split data into encoded chunks, so names are long, random and never repeat, and they ask for record types that return data. Port, rcode and the resolver used are the same for normal traffic.',
+    reason: 'Tunneling tools split data into encoded chunks, so names are long, random and do not repeat, and they often ask for record types that can carry data back (TXT, NULL, CNAME). Port, rcode and the resolver used are the same for normal traffic.',
     takeaway: 'Label length, uniqueness and record type are the DNS tunneling tells.',
     hints: ['Which properties differ from the ordinary web lookups?', 'Port 53 is common to every row.'],
     evidence: [ev('A', tl)], plausible: ['s-rcode'] }, o));
@@ -155,7 +156,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     { re: '^[a-z0-9]{36,}$', why: 'With $ straight after the label it only matches single-label names, and every suspect query has a domain after the label.' },
     { re: `^${esc(fa.domain)}$`, why: `Only the bare name ${fa.domain} would match; every suspect query has a long label in front of it.` },
     { re: `\\.${tld}$`, why: `Every name ending in .${tld} matches, not just the suspect domain.` },
-    { re: `^[a-z]{36,}\\.${esc(fa.domain)}$`, why: 'Letters only: the encoded labels also contain digits, so most suspect queries are missed.' },
+    { re: `^[a-z]{36,}\\.${esc(fa.domain)}$`, why: 'Letters only: the encoded labels also contain digits, so suspect queries are missed.' },
     { re: `^[a-f0-9]{36,}\\.${esc(fa.domain)}$`, why: 'Hex digits only (a-f, 0-9): labels with other letters are missed.' },
     { re: `^[a-z0-9]{36,}\\.${esc(fa.domain)}\\.$`, why: 'The log shows names without a trailing root dot, so the final \\.$ matches nothing.' },
     { re: `^[a-z0-9]{20,}\\.(${esc(fa.domain)}|${esc(fa.rep)})$`, why: `The alternation adds ${fa.rep}, the documented reputation service, whose hashed labels would then raise alerts.` },
@@ -277,7 +278,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 3, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  id: 'siem-dns', version: 4, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
   concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -60,7 +60,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const seen = () => fa.base - n.int(10, 400) * 86_400_000;
   const R: Rec[] = [
     ...fa.normal.map((s, i) => ({ host: fq(s), type: 'A' as const, value: `${fa.net}.${octs[i]}`, status: 'resolves' as const, src: n.pick(['CT log', 'Passive DNS'] as const), seen: seen(), kind: 'normal' })),
-    ...fa.shadow.map((s, i) => ({ host: fq(s), type: 'A' as const, value: `${fa.net}.${octs[fa.normal.length + i]}`, status: 'resolves' as const, src: 'CT log' as const, seen: seen(), kind: 'shadow' })),
+    ...fa.shadow.map((s, i) => ({ host: fq(s), type: 'A' as const, value: `${fa.net}.${octs[fa.normal.length + i]}`, status: 'resolves' as const, src: n.pick(['CT log', 'Passive DNS'] as const), seen: seen(), kind: 'shadow' })),
     { host: fq(fa.dangle), type: 'CNAME', value: `${fa.domain.split('.')[0]}-${fa.dangle}.${PROVIDER[fa.provider]}`, status: 'NXDOMAIN', src: 'Passive DNS', seen: seen(), kind: 'dangle' },
     ...fa.vendors.map((v) => ({ host: fq(VENDORS[v].sub), type: 'CNAME' as const, value: VENDORS[v].target, status: 'resolves' as const, src: n.pick(['CT log', 'Passive DNS'] as const), seen: seen(), kind: 'vendor' })),
   ];
@@ -85,7 +85,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     options: [
       { id: 't-dangle', text: dang.host, why: `Correct: its CNAME points to ${dang.value}, which no longer exists, and the inventory says the site was decommissioned.` },
       { id: 't-vendor', text: vend[0].host, why: 'Its CNAME target resolves and the vendor is documented, so the name is still claimed.' },
-      { id: 't-shadow', text: shadows[0].host, why: 'This is an undocumented A record that resolves to our own range: shadow IT, not a takeover.' },
+      { id: 't-shadow', text: shadows[0].host, why: 'This A record is missing from the inventory (shadow IT), but it resolves to a live address instead of pointing at an unclaimed third-party resource.' },
       { id: 't-normal', text: R[0].host, why: 'This production A record resolves and is in the inventory.' },
     ], correct: 't-dangle',
     reason: `A CNAME that points to a third-party resource that returns NXDOMAIN is dangling: anyone who registers ${dang.value} at the provider would serve content as ${dang.host}.`,
@@ -95,7 +95,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   tasks.push(multi({ ...tag, id: 'shadow', exhibitRefs: ['A', 'B'], concept: 'attack-surface', prompt: `Which discovered hostnames are missing from the asset inventory? Select ${shadows.length}.`,
     options: [
-      ...shadows.map((x) => ({ id: `s-${x.host}`, text: x.host, why: `Correct: ${x.host} has a certificate and resolves, but no inventory entry: shadow IT that nobody patches or monitors.` })),
+      ...shadows.map((x) => ({ id: `s-${x.host}`, text: x.host, why: `Correct: ${x.host} is publicly visible and resolves, but has no inventory entry: shadow IT that nobody may be patching or monitoring.` })),
       { id: 's-dangle', text: dang.host, why: 'It is in the inventory (as decommissioned); its problem is the leftover CNAME.' },
       { id: 's-vendor', text: vend[0].host, why: 'This vendor-hosted name is listed in the inventory.' },
       ...fa.normal.slice(0, 3 - shadows.length + 1).map((s) => ({ id: `s-n-${s}`, text: `${s}.${fa.domain}`, why: `${s}.${fa.domain} is listed as production in the inventory.` })),
@@ -198,7 +198,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 3, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,
