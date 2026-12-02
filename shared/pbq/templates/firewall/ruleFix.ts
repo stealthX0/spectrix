@@ -267,6 +267,13 @@ function solve(seg: SolverView): SolverResult {
     if (!choice) problems.push(`match: no choice reads "Rule ${rule.id}"`);
     return [row.id, choice ?? ''];
   })) };
+  // Every traffic-log verdict must be what the policy (first match) gives, not only the lines a task asks about.
+  C.lines.forEach((l, i) => {
+    const lm = /(ALLOW|DENY) TCP (\S+):\d+ -> (\S+):(\d+)$/.exec(l);
+    if (!lm) return;
+    const rule = firstMatch(rules, { src: lm[2], dst: lm[3], port: Number(lm[4]), proto: 'TCP' });
+    if ((rule?.action ?? 'DENY') !== lm[1]) problems.push(`log line ${i + 1} says ${lm[1]} but the policy gives ${rule ? `rule ${rule.id} ${rule.action}` : 'default deny'}`);
+  });
   const rt = t('reach');
   keys.reach = { ids: (rt.diagram?.nodes ?? []).filter((nd) => rt.options.some((op) => op.id === nd.id)).filter((nd) => firstMatch(rules, { src: /(\S+) \(staff zone\)/.exec(rt.prompt)![1], dst: nd.sub!, port: 443, proto: 'TCP' })?.action === 'ALLOW').map((nd) => nd.id) };
   return { keys, problems };

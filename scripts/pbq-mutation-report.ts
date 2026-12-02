@@ -29,8 +29,8 @@ Each mutant corrupts one thing in a generated PBQ and runs the same checks as th
 checks, independent solver on the redacted view). Caught = at least one problem reported.
 
 Kinds: **key** (stored answer changed), **ip** (an IP on an evidence line changed), **timestamp** (hour of an evidence
-line shifted), **status** (HTTP status on an evidence line flipped 200↔403), **rule** (a firewall rule number or an
-ALLOW/DENY verdict on an evidence line changed), **name** (a host id or user on an evidence line changed), **line** (an
+line shifted), **status** (HTTP status on an evidence line flipped 200↔403), **rule** (the ALLOW/DENY verdict of a firewall
+rule row or log line on an evidence line flipped), **name** (a host id or user on an evidence line changed), **line** (an
 evidence line replaced by a copy of a non-evidence line).
 
 **Overall: ${all.c}/${all.a} caught (${pct(all.c, all.a)}).** By kind: ${MUTATIONS.map((k) => `${k} ${pct(tot[k].c, tot[k].a)} (${tot[k].c}/${tot[k].a})`).join('; ')}.

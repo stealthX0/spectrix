@@ -79,7 +79,9 @@ function mutateLine(kind: MutationKind, line: string, pbq: GeneratedPbq, rng: Rn
     case 'rule': {
       const m = RULE.exec(line);
       if (!m) return null;
-      if (m[2]) return line.replace(RULE, `${m[1]}${Number(m[2]) + 5}${m[3]}`);
+      // A rule row: flip its verdict (renumbering a row that keeps its position changes nothing, since rules are
+      // evaluated in table order). A log line: flip the logged verdict.
+      if (m[2]) return line.replace(RULE, `${m[1]}${m[2]}${m[3].replace(/ALLOW|DENY|PERMIT|DROP|ACCEPT/, (v) => ({ ALLOW: 'DENY', DENY: 'ALLOW', PERMIT: 'DENY', DROP: 'ACCEPT', ACCEPT: 'DROP' } as Record<string, string>)[v])}`);
       const flip: Record<string, string> = { ALLOW: 'DENY', DENY: 'ALLOW', ACCEPT: 'DROP', DROP: 'ACCEPT' };
       return line.replace(RULE, flip[m[4]]);
     }
@@ -119,7 +121,7 @@ export function runMutant(tpl: PbqTemplate, seed: number, level: Level, kind: Mu
         break;
       }
       const next = mutateLine(kind, a.lines[i], pbq, rng);
-      if (next && next !== a.lines[i]) { detail = `${aid}:${i + 1}: ${a.lines[i].trim().slice(0, 70)} => ${next.trim().slice(0, 70)}`; a.lines[i] = next; break; }
+      if (next && next !== a.lines[i]) { detail = `${aid}:${i + 1}: ${a.lines[i].trim()} => ${next.trim()}`; a.lines[i] = next; break; }
     }
   }
   if (!detail) return { kind, applicable: false, caught: false, detail: 'no applicable line', code };
