@@ -15,11 +15,11 @@ import { ev, multi, single, terminalTask } from '../helpers';
 
 type Decoy = 'rep' | 'tele' | 'probe';
 type RType = 'TXT' | 'NULL' | 'CNAME';
-const REP = 'rep.avscan.example';
-const TELE = 'telemetry.example.net';
-interface Facts { hosts: { name: string; ip: string }[]; tun: number; domain: string; rtype: RType; enc: 'hex' | 'b32'; decoys: Decoy[]; base: number; offset: number; level: Level; org: string }
+/** Documented services that also put long, hashed labels in DNS (drawn per PBQ so the options are not fixed). */
+const REP_POOL = ['rep.avscan.example', 'filerep.secvendor.test', 'lookup.edr-cloud.example.net', 'hashcheck.av-intel.invalid'];
+const TELE_POOL = ['telemetry.example.net', 'diag.os-vendor.test', 'metrics.device-mgmt.example.com', 'events.mdm-cloud.example'];
+interface Facts { hosts: { name: string; ip: string }[]; tun: number; domain: string; rep: string; tele: string; web: string; rtype: RType; enc: 'hex' | 'b32'; decoys: Decoy[]; base: number; offset: number; level: Level; org: string }
 
-const DECOY_TEXT: Record<Decoy, string> = { rep: `lookups under ${REP}`, tele: `lookups under ${TELE}`, probe: 'random single-label lookups (NXDOMAIN)' };
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
@@ -29,7 +29,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const depts = f.sample(['FIN', 'HR', 'OPS', 'ENG', 'SAL', 'LEG', 'MKT'], 5);
   return {
     hosts: nums.map((x, i) => ({ name: `WS-${depts[i]}-${String(x).padStart(3, '0')}`, ip: `${net}.${x}` })),
-    tun: f.int(0, 4), domain: core?.c2Domain ?? f.pick(EXT_DOMAINS), rtype: f.pick<RType>(['TXT', 'NULL', 'CNAME']), enc: f.pick(['hex', 'b32'] as const),
+    tun: f.int(0, 4), domain: core?.c2Domain ?? f.pick(EXT_DOMAINS), rep: f.pick(REP_POOL), tele: f.pick(TELE_POOL), web: f.pick(BENIGN_DOMAINS), rtype: f.pick<RType>(['TXT', 'NULL', 'CNAME']), enc: f.pick(['hex', 'b32'] as const),
     decoys: f.sample<Decoy>(['rep', 'tele', 'probe'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300, 330]) : 0, level,
     org: core?.org ?? f.pick(['Brightwater Credit Union', 'Pinecrest University', 'Calder Freight', 'Northwind Health']),
@@ -61,8 +61,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   }
   const span = Math.max(60, Math.floor((t - fa.base) / SEC));
   const at = () => fa.base + n.int(0, span) * SEC;
-  if (fa.decoys.includes('rep')) for (let i = 0; i < 4; i++) Qs.push({ t: at(), seq: seq++, res: 'branch', ip: dh.rep.ip, q: `${label(n, 32, 'hex')}.${REP}`, type: 'A', rcode: 'NOERROR', kind: 'rep' });
-  if (fa.decoys.includes('tele')) for (let i = 0; i < 3; i++) Qs.push({ t: at(), seq: seq++, res: 'branch', ip: dh.tele.ip, q: `${label(n, n.int(20, 26), 'hex')}.${TELE}`, type: 'A', rcode: 'NOERROR', kind: 'tele' });
+  if (fa.decoys.includes('rep')) for (let i = 0; i < 4; i++) Qs.push({ t: at(), seq: seq++, res: 'branch', ip: dh.rep.ip, q: `${label(n, 32, 'hex')}.${fa.rep}`, type: 'A', rcode: 'NOERROR', kind: 'rep' });
+  if (fa.decoys.includes('tele')) for (let i = 0; i < 3; i++) Qs.push({ t: at(), seq: seq++, res: 'branch', ip: dh.tele.ip, q: `${label(n, n.int(20, 26), 'hex')}.${fa.tele}`, type: 'A', rcode: 'NOERROR', kind: 'tele' });
   if (fa.decoys.includes('probe')) { const t0 = at(); for (let i = 0; i < 3; i++) Qs.push({ t: t0 + i * SEC, seq: seq++, res: 'hq', ip: dh.probe.ip, q: label(n, n.int(7, 15), 'b32').replace(/\d/g, 'q'), type: 'A', rcode: 'NXDOMAIN', kind: 'probe' }); }
   const room = (level === 3 ? 36 : 30) - Qs.length;
   const nNoise = Math.max(2, Math.min(room, n.int(k.noise[0], k.noise[1])));
@@ -73,8 +73,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     lines: table(['time', 'resolver', 'client', 'query', 'type', 'rcode'], Qs.map((q) => [stamp(q), `dns-${q.res}`, q.ip, q.q, q.type, q.rcode])) };
   const B = { id: 'B', kind: 'table' as const, title: 'Hosts and documented DNS activity', source: 'Asset and service notes', lines: table(['Item', 'Note'], [
     ...fa.hosts.map((h) => [h.ip, `${h.name} (staff workstation)`]),
-    [REP, 'Endpoint protection file-reputation service: file hashes are sent as DNS labels'],
-    [TELE, 'Approved OS telemetry: hashed device IDs in subdomains'],
+    [fa.rep, 'Endpoint protection file-reputation service: file hashes are sent as DNS labels'],
+    [fa.tele, 'Approved OS telemetry: hashed device IDs in subdomains'],
     ['Single-label names', 'Browser start-up check: a few random names expected to fail (NXDOMAIN)'],
   ]) };
   const rowsOf = (pred: (q: Q) => boolean) => Qs.flatMap((q, i) => (pred(q) ? [i + 3] : []));
@@ -83,7 +83,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tasks = [];
   const why = (h: { name: string; ip: string }) => {
     const d = (Object.keys(dh) as Decoy[]).find((x) => dh[x] === h && fa.decoys.includes(x));
-    if (d === 'rep') return `${h.ip} sends long hashed names, but only to the documented reputation service ${REP}.`;
+    if (d === 'rep') return `${h.ip} sends long hashed names, but only to the documented reputation service ${fa.rep}.`;
     if (d === 'tele') return `${h.ip}’s hashed subdomains go to the approved telemetry domain.`;
     if (d === 'probe') return `${h.ip}’s random names are the browser start-up check: three quick NXDOMAIN lookups.`;
     return `${h.ip} only resolves ordinary, documented web names.`;
@@ -99,9 +99,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(single({ ...tag, id: 'domain', exhibitRefs: ['A', 'B'], concept: 'dns-tunneling', prompt: 'Which domain should be sinkholed on the internal resolver?',
     options: [
       { id: 'd-tun', text: fa.domain, why: 'Correct: the undocumented domain receiving the encoded labels.' },
-      { id: 'd-rep', text: REP, why: 'This is the documented reputation service; its long labels are file hashes, and blocking it breaks endpoint protection.' },
-      { id: 'd-tele', text: TELE, why: 'This approved telemetry domain is listed in Exhibit B.' },
-      { id: 'd-web', text: 'www.example.org', why: 'This is an ordinary web name with short labels; nothing is encoded in it.' },
+      { id: 'd-rep', text: fa.rep, why: 'This is the documented reputation service; its long labels are file hashes, and blocking it breaks endpoint protection.' },
+      { id: 'd-tele', text: fa.tele, why: 'This approved telemetry domain is listed in Exhibit B.' },
+      { id: 'd-web', text: fa.web, why: 'This is an ordinary web name with short labels; nothing is encoded in it.' },
     ], correct: 'd-tun',
     reason: `${fa.domain} is the only domain with many unique encoded labels that Exhibit B does not explain. Sinkholing it on the resolver cuts the channel for every host at once.`,
     takeaway: 'Sinkhole the tunnel domain, not documented services with long names.',
@@ -130,6 +130,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which properties differ from the ordinary web lookups?', 'Port 53 is common to every row.'],
     evidence: [ev('A', tl)], plausible: ['s-rcode'] }, o));
 
+  const DECOY_TEXT: Record<Decoy, string> = { rep: `lookups under ${fa.rep}`, tele: `lookups under ${fa.tele}`, probe: 'random single-label lookups (NXDOMAIN)' };
   const decoyList: Decoy[] = ['rep', 'tele', 'probe'];
   const present = decoyList.filter((d) => fa.decoys.includes(d));
   const absent = decoyList.filter((d) => !fa.decoys.includes(d));
@@ -219,7 +220,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 1, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  id: 'siem-dns', version: 2, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
   concepts: ['dns-tunneling', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,

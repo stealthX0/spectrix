@@ -192,7 +192,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 2, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
+  id: 'intel-attack', version: 3, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority'],
   variants: ['exfil', 'ransom'], provides: [], accepts: ['compromised-host'],
   drawFacts, build, solve,

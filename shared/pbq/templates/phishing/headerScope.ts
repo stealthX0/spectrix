@@ -205,7 +205,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 3, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,

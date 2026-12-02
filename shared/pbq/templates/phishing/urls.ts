@@ -180,7 +180,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const urls: PbqTemplate<Facts> = {
-  id: 'phish-url', version: 1, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
+  id: 'phish-url', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
   concepts: ['url-analysis', 'false-positive-triage'],
   variants: ['tech-subdomain-<one or two of typo, combo, puny, redirect, short>'], provides: [], accepts: [],
   drawFacts, build, solve,

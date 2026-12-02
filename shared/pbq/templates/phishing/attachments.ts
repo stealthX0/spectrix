@@ -14,21 +14,30 @@ import { ev, multi, rowsTask, single } from '../helpers';
 
 type Tech = 'double' | 'smuggle' | 'zip' | 'iso' | 'macro';
 const TECH_TEXT: Record<Tech, string> = { double: 'Double extension', smuggle: 'HTML smuggling', zip: 'Encrypted archive to dodge scanning', iso: 'Disk image hiding a shortcut', macro: 'Macro-enabled document' };
-const BAD: Record<Tech, { file: string; analysis: string; subject: string }> = {
-  double: { file: 'Invoice_7731.pdf.exe', analysis: 'PE executable (MZ header); icon copies a PDF reader icon', subject: 'Overdue invoice 7731' },
-  smuggle: { file: 'Secure_Message.html', analysis: 'HTML with script that decodes a base64 blob and saves Statement.iso in the browser', subject: 'You have a secure message' },
-  zip: { file: 'Payment_Details.zip', analysis: 'ZIP, AES encrypted, cannot be scanned; body says “password: 4471”', subject: 'Payment details (protected)' },
-  iso: { file: 'Shipment_Docs.iso', analysis: 'ISO image containing Shipment_Docs.lnk that runs powershell.exe -w hidden', subject: 'Shipment documents' },
-  macro: { file: 'Bonus_Schedule.docm', analysis: 'DOCM, unsigned VBA macro with AutoOpen launching powershell.exe', subject: 'Q3 bonus schedule' },
-};
+/** Business-sounding names shared by malicious and approved attachments (drawn per PBQ, so no name is memorable). */
+const NAMES = [
+  { b: 'Invoice_7731', s: 'Overdue invoice 7731' }, { b: 'Bonus_Schedule', s: 'Q3 bonus schedule' }, { b: 'Shipment_Docs', s: 'Shipment documents' },
+  { b: 'Payment_Details', s: 'Payment details' }, { b: 'Budget_Template', s: 'FY budget template' }, { b: 'Claims_Batch_42', s: 'Claims batch 42' },
+  { b: 'E-Ticket', s: 'Your e-ticket' }, { b: 'Secure_Message', s: 'You have a secure message' }, { b: 'Statement_Q3', s: 'Quarterly statement' },
+  { b: 'Travel_Itinerary', s: 'Updated travel itinerary' }, { b: 'PO_5518', s: 'Purchase order 5518' }, { b: 'Policy_Update', s: 'Policy update for review' },
+] as const;
+type Named = { file: string; analysis: string; subject: string };
+const badSpec = (t: Tech, n: { b: string; s: string }, macroExt: string): Named => ({
+  double: { file: `${n.b}.pdf.exe`, analysis: 'PE executable (MZ header); icon copies a PDF reader icon', subject: n.s },
+  smuggle: { file: `${n.b}.html`, analysis: `HTML with script that decodes a base64 blob and saves ${n.b}.iso in the browser`, subject: n.s },
+  zip: { file: `${n.b}.zip`, analysis: 'ZIP, AES encrypted, cannot be scanned; body says “password: 4471”', subject: `${n.s} (protected)` },
+  iso: { file: `${n.b}.iso`, analysis: `ISO image containing ${n.b}.lnk that runs powershell.exe -w hidden`, subject: n.s },
+  macro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, unsigned VBA macro with AutoOpen launching powershell.exe`, subject: n.s },
+}[t]);
 type Decoy = 'finmacro' | 'partnerzip' | 'eticket';
-const DECOY: Record<Decoy, { file: string; analysis: string; subject: string; rule: string }> = {
-  finmacro: { file: 'Budget_Template.xlsm', analysis: 'XLSM, VBA macro signed with the company code-signing certificate', subject: 'FY budget template', rule: 'Macro in attachment' },
-  partnerzip: { file: 'Claims_Batch.zip', analysis: 'ZIP, AES encrypted, cannot be scanned; no password in the message', subject: 'Claims batch 42', rule: 'Encrypted attachment' },
-  eticket: { file: 'E-Ticket.html', analysis: 'HTML with inline styles and text only; no script', subject: 'Your e-ticket', rule: 'HTML attachment' },
-};
+const RULE: Record<Decoy, string> = { finmacro: 'Macro in attachment', partnerzip: 'Encrypted attachment', eticket: 'HTML attachment' };
+const decoySpec = (d: Decoy, n: { b: string; s: string }, macroExt: string): Named & { rule: string } => ({
+  finmacro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, VBA macro signed with the company code-signing certificate`, subject: n.s, rule: RULE.finmacro },
+  partnerzip: { file: `${n.b}.zip`, analysis: 'ZIP, AES encrypted, cannot be scanned; no password in the message', subject: n.s, rule: RULE.partnerzip },
+  eticket: { file: `${n.b}.html`, analysis: 'HTML with inline styles and text only; no script', subject: n.s, rule: RULE.eticket },
+}[d]);
 
-interface Facts { techs: Tech[]; decoys: Decoy[]; senders: string[]; partner: string; travel: string; rcpts: string[]; domain: string; org: string; base: number; offset: number; level: Level }
+interface Facts { techs: Tech[]; decoys: Decoy[]; names: number[]; macroExt: [string, string]; senders: string[]; partner: string; travel: string; rcpts: string[]; domain: string; org: string; base: number; offset: number; level: Level }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
@@ -36,7 +45,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const [org, , domain] = core ? [core.org, '', core.domain] : f.pick(ORGS);
   const ext = f.sample(EXT_DOMAINS, 5);
   return {
-    techs: f.sample<Tech>(['double', 'smuggle', 'zip', 'iso', 'macro'], level === 1 ? 2 : 3), decoys: f.sample<Decoy>(['finmacro', 'partnerzip', 'eticket'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
+    techs: f.sample<Tech>(['double', 'smuggle', 'zip', 'iso', 'macro'], level === 1 ? 2 : 3), names: f.sample([...NAMES.keys()], 8), macroExt: [f.pick(['docm', 'xlsm']), f.pick(['docm', 'xlsm'])], decoys: f.sample<Decoy>(['finmacro', 'partnerzip', 'eticket'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     senders: ext.slice(0, 3).map((d) => `${f.pick(['billing', 'notice', 'accounts', 'secure', 'logistics'])}@${d}`), partner: `claims@${ext[3]}`, travel: `tickets@${ext[4]}`,
     rcpts: distinct(6, () => username(f)), domain, org, base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300]) : 0, level,
   };
@@ -49,6 +58,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const M: M[] = [];
   const at = () => fa.base + n.int(0, 300) * MIN + n.int(0, 59) * SEC;
   const rc = (i: number) => `${fa.rcpts[i % fa.rcpts.length]}@${fa.domain}`;
+  const TECHS: Tech[] = ['double', 'smuggle', 'zip', 'iso', 'macro'];
+  const DECOYS: Decoy[] = ['finmacro', 'partnerzip', 'eticket'];
+  const BAD = Object.fromEntries(TECHS.map((t, i) => [t, badSpec(t, NAMES[fa.names[i]], fa.macroExt[0])])) as Record<Tech, Named>;
+  const DECOY = Object.fromEntries(DECOYS.map((d, i) => [d, decoySpec(d, NAMES[fa.names[5 + i]], fa.macroExt[1])])) as Record<Decoy, Named & { rule: string }>;
   fa.techs.forEach((t, i) => M.push({ t: at(), from: fa.senders[i], to: rc(i), subject: BAD[t].subject, file: BAD[t].file, analysis: BAD[t].analysis, kind: t, relay: 'edge' }));
   fa.decoys.forEach((d, i) => M.push({ t: at(), from: d === 'finmacro' ? `finance.ops@${fa.domain}` : d === 'partnerzip' ? fa.partner : fa.travel, to: rc(i + 3), subject: DECOY[d].subject, file: DECOY[d].file, analysis: DECOY[d].analysis, kind: d, relay: d === 'finmacro' ? 'cloud' : 'edge' }));
   const plain = [{ file: 'Minutes_0912.pdf', analysis: 'PDF, no JavaScript, no embedded files', subject: 'Meeting minutes' }, { file: 'Floorplan.png', analysis: 'PNG image', subject: 'New office floor plan' }];
@@ -60,7 +73,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const sortedFiles = o.shuffle(M);
   const B = { id: 'B', kind: 'table' as const, title: 'Attachment analysis', source: 'Gateway sandbox and file-type check', ordered: false, lines: table(['attachment', 'analysis'], sortedFiles.map((m) => [m.file, m.analysis])) };
   const C = { id: 'C', kind: 'table' as const, title: 'Approved attachment exceptions', source: 'Mail security policy', ordered: false, lines: table(['sender', 'exception'], [
-    [`finance.ops@${fa.domain}`, 'Macro workbooks signed with the company code-signing certificate'],
+    [`finance.ops@${fa.domain}`, 'Macro-enabled Office files signed with the company code-signing certificate'],
     [fa.partner, 'Encrypted claims archives; the password is agreed by phone, never sent by email'],
     [fa.travel, 'HTML e-tickets without scripts from the travel agency'],
   ]) };
@@ -182,7 +195,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attachments: PbqTemplate<Facts> = {
-  id: 'phish-attach', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
+  id: 'phish-attach', version: 3, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
   concepts: ['attachment-analysis', 'false-positive-triage'],
   variants: ['tech-<two or three of double, smuggle, zip, iso, macro>'], provides: [], accepts: [],
   drawFacts, build, solve,

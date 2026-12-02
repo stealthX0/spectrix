@@ -228,7 +228,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

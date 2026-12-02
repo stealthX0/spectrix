@@ -1,36 +1,36 @@
 # 5. Threat Intelligence & Framework Mapping: IOC feed triage
 
-Code: `intel-feed@2/20251/2` · template intel-feed@2 · variant tlp-amber · self-check: passed
+Code: `intel-feed@3/20251/2` · template intel-feed@3 · variant tlp-green · self-check: passed
 
-You are reviewing the intel team’s feed policy with a new analyst. Larkspur County Services shares intelligence with clients only where TLP allows.
+You are reviewing the intel team’s feed policy with a new analyst. Northwind Health shares intelligence with clients only where TLP allows.
 
-## Exhibit A: Indicators from the vendor feed (report date 2025-09-24)
+## Exhibit A: Indicators from the partner feed (report date 2025-06-09)
 
 ```text
  1  Indicator                                                         Type    Confidence  Last seen   Tag
  2  ----------------------------------------------------------------  ------  ----------  ----------  --------
- 3  sync-service.invalid                                              domain  Low         2025-09-17  phishing
- 4  acct-verify.test                                                  domain  High        2025-09-19  C2
- 5  198.51.100.182                                                    ipv4    Medium      2025-09-18  C2
- 6  198.51.100.34                                                     ipv4    Medium      2025-06-03  scanner
- 7  mail-relay.test                                                   domain  High        2025-01-09  C2
- 8  999ad8455af7c1101e9233a40f7368e82edd3ee34a843d1e41b2f47483cf1569  sha256  High        2025-09-09  loader
+ 3  cdn-host.example                                                  domain  Low         2025-06-04  phishing
+ 4  198.51.100.77                                                     ipv4    Medium      2025-05-28  C2
+ 5  2326206544e99e1c177183f8fa2dbcb98c405f7bbf0c172190f327ece53a1bcc  sha256  High        2025-06-02  loader
+ 6  api-store.example                                                 domain  High        2025-06-02  C2
+ 7  203.0.113.130                                                     ipv4    Medium      2025-03-16  scanner
+ 8  sync-box.invalid                                                  domain  High        2024-05-25  C2
 ```
 
 ## Exhibit B: Web proxy log (UTC)
 
 ```text
- 1  2025-09-24T09:39:00Z proxy01 client=WS-MKT-089 CONNECT www.example.org:443 status=200
- 2  2025-09-24T09:45:39Z proxy01 client=WS-SAL-058 CONNECT login.example.com:443 status=200
- 3  2025-09-24T09:59:31Z proxy01 client=WS-ENG-134 CONNECT update.example.com:443 status=200
- 4  2025-09-24T10:02:46Z proxy01 client=WS-MKT-089 CONNECT login.example.com:443 status=200
- 5  2025-09-24T10:04:39Z proxy01 client=WS-HR-081 CONNECT acct-verify.test:443 status=200
- 6  2025-09-24T10:05:36Z proxy01 client=WS-HR-081 CONNECT acct-verify.test:443 status=200
- 7  2025-09-24T10:06:25Z proxy01 client=WS-HR-081 CONNECT acct-verify.test:443 status=200
- 8  2025-09-24T10:10:39Z proxy01 client=WS-SAL-045 CONNECT mail-relay.test:443 status=200
- 9  2025-09-24T10:24:13Z proxy01 client=WS-HR-081 CONNECT www.example.org:443 status=200
-10  2025-09-24T10:42:39Z proxy01 client=WS-ENG-134 CONNECT cdn.example.net:443 status=200
-11  2025-09-24T10:42:41Z proxy01 client=WS-HR-081 CONNECT cdn.example.net:443 status=200
+ 1  2025-06-09T10:31:00Z proxy01 client=WS-ENG-075 CONNECT mail-docs.invalid:443 status=200
+ 2  2025-06-09T10:37:39Z proxy01 client=WS-FIN-007 CONNECT acct-relay.test:443 status=200
+ 3  2025-06-09T10:51:31Z proxy01 client=WS-MKT-130 CONNECT data-drive.test:443 status=200
+ 4  2025-06-09T10:54:46Z proxy01 client=WS-ENG-075 CONNECT acct-update.example:443 status=200
+ 5  2025-06-09T10:56:39Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 6  2025-06-09T10:57:36Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 7  2025-06-09T10:58:25Z proxy01 client=WS-MKT-130 CONNECT 198.51.100.77:443 status=200
+ 8  2025-06-09T11:02:39Z proxy01 client=WS-ENG-075 CONNECT sync-box.invalid:443 status=200
+ 9  2025-06-09T11:16:13Z proxy01 client=WS-FIN-053 CONNECT cdn-box.example:443 status=200
+10  2025-06-09T11:34:39Z proxy01 client=WS-MKT-130 CONNECT auth-docs.test:443 status=200
+11  2025-06-09T11:34:41Z proxy01 client=WS-FIN-053 CONNECT update-hub.invalid:443 status=200
 ```
 
 ## Exhibit C: Feed policy and sharing note
@@ -40,56 +40,56 @@ You are reviewing the intel team’s feed policy with a new analyst. Larkspur Co
  2  - Block only indicators with High or Medium confidence.
  3  - Block only indicators last seen in the 30 days before the report date.
  4  - Never block indicators tagged as shared infrastructure; monitor them instead.
- 5  Sharing: the analyst report that came with this feed is marked TLP:AMBER.
+ 5  Sharing: the analyst report that came with this feed is marked TLP:GREEN.
 ```
 
 ## Task 1 (multi, 1 pt, IOC matching and false positives)
 
 Under the policy in Exhibit C, which indicators should be blocked? Select 3.
 
-- sync-service.invalid
-- acct-verify.test
-- 198.51.100.182
-- mail-relay.test
-- 198.51.100.34
-- 999ad8455af7c110… (sha256)
+- cdn-host.example
+- 198.51.100.77
+- 2326206544e99e1c… (sha256)
+- 203.0.113.130
+- api-store.example
+- sync-box.invalid
 
-**Key:** acct-verify.test, 198.51.100.182, 999ad8455af7c110… (sha256)
+**Key:** 198.51.100.77, 2326206544e99e1c… (sha256), api-store.example
 
 **Why:** Indicators decay: addresses and domains get reused, and shared infrastructure hosts many innocent sites. A policy on confidence, age and sharing keeps the block list from breaking business traffic.
 
 **Per option / row:**
-- sync-service.invalid: Low confidence: the policy does not allow blocking it.
-- acct-verify.test: Correct: acct-verify.test has High confidence, was last seen 5 days before the report and not shared infrastructure.
-- 198.51.100.182: Correct: 198.51.100.182 has Medium confidence, was last seen 6 days before the report and not shared infrastructure.
-- mail-relay.test: Last seen 258 days before the report, outside the 30-day window: the indicator has likely moved on.
-- 198.51.100.34: Last seen 113 days before the report, outside the 30-day window: the indicator has likely moved on.
-- 999ad8455af7c110… (sha256): Correct: the hash has High confidence, was last seen 15 days before the report and not shared infrastructure.
+- cdn-host.example: Low confidence: the policy does not allow blocking it.
+- 198.51.100.77: Correct: 198.51.100.77 has Medium confidence, was last seen 12 days before the report and not shared infrastructure.
+- 2326206544e99e1c… (sha256): Correct: the hash has High confidence, was last seen 7 days before the report and not shared infrastructure.
+- 203.0.113.130: Last seen 85 days before the report, outside the 30-day window: the indicator has likely moved on.
+- api-store.example: Correct: api-store.example has High confidence, was last seen 7 days before the report and not shared infrastructure.
+- sync-box.invalid: Last seen 380 days before the report, outside the 30-day window: the indicator has likely moved on.
 
 **Hints:** 1) Check confidence, then the last-seen date against the report date. 2) Look for the shared-infrastructure tag.
 
 **Takeaway:** Block fresh, confident, specific indicators; monitor the rest.
 
-Evidence: A:4,5,8
+Evidence: A:4,5,6
 
 ## Task 2 (single, 1 pt, IOC matching and false positives)
 
 Which host contacted an indicator that the policy says to block?
 
-- WS-HR-081
-- WS-ENG-134
-- WS-SAL-045
-- WS-SAL-058
+- WS-FIN-053
+- WS-MKT-130
+- WS-OPS-061
+- WS-FIN-007
 
-**Key:** WS-HR-081
+**Key:** WS-MKT-130
 
-**Why:** WS-HR-081 made repeated connections to acct-verify.test. That indicator passes every policy test, so this is the sighting to escalate; the others match stale or shared indicators.
+**Why:** WS-MKT-130 made repeated connections to 198.51.100.77. That indicator passes every policy test, so this is the sighting to escalate; the others match stale or shared indicators.
 
 **Per option / row:**
-- WS-HR-081: Correct: WS-HR-081 connected to acct-verify.test, an actionable domain indicator.
-- WS-ENG-134: WS-ENG-134 only visited ordinary sites.
-- WS-SAL-045: WS-SAL-045 reached mail-relay.test, but that indicator is stale.
-- WS-SAL-058: WS-SAL-058 only visited ordinary sites.
+- WS-FIN-053: WS-FIN-053 only visited ordinary sites.
+- WS-MKT-130: Correct: WS-MKT-130 connected to 198.51.100.77, an actionable ipv4 indicator.
+- WS-OPS-061: WS-OPS-061 only visited ordinary sites.
+- WS-FIN-007: WS-FIN-007 only visited ordinary sites.
 
 **Hints:** 1) List the actionable indicators first. 2) Then search Exhibit B for each.
 
@@ -101,20 +101,20 @@ Evidence: B:5,6,7
 
 Order these indicator types by how much pain blocking them causes the adversary, least first.
 
-- TTPs
-- Hash values
-- Network and host artifacts
+- Tools
 - IP addresses
+- Network and host artifacts
+- Domain names
 
-**Key:** Hash values > IP addresses > Network and host artifacts > TTPs
+**Key:** IP addresses > Domain names > Network and host artifacts > Tools
 
 **Why:** Hashes change with one recompile and addresses with a new server, but tools and especially TTPs take real effort to replace. Detections higher on the pyramid last longer.
 
 **Per option / row:**
-- Hash values: Level 1 of 6 on the Pyramid of Pain: the easiest of these for an attacker to change.
-- IP addresses: Level 2 of 6 on the Pyramid of Pain: between the others.
+- IP addresses: Level 2 of 6 on the Pyramid of Pain: the easiest of these for an attacker to change.
+- Domain names: Level 3 of 6 on the Pyramid of Pain: between the others.
 - Network and host artifacts: Level 4 of 6 on the Pyramid of Pain: between the others.
-- TTPs: Level 6 of 6 on the Pyramid of Pain: the hardest of these to change.
+- Tools: Level 5 of 6 on the Pyramid of Pain: the hardest of these to change.
 
 **Hints:** 1) Which is trivial for an attacker to change? 2) Behaviour (TTPs) is the hardest to change.
 
@@ -129,17 +129,17 @@ Who may you share the analyst report with?
 - Only within your own organization
 - Only the people who received it directly
 - Anyone, including public posts
-- Your organization and its clients, need-to-know
+- Peers in your community, not public channels
 
-**Key:** Your organization and its clients, need-to-know
+**Key:** Peers in your community, not public channels
 
-**Why:** The report is TLP:AMBER. TLP 2.0: RED = named recipients only; AMBER+STRICT = own organization; AMBER = own organization and its clients; GREEN = community; CLEAR = public.
+**Why:** The report is TLP:GREEN. TLP 2.0: RED = named recipients only; AMBER+STRICT = own organization; AMBER = own organization and its clients; GREEN = community; CLEAR = public.
 
 **Per option / row:**
-- Only within your own organization: That is the audience for TLP:AMBER+STRICT, not TLP:AMBER.
-- Only the people who received it directly: That is the audience for TLP:RED, not TLP:AMBER.
-- Anyone, including public posts: That is the audience for TLP:CLEAR, not TLP:AMBER.
-- Your organization and its clients, need-to-know: Correct: that is the TLP:AMBER audience.
+- Only within your own organization: That is the audience for TLP:AMBER+STRICT, not TLP:GREEN.
+- Only the people who received it directly: That is the audience for TLP:RED, not TLP:GREEN.
+- Anyone, including public posts: That is the audience for TLP:CLEAR, not TLP:GREEN.
+- Peers in your community, not public channels: Correct: that is the TLP:GREEN audience.
 
 **Hints:** 1) Find the TLP label in Exhibit C. 2) AMBER+STRICT is narrower than AMBER.
 
@@ -150,6 +150,6 @@ Evidence: C:5
 ## Walkthrough
 
 1. Apply the three policy tests in Exhibit C to every indicator in Exhibit A.
-2. Actionable: acct-verify.test, 198.51.100.182, the sha256 hash.
-3. WS-HR-081 contacted acct-verify.test.
+2. Actionable: 198.51.100.77, the sha256 hash, api-store.example.
+3. WS-MKT-130 contacted 198.51.100.77.
 4. Candidates lose points by blocking stale or shared indicators or by over-sharing a TLP-marked report.

@@ -5,7 +5,7 @@
  */
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
-import { DOC_NETS, EXT_DOMAINS, distinct, fakeHash } from '../../engines/pools';
+import { BENIGN_DOMAINS, DOC_NETS, EXT_DOMAINS, distinct, fakeHash } from '../../engines/pools';
 import { day, drawBaseTime, iso, syslog, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
@@ -83,7 +83,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const stale = fa.inds.find((x) => x.role === 'stale' && x.type === 'domain');
   if (stale) E.push({ t: t0 + n.int(-30, 30) * MIN, seq: seq++, host: fa.hosts[(fa.hit + 1) % 5], dest: stale.value, dns: false, kind: 'stale' });
   const nNoise = Math.max(6, Math.min(k.maxLogLines - E.length - 2, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, host: n.pick(fa.hosts), dest: n.pick(['www.example.org', 'login.example.com', 'cdn.example.net', 'update.example.com']), dns: level === 3 && n.chance(0.4), kind: 'noise' });
+  for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, host: n.pick(fa.hosts), dest: n.pick(BENIGN_DOMAINS), dns: level === 3 && n.chance(0.4), kind: 'noise' });
   if (level === 3) E.push({ t: t0 - 2 * SEC, seq: seq++, host: fa.hosts[fa.hit], dest: hitInd.value, dns: true, kind: 'hit' });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const B = { id: 'B', kind: 'log' as const, title: level === 3 ? 'Proxy log and DNS log, merged (both UTC)' : 'Web proxy log (UTC)', source: level === 3 ? 'Proxy and DNS servers' : 'Web proxy',
@@ -193,7 +193,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 2, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 3, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,

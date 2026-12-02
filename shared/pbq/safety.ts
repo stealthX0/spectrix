@@ -32,7 +32,8 @@ export function badIpv6(text: string): string[] {
 const REAL_TLDS = ['com', 'net', 'org', 'io', 'ru', 'cn', 'info', 'biz', 'xyz', 'top', 'co', 'uk', 'de', 'us', 'me', 'cc', 'tk', 'online', 'site', 'app', 'dev', 'ly', 'su',
   'gov', 'edu', 'mil', 'int', 'ai', 'ca', 'au', 'in', 'jp', 'fr', 'nl', 'es', 'it', 'br', 'ir', 'kp', 'eu', 'ch', 'se', 'pl', 'tv', 'cloud', 'shop', 'live', 'club', 'store', 'tech'];
 const ALLOWED_SUFFIX = /(^|\.)(example\.(com|net|org)|[a-z0-9-]+\.(test|example|invalid)|test|example|invalid)$/i;
-const DOMAIN = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24})\b/gi;
+// The TLD must end the name: \b alone would stop at a hyphen and read 'x.example.cloud-share.test' as ending in .cloud.
+const DOMAIN = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24})(?![\w-])/gi;
 
 /** Domain-looking tokens with a real public TLD that are not example.com/.net/.org. */
 export function badDomains(text: string): string[] {

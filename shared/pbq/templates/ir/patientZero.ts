@@ -89,9 +89,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 2. containment (rule table)
   const cand: ActionId[] = ['isolate', 'poweroff', 'reimage', 'segment-site'];
   const v = bestContainment(cand, { activeThreat: true });
-  const ctext: Record<string, string> = { isolate: 'Isolate the affected hosts with the EDR agent', poweroff: 'Power off every affected host at once', reimage: 'Reimage every affected host straight away', 'segment-site': 'Cut the entire office off from the corporate WAN' };
+  const ctext: Record<string, string> = { isolate: 'Isolate the affected hosts with the EDR agent', poweroff: 'Power off the affected hosts at once', reimage: 'Reimage the affected hosts straight away', 'segment-site': 'Cut the entire office off from the corporate WAN' };
   const cwhy: Record<string, string> = { isolate: 'Correct: stops C2 and spread on exactly the affected hosts while memory stays intact.', poweroff: 'Violates IR-3: powering off destroys the memory evidence still to be imaged.', reimage: 'Violates IR-3 and IR-1: wipes evidence and jumps to recovery before scoping and containment.', 'segment-site': 'Violates IR-5: far more disruptive than isolating the known hosts.' };
-  tasks.push(single({ ...tag, id: 'contain', exhibitRefs: ['A'], concept: 'containment-vs-eradication', prompt: 'All affected hosts are still beaconing. Which containment action is best?', options: cand.map((c) => ({ id: `c-${c}`, text: ctext[c], why: cwhy[c] })), correct: `c-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-5'],
+  tasks.push(single({ ...tag, id: 'contain', exhibitRefs: ['A'], concept: 'containment-vs-eradication', prompt: 'Every compromised machine is still calling out to the C2 server. Which containment action is best?', options: cand.map((c) => ({ id: `c-${c}`, text: ctext[c], why: cwhy[c] })), correct: `c-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-5'],
     reason: 'EDR isolation contains every beaconing host with the least disruption and keeps them running for memory capture. Powering off or reimaging destroys evidence; cutting the whole site off is disproportionate.',
     takeaway: 'Least disruptive containment that fully stops the threat and keeps evidence.',
     hints: ['Which option preserves volatile evidence?', 'Which option affects only the hosts involved?'],
@@ -189,7 +189,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

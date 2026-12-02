@@ -1,33 +1,33 @@
 # 9. Phishing & Email Investigation: Malicious attachments review
 
-Code: `phish-attach@2/20251/2` · template phish-attach@2 · variant tech-double-zip-macro · self-check: passed
+Code: `phish-attach@3/20251/2` · template phish-attach@3 · variant tech-zip-iso-smuggle · self-check: passed
 
 The mail team asked which flagged attachments need action. Meridian Retail Group finance staff exchange macro workbooks every month.
 
 ## Exhibit A: Delivered messages with attachments (UTC)
 
 ```text
- 1  time                  from                                to                                    subject                      attachment
- 2  --------------------  ----------------------------------  ------------------------------------  ---------------------------  --------------------
- 3  2025-03-10T09:28:59Z  finance.ops@meridianretail.example  sam.moreau@meridianretail.example     FY budget template           Budget_Template.xlsm
- 4  2025-03-10T09:59:32Z  notice@acct-verify.test             elif.rahman@meridianretail.example    Payment details (protected)  Payment_Details.zip
- 5  2025-03-10T10:14:18Z  billing@mail-relay.test             lena.ferreira@meridianretail.example  Overdue invoice 7731         Invoice_7731.pdf.exe
- 6  2025-03-10T11:11:13Z  office@meridianretail.example       lena.ferreira@meridianretail.example  New office floor plan        Floorplan.png
- 7  2025-03-10T11:39:04Z  office@meridianretail.example       kofi.tanaka@meridianretail.example    Meeting minutes              Minutes_0912.pdf
- 8  2025-03-10T12:14:54Z  logistics@docs-review.test          viktor.nguyen@meridianretail.example  Q3 bonus schedule            Bonus_Schedule.docm
+ 1  time                  from                              to                                    subject                    attachment
+ 2  --------------------  --------------------------------  ------------------------------------  -------------------------  ---------------------
+ 3  2025-02-10T10:37:08Z  tickets@api-metrics.example       wen.moreau@meridianretail.example     Updated travel itinerary   Travel_Itinerary.html
+ 4  2025-02-10T11:07:41Z  logistics@assets-service.example  sam.lindqvist@meridianretail.example  Policy update for review   Policy_Update.iso
+ 5  2025-02-10T11:22:27Z  accounts@statics-drive.test       nadia.nguyen@meridianretail.example   Your e-ticket (protected)  E-Ticket.zip
+ 6  2025-02-10T12:19:22Z  office@meridianretail.example     nadia.nguyen@meridianretail.example   New office floor plan      Floorplan.png
+ 7  2025-02-10T12:47:13Z  office@meridianretail.example     grace.adeyemi@meridianretail.example  Meeting minutes            Minutes_0912.pdf
+ 8  2025-02-10T13:23:03Z  secure@help-update.example        omar.tanaka@meridianretail.example    Overdue invoice 7731       Invoice_7731.html
 ```
 
 ## Exhibit B: Attachment analysis
 
 ```text
- 1  attachment            analysis
- 2  --------------------  -----------------------------------------------------------------
- 3  Budget_Template.xlsm  XLSM, VBA macro signed with the company code-signing certificate
- 4  Payment_Details.zip   ZIP, AES encrypted, cannot be scanned; body says “password: 4471”
- 5  Invoice_7731.pdf.exe  PE executable (MZ header); icon copies a PDF reader icon
- 6  Minutes_0912.pdf      PDF, no JavaScript, no embedded files
- 7  Floorplan.png         PNG image
- 8  Bonus_Schedule.docm   DOCM, unsigned VBA macro with AutoOpen launching powershell.exe
+ 1  attachment             analysis
+ 2  ---------------------  -------------------------------------------------------------------------------------
+ 3  Travel_Itinerary.html  HTML with inline styles and text only; no script
+ 4  Policy_Update.iso      ISO image containing Policy_Update.lnk that runs powershell.exe -w hidden
+ 5  E-Ticket.zip           ZIP, AES encrypted, cannot be scanned; body says “password: 4471”
+ 6  Minutes_0912.pdf       PDF, no JavaScript, no embedded files
+ 7  Floorplan.png          PNG image
+ 8  Invoice_7731.html      HTML with script that decodes a base64 blob and saves Invoice_7731.iso in the browser
 ```
 
 ## Exhibit C: Approved attachment exceptions
@@ -35,29 +35,29 @@ The mail team asked which flagged attachments need action. Meridian Retail Group
 ```text
  1  sender                              exception
  2  ----------------------------------  -------------------------------------------------------------------------------
- 3  finance.ops@meridianretail.example  Macro workbooks signed with the company code-signing certificate
- 4  claims@cdn-update.test              Encrypted claims archives; the password is agreed by phone, never sent by email
- 5  tickets@api-metrics.invalid         HTML e-tickets without scripts from the travel agency
+ 3  finance.ops@meridianretail.example  Macro-enabled Office files signed with the company code-signing certificate
+ 4  claims@acct-box.invalid             Encrypted claims archives; the password is agreed by phone, never sent by email
+ 5  tickets@api-metrics.example         HTML e-tickets without scripts from the travel agency
 ```
 
 ## Task 1 (multi, 1 pt, Malicious attachment techniques)
 
 Which attachments are malicious? Select 3.
 
-- Payment_Details.zip
-- Budget_Template.xlsm
-- Invoice_7731.pdf.exe
-- Bonus_Schedule.docm
+- Policy_Update.iso
+- Travel_Itinerary.html
+- E-Ticket.zip
+- Invoice_7731.html
 
-**Key:** Payment_Details.zip, Invoice_7731.pdf.exe, Bonus_Schedule.docm
+**Key:** Policy_Update.iso, E-Ticket.zip, Invoice_7731.html
 
 **Why:** Each malicious attachment hides or delivers executable content: an executable behind a second extension, script that builds a file in the browser, an unscannable archive with its password in the body, a disk image with a shortcut, or an unsigned macro.
 
 **Per option / row:**
-- Payment_Details.zip: Correct: zip, aes encrypted, cannot be scanned, from an unknown external sender.
-- Budget_Template.xlsm: Budget_Template.xlsm matches an approved exception in Exhibit C: xlsm, vba macro signed with the company code-signing certificate.
-- Invoice_7731.pdf.exe: Correct: pe executable (mz header), from an unknown external sender.
-- Bonus_Schedule.docm: Correct: docm, unsigned vba macro with autoopen launching powershell.exe, from an unknown external sender.
+- Policy_Update.iso: Correct: iso image containing policy_update.lnk that runs powershell.exe -w hidden, from an unknown external sender.
+- Travel_Itinerary.html: Travel_Itinerary.html matches an approved exception in Exhibit C: html with inline styles and text only.
+- E-Ticket.zip: Correct: zip, aes encrypted, cannot be scanned, from an unknown external sender.
+- Invoice_7731.html: Correct: html with script that decodes a base64 blob and saves invoice_7731.iso in the browser, from an unknown external sender.
 
 **Hints:** 1) Read Exhibit B for what each file really is. 2) Check senders against the exceptions in Exhibit C.
 
@@ -70,9 +70,9 @@ Evidence: B:4,5,8
 Name the technique used by each malicious attachment.
 
 Rows:
-- Payment_Details.zip
-- Bonus_Schedule.docm
-- Invoice_7731.pdf.exe
+- Policy_Update.iso
+- Invoice_7731.html
+- E-Ticket.zip
 
 Choices:
 - Double extension
@@ -81,14 +81,14 @@ Choices:
 - Disk image hiding a shortcut
 - Macro-enabled document
 
-**Key:** Payment_Details.zip -> Encrypted archive to dodge scanning; Bonus_Schedule.docm -> Macro-enabled document; Invoice_7731.pdf.exe -> Double extension
+**Key:** Policy_Update.iso -> Disk image hiding a shortcut; Invoice_7731.html -> HTML smuggling; E-Ticket.zip -> Encrypted archive to dodge scanning
 
 **Why:** Each technique gets past a different control: double extensions fool users, smuggling builds the file past the gateway, encrypted archives cannot be scanned, disk images drop the internet mark, and macros abuse a trusted application.
 
 **Per option / row:**
-- Payment_Details.zip: Payment_Details.zip: encrypted archive to dodge scanning (zip, aes encrypted, cannot be scanned).
-- Bonus_Schedule.docm: Bonus_Schedule.docm: macro-enabled document (docm, unsigned vba macro with autoopen launching powershell.exe).
-- Invoice_7731.pdf.exe: Invoice_7731.pdf.exe: double extension (pe executable (mz header)).
+- Policy_Update.iso: Policy_Update.iso: disk image hiding a shortcut (iso image containing policy_update.lnk that runs powershell.exe -w hidden).
+- Invoice_7731.html: Invoice_7731.html: html smuggling (html with script that decodes a base64 blob and saves invoice_7731.iso in the browser).
+- E-Ticket.zip: E-Ticket.zip: encrypted archive to dodge scanning (zip, aes encrypted, cannot be scanned).
 
 **Hints:** 1) What does the analysis say is inside? 2) Which trick explains why the gateway delivered it?
 
@@ -100,20 +100,20 @@ Evidence: B:4,5,8
 
 Gateway rules also flagged other messages. Which are covered by an exception? Select 1.
 
-- E-Ticket.html (html attachment)
-- Budget_Template.xlsm (macro in attachment)
-- Claims_Batch.zip (encrypted attachment)
-- Payment_Details.zip (encrypted attachment)
+- PO_5518.zip (encrypted attachment)
+- Travel_Itinerary.html (html attachment)
+- Secure_Message.docm (macro in attachment)
+- E-Ticket.zip (encrypted attachment)
 
-**Key:** Budget_Template.xlsm (macro in attachment)
+**Key:** Travel_Itinerary.html (html attachment)
 
 **Why:** An exception covers a specific sender and a specific kind of content. A look-alike from another sender, or one that breaks the exception’s conditions, is not covered.
 
 **Per option / row:**
-- E-Ticket.html (html attachment): No message with E-Ticket.html appears in Exhibit A.
-- Budget_Template.xlsm (macro in attachment): Correct: the sender and the content both match the exception in Exhibit C for Budget_Template.xlsm.
-- Claims_Batch.zip (encrypted attachment): No message with Claims_Batch.zip appears in Exhibit A.
-- Payment_Details.zip (encrypted attachment): The sender is unknown and the password is in the body, which the exception explicitly excludes.
+- PO_5518.zip (encrypted attachment): No message with PO_5518.zip appears in Exhibit A.
+- Travel_Itinerary.html (html attachment): Correct: the sender and the content both match the exception in Exhibit C for Travel_Itinerary.html.
+- Secure_Message.docm (macro in attachment): No message with Secure_Message.docm appears in Exhibit A.
+- E-Ticket.zip (encrypted attachment): The sender is unknown and the password is in the body, which the exception explicitly excludes.
 
 **Hints:** 1) Check both the sender and the conditions in Exhibit C. 2) Is the message really in Exhibit A?
 
@@ -150,5 +150,5 @@ Evidence: C:4
 
 1. Read what each attachment really is in Exhibit B.
 2. Check every flagged sender against the exceptions in Exhibit C, including the conditions.
-3. Malicious: Payment_Details.zip, Invoice_7731.pdf.exe, Bonus_Schedule.docm.
+3. Malicious: Policy_Update.iso, E-Ticket.zip, Invoice_7731.html.
 4. Candidates lose points by trusting a file name, or by applying an exception to a different sender.

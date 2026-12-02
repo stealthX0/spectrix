@@ -19,9 +19,12 @@ const VENDORS: { sub: string; target: string; note: string }[] = [
   { sub: 'shop', target: 'stores.commerce-saas.test', note: 'Online store run by our e-commerce provider' },
   { sub: 'help', target: 'desk.helpdesk-saas.test', note: 'Customer help center (SaaS)' },
 ];
-const NORMAL = ['www', 'vpn', 'mail', 'api', 'portal', 'sso', 'intranet-gw', 'files'];
-const SHADOW = ['dev-test', 'staging2', 'jenkins-old', 'grafana', 'temp-upload', 'demo'];
-const DANGLE = ['promo', 'events', 'campaign', 'beta'];
+/** Inventoried and shadow hosts come from one list (the inventory, not the name, tells them apart). */
+const HOSTS = ['www', 'vpn', 'mail', 'api', 'portal', 'sso', 'intranet-gw', 'files', 'dev-test', 'staging2', 'jenkins-old', 'grafana', 'temp-upload', 'demo', 'reports', 'backup-gw'];
+/** Other names for a vendor's site, used for an absent vendor's option when the dangling CNAME took its usual name. */
+const ALT_SUB: Record<string, string> = { status: 'uptime', shop: 'store', help: 'support' };
+/** A dangling CNAME can also carry a name a documented vendor would use, when that vendor is not in this PBQ. */
+const DANGLE = ['promo', 'events', 'campaign', 'beta', 'status', 'shop', 'help'];
 
 interface Facts { domain: string; org: string; normal: string[]; shadow: string[]; dangle: string; provider: Provider; vendors: number[]; net: string; base: number; level: Level; goals: number[] }
 
@@ -29,9 +32,13 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const [org, , domain] = f.pick(ORGS);
+  const nNormal = level === 1 ? 4 : 5;
+  const hosts = f.sample(HOSTS, nNormal + 2);
+  const vendors = f.sample([0, 1, 2], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1])));
   return {
-    domain: core?.domain ?? domain, org: core?.org ?? org, normal: f.sample(NORMAL, level === 1 ? 4 : 5), shadow: f.sample(SHADOW, level === 1 ? 1 : 2), dangle: f.pick(DANGLE),
-    provider: f.pick<Provider>(['cloud', 'pages', 'cdn']), vendors: f.sample([0, 1, 2], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
+    domain: core?.domain ?? domain, org: core?.org ?? org, normal: hosts.slice(0, nNormal), shadow: hosts.slice(nNormal, nNormal + (level === 1 ? 1 : 2)),
+    dangle: f.pick(DANGLE.filter((d) => !vendors.some((v) => VENDORS[v].sub === d))),
+    provider: f.pick<Provider>(['cloud', 'pages', 'cdn']), vendors,
     net: f.pick(['203.0.113', '198.51.100']), base: core?.baseTime ?? drawBaseTime(f), level, goals: f.sample([0, 1, 2, 3, 4], 4),
   };
 }
@@ -117,7 +124,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     options: [
       ...fa.vendors.map((v) => ({ id: `v-${v}`, text: fq(VENDORS[v].sub), why: `Correct: the inventory documents it (${VENDORS[v].note.toLowerCase()}) and its CNAME resolves.` })),
       { id: 'v-dangle', text: dang.host, why: 'Its target does not resolve and the site was decommissioned, so it is not expected.' },
-      ...absent.slice(0, 3 - fa.vendors.length).map((v) => ({ id: `v-${v}`, text: fq(VENDORS[v].sub), why: `${fq(VENDORS[v].sub)} does not appear in Exhibit A.` })),
+      ...absent.slice(0, 3 - fa.vendors.length).map((v) => { const sub = VENDORS[v].sub === fa.dangle ? ALT_SUB[VENDORS[v].sub] : VENDORS[v].sub; return { id: `v-${v}`, text: fq(sub), why: `${fq(sub)} does not appear in Exhibit A.` }; }),
     ], correct: fa.vendors.map((v) => `v-${v}`),
     reason: 'Outsourced services are normally CNAMEs to the provider. When the inventory documents them and the target resolves, they are expected rather than findings.',
     takeaway: 'Third-party hosting is fine when it is documented and still claimed.',
@@ -181,7 +188,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 1, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,

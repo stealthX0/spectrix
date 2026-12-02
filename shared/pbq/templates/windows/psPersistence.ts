@@ -5,7 +5,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { eventName } from '../../constants/windows';
 import { cells } from '../../engines/log';
-import { EXT_DOMAINS, PRIVATE_NETS, distinct, username } from '../../engines/pools';
+import { BENIGN_DOMAINS, EXT_DOMAINS, PRIVATE_NETS, distinct, username } from '../../engines/pools';
 import { drawBaseTime, dt, iso, parseIso, SEC, MIN } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
@@ -106,9 +106,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', [L('persist'), L('account'), L('group')])], plausible: fa.fps.includes('helpdesk') ? ['p-hire'] : ['p-priv'] }, o));
 
   // 3. IOC from the script block
+  // A benign look-alike drawn per PBQ (a fixed one is learnable), as long as the C2 domain where possible so the
+  // correct option is not simply the longest.
+  const longEnough = BENIGN_DOMAINS.filter((d) => d.length >= fa.c2.length && d !== fa.c2);
+  const benignDom = o.pick(longEnough.length ? longEnough : BENIGN_DOMAINS.filter((d) => d !== fa.c2));
   const iocOpts: Opt[] = [
     { id: 'i-c2', text: fa.c2, why: `Correct: the 4104 script block downloads s.ps1 from ${fa.c2}.` },
-    { id: 'i-upd', text: 'update.example.com', why: 'This domain does not appear in any event; it is a generic update host.' },
+    { id: 'i-upd', text: benignDom, why: `${benignDom} does not appear in any event; nothing links it to the attack.` },
     { id: 'i-target', text: fa.target, why: `${fa.target} is the internal server the attacker moved to, not the download source.` },
     { id: 'i-bkp', text: 'SRV-BKP-01', why: 'SRV-BKP-01 is the backup server, used for documented nightly logons.' },
   ];
@@ -200,7 +204,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const psPersistence: PbqTemplate<Facts> = {
-  id: 'win-ps', version: 1, topic: 'windows', domain: 'Security Operations', name: 'Encoded PowerShell, persistence and lateral movement',
+  id: 'win-ps', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Encoded PowerShell, persistence and lateral movement',
   concepts: ['encoded-powershell', 'persistence', 'ioc-extraction', 'lateral-movement', 'time-normalization', 'log-correlation', 'containment-vs-eradication', 'account-manipulation'],
   variants: ['task', 'runkey'], provides: ['compromised-host'], accepts: ['phish-credentials', 'compromised-account'],
   drawFacts, build, solve,

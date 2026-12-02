@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Cloud account takeover
 
-Code: `ir-cloud@2/20251/2` · template ir-cloud@2 · variant far-lagos · self-check: passed
+Code: `ir-cloud@3/20251/2` · template ir-cloud@3 · variant far-lagos · self-check: passed
 
 A user said mail they never saw was answered from their account. Larkspur County Services has staff in several offices and some on travel this week.
 

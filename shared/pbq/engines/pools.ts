@@ -16,8 +16,21 @@ export const ORGS: readonly (readonly [string, string, string])[] = [
   ['Arcadia Software', 'technology', 'arcadiasoft.example'],
   ['Pinecrest University', 'education', 'pinecrest-edu.example'],
 ];
-export const EXT_DOMAINS = ['cdn-update.test', 'secure-docs.invalid', 'files-share.test', 'login-portal.invalid', 'mail-relay.test', 'docs-review.test', 'sync-service.invalid', 'acct-verify.test', 'statics-host.test', 'api-metrics.invalid'];
-export const BENIGN_DOMAINS = ['update.example.com', 'www.example.org', 'cdn.example.net', 'time.example.com', 'login.example.com', 'api.example.org', 'static.example.net'];
+/**
+ * Domain pools. Attacker and ordinary two-word names are generated from the same vocabulary and the same reserved
+ * suffixes (.test, .invalid, .example) and split alternately, so neither the naming style, the suffix nor a short list
+ * to memorise identifies the malicious one: only the evidence does. Attacker domains are registrable two-label names (a
+ * subdomain of example.net would belong to example.net, which matters for DNS grouping and registered-domain questions).
+ */
+const DW1 = ['cdn', 'secure', 'files', 'login', 'mail', 'docs', 'sync', 'acct', 'statics', 'api', 'portal', 'update', 'cloud', 'share', 'auth', 'media', 'assets', 'data', 'pay', 'help'];
+const DW2 = ['update', 'docs', 'share', 'portal', 'relay', 'review', 'service', 'verify', 'host', 'metrics', 'hub', 'box', 'link', 'drive', 'center', 'store', 'check', 'desk'];
+const DSUF = ['test', 'invalid', 'example'];
+const TWO_WORD = DW1.flatMap((a) => DW2.filter((b) => b !== a).map((b) => `${a}-${b}`)).map((n, i) => `${n}.${DSUF[i % 3]}`);
+export const EXT_DOMAINS: readonly string[] = TWO_WORD.filter((_, i) => i % 2 === 0);
+export const BENIGN_DOMAINS: readonly string[] = [
+  ...['www', 'update', 'cdn', 'time', 'login', 'api', 'static', 'portal', 'mail', 'docs'].map((w, i) => `${w}.example.${['com', 'net', 'org'][i % 3]}`),
+  ...TWO_WORD.filter((_, i) => i % 2 === 1),
+];
 export const DOC_NETS = ['192.0.2', '198.51.100', '203.0.113'];
 export const PRIVATE_NETS = ['10.10.20', '10.20.30', '10.40.12', '172.16.8', '172.20.4', '192.168.50', '10.60.5', '172.18.22'];
 

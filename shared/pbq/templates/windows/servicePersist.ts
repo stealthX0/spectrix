@@ -29,23 +29,39 @@ const DECOYS: Record<Decoy, Svc> = {
   vendor: { name: 'BkAgent', display: 'Backup Agent', start: 'Auto', acct: 'LocalSystem', path: 'C:\\ProgramData\\BackupCo\\bkagent.exe', signer: 'BackupCo Inc.', kind: 'vendor' },
   monitor: { name: 'MonAgent', display: 'Monitoring Agent', start: 'Auto', acct: 'LocalSystem', path: '"C:\\Program Files\\MonVendor\\monagent.exe"', signer: 'MonVendor Ltd', kind: 'monitor' },
 };
-const UNQUOTED: Svc = { name: 'AcmeSync', display: 'Acme File Sync Agent', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe', signer: 'Acme Tools Ltd', kind: 'unquoted' };
+/** Signed vendor agents with an unquoted path containing spaces (one per PBQ, so the answer is not one memorable name). */
+const UNQUOTED_POOL: Svc[] = [
+  { name: 'AcmeSync', display: 'Acme File Sync Agent', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe', signer: 'Acme Tools Ltd', kind: 'unquoted' },
+  { name: 'ScanAssist', display: 'Scan Assist Service', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Program Files\\Scan Assist\\Agent Core\\scanagent.exe', signer: 'Scan Assist Inc.', kind: 'unquoted' },
+  { name: 'PrintHubSvc', display: 'Print Hub Queue Service', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Program Files\\Print Hub\\Queue Service\\phsvc.exe', signer: 'PrintHub Ltd', kind: 'unquoted' },
+  { name: 'DocBridge', display: 'Document Bridge Agent', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Program Files\\Doc Bridge\\Bridge Agent\\docbridge.exe', signer: 'DocBridge GmbH', kind: 'unquoted' },
+];
+/** The programs Windows tries, in order, for an unquoted path: each space-separated prefix plus .exe, then the full path. */
+export function unquotedCandidates(path: string): string[] {
+  const parts = path.split(' ');
+  return parts.slice(1).map((_, i) => `${parts.slice(0, i + 1).join(' ')}.exe`);
+}
+/** Malicious services masquerade with ordinary-sounding names, some close to the approved agents' names. */
 const BAD = [
   { name: 'UpdHelper', display: 'Windows Update Helper' },
   { name: 'MsSyncSvc', display: 'Microsoft Sync Service' },
   { name: 'TelHost', display: 'Telemetry Host Service' },
   { name: 'svcupd', display: 'Service Update' },
+  { name: 'BackupHost', display: 'Backup Host Service' },
+  { name: 'MonitorSvc', display: 'Monitoring Service' },
+  { name: 'PrintAgent', display: 'Print Agent Service' },
+  { name: 'DataBridge', display: 'Data Bridge Service' },
 ];
 const DIRS = ['C:\\ProgramData\\SyncCache', 'C:\\Windows\\Temp', 'C:\\Users\\Public\\Libraries'];
 
-interface Facts { host: string; bad: number; dir: number; user: string; admin: string; decoys: Decoy[]; base: number; offset: number; ticket: number; level: Level; org: string }
+interface Facts { host: string; bad: number; unq: number; dir: number; user: string; admin: string; decoys: Decoy[]; base: number; offset: number; ticket: number; level: Level; org: string }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const names = distinct(2, () => username(f));
   return {
-    host: `SRV-${f.pick(['APP', 'FS', 'SQL', 'PAY'])}-${String(f.int(1, 12)).padStart(2, '0')}`, bad: f.int(0, BAD.length - 1), dir: f.int(0, DIRS.length - 1),
+    host: `SRV-${f.pick(['APP', 'FS', 'SQL', 'PAY'])}-${String(f.int(1, 12)).padStart(2, '0')}`, bad: f.int(0, BAD.length - 1), unq: f.int(0, UNQUOTED_POOL.length - 1), dir: f.int(0, DIRS.length - 1),
     user: core?.users[0].name ?? names[0], admin: names[1], decoys: f.sample<Decoy>(['inhouse', 'vendor', 'monitor'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300, -240]) : 0, ticket: f.int(1000, 9999), level,
     org: core?.org ?? f.pick(['Meridian Retail Group', 'Calder Freight', 'Pinecrest University', 'Brightwater Credit Union']),
@@ -56,6 +72,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
   const k = DIFFICULTY[level];
   const b = BAD[fa.bad];
+  const UNQUOTED = UNQUOTED_POOL[fa.unq];
   const bad: Svc = { name: b.name, display: b.display, start: 'Auto', acct: 'LocalSystem', path: `${DIRS[fa.dir]}\\${b.name.toLowerCase()}.exe`, signer: '(unsigned)', kind: 'bad' };
   const svcs = [BASE_SVCS[5], ...n.sample(BASE_SVCS.slice(0, 5), level === 1 ? 3 : 4), UNQUOTED, bad, ...fa.decoys.map((d) => DECOYS[d])];
   const shown = o.shuffle(svcs);
@@ -134,11 +151,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const quoted = shown.find((s) => s.kind === 'base' && s.path.startsWith('"'));
   tasks.push(single({ ...tag, id: 'unquoted', exhibitRefs: ['A'], concept: 'unquoted-path', prompt: 'Which service has an unquoted service path that a local user could abuse to escalate privileges?',
     options: [
-      { id: 'q-acme', text: UNQUOTED.name, why: 'Correct: the path has spaces and no quotes, so Windows tries C:\\Program.exe and C:\\Program Files\\Acme.exe first.' },
+      { id: 'q-unq', text: UNQUOTED.name, why: `Correct: the path has spaces and no quotes, so Windows tries ${unquotedCandidates(UNQUOTED.path).slice(0, 2).join(' and ')} first.` },
       { id: 'q-quoted', text: quoted!.name, why: 'Its path has spaces but is quoted, so Windows reads it as one path.' },
       { id: 'q-sys', text: shown.find((s) => s.kind === 'base' && !s.path.startsWith('"'))!.name, why: 'The executable part of its path has no spaces, so quoting does not matter.' },
       { id: 'q-bad', text: bad.name, why: 'Its path has no spaces; its problem is that it should not exist.' },
-    ], correct: 'q-acme',
+    ], correct: 'q-unq',
     reason: 'When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here).',
     takeaway: 'Spaces + no quotes in a service path = privilege escalation risk.',
     hints: ['Look for paths with spaces.', 'Which of those is not wrapped in quotes?'],
@@ -208,7 +225,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 3, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,

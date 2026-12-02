@@ -12,35 +12,39 @@ import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
-type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal';
+type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal' | 'frame';
 type Fp = 'fp-xss' | 'fp-waf' | 'fp-frame';
 interface Spec { title: string; path: string; evidence: string; evidenceL3?: string; cvss: number; fix: string; owasp: string }
 const F: Record<Find, Spec> = {
-  sqli: { title: 'SQL injection (auth bypass)', path: '/login', evidence: "POST username=admin'-- → 302 to /dashboard without a password", evidenceL3: 'POST username=admin%27-- → 302 to /dashboard without a password', cvss: 9.8, fix: 'fx-param', owasp: 'Injection' },
+  // Real findings share titles with the scanner's false positives (SQL injection, XSS, clickjacking): the evidence, not
+  // the title, decides.
+  sqli: { title: 'SQL injection', path: '/login', evidence: "POST username=admin'-- → 302 to /dashboard without a password", evidenceL3: 'POST username=admin%27-- → 302 to /dashboard without a password', cvss: 9.8, fix: 'fx-param', owasp: 'Injection' },
   xss: { title: 'Reflected cross-site scripting', path: '/search', evidence: 'q=<script>alert(1)</script> is returned unencoded in the page', evidenceL3: 'q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>', cvss: 6.1, fix: 'fx-encode', owasp: 'Injection' },
   idor: { title: 'Insecure direct object reference', path: '/api/orders/10452', evidence: 'User B requesting order 10452 receives user A’s order', cvss: 6.5, fix: 'fx-authz', owasp: 'Broken Access Control' },
   csrf: { title: 'Cross-site request forgery', path: '/account/email', evidence: 'State-changing POST has no anti-CSRF token; a cross-site form changes the email', cvss: 6.5, fix: 'fx-csrf', owasp: 'Broken Access Control' },
   cookie: { title: 'Session cookie without protective flags', path: '/', evidence: 'Set-Cookie: session=…; Path=/ (no Secure, no HttpOnly)', cvss: 4.3, fix: 'fx-flags', owasp: 'Security Misconfiguration' },
   ssrf: { title: 'Server-side request forgery', path: '/fetch', evidence: 'url=http://10.0.0.1/admin returns the internal admin page', evidenceL3: 'url=http%3A%2F%2F10.0.0.1%2Fadmin returns the internal admin page', cvss: 8.6, fix: 'fx-allow', owasp: 'Server-Side Request Forgery' },
+  frame: { title: 'Clickjacking: frame protection missing', path: '/account/settings', evidence: 'The account settings page loads inside a cross-site iframe; no X-Frame-Options or CSP frame-ancestors', cvss: 4.3, fix: 'fx-frame', owasp: 'Insecure Design' },
   traversal: { title: 'Path traversal', path: '/download', evidence: 'file=../../etc/passwd returns lines starting root:x:0:0', evidenceL3: 'file=..%2F..%2Fetc%2Fpasswd returns lines starting root:x:0:0', cvss: 7.5, fix: 'fx-canon', owasp: 'Broken Access Control' },
 };
 const FIXES = [
   { id: 'fx-param', text: 'Parameterized queries' }, { id: 'fx-encode', text: 'Context-aware output encoding' }, { id: 'fx-authz', text: 'Server-side authorization check per object' },
   { id: 'fx-csrf', text: 'Anti-CSRF tokens and SameSite cookies' }, { id: 'fx-flags', text: 'Set the Secure and HttpOnly flags' }, { id: 'fx-allow', text: 'Allow-list outbound destinations' }, { id: 'fx-canon', text: 'Canonicalize paths and allow-list files' },
+  { id: 'fx-frame', text: 'Send CSP frame-ancestors (or X-Frame-Options)' },
 ];
 const FPS: Record<Fp, { title: string; path: string; evidence: string; cvss: number; why: string }> = {
   'fp-xss': { title: 'Reflected cross-site scripting', path: '/help', evidence: 'q=<script> is returned as &lt;script&gt; (HTML-encoded)', cvss: 6.1, why: 'the payload comes back encoded, so the browser shows it as text' },
-  'fp-waf': { title: 'SQL injection (error based)', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the “error” is the WAF block page, not a database error' },
+  'fp-waf': { title: 'SQL injection', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the “error” is the WAF block page, not a database error' },
   'fp-frame': { title: 'Clickjacking: frame protection missing', path: '/api/v1/status', evidence: 'No X-Frame-Options on a JSON-only status endpoint', cvss: 4.3, why: 'a JSON endpoint renders no page that could be framed' },
 };
-const OWASP = ['Injection', 'Broken Access Control', 'Security Misconfiguration', 'Server-Side Request Forgery', 'Cryptographic Failures'];
+const OWASP = ['Injection', 'Broken Access Control', 'Security Misconfiguration', 'Server-Side Request Forgery', 'Insecure Design', 'Cryptographic Failures'];
 
 interface Facts { finds: Find[]; fps: Fp[]; vendor: number; ask: number; level: Level; org: string; app: string }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
-  const finds = f.sample<Find>(['sqli', 'xss', 'idor', 'csrf', 'cookie', 'ssrf', 'traversal'], 4);
+  const finds = f.sample<Find>(['sqli', 'xss', 'idor', 'csrf', 'cookie', 'ssrf', 'traversal', 'frame'], 4);
   return { finds, fps: f.sample<Fp>(['fp-xss', 'fp-waf', 'fp-frame'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))), vendor: f.int(0, 3), ask: f.int(0, 3), level, org: core?.org ?? f.pick(['Meridian Retail Group', 'Pinecrest University', 'Calder Freight', 'Brightwater Credit Union']), app: f.pick(['customer portal', 'partner portal', 'booking site']) };
 }
 
@@ -111,7 +115,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const ask = real[fa.ask % real.length];
   const cat = F[ask.kind as Find].owasp;
-  const others = OWASP.filter((x) => x !== cat).slice(0, 3);
+  const others = o.sample(OWASP.filter((x) => x !== cat), 3);
   tasks.push(single({ ...tag, id: 'owasp', exhibitRefs: ['A'], concept: 'web-remediation', prompt: `Which OWASP Top 10 (2021) category does ${ask.id} belong to?`,
     options: [cat, ...others].map((c) => ({ id: `w-${c.replace(/\W+/g, '-').toLowerCase()}`, text: c, why: c === cat ? `Correct: ${ask.title.toLowerCase()} falls under ${c}.` : `${c} does not describe ${ask.title.toLowerCase()}.` })),
     correct: `w-${cat.replace(/\W+/g, '-').toLowerCase()}`,
@@ -157,7 +161,7 @@ function solve(seg: PbqSegment): SolverResult {
   const kindOf = (title: string): Find => (Object.keys(F) as Find[]).find((k) => F[k].title === title)!;
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const fx = t('fixes'); if (fx) keys.fixes = { rows: Object.fromEntries((fx.rows ?? []).map((row) => [row.id, F[kindOf(row.label.split(': ')[1])].fix])) };
+  const fx = t('fixes'); if (fx) keys.fixes = { rows: Object.fromEntries((fx.rows ?? []).map((row) => [row.id, F[kindOf(row.label.slice(row.label.indexOf(': ') + 2))].fix])) };
   const ia = t('interim'); if (ia) { const v = interimVerdict(ia.options.map((op) => op.id.replace(/^ia-/, '') as InterimAction)); if (v.best) keys.interim = { ids: [`ia-${v.best}`] }; }
   const fp = t('falsepos'); if (fp) keys.falsepos = { ids: fp.options.filter((op) => { const r = rows.find((x) => x.id === op.text.split(':')[0])!; return isFp(r); }).map((op) => op.id) };
   const fi = t('first'); if (fi) { const best = [...real].sort((a, b) => b.cvss - a.cvss)[0]; keys.first = { ids: fi.options.filter((op) => op.text === best.id).map((op) => op.id) }; }
@@ -167,7 +171,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const remediation: PbqTemplate<Facts> = {
-  id: 'web-remed', version: 1, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  id: 'web-remed', version: 2, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
   concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
   variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal'], provides: [], accepts: [],
   drawFacts, build, solve,

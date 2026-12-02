@@ -44,12 +44,16 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const products = f.sample(PRODUCTS, 8);
   const nRemote = f.int(1, 2);
   const fs: Finding[] = [];
-  for (let i = 0; i < nRemote; i++) fs.push({ id: '', product: products[fs.length], v: { AV: 'N', AC: f.pick(['L', 'H'] as const), PR: 'N', UI: 'N', S: 'U', ...cia(f) }, role: 'remote' });
+  // Spread of ratings (otherwise no finding is ever Low and Medium answers most rating rows): remote findings are
+  // full-impact half the time (Critical/High), the physical-access one is a single low-impact half the time (Low, 2.4).
+  const full = { C: 'H', I: 'H', A: 'H' } as const;
+  const lowOne = (): Pick<CvssVector, 'C' | 'I' | 'A'> => f.pick([{ C: 'L', I: 'N', A: 'N' }, { C: 'N', I: 'L', A: 'N' }, { C: 'N', I: 'N', A: 'L' }] as const);
+  for (let i = 0; i < nRemote; i++) fs.push({ id: '', product: products[fs.length], v: { AV: 'N', AC: f.pick(['L', 'H'] as const), PR: 'N', UI: 'N', S: 'U', ...(f.chance(0.5) ? full : cia(f)) }, role: 'remote' });
   // The scope-changed finding is one of the AV:N look-alikes when there are any; otherwise adjacent.
   fs.push({ id: '', product: products[fs.length], v: decoys > 0 ? { AV: 'N', AC: 'L', PR: 'L', UI: 'R', S: 'C', C: 'L', I: 'L', A: 'N' } : { AV: 'A', AC: 'L', PR: 'N', UI: 'N', S: 'C', ...cia(f) }, role: 'scope' });
   for (let i = 1; i < decoys; i++) fs.push({ id: '', product: products[fs.length], v: f.chance(0.5) ? { AV: 'N', AC: 'L', PR: 'L', UI: 'N', S: 'U', ...cia(f) } : { AV: 'N', AC: 'L', PR: 'N', UI: 'R', S: 'U', ...cia(f) }, role: 'decoy' });
   fs.push({ id: '', product: products[fs.length], v: { AV: 'L', AC: f.pick(['L', 'H'] as const), PR: 'L', UI: 'N', S: 'U', ...cia(f) }, role: 'local' });
-  fs.push({ id: '', product: products[fs.length], v: { AV: 'P', AC: 'L', PR: 'N', UI: 'N', S: 'U', ...cia(f) }, role: 'phys' });
+  fs.push({ id: '', product: products[fs.length], v: { AV: 'P', AC: 'L', PR: 'N', UI: 'N', S: 'U', ...(f.chance(0.5) ? lowOne() : cia(f)) }, role: 'phys' });
   const shuffled = f.shuffle(fs).map((x, i) => ({ ...x, id: `F-${i + 1}` }));
   const adv: CvssVector = { AV: f.pick(['N', 'N', 'A', 'L'] as const), AC: f.pick(['L', 'H'] as const), PR: f.pick(['N', 'L', 'H'] as const), UI: f.pick(['N', 'R'] as const), S: f.pick(['U', 'U', 'C'] as const), C: f.pick(['H', 'L', 'N'] as const), I: f.pick(['H', 'L', 'N'] as const), A: f.pick(['H', 'L', 'N'] as const) };
   if (adv.C === 'N' && adv.I === 'N' && adv.A === 'N') adv.A = 'H';
@@ -109,7 +113,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Look for the S metric in each vector.', 'Only one finding has S:C.'],
     evidence: [ev('B', bL((x) => x === scope))], plausible: [`s-${pick3(scope)[0].id}`] }, o));
 
-  const band = fa.findings.slice(0, 4);
+  // Rows that cover different ratings where the findings allow it (otherwise "Medium" answers most rows), kept in
+  // exhibit order so the row order says nothing.
+  const firstOf = new Map<string, (typeof fa.findings)[number]>();
+  for (const x of fa.findings) { const r = severity(baseScore(x.v)); if (!firstOf.has(r)) firstOf.set(r, x); }
+  const chosen = new Set([...firstOf.values()].slice(0, 4));
+  for (const x of fa.findings) if (chosen.size < 4) chosen.add(x);
+  const band = fa.findings.filter((x) => chosen.has(x));
   const sevChoices = ['Low', 'Medium', 'High', 'Critical'].map((x) => ({ id: `b-${x.toLowerCase()}`, text: x }));
   tasks.push(rowsTask('dropdown', { ...tag, id: 'bands', exhibitRefs: ['B'], concept: 'cvss-base', prompt: 'Choose the qualitative severity rating for each finding’s base score.', choices: sevChoices,
     rows: band.map((x) => { const s = baseScore(x.v); return { id: `q-${x.id}`, label: `${x.id} (${s.toFixed(1)})`, correct: `b-${severity(s).toLowerCase()}`, why: `${x.id}’s score of ${s.toFixed(1)} falls in the ${severity(s)} band (${{ Low: '0.1-3.9', Medium: '4.0-6.9', High: '7.0-8.9', Critical: '9.0-10.0', None: '0.0' }[severity(s)]}).` }; }),
@@ -168,7 +178,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const cvssRead: PbqTemplate<Facts> = {
-  id: 'vuln-cvss', version: 1, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
+  id: 'vuln-cvss', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Reading CVSS v3.1 vectors and advisories',
   concepts: ['cvss-base'],
   variants: ['adv-nu', 'adv-nc', 'adv-au', 'adv-ac', 'adv-lu', 'adv-lc'], provides: [], accepts: [],
   drawFacts, build, solve,
