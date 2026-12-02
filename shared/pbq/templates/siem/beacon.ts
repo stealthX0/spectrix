@@ -52,11 +52,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     for (let x = fa.base + n.int(5, Math.min(iv, 120)) * SEC, c = 0; c < (iv > 300 ? 3 : 5); x += iv * SEC, c++) F.push({ t: x, seq: seq++, src, dst, port, proto, out: n.int(sz[0], sz[1]), inn: n.int(sz[0], sz[1]), sensor, kind });
   };
   const other = fa.hosts.filter((_, i) => i !== fa.beacon);
+  // Each host sits in one office, behind one firewall: the beacon host and NTP client at the edge, the monitored and
+  // backed-up hosts at the branch (as their periodic flows below), the rest alternating.
+  const officeOf = (ip: string): Flow['sensor'] => (ip === bh.ip ? 'edge' : other.findIndex((h) => h.ip === ip) % 2 === 0 ? 'branch' : 'edge');
   if (fa.benign.includes('monitor')) periodic(other[0].ip, fa.monIp, 8443, 'TCP', BENIGN_IV.monitor, 'monitor', 'branch', [900, 1300]);
   if (fa.benign.includes('ntp')) periodic(other[1].ip, fa.ntpIp, 123, 'UDP', BENIGN_IV.ntp, 'ntp', 'edge', [76, 76]);
   if (fa.benign.includes('backup')) periodic(other[2].ip, fa.bkpIp, 9102, 'TCP', BENIGN_IV.backup, 'backup', 'branch', [300, 500]);
   const nNoise = Math.max(0, Math.min(k.maxLogLines - 2 - F.length, n.int(k.noise[0], k.noise[1])));
-  for (let i = 0; i < nNoise; i++) { const h = n.pick(fa.hosts); F.push({ t: fa.base + n.int(0, Math.max(60, Math.floor((end - fa.base) / 1000))) * SEC, seq: seq++, src: h.ip, dst: n.pick(fa.cdn), port: 443, proto: 'TCP', out: n.int(2000, 40000), inn: n.int(80000, 2500000), sensor: n.pick(['edge', 'branch'] as const), kind: 'browse' }); }
+  for (let i = 0; i < nNoise; i++) { const h = n.pick(fa.hosts); F.push({ t: fa.base + n.int(0, Math.max(60, Math.floor((end - fa.base) / 1000))) * SEC, seq: seq++, src: h.ip, dst: n.pick(fa.cdn), port: 443, proto: 'TCP', out: n.int(2000, 40000), inn: n.int(80000, 2500000), sensor: officeOf(h.ip), kind: 'browse' }); }
   F.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const stamp = (q: Flow) => (fa.offset ? (q.sensor === 'branch' ? iso(q.t, fa.offset) : iso(q.t)) : dt(q.t));
   const A = { id: 'A', kind: 'table' as const, title: fa.offset ? `Firewall session log (edge sensor in UTC; branch sensor in local time, offset shown)` : 'Firewall session log (times UTC)', source: 'Flow / session export',
@@ -187,7 +190,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 1, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  id: 'siem-beacon', version: 2, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
   concepts: ['beaconing', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,

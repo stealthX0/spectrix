@@ -59,7 +59,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     `From: "IT Service Desk" <it-support@${spoofFrom}>`, `Reply-To: helpdesk@${fa.phishDomain}`, `To: undisclosed-recipients:;`,
     `Subject: ${fa.lure}`, `Date: ${rfc5322(t0 - 1 * SEC, fa.offset)}`, `Message-ID: <${fakeHash(n, 32).slice(0, 16)}@${relayHost}>`,
   ] };
-  const B = { id: 'B', kind: 'table' as const, title: 'Mail gateway message trace for this campaign', source: 'Gateway trace', lines: table(['Recipient', 'Delivery', 'Message ID'], fa.rcpts.map((x) => [`${x.user}@${fa.domain}`, x.fate === 'quarantined' ? 'Quarantined' : 'Delivered to inbox', A.lines[A.lines.length - 1].replace('Message-ID: ', '')])) };
+  // The header shows dmarc=fail with p=quarantine while most copies reached the inbox: the title explains why (a phased
+  // rollout that enforces the policy only for a pilot group), so the exhibits do not contradict each other.
+  const B = { id: 'B', kind: 'table' as const, title: 'Mail gateway message trace for this campaign (DMARC quarantine is enforced only for the pilot group so far)', source: 'Gateway trace', lines: table(['Recipient', 'Delivery', 'Message ID'], fa.rcpts.map((x) => [`${x.user}@${fa.domain}`, x.fate === 'quarantined' ? 'Quarantined' : 'Delivered to inbox', A.lines[A.lines.length - 1].replace('Message-ID: ', '')])) };
   // Proxy log.
   type P = { t: number; seq: number; ip: string; user: string; method: string; url: string; status: number; bytes: number; ua: string };
   const P: P[] = [];
@@ -157,7 +159,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   return {
     templateId: 'phish-headers', title: ph.pick([`Reported phish: "${fa.lure}"`, 'Credential phishing campaign', 'User-reported suspicious email', 'Phishing triage and scoping']),
     intro: ph.pick(['Several staff reported the same suspicious email to the phishing mailbox.', 'The mail gateway flagged a campaign after it had already reached inboxes.', 'A user forwarded an email asking whether it was genuine; others received it too.', 'The SOC is scoping a phishing wave that started this morning.']),
-    context: ph.pick([`${fa.org} uses a forward proxy that logs every web request with the user name.`, `${fa.org}'s mail gateway rewrites links and pre-scans them before delivery.`, `${fa.org} enforces DMARC with a quarantine policy on its own domain.`]),
+    context: ph.pick([`${fa.org} uses a forward proxy that logs every web request with the user name.`, `${fa.org}'s mail gateway rewrites links and pre-scans them before delivery.`, `${fa.org} publishes a DMARC quarantine policy and is rolling out enforcement on its gateway, starting with a pilot group.`]),
     variant: fa.variant, artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: `Read Exhibit A bottom-up: the line written by ${fa.mx} gives the origin ${fa.originIp}.`, evidenceRefs: [ev('A', [3])] },
@@ -205,7 +207,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 3, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 4, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,

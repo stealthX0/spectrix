@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Suspected C2 beaconing
 
-Code: `siem-beacon@1/20251/2` · template siem-beacon@1 · variant iv-300 · self-check: passed
+Code: `siem-beacon@2/20251/2` · template siem-beacon@2 · variant iv-300 · self-check: passed
 
 Intel warned about a loader that checks in at fixed intervals. Arcadia Software has staff in two offices with separate firewalls.
 
@@ -11,25 +11,25 @@ Intel warned about a loader that checks in at fixed intervals. Arcadia Software 
  2  -------------------  ---------  ------------  -------------  -----  -----  ---------  --------
  3  2025-08-22 10:45:07  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1158       466
  4  2025-08-22 10:46:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    415        311
- 5  2025-08-22 10:46:59  fw-branch  172.20.4.101  203.0.113.194  443    TCP    37838      1424126
- 6  2025-08-22 10:49:50  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1280       522
- 7  2025-08-22 10:51:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    316        337
- 8  2025-08-22 10:53:44  fw-edge    172.20.4.73   203.0.113.194  443    TCP    5494       304521
- 9  2025-08-22 10:55:12  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1113       388
+ 5  2025-08-22 10:49:50  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1280       522
+ 6  2025-08-22 10:51:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    316        337
+ 7  2025-08-22 10:54:22  fw-branch  172.20.4.101  203.0.113.160  443    TCP    4006       2403160
+ 8  2025-08-22 10:55:12  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1113       388
+ 9  2025-08-22 10:55:18  fw-edge    172.20.4.73   203.0.113.194  443    TCP    25460      798524
 10  2025-08-22 10:56:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    371        478
-11  2025-08-22 10:56:45  fw-branch  172.20.4.99   203.0.113.160  443    TCP    6426       1809596
-12  2025-08-22 10:59:42  fw-edge    172.20.4.101  203.0.113.194  443    TCP    8417       1500836
-13  2025-08-22 11:00:17  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1243       410
-14  2025-08-22 11:01:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    349        384
+11  2025-08-22 10:56:54  fw-branch  172.20.4.99   203.0.113.160  443    TCP    17570      2282324
+12  2025-08-22 11:00:17  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1243       410
+13  2025-08-22 11:01:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    349        384
+14  2025-08-22 11:02:01  fw-branch  172.20.4.101  203.0.113.160  443    TCP    25687      302537
 15  2025-08-22 11:02:04  fw-edge    172.20.4.210  203.0.113.194  443    TCP    35286      1883038
-16  2025-08-22 11:04:17  fw-edge    172.20.4.210  203.0.113.160  443    TCP    39507      1885823
-17  2025-08-22 11:05:33  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1215       444
-18  2025-08-22 11:06:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    476        428
-19  2025-08-22 11:10:10  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1245       475
-20  2025-08-22 11:15:33  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1101       526
-21  2025-08-22 11:16:36  fw-edge    172.20.4.210  203.0.113.160  443    TCP    8414       2021365
-22  2025-08-22 11:16:46  fw-branch  172.20.4.101  203.0.113.160  443    TCP    12870      1957271
-23  2025-08-22 11:19:49  fw-branch  172.20.4.73   203.0.113.194  443    TCP    6522       1168055
+16  2025-08-22 11:03:45  fw-branch  172.20.4.101  203.0.113.194  443    TCP    3281       488518
+17  2025-08-22 11:04:17  fw-edge    172.20.4.210  203.0.113.160  443    TCP    39507      1885823
+18  2025-08-22 11:04:53  fw-branch  172.20.4.99   203.0.113.194  443    TCP    3837       2230895
+19  2025-08-22 11:05:33  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1215       444
+20  2025-08-22 11:06:36  fw-branch  172.20.4.99   172.20.4.179   9102   TCP    476        428
+21  2025-08-22 11:10:10  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1245       475
+22  2025-08-22 11:15:13  fw-branch  172.20.4.99   203.0.113.160  443    TCP    19085      1805312
+23  2025-08-22 11:15:33  fw-edge    172.20.4.73   192.0.2.17     443    TCP    1101       526
 ```
 
 ## Exhibit B: Hosts and documented destinations
@@ -70,7 +70,7 @@ Which host shows command-and-control beaconing?
 
 **Takeaway:** Beacons are regular, small and repetitive; browsing is bursty.
 
-Evidence: A:3,6,9,13,17,19,20
+Evidence: A:3,5,8,12,19,21,23
 
 ## Task 2 (single, 1 pt, C2 beaconing)
 
@@ -95,7 +95,7 @@ Roughly how often does the beaconing host call out to 192.0.2.17?
 
 **Takeaway:** Measure the gaps; jitter blurs but does not hide the interval.
 
-Evidence: A:3,6,9,13,17,19,20
+Evidence: A:3,5,8,12,19,21,23
 
 ## Task 3 (single, 1 pt, Extracting IOCs)
 
@@ -120,7 +120,7 @@ Which destination should be blocked at the perimeter?
 
 **Takeaway:** Block the C2 destination, not shared or documented services.
 
-Evidence: A:3,6,9,13,17,19,20
+Evidence: A:3,5,8,12,19,21,23
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 

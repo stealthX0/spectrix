@@ -1,8 +1,8 @@
 # 9. Phishing & Email Investigation: Reported phish: "Action required: password expires today"
 
-Code: `phish-headers@3/20251/2` · template phish-headers@3 · variant spf-fail · self-check: passed
+Code: `phish-headers@4/20251/2` · template phish-headers@4 · variant spf-fail · self-check: passed
 
-The SOC is scoping a phishing wave that started this morning. Meridian Retail Group enforces DMARC with a quarantine policy on its own domain.
+The SOC is scoping a phishing wave that started this morning. Meridian Retail Group publishes a DMARC quarantine policy and is rolling out enforcement on its gateway, starting with a pilot group.
 
 ## Exhibit A: Headers of the reported message "Action required: password expires today"
 
@@ -20,7 +20,7 @@ The SOC is scoping a phishing wave that started this morning. Meridian Retail Gr
 11  Message-ID: <14b72f305b21e2b7@mail.cdn-host.example>
 ```
 
-## Exhibit B: Mail gateway message trace for this campaign
+## Exhibit B: Mail gateway message trace for this campaign (DMARC quarantine is enforced only for the pilot group so far)
 
 ```text
  1  Recipient                              Delivery            Message ID
