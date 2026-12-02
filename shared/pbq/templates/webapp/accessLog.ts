@@ -8,7 +8,8 @@ import { DOC_NETS, PRIVATE_NETS } from '../../engines/pools';
 import { drawBaseTime, parseClf, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { choiceByLabel } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single, type Opt } from '../helpers';
 
 const enc = (s: string) => s.replace(/%/g, '%25').replace(/ /g, '%20').replace(/'/g, '%27').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E');
@@ -57,7 +58,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const k = DIFFICULTY[level];
   const nNoise = Math.min(k.maxLogLines - reqs.length, Math.max(n.int(k.noise[0], k.noise[1]), 9 - reqs.length));
   for (let i = 0; i < nNoise; i++) {
-    const u = n.pick(fa.users);
+    // The first noise lines come from the other customers, so every customer address a task offers is in the log.
+    const u = i < 3 ? fa.users[(i + 1) % 3] : n.pick(fa.users);
     const page = n.pick(['/products.php?id=', '/', '/search?q=', '/download.php?file=']);
     if (page === '/products.php?id=') add(fa.base + n.int(-40, 40) * 60_000 + n.int(0, 59) * SEC, u, `${page}${n.int(2, 60)}`, 200, pSize(), 'normal');
     else if (page === '/search?q=') add(fa.base + n.int(-40, 40) * 60_000 + n.int(0, 59) * SEC, u, `${page}${n.pick(['tent', 'rain+jacket', 'stove', 'boots'])}`, 200, n.int(3000, 3300), 'normal');
@@ -118,15 +120,15 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 't-200', text: 'Yes: a 200 response always proves the requested file was returned', why: 'Status alone is not proof: this application returns its error page with 200.' },
     ], correct: fa.travOk ? 't-yes' : 't-no',
     reason: fa.travOk ? `The request returned 200 with ${tr.size} bytes, which matches neither a PDF nor the error page in Exhibit B, so the server returned a different, small file.` : `The request returned 200, but the ${fa.errSize}-byte size is the custom error page from Exhibit B, so the traversal failed.`,
-    takeaway: 'Never judge success by status code alone; compare the size with known responses.',
+    takeaway: 'Do not judge success by status code alone; compare the size with known responses.',
     hints: ['Look up the custom error page size in Exhibit B.', 'Is the response size a PDF, the error page, or something else?'],
     evidence: [ev('A', [reqs.indexOf(tr) + 1]), ev('B', [6])], plausible: ['t-200'] }, o));
 
   // 4. SQLi remediation
   tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A'], concept: 'compensating-control', prompt: 'Which action fixes the root cause of the vulnerability exploited on /products.php?',
     options: [
-      { id: 'x-param', text: 'Use parameterized queries for the id parameter', why: 'Correct: prepared statements keep user input as data, so it can never change the SQL structure.' },
-      { id: 'x-waf', text: 'Add a WAF signature that blocks the word UNION', why: 'A WAF rule is a compensating control that attackers can bypass with encoding; the flaw stays in the code.' },
+      { id: 'x-param', text: 'Use parameterized queries for the id parameter', why: 'Correct: prepared statements keep user input as data, so it cannot change the SQL structure.' },
+      { id: 'x-waf', text: 'Add a WAF signature that blocks the word UNION', why: 'A WAF rule is a compensating control that attackers can often bypass with encoding or other keywords; the flaw stays in the code.' },
       { id: 'x-enc', text: 'HTML-encode all output from the products page', why: 'Output encoding fixes cross-site scripting, not SQL injection.' },
       { id: 'x-err', text: 'Hide database error messages from users', why: 'Suppressing errors only removes a clue; blind injection still works.' },
     ], correct: 'x-param',
@@ -136,9 +138,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', ln((q) => q.kind.startsWith('sqli')))], plausible: ['x-waf'] }, o));
 
   // 5. malicious sources (FP: approved scanner)
-  const srcs = [fa.attacker, fa.attacker2, ...(fa.nScanner ? [fa.scanner] : []), fa.users[0], fa.users[1]];
+  // Every option is a source that appears in the log (a customer address that never appears could be dismissed unread).
+  const seen = new Set(reqs.map((q) => q.ip));
+  const custs = fa.users.filter((ip) => seen.has(ip));
+  const srcs = [fa.attacker, fa.attacker2, ...(fa.nScanner ? [fa.scanner] : []), ...custs].slice(0, 5);
   tasks.push(multi({ ...tag, id: 'sources', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', domain: 'Security Operations', prompt: 'Which source addresses should be treated as hostile? Select 2.',
-    options: srcs.map((ip) => ({ id: `s-${ip}`, text: ip, why: ip === fa.attacker ? `Correct: ${ip} ran SQL injection with an automated tool and extracted data.` : ip === fa.attacker2 ? `Correct: ${ip} sent XSS and traversal payloads.` : ip === fa.scanner ? `${ip} is the approved internal vulnerability scanner listed in Exhibit B: expected, not hostile.` : ip === fa.users[0] ? `${ip} searched for a product name with an apostrophe; nothing hostile.` : `${ip} only browsed normal pages.` })),
+    options: srcs.map((ip) => ({ id: `s-${ip}`, text: ip, why: ip === fa.attacker ? `Correct: ${ip} ran SQL injection with an automated tool and extracted data.` : ip === fa.attacker2 ? `Correct: ${ip} sent XSS and traversal payloads.` : ip === fa.scanner ? `${ip} is the approved internal vulnerability scanner listed in Exhibit B: expected, not hostile.` : ip === fa.users[0] ? `${ip} searched for a product name with an apostrophe; nothing hostile.` : `${ip} only requested normal pages with normal responses.` })),
     correct: [`s-${fa.attacker}`, `s-${fa.attacker2}`],
     reason: `${fa.attacker} and ${fa.attacker2} sent attack payloads. Scanner probes from an approved, documented source and a customer’s apostrophe are false positives.`,
     takeaway: 'Check known-good sources (approved scanners) before escalating.',
@@ -192,25 +197,30 @@ function solve(seg: SolverView): SolverResult {
   const trav = (p: string) => /\.\.\//.test(p);
   const okSql = reqs.filter((q) => q.path.startsWith('/products.php') && sql(q.path) && q.status === 200 && q.size > prod[2] * 2);
   if (okSql.length !== 1) problems.push(`expected one successful SQLi, found ${okSql.length}`);
-  const t1 = t('sqli')!; keys.sqli = { ids: [t1.options.find((o) => o.text.startsWith(`Line ${okSql[0]?.line} (`))!.id] };
+  const t1 = t('sqli'); if (t1) keys.sqli = { ids: t1.options.filter((o) => o.text.startsWith(`Line ${okSql[0]?.line} (`)).map((o) => o.id) };
   const cl = t('classify');
-  if (cl) keys.classify = { rows: Object.fromEntries((cl.rows ?? []).map((row) => { const p = row.label.replace(/^Line \d+: /, ''); const q = p.split('=').slice(1).join('='); return [row.id, xss(p) ? 'k-xss' : trav(p) ? 'k-trav' : /union|\bor\s*'1'\s*=\s*'1|'\s*$/i.test(q) ? 'k-sqli' : 'k-ok']; })) };
+  if (cl) keys.classify = { rows: Object.fromEntries((cl.rows ?? []).map((row) => {
+    const p = row.label.replace(/^Line \d+: /, ''); const q = p.split('=').slice(1).join('=');
+    const label = xss(p) ? 'Cross-site scripting' : trav(p) ? 'Directory traversal' : /union|\bor\s*'1'\s*=\s*'1|'\s*$/i.test(q) ? 'SQL injection' : 'Benign';
+    return [row.id, choiceByLabel(cl, label) ?? '?'];
+  })) };
   const tt = t('trav');
   if (tt) {
     const lnum = Number(/line (\d+)/.exec(tt.prompt)![1]);
     const q = reqs[lnum - 1];
     const ok = q.status === 200 && q.size !== errSize && q.size < 180000;
-    keys.trav = { ids: [tt.options.find((o) => (ok ? /^Yes: a 200 with a small/ : /^No: the response is exactly/).test(o.text))!.id] };
+    keys.trav = { ids: tt.options.filter((o) => (ok ? /^Yes: a 200 with a small/ : /^No: the response is exactly/).test(o.text)).map((o) => o.id) };
   }
-  keys.fix = { ids: [t('fix')!.options.find((o) => /parameterized/.test(o.text))!.id] };
+  // Root-cause fixes by flaw class: parameterized queries for SQL injection, output encoding for reflected XSS.
+  const fx = t('fix'); if (fx) keys.fix = { ids: fx.options.filter((o) => /^Use parameterized queries/.test(o.text)).map((o) => o.id) };
   const hostile = new Set(reqs.filter((q) => (sql(q.path.split('?q=')[0]) || xss(q.path) || trav(q.path) || /union/i.test(q.path)) && !approved.includes(q.ip)).map((q) => q.ip));
   const st = t('sources'); if (st) keys.sources = { ids: st.options.filter((o) => hostile.has(o.text)).map((o) => o.id) };
-  const xt = t('xss'); if (xt) keys.xss = { ids: [xt.options.find((o) => /output encoding/.test(o.text))!.id] };
+  const xt = t('xss'); if (xt) keys.xss = { ids: xt.options.filter((o) => /^Context-aware output encoding/.test(o.text)).map((o) => o.id) };
   return { keys, problems };
 }
 
 export const accessLog: PbqTemplate<Facts> = {
-  id: 'web-attacks', version: 3, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
+  id: 'web-attacks', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
   concepts: ['web-status-size', 'sqli', 'traversal', 'xss', 'compensating-control', 'false-positive-triage'],
   variants: ['traversal-success', 'traversal-failed'], provides: ['attacker-ip'], accepts: [],
   drawFacts, build, solve,
