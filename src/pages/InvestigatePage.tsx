@@ -251,7 +251,7 @@ export default function InvestigatePage({ id }: { id?: string }) {
           className="mt-1 w-full rounded-lg border border-line2 bg-bg2 px-3 py-2 font-mono text-sm placeholder:text-faint focus:border-teal/60"
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="submit" className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] transition hover:brightness-110">
+          <button type="submit" className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent transition hover:brightness-110">
             <Icon name="search" size={15} strokeWidth={2.4} /> Investigate
           </button>
           <button type="button" disabled={hashing} onClick={() => fileRef.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line2 px-3 text-sm text-muted hover:text-fg disabled:opacity-60">
@@ -280,7 +280,7 @@ export default function InvestigatePage({ id }: { id?: string }) {
         <div role="alertdialog" aria-label="Confirm active check" className="mb-4 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm">
           <p className="flex items-start gap-2 text-amber"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /> <span><b>This is an active check.</b> Spectrix will request <span className="break-all font-mono">{pending.label}</span> and follow its redirects, so the server behind it sees the request. Only do this for targets you are allowed to probe.</span></p>
           <div className="mt-2 flex gap-2">
-            <button type="button" className="inline-flex h-8 items-center rounded-lg bg-amber px-3 text-xs font-semibold text-[#2a1c04]" onClick={() => { const id = pending.id; setPendingActive(null); void inv.expand(id, { allowActive: true }); }}>Run the active check</button>
+            <button type="button" className="inline-flex h-8 items-center rounded-lg bg-amber px-3 text-xs font-semibold text-on-accent" onClick={() => { const id = pending.id; setPendingActive(null); void inv.expand(id, { allowActive: true }); }}>Run the active check</button>
             <button type="button" className="inline-flex h-8 items-center rounded-lg border border-line2 px-3 text-xs text-muted hover:text-fg" onClick={() => setPendingActive(null)}>Cancel</button>
           </div>
         </div>

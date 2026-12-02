@@ -56,7 +56,7 @@ function Detail({ it, onClose }: { it: IndexedTool; onClose: () => void }) {
       {t.description && <p className="mb-3 text-sm">{t.description}</p>}
       <KV rows={[['Best for', t.bestFor], ['Input', t.input], ['Output', t.output], ['OpSec', t.opsecNote]]} />
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <a href={t.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-teal px-3 py-1.5 text-sm font-semibold text-[#04202a] hover:brightness-110">Open {host(t.url)} <Icon name="ext" size={14} /></a>
+        <a href={t.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-teal px-3 py-1.5 text-sm font-semibold text-on-accent hover:brightness-110">Open {host(t.url)} <Icon name="ext" size={14} /></a>
         <CopyButton text={t.url} label="Copy URL" />
         <CopyButton text={defang(t.url)} label="Defanged" />
       </div>

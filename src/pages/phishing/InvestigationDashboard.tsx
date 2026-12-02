@@ -36,7 +36,7 @@ import type { Graph, GraphStep, Investigation } from '../../../shared/graph/type
 
 /* ─── colour maps ─── */
 const verdictAccent: Record<VerdictLabel, string> = {
-  malicious: 'text-[#ef4444]', suspicious: 'text-[#facc15]', likely_legitimate: 'text-teal',
+  malicious: 'text-danger', suspicious: 'text-warn', likely_legitimate: 'text-teal',
   inconclusive: 'text-sky', analysis_unavailable: 'text-muted',
 };
 /** Verdict card: tinted gradient, coloured border and a soft glow in the verdict colour. */
@@ -60,20 +60,21 @@ const verdictTitle: Record<VerdictLabel, string> = {
 const verdictFill: Record<VerdictLabel, string> = {
   malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf', inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
 };
+/** Gauge arc colours as theme variables (applied through style: SVG presentation attributes do not resolve var()). */
 const verdictGaugeHex: Record<VerdictLabel, string> = {
-  malicious: '#ef4444', suspicious: '#facc15', likely_legitimate: '#2dd4bf',
-  inconclusive: '#38bdf8', analysis_unavailable: '#56688d',
+  malicious: 'var(--color-danger)', suspicious: 'var(--color-warn)', likely_legitimate: 'var(--color-teal)',
+  inconclusive: 'var(--color-sky)', analysis_unavailable: 'var(--color-faint)',
 };
 const verdictPillBg: Record<VerdictLabel, string> = {
-  malicious: 'bg-[#ef4444] text-white',
+  malicious: 'bg-[#dc2626] text-white',
   suspicious: 'bg-[#facc15] text-[#1f1a00]',
-  likely_legitimate: 'bg-teal/25 text-white',
-  inconclusive: 'bg-sky/30 text-white',
+  likely_legitimate: 'bg-teal/25 text-fg',
+  inconclusive: 'bg-sky/30 text-fg',
   analysis_unavailable: 'bg-line/60 text-fg',
 };
 /** Solid classification pill in the Detailed Analysis overview. */
 const verdictSolidPill: Record<VerdictLabel, string> = {
-  malicious: 'bg-[#ef4444] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#0f766e] text-white',
+  malicious: 'bg-[#dc2626] text-white', suspicious: 'bg-[#facc15] text-[#1f1a00]', likely_legitimate: 'bg-[#0f766e] text-white',
   inconclusive: 'bg-[#0369a1] text-white', analysis_unavailable: 'bg-line text-fg',
 };
 const verdictWord: Record<VerdictLabel, string> = {
@@ -205,11 +206,11 @@ function SemiGauge({ score, label }: { score: number; label: VerdictLabel }) {
   const color = verdictGaugeHex[label];
   return (
     <svg viewBox="0 0 220 140" className="w-[240px]" role="img" aria-label={`Risk score ${score} out of 100`}>
-      <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" strokeWidth={18} stroke="#2a3a5e" />
-      <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" strokeWidth={18} stroke={color}
-        strokeDasharray={arc} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 1s ease' }} />
-      <text x={cx} y={cy - 6} textAnchor="middle" fill="#f5f7fb" fontSize="25" fontWeight="600">{score} / 100</text>
-      <text x={cx} y={cy + 17} textAnchor="middle" fill="#c7d2e8" fontSize="12.5">Risk Score</text>
+      <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" strokeWidth={18} className="stroke-line2" />
+      <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" strokeWidth={18}
+        strokeDasharray={arc} strokeDashoffset={offset} style={{ stroke: color, transition: 'stroke-dashoffset 1s ease' }} />
+      <text x={cx} y={cy - 6} textAnchor="middle" className="fill-fg" fontSize="25" fontWeight="600">{score} / 100</text>
+      <text x={cx} y={cy + 17} textAnchor="middle" className="fill-muted" fontSize="12.5">Risk Score</text>
     </svg>
   );
 }
@@ -308,7 +309,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
       </div>
 
       {/* ═══════════ TOP HEADER BAR (full width) ═══════════ */}
-      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-[#0a1128] px-6 py-3 print:hidden">
+      <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-bg2 px-6 py-3 print:hidden">
         <div className="flex items-center gap-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky/10 ring-1 ring-sky/25">
             <Icon name="shield" size={22} className="text-sky" />
@@ -331,7 +332,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
         <div className="space-y-3 px-3 py-4">
 
           {/* ── Investigation Summary card ── */}
-          <div className="rounded-xl border border-line/50 bg-[#0c1529]">
+          <div className="rounded-xl border border-line/50 bg-panel">
             <div className="px-4 pt-3 pb-2 border-b border-line/30">
               <h3 className="text-sm font-bold text-fg">Investigation Summary</h3>
             </div>
@@ -343,7 +344,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           </div>
 
           {/* ── Input Details card ── */}
-          <div className="rounded-xl border border-line/50 bg-[#0c1529]">
+          <div className="rounded-xl border border-line/50 bg-panel">
             <div className="px-4 pt-3 pb-2">
               <h3 className="text-sm font-bold text-fg">Input Details</h3>
             </div>
@@ -407,7 +408,7 @@ export function InvestigationDashboard({ r, input, verdict, findings, rows, pipe
           {/* ── DETAILED ANALYSIS ── */}
           {/* Sized to the active tab: Overview's 600px + 960px columns, drawn at 85% scale, need about 1350px; the detail
               tabs keep a readable 1180px column, so the box shrinks to that instead of leaving empty space on the right. */}
-          <section ref={detail} className={`${activeTab === 'overview' ? 'max-w-[1390px]' : 'max-w-[1222px]'} scroll-mt-4 rounded-xl border border-line/70 bg-[#0c1529] px-5 pb-5 pt-4`}>
+          <section ref={detail} className={`${activeTab === 'overview' ? 'max-w-[1390px]' : 'max-w-[1222px]'} scroll-mt-4 rounded-xl border border-line/70 bg-panel px-5 pb-5 pt-4`}>
             <h3 className="text-lg font-bold text-fg">Detailed Analysis</h3>
             {/* Tab bar: WAI-ARIA tabs with arrow / Home / End keys and a roving tab stop (26 Nov review, F-15) */}
             <TabList prefix="ph-db" variant="underline" ariaLabel="Detailed analysis sections" value={activeTab} onChange={setActiveTab}

@@ -16,23 +16,59 @@
   --color-amber: #fbbf24;
   --color-rose: #f87171;
   --color-green: #34d399;
+  /* Theme helpers: hover/tint overlay, text on accent fills, verdict colours (redefined for the light theme below). */
+  --color-overlay: #ffffff;
+  --color-on-accent: #04202a;
+  --color-danger: #ef4444;
+  --color-warn: #facc15;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/*
+ * Light theme: the same tokens with light values. Set by data-theme on <html> (public/theme-init.js applies the saved or
+ * system choice before first paint; the header toggle changes it). Accents are darker (Tailwind 700 shades) so they keep
+ * at least 4.5:1 contrast as text on light panels; text on accent fills turns white.
+ */
+:root { --glow-1: #10234a; --glow-2: #0b2d3a; color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --glow-1: #dbeafe;
+  --glow-2: #ccfbf1;
+  --color-bg: #f3f6fb;
+  --color-bg2: #eef2f8;
+  --color-panel: #ffffff;
+  --color-panel2: #f5f8fc;
+  --color-line: #d9e1ee;
+  --color-line2: #c3cede;
+  --color-fg: #0f172a;
+  --color-muted: #44526b;
+  --color-faint: #56637a;
+  --color-teal: #0f766e;
+  --color-sky: #0369a1;
+  --color-indigo: #4338ca;
+  --color-amber: #b45309;
+  --color-rose: #be123c;
+  --color-green: #047857;
+  --color-overlay: #0f172a;
+  --color-on-accent: #ffffff;
+  --color-danger: #b91c1c;
+  --color-warn: #a16207;
 }
 
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
   background:
-    radial-gradient(1200px 600px at 15% -10%, #10234a 0%, transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, #0b2d3a 0%, transparent 55%),
+    radial-gradient(1200px 600px at 15% -10%, var(--glow-1) 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, var(--glow-2) 0%, transparent 55%),
     var(--color-bg);
   background-attachment: fixed;
   color: var(--color-fg);
   font: 14px/1.5 var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: rgba(45, 212, 191, .3); }
+::selection { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
 @layer base {
   :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; border-radius: 6px; }
 }
@@ -41,4 +77,4 @@ body {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 button { font: inherit; }
-kbd { font: 11px var(--font-mono); color: var(--color-muted); border: 1px solid var(--color-line2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: rgba(255,255,255,.03); }
+kbd { font: 11px var(--font-mono); color: var(--color-muted); border: 1px solid var(--color-line2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: color-mix(in srgb, var(--color-overlay) 3%, transparent); }

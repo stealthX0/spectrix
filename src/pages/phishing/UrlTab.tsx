@@ -36,7 +36,7 @@ export function UrlTab({ r, links, render }: { r: ParseStageResult; links: LinkS
       {(r.links.length > 0 || !!stage) && (
         <div className="rounded-xl border border-line bg-bg2/60 p-3 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => void links.run()} disabled={links.busy} className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={14} strokeWidth={2.4} /> {stage ? 'Re-run link investigation' : 'Investigate links'}</button>
+            <button onClick={() => void links.run()} disabled={links.busy} className="inline-flex h-9 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent hover:brightness-110 disabled:opacity-50"><Icon name="search" size={14} strokeWidth={2.4} /> {stage ? 'Re-run link investigation' : 'Investigate links'}</button>
             {links.busy && <Spinner label="Investigating links" />}
           </div>
           <p className="mt-2 text-xs text-muted">Every link, including those found inside attachments, is ranked and checked against the OpenPhish feed; the top attachment link, the sender domain, the top message link and the next-ranked link (up to 4 in all) also get a full lookup (URLhaus, Safe Browsing, VirusTotal, Pulsedive, urlscan, redirect trace, domain age). {links.active

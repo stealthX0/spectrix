@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { Omnibox } from './Omnibox';
 import { Link, useLocation } from '../lib/router';
+import { setTheme, useTheme, watchSystemTheme } from '../lib/theme';
 import { NAV, SITE_NAME, TAGLINE, type NavItem } from '../config';
 import stats from '../data/stats.json';
 
@@ -10,7 +11,7 @@ const INVESTIGATE: NavItem = { to: '/investigate', label: 'Investigation Graph',
 const SIDEBAR_NAV: NavItem[] = NAV.flatMap((n) => (n.to === '/phishing' ? [n, INVESTIGATE] : [n]));
 
 const NAV_ON = 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]';
-const NAV_OFF = 'text-muted hover:bg-white/[.04] hover:text-fg';
+const NAV_OFF = 'text-muted hover:bg-overlay/[.04] hover:text-fg';
 
 /** "Resource Directory" row: click to expand the list of main categories. Each one opens /resources filtered to it. */
 function ResourceMenu({ label, icon, onNavigate }: { label: string; icon: string; onNavigate?: () => void }) {
@@ -18,7 +19,7 @@ function ResourceMenu({ label, icon, onNavigate }: { label: string; icon: string
   const onPage = pathname === '/resources' || pathname.startsWith('/resources/');
   const [open, setOpen] = useState(onPage);
   const cat = pathname === '/resources' ? params.get('cat') : null;
-  const item = (active: boolean) => `mb-0.5 flex items-center rounded-md px-3 py-1.5 text-[13px] transition-colors ${active ? 'text-teal' : 'text-muted hover:bg-white/[.04] hover:text-fg'}`;
+  const item = (active: boolean) => `mb-0.5 flex items-center rounded-md px-3 py-1.5 text-[13px] transition-colors ${active ? 'text-teal' : 'text-muted hover:bg-overlay/[.04] hover:text-fg'}`;
   return (
     <div>
       <button
@@ -58,7 +59,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             to={n.to}
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
-            className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${active ? 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]' : 'text-muted hover:bg-white/[.04] hover:text-fg'}`}
+            className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${active ? 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]' : 'text-muted hover:bg-overlay/[.04] hover:text-fg'}`}
           >
             <Icon name={n.icon} size={17} />
             {n.label}
@@ -69,7 +70,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
   return (
     <nav aria-label="Primary" className="p-3">
-      <Link to="/" onClick={onNavigate} aria-current={pathname === '/' ? 'page' : undefined} className={`mb-4 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${pathname === '/' ? 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]' : 'text-muted hover:bg-white/[.04] hover:text-fg'}`}>
+      <Link to="/" onClick={onNavigate} aria-current={pathname === '/' ? 'page' : undefined} className={`mb-4 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${pathname === '/' ? 'bg-teal/12 text-teal shadow-[inset_2px_0_0_var(--color-teal)]' : 'text-muted hover:bg-overlay/[.04] hover:text-fg'}`}>
         <Icon name="home" size={17} /> Dashboard
       </Link>
       {section('Tools', 'tools')}
@@ -81,7 +82,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 export function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2.5">
-      <span className="grid size-8 place-items-center rounded-[9px] bg-gradient-to-br from-teal to-sky text-[#04202a] shadow-[0_4px_18px_rgba(45,212,191,.3)]"><Icon name="search" size={17} strokeWidth={2.6} /></span>
+      <span className="grid size-8 place-items-center rounded-[9px] bg-gradient-to-br from-teal to-sky text-on-accent shadow-[0_4px_18px_rgba(45,212,191,.3)]"><Icon name="search" size={17} strokeWidth={2.6} /></span>
       <span className="leading-tight">
         <b className="block text-sm tracking-wide">{SITE_NAME}</b>
         <small className="hidden whitespace-nowrap text-[9px] uppercase tracking-[.06em] text-muted md:block">{TAGLINE}</small>
@@ -101,21 +102,24 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Follow the system theme until the user picks one; pick up a choice made in another tab.
+  useEffect(() => watchSystemTheme(), []);
+
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-teal focus:px-3 focus:py-1.5 focus:text-[#04202a]">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-teal focus:px-3 focus:py-1.5 focus:text-on-accent">Skip to content</a>
       <header id="layout-header" className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-panel/90 px-3 py-2.5 backdrop-blur sm:px-4">
         <button onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open} className="grid size-9 place-items-center rounded-lg border border-line2 text-muted hover:text-fg lg:hidden">
           <Icon name="menu" size={18} />
         </button>
         <div className="shrink-0 lg:min-w-[13.5rem]"><Brand /></div>
         <div className="mx-auto hidden max-w-3xl flex-1 sm:block"><Omnibox /></div>
-        <div className="ml-auto text-[11px] text-faint sm:hidden" />
+        <div className="ml-auto sm:ml-0"><ThemeToggle /></div>
       </header>
       <div className="border-b border-line bg-panel/60 p-2 sm:hidden"><Omnibox /></div>
 
       <div id="layout-container" className="mx-auto flex max-w-[1500px]">
-        <aside id="layout-sidebar" className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-60 shrink-0 overflow-y-auto border-r border-line lg:block"><NavLinks /></aside>
+        <aside id="layout-sidebar" aria-label="Site navigation" className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-60 shrink-0 overflow-y-auto border-r border-line lg:block"><NavLinks /></aside>
 
         {open && (
           <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
@@ -138,5 +142,22 @@ export function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
     </div>
+  );
+}
+
+/** Light / dark switch in the header. The label names the theme it switches to; the choice is remembered on this device. */
+function ThemeToggle() {
+  const theme = useTheme();
+  const next = theme === 'light' ? 'dark' : 'light';
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(next)}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="grid size-9 place-items-center rounded-lg border border-line2 text-muted transition-colors hover:bg-overlay/[.04] hover:text-fg"
+    >
+      <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />
+    </button>
   );
 }

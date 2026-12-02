@@ -1,0 +1,331 @@
+# PBQ Lab build log
+
+Spec: `docs/pbq-spec.md` (verbatim). This log records progress, decisions and the final report so a later session can resume.
+
+## Status
+
+| Phase | State |
+|---|---|
+| 0 Inspect repo | done |
+| 1 Foundation | done |
+| 2 Breadth (1 template per topic) | done |
+| 3 Modes and flow | done |
+| 4 Depth (2nd/3rd templates) | partial: 1 of 20 extra templates (siem-beacon); see Remaining |
+| 5 Hardening and docs | done |
+
+## Baseline (before any change, 2026-12-02)
+
+- Node v22.23.5 (engines: `>=20`, OK). `npm install`: OK (network available).
+- `npm run build` (typecheck of app, worker and tests tsconfigs + vite build): OK. Existing warning: chunks over 500 kB (InvestigatePage, pdf).
+- `npm test` (`tsx --test tests/*.test.ts`, so any `tests/*.test.ts` file is picked up): 2001 tests, 1997 pass, 0 fail, 4 todo, ~21 s.
+- No lint or format scripts exist in package.json; style is matched by hand (2-space, single quotes, semicolons, long lines).
+
+## Spec self-review: contradictions and resolutions
+
+1. **Push.** The spec says "never push"; the repo's CLAUDE.md says "commit and push to main"; the cloud harness names a session branch.
+   Resolution: the spec is the most specific instruction for this task: work on `feature/pbq-lab`, commit locally, never push to main
+   or anywhere. The final report says so, because a cloud container is ephemeral.
+2. **Light/dark theme.** The app has a single dark theme (tokens in `src/index.css`, no light theme or toggle). "Light/dark via the
+   app's existing theme handling" cannot add a light mode without changing an existing feature. Resolution: use the app's theme
+   tokens only (so a future light theme applies automatically); verify AA contrast against the dark tokens; manual QA lists light mode
+   as "not applicable until the app has one".
+3. **Clear-data feature.** No app-wide clear-data feature exists (each page clears its own keys, e.g. CySA+). Resolution: the PBQ
+   page has its own "Clear all PBQ data" that removes every `spectrix.pbq.*` key (one registry of keys in `shared/pbq/storeKeys.ts`).
+4. **Search index entry.** The app has no page search; the Omnibox routes indicators and the Dashboard lists `NAV`. Resolution: a
+   `NAV` entry (Library group) is the nav + dashboard entry; nothing else to register.
+5. **"No `{` in any text"** vs realistic logs (PowerShell, JSON cloud audit). Resolution: prompts, options, explanations, hints and
+   walkthrough must contain no `{`; artifact text must contain no `${`, `{{`, `undefined` or `NaN`. Cloud audit exhibits use
+   key=value lines.
+6. **Topic chunk loading vs Mixed/Mock.** Mixed and Mock need several topic chunks; they are loaded together through the same
+   static import map (only the chosen topics load).
+7. **Template counts on the landing page without loading every chunk.** Resolution: a small static manifest
+   (`shared/pbq/manifest.ts`) lists template ids/versions/provides/accepts per topic; a test asserts it matches the loaded templates.
+8. **CSP has no `unsafe-inline` for styles.** React `style` props are applied through CSSOM (allowed), but the PBQ UI avoids them
+   anyway and uses static Tailwind class maps (font size steps, etc.).
+9. **Difficulty "two plausible answers on at least one task" (L2)** is a property that a test cannot judge from text. Resolution:
+   templates mark tasks whose distractor set contains a deliberately plausible option (`plausible` ids); the knob test counts them.
+10. **Seed count 300 x 3 levels x every template within ~2 minutes.** Resolution: the per-template property suite runs every check on
+    each seed but keeps generation cheap (target < 5 ms per PBQ); `PBQ_SEEDS=50` is the quick mode.
+
+## Decisions
+
+- Route `/pbq` (lazy `PbqPage`), NAV entry "CySA+ PBQ Lab" right after "CySA+ Study" in Library, gated by `CYSA_STUDY_ENABLED`'s
+  sibling flag `PBQ_LAB_ENABLED`. SPA fallback in `wrangler.toml` already serves `/pbq` on direct visits and refresh, like `/phishing`.
+- Query params (`?topic=&mode=&level=&code=`) are read once and validated against whitelists; invalid values are ignored with a notice.
+- Reuse: `ConfirmDialog` (src/pages/cysa/Overlays.tsx), `downloadText`/`copyText` (src/pages/phishing/exportActions.ts). The
+  existing `shared/ip.ts` was not needed: the safe-range checks are a few lines in `shared/pbq/safety.ts`.
+- Topic ids: siem, recon, windows, vuln, intel, ir, firewall, malware, phishing, webapp (numbers 1-10 as in the spec).
+- Exhibits are plain text lines (tables are pre-aligned monospace text) so one viewer renders all of them as text nodes.
+- Generation trims a template's priority-ordered task list to the level's task-count range (drawn from the ordering stream).
+- Mixed chains keep the first 2 tasks of each segment (3 for a 2-segment chain at L3) so a mixed PBQ stays at 4-6 tasks.
+
+## Plan / file list
+
+```
+shared/pbq/            pure logic (compiles under app + worker tsconfigs)
+  rng.ts text.ts types.ts difficulty.ts code.ts params.ts scoring.ts public.ts validate.ts safety.ts guard.ts
+  core.ts manifest.ts registry.ts topics.ts concepts.ts timeTracker.ts sample.ts
+  progress.ts draft.ts importExport.ts storage.ts storeKeys.ts state.ts mock.ts
+  constants/ (windows.ts attack.ts ports.ts)  rules/ (ir.ts vuln.ts)  engines/ (time.ts pools.ts log.ts net.ts cvss.ts firewall.ts email.ts)
+  templates/<topic>/index.ts + one file per template
+src/pages/PbqPage.tsx, src/pages/pbq/*  UI; src/lib/pbq/* browser bindings
+tests/pbq-*.test.ts, scripts/pbq-sample.ts
+```
+
+## Progress notes
+
+### Phase 1 (done)
+- Pure core in `shared/pbq/`: PRNG (mulberry32 + murmur finalizer, 4 named streams), text helpers, types (PublicTask/Task),
+  difficulty knobs, codes/params validation, scoring, toPublic, time tracker, validation + safety checks, guard (self-check +
+  re-roll), registry with static import map (one chunk per topic: `templates/<topic>/topic-<topic>.ts`), manifest, storage
+  (versioned slots, fallback, quota trimming), progress/aggregates/concepts/adaptive, drafts and run reducer (mock), lists,
+  import/export, sample PBQ, IR + VM rule tables, CVSS v3.1 + firewall simulator engines, constants.
+- UI in `src/pages/PbqPage.tsx` + `src/pages/pbq/*` (Landing, RunView, ExhibitViewer, TaskCard, Questions, Debrief, History,
+  SettingsDialog), bindings in `src/lib/pbq/*`. Route `/pbq`, NAV entry "CySA+ PBQ Lab" (Library, after CySA+ Study).
+- First template `siem-auth` (topic 1) built early to prove the pipeline end to end.
+- Decision: the per-template "answer leak" test exposed correlated first outputs for sequential seeds; `createRng` now passes
+  the seed through a murmur3 finalizer before mulberry32.
+- Decision: ordering items use index-based DOM ids (no option ids in markup before submit).
+- Decision: no pointer-drag for ordering; Up/Down buttons and Alt+Arrow keys are the controls (HTML5 DnD is not used).
+- Tests after phase 1: build OK; `npm test` 2076 tests, 2072 pass, 0 fail (4 todo pre-existing).
+
+### Phase 2 (done)
+- One template per topic, each with an independent text-parsing solver: siem-auth, recon-nmap, win-ps, vuln-triage,
+  intel-attack, ir-p0, fw-rules, malware-sandbox, phish-headers, web-attacks. Engines added: log (auth.log, combined, iptables,
+  SIEM tables), net (Nmap normal/grepable), email (Received chain, Authentication-Results, alignment), firewall edits + required
+  flows, CVSS. Rule tables: IR-1..8 (`rules/ir.ts`), VM-1..8 (`rules/vuln.ts`).
+- `npm run pbq:sample` writes docs/pbq-samples/ (one L2 sample per topic with key, explanations and walkthrough).
+- Mixed chains and the runtime guard are tested (`tests/pbq-mixed-guard.test.ts`). Templates that can share a story
+  were adjusted to use CoreFacts (fw-rules uses the core subnet and host; ir-p0 makes the core user's host Patient Zero).
+- Decisions: Nmap output keeps its real blank line between hosts, so L1/L2 scans show 3 hosts and L3 shows 3 + 1 grepable
+  host (40-line exhibit cap). Answer-leak tests forced several option texts to be rebalanced in length (options naming a
+  line now show "Line N (source)" instead of the payload). The safety scanner no longer treats CLF timestamps as IPv6.
+- Chunk sizes (gzip): PbqPage 43.7 KB; topic chunks 6.0-8.1 KB each.
+
+### Phase 3 (done)
+- Practice/Exam/Mock, navigator, review screen, mock persistence with a shared mockId, Back-button / link / beforeunload
+  guards during exams, Mixed via drawCoreFacts + provides/accepts, adaptive suggestions, concept weights and Retry weak,
+  codes and URL params, replays, History (scoreboards, weak concepts, SVG trend, empty state), shortcuts, export/import
+  (Merge/Replace), flagged-question export, debrief copy/download were wired in phase 1 and covered by tests in phases 1-3.
+- `tests/pbq-flow.test.ts` covers selection (retry weak, mock topics, mixed chains) and debrief/flag export text.
+
+### Phase 4 (partial, stopped by the budget rule)
+- Added `siem-beacon` (C2 beaconing in flow logs, 4 interval variants). Mixed chains with three segments can need up to 7
+  exhibits, so mixed PBQs may show up to 8 (A-H); single PBQs stay at 1-3.
+- Not done: the second and third templates for the other topics (19 templates). The architecture, helpers, engines and
+  test suite make each one a self-contained file plus a manifest entry (docs/pbq-architecture.md, "Adding a template").
+
+### Phase 5 (done)
+- Headless Chromium smoke run of the built app (one-shot script that serves `dist/` and exits; not committed): landing,
+  sample, topic, Mixed, exit/resume, exam via URL params, review, History, mock start at 360 px and 1280 px. No console
+  errors, no external requests, no horizontal scroll. Screenshots looked correct; the mobile bottom bar was compacted.
+- Quick mode (`PBQ_SEEDS=50`) exposed sampling noise in the answer-leak test: every level reused the same seed, so 150
+  samples were really 50. The test now uses an independent seed per level (threshold unchanged), and `createRng` mixes
+  the seed twice and discards 4 warm-up outputs. One real leak found this way was fixed (siem-auth "next" option length).
+- Docs: README section, `docs/pbq-architecture.md`, `docs/pbq-rules.md`, `docs/pbq-maintenance.md`,
+  `docs/pbq-content-review.md`, `docs/pbq-manual-qa.md`, `docs/pbq-samples/`.
+
+## Final report
+
+**Built.** An offline CySA+ PBQ lab at `/pbq` (Library → CySA+ PBQ Lab, cross-linked with CySA+ Study): seeded procedural
+generation with four independent rng streams, 11 templates across all 10 topics, each with an independent text-parsing
+solver and a runtime self-check guard; three difficulty levels driven by numeric knobs; Practice / Exam / Mock modes with
+navigator, review screen, leave guards and mock persistence; Mixed chains through shared CoreFacts; partial-credit scoring;
+debrief with per-option explanations, concept cards, pacing, walkthrough and evidence highlighting; History with
+scoreboards, weak concepts and an SVG trend; drafts with 24 h expiry and version checks; export/import (Merge/Replace);
+flagged-question export; settings; keyboard shortcuts; codes and URL params; adaptive suggestions; Retry weak.
+
+**Topics and templates.** 1 SIEM: siem-auth, siem-beacon. 2 Recon: recon-nmap. 3 Windows/EDR: win-ps. 4 Vulnerability:
+vuln-triage. 5 Threat intel: intel-attack. 6 IR: ir-p0. 7 Firewall: fw-rules. 8 Malware: malware-sandbox.
+9 Phishing: phish-headers. 10 Web app: web-attacks. Valid Mixed chains: computed by `validChains()` from provides/accepts.
+
+**Files added.** `shared/pbq/**` (core, engines, constants, rules, templates), `src/pages/PbqPage.tsx`, `src/pages/pbq/*`,
+`src/lib/pbq/*`, `tests/pbq-*.test.ts` (+ `tests/pbq-support.ts`), `scripts/pbq-sample.ts`, `docs/pbq-*.md`, `docs/pbq-samples/`.
+**Files changed.** `src/App.tsx` (lazy route with retry), `src/config.ts` (PBQ_LAB_ENABLED + NAV entry), `package.json`
+(scripts `test:pbq`, `pbq:sample`), `README.md` (section). No dependency changes; `package-lock.json` untouched.
+
+**Tests.** `npm test`: 2240 tests, 2236 pass, 0 fail, 4 todo (pre-existing), ~22 s. `npm run test:pbq`: 239 tests pass
+with 300 seeds (~8 s) and with `PBQ_SEEDS=50` (~3 s). `npm run build` (typecheck of app, worker and test tsconfigs +
+vite build) passes; `shared/pbq` compiles under the worker tsconfig.
+
+**Chunk sizes (gzip).** PbqPage 43.8 KB (shared PBQ core + UI); topic chunks: siem 13.0 KB (two templates), firewall 7.9,
+recon 7.5, vuln 7.3, windows 7.0, phishing 6.9, intel 6.8, webapp 6.7, malware 6.6, ir 6.0. All under the 60 KB target.
+
+**Decisions and assumptions.** See "Spec self-review" and "Decisions" above and the per-phase notes. Notably: no push
+(the spec forbids it; CLAUDE.md's "push to main" and the cloud branch were not used); single dark theme; PBQ-only clear
+button; option texts rebalanced to pass the answer-leak tests; Nmap banner line omitted (reserved domains only); generic
+labelled tables instead of product imitations; mixed PBQs up to 8 exhibits.
+
+**Not verified.** No real phone, tablet, screen reader or manual keyboard pass (only scripted headless Chromium at 360 and
+1280 px, plus react-dom/server render tests). Light mode does not exist in the app. Constants, formats and concept cards
+were written without browsing and are listed for review in `docs/pbq-content-review.md`. Use `docs/pbq-manual-qa.md`.
+
+**Known limitations.** One template for nine of the ten topics (depth phase unfinished). No simulated terminal question
+type and no quick-reference panel (both optional/stretch). Ordering uses Up/Down buttons and Alt+Arrow keys, without
+pointer drag. Mixed chains only include templates marked mixable. Hints cost 10% each; there is no partial hint undo.
+
+**How to run.** `npm install`, `npm run build`, then serve as usual (`npm run dev` for the UI); open `/pbq`.
+`npm run test:pbq` (or `PBQ_SEEDS=50 npm run test:pbq`) for the PBQ tests; `npm run pbq:sample` to regenerate samples.
+
+## Follow-up session: Phase 4 completed and optional items
+
+All of this was added after the final report above, which is kept as written.
+
+- **19 new templates (30 in total, three per topic)**, each with 2+ structural variants, 4+ intros and 3+ contexts, an
+  independent text-parsing solver, a documented false-positive pool sized by the level knobs and L3 mixed formats:
+  - SIEM: `siem-dns` (DNS tunneling vs reputation lookups, telemetry and browser probes).
+  - Recon: `recon-scan` (vertical/horizontal scans in iptables and IDS lines; active vs passive), `recon-surface`
+    (CT and passive DNS vs inventory: shadow IT, dangling CNAME takeover).
+  - Windows: `win-service` (service persistence, installer from 4697, unquoted service path), `win-proc` (process tree:
+    masquerading svchost, LSASS MiniDump or a web shell under w3wp).
+  - Vulnerability: `vuln-cvss` (advisory wording to metrics, vector reading, rating bands, temporal group),
+    `vuln-cred` (credentialed vs non-credentialed scans, backports compared numerically, scan account, agents).
+  - Threat intel: `intel-feed` (feed policy by confidence/age/shared infrastructure, Pyramid of Pain, TLP 2.0, intel and
+    source types), `intel-actor` (actor types and motives, capability order, insider indicators, hunt hypothesis).
+  - IR: `ir-cloud` (impossible travel after MFA fatigue, audit log persistence, response order, FIDO2),
+    `ir-metrics` (time to detect, dwell time, mean time to contain without false positives, SLA breach, comms, report).
+  - Firewall: `fw-egress` (allow-all egress rule, violations, fix simulated with the first-match engine),
+    `fw-segment` (zone placement hotspot, design allow/deny, observed-flow audit, jump host, micro-segmentation).
+  - Malware: `mal-ransom` (SMB audit renames and notes, shadow-copy deletion, response order),
+    `mal-static` (magic bytes incl. base64 at L3, packing by entropy and imports, API capabilities, specific IOCs).
+  - Phishing: `phish-attach` (double extension, HTML smuggling, encrypted archive, ISO+LNK, macros vs narrow exceptions),
+    `phish-url` (typo/combo squatting, brand subdomain, punycode, open redirect, shortener; defanged links at L3).
+  - Web app: `web-remed` (root-cause fixes, scanner false positives, VM-6 interim control, OWASP category, retest),
+    `web-idor` (sequential invoice IDs, exposure count, ownership check, detection).
+  New templates are not mixable (`mixable: false`, empty provides/accepts), so the existing Mixed chains are unchanged.
+- **Simulated terminal question type** (`terminal`): `shared/pbq/terminal.ts` parses a small command subset with pipes
+  (ls, cat, fixed-string grep with -i/-v/-c, head, tail, wc -l, sort -r/-n, uniq -c, cut -d -f, awk '{print $N}'); no
+  eval, no user-supplied regular expressions, capped input, pipeline length and output. Answers are typed and compared
+  after trimming, lower-casing and collapsing spaces. Used by `siem-dns` (query count) and `web-idor` (exposure count).
+  Wired through types, scoring, validation, the guard, drafts, toPublic, the debrief text and the UI (`Terminal.tsx`).
+- **Practice-only quick reference** (`shared/pbq/quickRef.ts`, `QuickRef.tsx`): Windows event IDs from the constants
+  table, CVSS v3.1 metric values and ratings, ATT&CK tactic order, with a filter. Event IDs 4697 and 7036 were added to
+  the constants (used by `win-service`).
+- **Pointer drag for ordering**: a drag handle using pointer capture (mouse, pen, touch), alongside Up/Down buttons and
+  Alt+Arrow keys; the HTML5 drag-and-drop API is not used.
+- Answer-leak checks forced several option texts to be rebalanced (for example shorter correct options); ATT&CK
+  technique IDs outside the vetted constants table were removed from template text.
+- Tests: `tests/pbq-terminal.test.ts` (commands, limits, scoring, guard, validation, drafts, render safety) and
+  `tests/pbq-quickref.test.ts`. `npm run test:pbq`: all suites pass with 300 seeds (~25 s) and `PBQ_SEEDS=50`.
+  `npm test`: 2407 tests, 2403 pass, 0 fail, 4 todo (pre-existing). Build passes; topic chunks 15-17.5 KB gzip,
+  PbqPage 53.7 KB gzip (all under the 60 KB target).
+- Headless Chromium at 360 and 1280 px: terminal commands and a typed answer scored correct, quick reference and filter,
+  ordering by mouse drag; no console errors, no horizontal scroll. Touch drag and screen readers are on the manual QA list.
+- Content to verify for the new templates is listed in `docs/pbq-content-review.md` ("Facts used by the Phase 4
+  templates"); `docs/pbq-samples/` now has one sample per template.
+
+**Known limitations now.** New templates do not take part in Mixed chains. The terminal is a teaching subset, not a
+shell (no regular expressions, no redirection, no variables). Ordering drag is untested on real touch devices.
+
+## Source check of the content (2 December 2026)
+
+Content was checked against primary sources where they could be reached; the table at the top of
+`docs/pbq-content-review.md` lists each source and result. Changes:
+
+- ATT&CK v20.1: TA0005 is now Stealth, TA0112 Defense Impairment was added, and T1070.001 (revoked) became T1685.005
+  "Disable or Modify Tools: Clear Windows Event Logs". `constants/attack.ts`, intel/attackMap and the quick reference follow.
+- Order of volatility follows the RFC 3227 tiers: RAM, the process table and network state are one item, so the volatility
+  task no longer asks for an order the RFC does not give.
+- windows/procTree: wininit.exe and winlogon.exe now have PPIDs of exited smss.exe instances (SANS Hunt Evil), and the
+  parent task no longer asks about winlogon.exe.
+- recon/nmapBaseline: `smb-protocols` dialects use current Nmap output (`2.0.2` … `3.1.1`).
+- Wording: Received headers are prepended by each hop; IR lifecycle card names NIST SP 800-61 Rev. 2 and notes Rev. 3.
+- Bug: the unquoted-path concept card showed "C:Program.exe" (missing escape).
+- Template versions bumped to 2 for win-proc, intel-attack, ir-p0, recon-nmap and phish-headers (their output changed for existing seeds, so old codes and drafts are not replayed with new content).
+
+## Review pass (2 December 2026)
+
+Several passes over the PBQ lab (state and timing, UI flows at 360 and 1280 px, accessibility, persistence, untrusted
+input). Fixes:
+
+- Timing: in a mock, switching PBQ now pauses the one being left (`pause` in timeTracker), so time was no longer counted
+  twice for up to the 3-minute idle limit; each PBQ starts its clock on its own first task; resume only runs the active one.
+- Persistence: the draft is also saved on `pagehide`, so answers and notes typed within the autosave debounce survive a
+  reload or closed tab.
+- Errors: a failed sample build is reported instead of doing nothing; the error banner offers "Try again" with the same
+  request instead of always starting a SIEM PBQ.
+- Practice mode shows the task navigator too (answered and flagged state per task).
+- Debrief: "Show only missed" says so when nothing was missed; reporting a question confirms on the task itself; evidence
+  tabs show a marker, the first evidence line scrolls into view, and phones get "Back to task N".
+- History: importing with Replace asks first; the Merge/Replace radios are a named group; the domain table has headers.
+- Modals focus the first field (e.g. the quick-reference filter) and stop the page behind from scrolling.
+- Import validation rejects attempts with impossible numbers (score outside 0-100%, earned above possible, negative time)
+  or a code that does not parse.
+
+## Second review pass (2 December 2026)
+
+- Terminal: `grep -n`, options after TEXT and `--` (as in GNU grep), `sort -u`, `sort -t CHAR -k N`, `uniq -d`,
+  `cut -f N-M` and `awk -F CHAR`. Unsupported options (`grep -E`, `grep -w`, `sort -z`, `head -5x` …) now give a clear
+  error instead of being read as search text or file names or silently ignored. Output and command history survive
+  moving to another task and back.
+- Checked over 4,500 PBQs per terminal template that each hint's pipeline, run through the terminal, gives the key.
+- Checked 33,300 Mixed-chain PBQs: every "Exhibit X" mention points at an exhibit that exists after re-lettering.
+- Safety check flags more public TLDs (.gov, .edu, .ai, country codes …); file extensions such as .zip stay excluded.
+- The answer-position leak test uses a sample-size-aware margin (1/n + 10 points + 3 standard deviations), so it stays
+  strict on large samples without failing by chance on tasks that appear in only some PBQs (it failed at PBQ_SEEDS=100).
+  A 3,000-seed check found no single-answer task more than 8 points above an even spread.
+- Markdown exports: debrief fields are list items (viewers no longer merge them into one paragraph); report notes are
+  quoted so free text cannot add headings.
+- Navigator: the answered/unanswered marker is a separate small dot (it read as "10", "20" on phones).
+
+## Third review pass: answer cues and realism (2 December 2026)
+
+Automated scans over thousands of seeds looked for ways to answer without reading the evidence. Fixed:
+
+- Timestamp seconds: events placed at whole-minute offsets shared the base time's seconds while attacker or noise rows
+  did not (ir-p0 89% of rows, win-service, siem-auth, win-proc, ir-cloud; uniform in four others). Every row now has
+  its own seconds; the incident tracker uses whole minutes. Guarded by a property test.
+- Names: attacker and benign domains came from small separate pools with different suffixes. Both are now generated
+  from one vocabulary and suffix set (178 and 188 names); attacker domains stay registrable two-label names. Fixed
+  winners and fixed distractors were removed from 12 tasks (service names, attachment names and extensions, disguised
+  executable names, dropped paths, shadow-IT and dangling-CNAME names, DNS documented services, web false-positive
+  titles, OWASP distractor order). CVSS rating rows now include Low and are no longer mostly Medium.
+- Prompt echo: ir-p0's containment prompt repeated the correct option's wording.
+- Realism: hints no longer mention decoys that are absent; one user per client in the ransomware and web logs; ticket
+  numbers follow detection order; scanner source ports and TTLs look like real iptables output; Ubuntu kernel package
+  versions use the real format; the shortener and tracker links no longer share a token.
+- Accessibility: matching tasks keep keyboard focus after a category is chosen; hints and reset keep focus in the
+  task; the run view has h2 headings for its two regions. Touch drag on the ordering handle verified with emulated
+  touch events.
+- Safety check: the domain regex no longer stops at a hyphen (it read "x.example.cloud-share.test" as .cloud).
+
+## Template quality review against CS0-003 (2 December 2026)
+
+Each topic's three templates were read through generated samples and checked for accuracy, relevance to the
+CS0-003 objectives and gaps, in three passes: content accuracy, exam-objective coverage, then a re-read of every
+changed or new task. Every template version was bumped (task selection changed for all of them).
+
+Accuracy fixes:
+
+- IR response order (ir-p0, ir-cloud, mal-ransom, win-service): the key put "capture memory" before isolation while
+  the explanations said isolation keeps the host running for memory capture. Non-destructive containment now comes
+  first with an active threat (IR-4; CISA #StopRansomware: isolate impacted systems immediately), evidence next.
+  Evidence still comes first when containment would destroy it (phishing purge: `lifecycleOrder(..., { evidenceFirst })`).
+- Vulnerability priority (VM-3): at the same exposure, known exploitation in the wild (CISA KEV) now outranks asset
+  criticality and a higher CVSS. An exploited internal finding used to rank below an unexploited one.
+- ATT&CK v20 vs exam material: the tactic and technique tasks and the quick reference note that CS0-003 material uses
+  Defense Evasion and T1070.001 where v20 has Stealth / Defense Impairment and T1685.005.
+- win-proc: tools and noise launched by the admin could start before their parent explorer.exe; the session's
+  taskhostw.exe started at boot. Both now start after the logon.
+- mal-static: the empty UPX0 section showed entropy 8.00; it is 0.00 (empty on disk, filled at run time).
+- web-attacks: the intro said missing files return 200 while Exhibit B said 404; the error page row now says 404 for
+  pages and 200 from /download.php, which is what the log shows.
+- recon-scan: forwarded iptables lines had an empty OUT= interface; they now show IN/OUT interfaces.
+- siem-auth: the never-shown post-access task repeated one explanation sentence across options.
+- The segmentation concept card covered only containment while most of its tasks are zone design; it now covers both.
+
+Coverage gaps closed:
+
+- Task selection: a PBQ showed the first 3 to 6 tasks a template builds, so the last tasks (containment, ordering,
+  controls, detections) appeared in at most 24% of PBQs and two never did. PBQs now keep the first two (the main
+  finding) and sample the rest with the seed (`pickTasks`), so every task gets practised. vuln-cred's "why did the
+  scan miss those" prompt no longer depends on an earlier task.
+- Regular expressions (objective 1.3): siem-dns asks which regex matches exactly the tunnel queries. The key's form
+  varies and both the build and the solver run every option against the log.
+- Packet capture (objective 1.3, tcpdump/Wireshark): recon-scan adds a tcpdump exhibit of the accepted probe and a
+  staff HTTPS session; the task tells a SYN scan (-sS) from a connect scan (-sT) by the TCP flags. The solver parses
+  the flags.
+- Data exfiltration (objective 1.2): siem-beacon adds a large upload from the beaconing host; the task contrasts
+  bytes_out with bytes_in (CDN downloads).
+- Remediation inhibitors (objective 2.5): vuln-triage's change-freeze explanation names the inhibitor types.
+- Regex options render in monospace; the placeholder check allows regex quantifiers such as {36,}.

@@ -20,7 +20,7 @@ function MultiSelect<T extends string>({ label, options, value, onChange, format
       <div className="absolute left-0 top-9 z-20 max-h-64 w-56 overflow-auto rounded-lg border border-line2 bg-panel p-2 shadow-lg">
         {options.length === 0 && <p className="text-xs text-faint">Nothing to filter yet.</p>}
         {options.map((o) => (
-          <label key={o} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-white/[.04]">
+          <label key={o} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-overlay/[.04]">
             <input type="checkbox" checked={on.has(o)} onChange={() => toggle(o)} /> {format(o)}
           </label>
         ))}

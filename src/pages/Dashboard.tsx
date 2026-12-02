@@ -56,7 +56,7 @@ export function Dashboard() {
             </span>
           </label>
           {recent.length ? (
-            <ul className="space-y-1">{recent.slice(0, 6).map((r) => <li key={r.to}><Link to={r.to} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm hover:bg-white/[.04]"><span className="truncate font-mono text-[13px]">{r.label}</span><Badge>{r.kind}</Badge></Link></li>)}</ul>
+            <ul className="space-y-1">{recent.slice(0, 6).map((r) => <li key={r.to}><Link to={r.to} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm hover:bg-overlay/[.04]"><span className="truncate font-mono text-[13px]">{r.label}</span><Badge>{r.kind}</Badge></Link></li>)}</ul>
           ) : <p className="text-sm text-faint">{remember ? 'Nothing yet. Lookups you run are remembered in this browser only.' : 'Not remembering lookups.'}</p>}
         </Card>
       </div>

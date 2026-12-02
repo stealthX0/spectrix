@@ -109,6 +109,19 @@ Every endpoint except `/api/session` and `/api/health` needs a page token in the
 | `POST /api/graph/pivot` `{ source, type, value }` | Investigation Graph: asks ONE external source about one entity and returns a graph delta (entities, connections with evidence) plus per-provider status. `source` = `threatfox` (IP, domain, URL, hash → malware family; needs `ABUSECH_AUTH_KEY`), `urlhaus` (hash → delivering URLs, domain/IP → listed URLs, URL → payload hashes; same key), `ripestat` (ASN → holder and announced prefixes; no key), `urlscan` (domain/IP → past resolutions and ASNs, search API only; needs `URLSCAN_API_KEY`), `otx` (domain/IP → passive DNS and pulses; needs `OTX_API_KEY`), `vt-resolutions` and `vt-files` (domain/IP → VirusTotal passive DNS, or files seen communicating with it; one relationship per call, needs `VIRUSTOTAL_API_KEY`, run by the UI only on a deep pivot; a 403 is reported as "not available on the public API"). A source without its key or out of budget is returned as skipped, never as an empty result. Cost 4 |
 | `POST /api/util/ip-convert` `{ value }` · `POST /api/util/ip-range` `{ start, end }` | notation conversion · range → minimal CIDR set |
 
+## CySA+ PBQ Lab
+
+`/pbq` (Library → **CySA+ PBQ Lab**) generates performance-based practice questions in the browser from templates and a
+seed: 10 topics (30 templates, three per topic), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
+tell one story across topics, a simulated terminal question type (a small grep/awk-style command subset over the
+exhibits), a Practice-only quick reference, an analyst debrief with evidence highlighting, and local-only progress. No AI, no API, no network calls;
+each topic's templates load as their own small chunk. Unofficial practice material, not affiliated with or endorsed by
+CompTIA. See [docs/pbq-architecture.md](docs/pbq-architecture.md), [docs/pbq-rules.md](docs/pbq-rules.md),
+[docs/pbq-maintenance.md](docs/pbq-maintenance.md) and [docs/pbq-samples/](docs/pbq-samples/README.md).
+
+- `npm run test:pbq` runs the PBQ suites (`PBQ_SEEDS=50` for a quick run; default 300 seeds per template and level).
+- `npm run pbq:sample` writes one sample PBQ per topic, with key and walkthrough, to `docs/pbq-samples/`.
+
 ## Investigation Graph
 
 The **Investigation Graph** page (`/investigate`) starts from one seed (IP, domain, URL, file hash, e-mail address, AS number, a picked file or pasted message headers) and grows a graph of the infrastructure around it, one hop at a time. The browser calls the existing endpoints in the table above (`/api/ip/lookup`, `/api/dns/lookup`, `/api/domain/whois`, `/api/domain/ssl`, `/api/url/lookup`, `/api/file/hash`, `/api/email/ipqs` with `/api/email/usercheck` as fallback, `/api/phishing/parse`) and turns each response into entities, connections and evidence with pure code in `shared/graph/`. One endpoint was added for it, `/api/graph/pivot`, which asks one threat-intelligence source per call (ThreatFox, URLhaus, RIPEstat, urlscan.io, OTX, and VirusTotal relationships on a deep pivot). A timeline of dated evidence filters the graph by period, and a finished phishing analysis can be opened as a graph (`/investigate/<id>`, saved in the browser only). Malware families are linked to the MITRE ATT&CK groups that use them, as an inference about the family and not about the sample, and an actor or campaign named by a single source stays a tag until a second source agrees. Details: `docs/investigation-graph.md`.

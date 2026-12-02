@@ -25,7 +25,7 @@ function HeaderAnalyzer() {
         <label htmlFor="hdr" className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted">Raw message headers</label>
         <textarea id="hdr" value={text} onChange={(e) => setText(e.target.value)} rows={9} spellCheck={false} placeholder={'Paste the full headers ("Show original" in Gmail, "View message source" in Outlook/Thunderbird)…'} className="w-full resize-y rounded-lg border border-line2 bg-bg2 p-3 font-mono text-xs placeholder:text-faint focus:border-teal/60" />
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button onClick={() => act.run(text)} disabled={!text.trim() || act.status === 'loading'} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyze</button>
+          <button onClick={() => act.run(text)} disabled={!text.trim() || act.status === 'loading'} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Analyze</button>
           <button onClick={() => { setText(''); }} className="text-sm text-muted hover:text-fg">Clear</button>
           <span className="text-xs text-faint">Processed in memory only: nothing is stored, logged or sent to third parties.</span>
         </div>
@@ -66,7 +66,7 @@ function MicrosoftFields() {
         <label htmlFor="m365hdr" className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted">Message headers from Microsoft 365</label>
         <textarea id="m365hdr" value={text} onChange={(e) => setText(e.target.value)} rows={9} spellCheck={false} placeholder={'Paste the headers of a message delivered by Exchange Online (Outlook: File > Properties > Internet headers; Defender: Email entity > View header)…'} className="w-full resize-y rounded-lg border border-line2 bg-bg2 p-3 font-mono text-xs placeholder:text-faint focus:border-teal/60" />
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button onClick={() => setFields(decodeMicrosoftHeaders(text))} disabled={!text.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-[#04202a] hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Decode</button>
+          <button onClick={() => setFields(decodeMicrosoftHeaders(text))} disabled={!text.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-on-accent hover:brightness-110 disabled:opacity-50"><Icon name="search" size={15} strokeWidth={2.4} /> Decode</button>
           <button onClick={() => { setText(''); setFields(null); }} className="text-sm text-muted hover:text-fg">Clear</button>
           <span className="text-xs text-faint">Decoded in your browser: nothing is sent to the server.</span>
         </div>
