@@ -9,8 +9,8 @@ Spec: `docs/pbq-spec.md` (verbatim). This log records progress, decisions and th
 | 0 Inspect repo | done |
 | 1 Foundation | done |
 | 2 Breadth (1 template per topic) | done |
-| 3 Modes and flow | in progress (most of it was built in phase 1; see notes) |
-| 4 Depth (2nd/3rd templates) | not started |
+| 3 Modes and flow | done |
+| 4 Depth (2nd/3rd templates) | in progress |
 | 5 Hardening and docs | not started |
 
 ## Baseline (before any change, 2026-12-02)
@@ -101,3 +101,10 @@ tests/pbq-*.test.ts, scripts/pbq-sample.ts
   host (40-line exhibit cap). Answer-leak tests forced several option texts to be rebalanced in length (options naming a
   line now show "Line N (source)" instead of the payload). The safety scanner no longer treats CLF timestamps as IPv6.
 - Chunk sizes (gzip): PbqPage 43.7 KB; topic chunks 6.0-8.1 KB each.
+
+### Phase 3 (done)
+- Practice/Exam/Mock, navigator, review screen, mock persistence with a shared mockId, Back-button / link / beforeunload
+  guards during exams, Mixed via drawCoreFacts + provides/accepts, adaptive suggestions, concept weights and Retry weak,
+  codes and URL params, replays, History (scoreboards, weak concepts, SVG trend, empty state), shortcuts, export/import
+  (Merge/Replace), flagged-question export, debrief copy/download were wired in phase 1 and covered by tests in phases 1-3.
+- `tests/pbq-flow.test.ts` covers selection (retry weak, mock topics, mixed chains) and debrief/flag export text.
