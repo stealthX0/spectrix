@@ -89,7 +89,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     { id: 'o-gw', text: fa.gwIp, why: `${fa.gwIp} is your gateway’s link scanner, which appears in the proxy log, not in the headers.` },
   ];
   tasks.push(single({ ...tag, id: 'origin', exhibitRefs: ['A'], concept: 'received-chain', prompt: 'Based on the Received headers in Exhibit A, what is the most trustworthy originating IP address?', options: ipOpts, correct: 'o-real',
-    reason: `Received headers are added top-down, so the bottom ones are closest to the sender but are written by servers you do not control. The header added by ${fa.mx} shows ${fa.originIp}, the first hop recorded by your own infrastructure.`,
+    reason: `Each hop adds its Received header above the existing ones, so the bottom ones are closest to the sender but are written by servers you do not control. The header added by ${fa.mx} shows ${fa.originIp}, the first hop recorded by your own infrastructure.`,
     takeaway: 'Trust the Received line your own MX wrote; lines below it can be forged.',
     hints: ['Read the Received headers from the bottom up.', 'Which header was added by a server in your own domain?'],
     evidence: [ev('A', [3])], plausible: ['o-lan'] }, o));
@@ -205,7 +205,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 1, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 2, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,

@@ -55,5 +55,8 @@ export function lifecycleOrder(ids: readonly ActionId[]): ActionId[] {
   return [...ids].sort((a, b) => PHASE_RANK[IR_ACTIONS[a].phase] - PHASE_RANK[IR_ACTIONS[b].phase] || (a < b ? -1 : a > b ? 1 : 0));
 }
 
-/** Order of volatility (most volatile first). */
-export const VOLATILITY = ['CPU registers and cache', 'RAM contents', 'Network connections and running processes', 'Temporary files and swap', 'Local disk image', 'Remote logs and backups'] as const;
+/**
+ * Order of volatility, most volatile first, one entry per tier of RFC 3227 section 2.1 (memory, the process table and
+ * network state share a tier there, so they are one item here and never ordered against each other).
+ */
+export const VOLATILITY = ['CPU registers and cache', 'RAM, process table and network state', 'Temporary files and swap', 'Local disk image', 'Remote logs and monitoring data', 'Archived backup media'] as const;

@@ -1,6 +1,6 @@
 /**
- * Event IDs used by templates. Only the vetted starter set from the spec. To verify against Microsoft documentation
- * (listed in docs/pbq-content-review.md).
+ * Event IDs used by templates. Only the vetted starter set from the spec, checked against Microsoft Learn in December 2026
+ * (System 7045 against secondary sources only; see docs/pbq-content-review.md).
  */
 export interface EventConst { id: number; log: 'Security' | 'System' | 'PowerShell' | 'Sysmon'; name: string }
 

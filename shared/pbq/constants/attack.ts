@@ -1,4 +1,8 @@
-/** Vetted, well-known MITRE ATT&CK Enterprise tactics and techniques only. To verify against attack.mitre.org. */
+/**
+ * Vetted, well-known MITRE ATT&CK Enterprise tactics and techniques only. Checked against ATT&CK v20.1 (the enterprise-attack
+ * STIX bundle and attack.mitre.org, December 2026). v20 split Defense Evasion (TA0005) into Stealth (TA0005) and Defense
+ * Impairment (TA0112), and revoked T1070.001 in favour of T1685.005.
+ */
 export interface Tactic { id: string; name: string }
 export interface Technique { id: string; name: string; tactics: string[] }
 
@@ -10,7 +14,8 @@ export const TACTICS: readonly Tactic[] = [
   { id: 'TA0002', name: 'Execution' },
   { id: 'TA0003', name: 'Persistence' },
   { id: 'TA0004', name: 'Privilege Escalation' },
-  { id: 'TA0005', name: 'Defense Evasion' },
+  { id: 'TA0005', name: 'Stealth' },
+  { id: 'TA0112', name: 'Defense Impairment' },
   { id: 'TA0006', name: 'Credential Access' },
   { id: 'TA0007', name: 'Discovery' },
   { id: 'TA0008', name: 'Lateral Movement' },
@@ -31,7 +36,7 @@ export const TECHNIQUES: readonly Technique[] = [
   { id: 'T1543.003', name: 'Create or Modify System Process: Windows Service', tactics: ['TA0003', 'TA0004'] },
   { id: 'T1547.001', name: 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder', tactics: ['TA0003', 'TA0004'] },
   { id: 'T1136', name: 'Create Account', tactics: ['TA0003'] },
-  { id: 'T1070.001', name: 'Indicator Removal: Clear Windows Event Logs', tactics: ['TA0005'] },
+  { id: 'T1685.005', name: 'Disable or Modify Tools: Clear Windows Event Logs', tactics: ['TA0112'] },
   { id: 'T1027', name: 'Obfuscated Files or Information', tactics: ['TA0005'] },
   { id: 'T1110.001', name: 'Brute Force: Password Guessing', tactics: ['TA0006'] },
   { id: 'T1110.003', name: 'Brute Force: Password Spraying', tactics: ['TA0006'] },

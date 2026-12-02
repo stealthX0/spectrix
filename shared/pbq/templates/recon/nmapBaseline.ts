@@ -19,7 +19,7 @@ const P = (port: number, proto: 'tcp' | 'udp', version: string, state: Port['sta
 function portsFor(role: Role, r: Streams['facts'], insecure: boolean): Port[] {
   switch (role) {
     case 'web': return [P(22, 'tcp', 'OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)'), P(80, 'tcp', 'nginx 1.24.0'), P(443, 'tcp', 'nginx 1.24.0'), ...(insecure ? [P(21, 'tcp', 'vsftpd 3.0.5')] : [])];
-    case 'file': return [P(135, 'tcp', 'Microsoft Windows RPC'), P(139, 'tcp', 'Microsoft Windows netbios-ssn'), P(445, 'tcp', '', 'open', insecure ? ['| smb-protocols:', '|   dialects:', '|_    NT LM 0.12 (SMBv1) [dangerous, but default]'] : ['| smb-protocols:', '|   dialects:', '|_    3:1:1']), P(3389, 'tcp', 'Microsoft Terminal Services', 'filtered')];
+    case 'file': return [P(135, 'tcp', 'Microsoft Windows RPC'), P(139, 'tcp', 'Microsoft Windows netbios-ssn'), P(445, 'tcp', '', 'open', insecure ? ['| smb-protocols:', '|   dialects:', '|     NT LM 0.12 (SMBv1) [dangerous, but default]', '|     2.0.2', '|     2.1', '|     3.0', '|     3.0.2', '|_    3.1.1'] : ['| smb-protocols:', '|   dialects:', '|     3.0', '|     3.0.2', '|_    3.1.1']), P(3389, 'tcp', 'Microsoft Terminal Services', 'filtered')];
     case 'db': return [P(1433, 'tcp', 'Microsoft SQL Server 2019 15.00.2000'), P(135, 'tcp', 'Microsoft Windows RPC'), P(3389, 'tcp', 'Microsoft Terminal Services')];
     case 'printer': return [P(80, 'tcp', 'HP-ChaiSOE 1.0'), ...(insecure ? [P(23, 'tcp', 'Linux telnetd'), P(161, 'udp', 'SNMPv1 server; net-snmp SNMPv3 server (public)')] : [P(443, 'tcp', 'HP-ChaiSOE 1.0')])];
     case 'mail': return [P(25, 'tcp', 'Postfix smtpd'), P(443, 'tcp', 'nginx 1.24.0'), P(22, 'tcp', 'OpenSSH 9.2p1 Debian 2 (protocol 2.0)'), ...(insecure ? [P(69, 'udp', '')] : [])];
@@ -219,7 +219,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 1, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

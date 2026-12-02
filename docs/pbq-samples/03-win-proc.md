@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Process tree review
 
-Code: `win-proc@1/20251/2` · template win-proc@1 · variant webshell · self-check: passed
+Code: `win-proc@2/20251/2` · template win-proc@2 · variant webshell · self-check: passed
 
 The vendor asked for a crash dump from SRV-APP-04 this week, and alerts followed. Northwind Health lets admins run Sysinternals tools under change control.
 
@@ -15,7 +15,7 @@ The vendor asked for a crash dump from SRV-APP-04 this week, and alerts followed
  6  2725  4     SYSTEM              2025-04-08T15:14:32Z  C:\Windows\System32\smss.exe                                  smss.exe
  7  3120  7138  SYSTEM              2025-04-08T15:14:40Z  C:\Windows\System32\svchost.exe                               svchost.exe -k iissvcs
  8  3711  4660  grace.duarte        2025-04-11T13:22:32Z  C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe  msedge.exe
- 9  3794  2725  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\winlogon.exe                              winlogon.exe
+ 9  3794  1103  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\winlogon.exe                              winlogon.exe
 10  3881  7138  SYSTEM              2025-04-08T15:14:37Z  C:\Windows\System32\svchost.exe                               svchost.exe -k netsvcs -p
 11  4660  7482  grace.duarte        2025-04-11T13:31:32Z  C:\Windows\explorer.exe                                       explorer.exe
 12  6060  4660  grace.duarte        2025-04-11T15:35:32Z  C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe  msedge.exe
@@ -25,7 +25,7 @@ The vendor asked for a crash dump from SRV-APP-04 this week, and alerts followed
 16  7540  4660  grace.duarte        2025-04-11T15:02:32Z  C:\Windows\System32\notepad.exe                               notepad.exe
 17  8088  3120  IIS APPPOOL\Portal  2025-04-08T15:15:32Z  C:\Windows\System32\inetsrv\w3wp.exe                          w3wp.exe -ap "Portal"
 18  8410  4660  grace.duarte        2025-04-11T11:23:32Z  C:\Windows\System32\notepad.exe                               notepad.exe
-19  8472  2725  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\wininit.exe                               wininit.exe
+19  8472  5243  SYSTEM              2025-04-08T15:14:34Z  C:\Windows\System32\wininit.exe                               wininit.exe
 ```
 
 ## Exhibit B: Documented administrative tooling
@@ -95,8 +95,8 @@ Using the normal instances in Exhibit A, choose the expected parent of each proc
 Rows:
 - svchost.exe
 - services.exe
-- lsass.exe
 - taskhostw.exe
+- lsass.exe
 
 Choices:
 - services.exe
@@ -105,15 +105,15 @@ Choices:
 - svchost.exe
 - explorer.exe
 
-**Key:** svchost.exe -> services.exe; services.exe -> wininit.exe; lsass.exe -> wininit.exe; taskhostw.exe -> svchost.exe
+**Key:** svchost.exe -> services.exe; services.exe -> wininit.exe; taskhostw.exe -> svchost.exe; lsass.exe -> wininit.exe
 
-**Why:** Core Windows processes have fixed parents: smss.exe starts wininit.exe and winlogon.exe, wininit.exe starts services.exe and lsass.exe, services.exe starts svchost.exe. Knowing this makes a wrong parent stand out.
+**Why:** Core Windows processes have fixed parents: wininit.exe starts services.exe and lsass.exe, services.exe starts svchost.exe, and the Task Scheduler svchost.exe starts taskhostw.exe. wininit.exe and winlogon.exe come from smss.exe instances that exit, so their PPIDs match nothing. Knowing this makes a wrong parent stand out.
 
 **Per option / row:**
 - svchost.exe: svchost.exe is normally started by services.exe; any other parent deserves a look.
 - services.exe: services.exe is normally started by wininit.exe; any other parent deserves a look.
-- lsass.exe: lsass.exe is normally started by wininit.exe; any other parent deserves a look.
 - taskhostw.exe: taskhostw.exe is normally started by svchost.exe; any other parent deserves a look.
+- lsass.exe: lsass.exe is normally started by wininit.exe; any other parent deserves a look.
 
 **Hints:** 1) Follow each PPID to the matching PID. 2) Use the instances that run from System32.
 

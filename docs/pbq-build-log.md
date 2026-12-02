@@ -216,3 +216,19 @@ All of this was added after the final report above, which is kept as written.
 
 **Known limitations now.** New templates do not take part in Mixed chains. The terminal is a teaching subset, not a
 shell (no regular expressions, no redirection, no variables). Ordering drag is untested on real touch devices.
+
+## Source check of the content (2 December 2026)
+
+Content was checked against primary sources where they could be reached; the table at the top of
+`docs/pbq-content-review.md` lists each source and result. Changes:
+
+- ATT&CK v20.1: TA0005 is now Stealth, TA0112 Defense Impairment was added, and T1070.001 (revoked) became T1685.005
+  "Disable or Modify Tools: Clear Windows Event Logs". `constants/attack.ts`, intel/attackMap and the quick reference follow.
+- Order of volatility follows the RFC 3227 tiers: RAM, the process table and network state are one item, so the volatility
+  task no longer asks for an order the RFC does not give.
+- windows/procTree: wininit.exe and winlogon.exe now have PPIDs of exited smss.exe instances (SANS Hunt Evil), and the
+  parent task no longer asks about winlogon.exe.
+- recon/nmapBaseline: `smb-protocols` dialects use current Nmap output (`2.0.2` … `3.1.1`).
+- Wording: Received headers are prepended by each hop; IR lifecycle card names NIST SP 800-61 Rev. 2 and notes Rev. 3.
+- Bug: the unquoted-path concept card showed "C:Program.exe" (missing escape).
+- Template versions bumped to 2 for win-proc, intel-attack, ir-p0, recon-nmap and phish-headers (their output changed for existing seeds, so old codes and drafts are not replayed with new content).

@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Mapping an intrusion to ATT&CK
 
-Code: `intel-attack@1/20251/2` · template intel-attack@1 · variant ransom · self-check: passed
+Code: `intel-attack@2/20251/2` · template intel-attack@2 · variant ransom · self-check: passed
 
 You are preparing the intel section of an ongoing incident. Calder Freight measures detection coverage against ATT&CK techniques.
 
@@ -57,7 +57,8 @@ Choices:
 - Initial Access
 - Execution
 - Persistence
-- Defense Evasion
+- Stealth
+- Defense Impairment
 - Credential Access
 - Lateral Movement
 - Command and Control
@@ -93,16 +94,16 @@ Choices:
 - T1071.001 Application Layer Protocol: Web Protocols
 - T1595 Active Scanning
 - T1046 Network Service Discovery
-- T1070.001 Indicator Removal: Clear Windows Event Logs
+- T1685.005 Disable or Modify Tools: Clear Windows Event Logs
 - T1486 Data Encrypted for Impact
 - T1136 Create Account
 
-**Key:** The Security event log on the file server was cleared (event 1102) -> T1070.001 Indicator Removal: Clear Windows Event Logs; External host 198.51.100.68 probed every port on the public web servers -> T1595 Active Scanning; The workstation sends HTTPS requests to files-share.test every 60 seconds -> T1071.001 Application Layer Protocol: Web Protocols
+**Key:** The Security event log on the file server was cleared (event 1102) -> T1685.005 Disable or Modify Tools: Clear Windows Event Logs; External host 198.51.100.68 probed every port on the public web servers -> T1595 Active Scanning; The workstation sends HTTPS requests to files-share.test every 60 seconds -> T1071.001 Application Layer Protocol: Web Protocols
 
 **Why:** Each behaviour corresponds to one specific technique in the vetted list; sub-techniques (the .001 suffixes) name the exact method, such as PowerShell under Command and Scripting Interpreter.
 
 **Per option / row:**
-- The Security event log on the file server was cleared (event 1102): The Security event log on the file server was cleared (event 1102): T1070.001 Indicator Removal: Clear Windows Event Logs.
+- The Security event log on the file server was cleared (event 1102): The Security event log on the file server was cleared (event 1102): T1685.005 Disable or Modify Tools: Clear Windows Event Logs.
 - External host 198.51.100.68 probed every port on the public web servers: External host 198.51.100.68 probed every port on the public web servers: T1595 Active Scanning.
 - The workstation sends HTTPS requests to files-share.test every 60 seconds: The workstation sends HTTPS requests to files-share.test every 60 seconds: T1071.001 Application Layer Protocol: Web Protocols.
 

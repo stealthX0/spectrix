@@ -109,9 +109,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(ordering({ ...tag, id: 'volatility', exhibitRefs: ['B'], concept: 'order-of-volatility', prompt: `Order these sources from ${p0.name} by order of volatility, most volatile first.`, rules: ['IR-7'],
     items: vol.map((x, i) => ({ id: `v-${VOLATILITY.indexOf(x)}`, text: x, why: `Position ${i + 1}: ${x} ${i === 0 ? 'changes or disappears soonest' : i === vol.length - 1 ? 'is the most persistent of these' : 'sits between the others in how quickly it changes'}.` })),
     correctOrder: vol.map((x) => `v-${VOLATILITY.indexOf(x)}`),
-    reason: 'Collect from the most to the least volatile: registers and cache, RAM, network state and processes, temporary files, disk, then remote logs and backups.',
+    reason: 'Collect from the most to the least volatile (RFC 3227): registers and cache; memory with the process table and network state; temporary files; disk; remote logs; then archival media.',
     takeaway: 'Most volatile first: CPU and RAM before disk and logs.',
-    hints: ['Which source is gone the moment the power is cut?', 'Remote logs and backups change least.'],
+    hints: ['Which source is gone the moment the power is cut?', 'Remote logs and archived backups change least.'],
     evidence: [ev('B', [3, 6])] }, o));
 
   // 5. chain of custody
@@ -185,7 +185,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 1, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

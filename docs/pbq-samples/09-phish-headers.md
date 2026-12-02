@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Reported phish: "Mailbox storage full: verify account"
 
-Code: `phish-headers@1/20251/2` · template phish-headers@1 · variant spf-fail · self-check: passed
+Code: `phish-headers@2/20251/2` · template phish-headers@2 · variant spf-fail · self-check: passed
 
 The SOC is scoping a phishing wave that started this morning. Meridian Retail Group enforces DMARC with a quarantine policy on its own domain.
 
@@ -64,7 +64,7 @@ Based on the Received headers in Exhibit A, what is the most trustworthy origina
 
 **Key:** 198.51.100.226
 
-**Why:** Received headers are added top-down, so the bottom ones are closest to the sender but are written by servers you do not control. The header added by mx02.meridianretail.example shows 198.51.100.226, the first hop recorded by your own infrastructure.
+**Why:** Each hop adds its Received header above the existing ones, so the bottom ones are closest to the sender but are written by servers you do not control. The header added by mx02.meridianretail.example shows 198.51.100.226, the first hop recorded by your own infrastructure.
 
 **Per option / row:**
 - 198.51.100.226: Correct: mx02.meridianretail.example recorded the connection from 198.51.100.226; it is the first hop your own server observed.

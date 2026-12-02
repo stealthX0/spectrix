@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: Server subnet service review
 
-Code: `recon-nmap@1/20251/2` · template recon-nmap@1 · variant with-mail · self-check: passed
+Code: `recon-nmap@2/20251/2` · template recon-nmap@2 · variant with-mail · self-check: passed
 
 After a merger, the inherited server subnet was scanned for the first time. Pinecrest University had an incident last year that started from an unmanaged remote-access tool.
 

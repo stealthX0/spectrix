@@ -18,7 +18,7 @@ type Decoy = 'procdump' | 'sccm' | 'backup';
 interface Facts { host: string; kind: Kind; user: string; admin: string; decoys: Decoy[]; pids: number[]; base: number; offset: number; level: Level; org: string; ticket: number; parents: string[] }
 
 const S32 = 'C:\\Windows\\System32';
-const NORMAL_PARENT: Record<string, string> = { 'svchost.exe': 'services.exe', 'lsass.exe': 'wininit.exe', 'services.exe': 'wininit.exe', 'winlogon.exe': 'smss.exe', 'taskhostw.exe': 'svchost.exe' };
+const NORMAL_PARENT: Record<string, string> = { 'svchost.exe': 'services.exe', 'lsass.exe': 'wininit.exe', 'services.exe': 'wininit.exe', 'taskhostw.exe': 'svchost.exe' };
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
@@ -29,7 +29,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
     user: core?.users[0].name ?? names[0], admin: names[1], decoys: f.sample<Decoy>(['procdump', 'sccm', 'backup'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
     pids: distinct(30, () => f.int(300, 9900)), base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300, 330]) : 0, level,
     org: core?.org ?? f.pick(['Larkspur County Services', 'Arcadia Software', 'Hollis Manufacturing', 'Northwind Health']), ticket: f.int(1000, 9999),
-    parents: f.sample(['svchost.exe', 'lsass.exe', 'services.exe', 'winlogon.exe', 'taskhostw.exe'], 4),
+    parents: f.shuffle(['svchost.exe', 'lsass.exe', 'services.exe', 'taskhostw.exe']),
   };
 }
 
@@ -43,9 +43,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const boot = fa.base - n.int(2, 9) * 86_400_000;
   const P: P[] = [];
   const add = (ppid: number, user: string, image: string, cmd: string, t: number, role = 'base') => { const p = { pid: take(), ppid, user, image, cmd, t, role }; P.push(p); return p; };
-  const smss = add(4, 'SYSTEM', `${S32}\\smss.exe`, 'smss.exe', boot);
-  const wininit = add(smss.pid, 'SYSTEM', `${S32}\\wininit.exe`, 'wininit.exe', boot + 2 * SEC);
-  add(smss.pid, 'SYSTEM', `${S32}\\winlogon.exe`, 'winlogon.exe', boot + 2 * SEC);
+  add(4, 'SYSTEM', `${S32}\\smss.exe`, 'smss.exe', boot);
+  // wininit.exe (session 0) and winlogon.exe (session 1) are each started by a child smss.exe instance that then exits, so
+  // their PPIDs point at processes that are no longer in the list (SANS "Hunt Evil"). At most 24 PIDs are taken above
+  // index 23, so fa.pids[27] and fa.pids[28] are never live.
+  const wininit = add(fa.pids[27], 'SYSTEM', `${S32}\\wininit.exe`, 'wininit.exe', boot + 2 * SEC);
+  add(fa.pids[28], 'SYSTEM', `${S32}\\winlogon.exe`, 'winlogon.exe', boot + 2 * SEC);
   const services = add(wininit.pid, 'SYSTEM', `${S32}\\services.exe`, 'services.exe', boot + 3 * SEC);
   const lsass = add(wininit.pid, 'SYSTEM', `${S32}\\lsass.exe`, 'lsass.exe', boot + 3 * SEC);
   const svc1 = add(services.pid, 'SYSTEM', `${S32}\\svchost.exe`, 'svchost.exe -k netsvcs -p', boot + 5 * SEC);
@@ -115,7 +118,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const pChoices = ['services.exe', 'wininit.exe', 'smss.exe', 'svchost.exe', 'explorer.exe'].map((x) => ({ id: `pp-${x}`, text: x }));
   tasks.push(rowsTask('dropdown', { ...tag, id: 'parents', exhibitRefs: ['A'], concept: 'process-tree', prompt: 'Using the normal instances in Exhibit A, choose the expected parent of each process.', choices: pChoices,
     rows: fa.parents.map((c, i) => ({ id: `pr-${i}`, label: c, correct: `pp-${NORMAL_PARENT[c]}`, why: `${c} is normally started by ${NORMAL_PARENT[c]}; any other parent deserves a look.` })),
-    reason: 'Core Windows processes have fixed parents: smss.exe starts wininit.exe and winlogon.exe, wininit.exe starts services.exe and lsass.exe, services.exe starts svchost.exe. Knowing this makes a wrong parent stand out.',
+    reason: 'Core Windows processes have fixed parents: wininit.exe starts services.exe and lsass.exe, services.exe starts svchost.exe, and the Task Scheduler svchost.exe starts taskhostw.exe. wininit.exe and winlogon.exe come from smss.exe instances that exit, so their PPIDs match nothing. Knowing this makes a wrong parent stand out.',
     takeaway: 'Know the normal Windows process tree.',
     hints: ['Follow each PPID to the matching PID.', 'Use the instances that run from System32.'],
     evidence: [ev('A', aL((p) => p.role === 'base'))], plausible: ['pp-explorer.exe'] }, o));
@@ -208,7 +211,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const procTree: PbqTemplate<Facts> = {
-  id: 'win-proc', version: 1, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
+  id: 'win-proc', version: 2, topic: 'windows', domain: 'Security Operations', name: 'Process tree anomalies',
   concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['masq', 'dump', 'webshell'], provides: [], accepts: [],
   drawFacts, build, solve,

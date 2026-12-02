@@ -1,4 +1,4 @@
-/** Well-known ports with Nmap service names. To verify against IANA / nmap-services. */
+/** Well-known ports with Nmap service names, checked against Nmap's nmap-services file (December 2026). */
 export interface PortConst { port: number; proto: 'tcp' | 'udp'; service: string; insecure?: string; secure?: string }
 
 export const PORTS: readonly PortConst[] = [

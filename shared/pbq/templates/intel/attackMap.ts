@@ -22,7 +22,7 @@ const BEHAVIOURS: Beh[] = [
   { key: 'lsass', tech: 'T1003.001', kc: 6, text: () => 'An unsigned process read the memory of lsass.exe on the workstation' },
   { key: 'rdp', tech: 'T1021.001', kc: 6, text: () => 'The attacker used a stolen admin password to open an RDP session to the file server' },
   { key: 'c2', tech: 'T1071.001', kc: 5, text: (f) => `The workstation sends HTTPS requests to ${f.c2} every 60 seconds` },
-  { key: 'clear', tech: 'T1070.001', kc: 6, text: () => 'The Security event log on the file server was cleared (event 1102)' },
+  { key: 'clear', tech: 'T1685.005', kc: 6, text: () => 'The Security event log on the file server was cleared (event 1102)' },
   { key: 'exfil', tech: 'T1567', kc: 6, text: () => 'Finance archives are being uploaded to a cloud file-sharing service', active: true },
   { key: 'encrypt', tech: 'T1486', kc: 6, text: () => 'Files on the file server are being renamed with a .lock extension', active: true },
 ];
@@ -76,7 +76,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 1. tactics (dropdown)
   const tactRows = o.sample(behs.filter((b) => b.key !== 'scan'), 4);
-  const tactChoices = TACTICS.filter((x) => ['TA0001', 'TA0002', 'TA0003', 'TA0005', 'TA0006', 'TA0008', 'TA0011', 'TA0010', 'TA0040'].includes(x.id)).map((x) => ({ id: x.id, text: x.name }));
+  const tactChoices = TACTICS.filter((x) => ['TA0001', 'TA0002', 'TA0003', 'TA0005', 'TA0112', 'TA0006', 'TA0008', 'TA0011', 'TA0010', 'TA0040'].includes(x.id)).map((x) => ({ id: x.id, text: x.name }));
   const tacticFor = (b: Beh) => (b.tech === 'T1053.005' ? 'TA0003' : technique(b.tech).tactics[0]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'tactic', exhibitRefs: ['A'], concept: 'attack-mapping', prompt: 'Map each behaviour from Exhibit A to the ATT&CK tactic that best describes the adversary’s goal.', choices: tactChoices,
     rows: tactRows.map((b, i) => ({ id: `ta-${i}`, label: label(b), correct: tacticFor(b), why: `${technique(b.tech).name} (${b.tech}) serves ${tacticName(tacticFor(b))}${b.tech === 'T1053.005' ? ': here the task exists to relaunch the script at logon' : ''}.` })),
@@ -161,7 +161,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 /* Solver: its own keyword catalog (independent of the template's catalog) plus the vetted constants. */
 const KEYWORDS: [RegExp, string][] = [
   [/probed every port/, 'T1595'], [/macro-enabled .*attachment/, 'T1566.001'], [/hidden PowerShell/, 'T1059.001'], [/scheduled task/i, 'T1053.005'],
-  [/memory of lsass/, 'T1003.001'], [/RDP session/, 'T1021.001'], [/HTTPS requests to .* every \d+ seconds/, 'T1071.001'], [/event log .* cleared/i, 'T1070.001'],
+  [/memory of lsass/, 'T1003.001'], [/RDP session/, 'T1021.001'], [/HTTPS requests to .* every \d+ seconds/, 'T1071.001'], [/event log .* cleared/i, 'T1685.005'],
   [/uploaded to a cloud file-sharing/, 'T1567'], [/\.lock extension/, 'T1486'],
 ];
 const KC_KEY: [RegExp, number][] = [[/attachment/, 2], [/hidden PowerShell/, 3], [/every \d+ seconds/, 5], [/uploaded|\.lock/, 6]];
@@ -192,7 +192,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 1, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
+  id: 'intel-attack', version: 2, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority'],
   variants: ['exfil', 'ransom'], provides: [], accepts: ['compromised-host'],
   drawFacts, build, solve,

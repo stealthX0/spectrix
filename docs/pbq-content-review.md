@@ -1,6 +1,32 @@
 # PBQ content review
 
-Everything below is **to verify against official sources (Microsoft docs, MITRE ATT&CK, FIRST CVSS spec, CompTIA objectives)**: it was written without browsing. Templates use only these constants.
+The content was first written without browsing. It was checked against sources on 2 December 2026, and the results are below: what was confirmed, what changed, and what still rests on secondary sources. Templates use only these constants.
+
+## Source check (2 December 2026)
+
+| Area | Source | Result |
+|---|---|---|
+| Windows Security event titles 4624, 4625, 4648, 4672, 4688, 4697, 4698, 4720, 4732, 4740, 4768, 4769, 4776, 1102; logon types 2, 3, 10 | Microsoft Learn, "Advanced security auditing" event pages (`learn.microsoft.com/.../auditing/event-NNNN`) | Confirmed word for word. |
+| Sysmon 1, 3, 11, 13, 22 | Microsoft Learn, Sysinternals Sysmon page | Confirmed (Microsoft's names: Process creation, Network connection, FileCreate, RegistryEvent (Value Set), DNSEvent (DNS query)). |
+| PowerShell 4104 script block logging | Microsoft Learn, about_Logging_Windows | Confirmed. |
+| System 7036 | Microsoft TechNet "Event ID 7036 — Basic Service Operations" | Confirmed ("The %1 service entered the %2 state."). |
+| System 7045 | Third-party only (ManageEngine KB, LogRhythm) | Not on a Microsoft page; Windows itself logs "A service was installed in the system." Secondary source. |
+| ATT&CK tactics and techniques | MITRE `attack-stix-data` enterprise bundle v20.1 and attack.mitre.org | **Changed.** v20 renamed TA0005 to Stealth, added TA0112 Defense Impairment, and revoked T1070.001 in favour of T1685.005 "Disable or Modify Tools: Clear Windows Event Logs" (Defense Impairment). Constants and intel/attackMap updated. All other technique ids, names and tactics confirmed. |
+| CVSS v3.1 weights, Roundup, qualitative ratings, Exploit Code Maturity in the Temporal group | FIRST CVSS v3.1 specification document | Confirmed. |
+| TLP 2.0 definitions | FIRST, first.org/tlp | Confirmed (RED individual recipients only; AMBER+STRICT organization only; AMBER organization and its clients, need-to-know; GREEN community, not public channels; CLEAR no limit). |
+| OWASP Top 10 mappings | OWASP Top 10 source repository (2021 and 2025 category pages) | Confirmed for 2021: CWE-22, CWE-352 and CWE-639 (IDOR) in A01; CWE-79 and CWE-89 in A03; CWE-614 and CWE-1004 in A05; SSRF is A10. Note: the 2021 list is now superseded by **OWASP Top 10:2025**, where SSRF (CWE-918) moved into A01 Broken Access Control. Templates name categories without a year, so no change was made. |
+| Order of volatility | RFC 3227 section 2.1 | **Changed.** RFC 3227 puts memory, the process table and network state in one tier. The volatility task used to make students order "RAM" before "network connections and processes"; they are now one item, and the list follows the RFC tiers through to archival media. |
+| IR lifecycle | NIST CSRC, SP 800-61 | Rev. 2 phases kept (the CySA+ lifecycle). Rev. 3 (final, April 2025) supersedes Rev. 2 and maps incident response onto the CSF 2.0 functions; the concept card now says so. |
+| Nmap service names and `smb-protocols` output | Nmap `nmap-services`, `scripts/smb-protocols.nse`, `nselib/smb2.lua` (master) | Service names confirmed. **Changed:** current Nmap prints SMB2/3 dialects as `2.0.2 … 3.1.1` (not the old `3:1:1`), and a host with SMBv1 also lists its SMB2/3 dialects. recon/nmapBaseline updated. |
+| Pyramid of Pain | David J Bianco, "The Pyramid of Pain" (2013) | Confirmed: hash values, IP addresses, domain names, network/host artifacts, tools, TTPs. |
+| Cyber Kill Chain | Lockheed Martin page and secondary sources | Seven phases confirmed. |
+| Diamond Model | Caltagirone, Pendergast and Betz (2013, DTIC ADA586960), via search | Adversary, capability, infrastructure, victim confirmed (secondary summary). |
+| Windows process parents | SANS "Hunt Evil" poster (copies found by search; sans.org not reachable) | **Changed.** wininit.exe and winlogon.exe are started by smss.exe instances that exit, so their PPIDs match no live process. windows/procTree now shows them that way and no longer asks for winlogon.exe's parent; the concept card explains it. |
+| Received headers | RFC 5321 trace behaviour | **Changed wording:** each hop adds its Received header above the existing ones (was "added top-down"). |
+| Unquoted service path card | (bug) | **Fixed:** a missing escape rendered `C:\Program.exe` as "C:Program.exe". |
+| CompTIA CySA+ domains | Third-party summaries (comptia.org renders its exam page in script) | CS0-004 has replaced CS0-003 (third-party reports put the change in mid-2026). The four domain names are unchanged, so the PBQ tags are still correct; weights are not used. The CySA+ Study page still says CS0-003. |
+
+Still not checked against a primary source: magic-byte values (standard, unchanged), threat-actor capability ranking and insider indicators (judgment items), impossible-travel threshold and IR SLA targets (scenario policy), Debian revision strings (fictional), attachment and URL technique lists (descriptive).
 
 ## Windows event IDs (`shared/pbq/constants/windows.ts`)
 
@@ -35,7 +61,7 @@ Logon types: 2 = Interactive, 3 = Network, 10 = RemoteInteractive (used in siem/
 
 MITRE ATT&CK® is a registered trademark of The MITRE Corporation. ATT&CK content © The MITRE Corporation, used under its terms of use.
 
-Tactic order: Reconnaissance (TA0043), Resource Development (TA0042), Initial Access (TA0001), Execution (TA0002), Persistence (TA0003), Privilege Escalation (TA0004), Defense Evasion (TA0005), Credential Access (TA0006), Discovery (TA0007), Lateral Movement (TA0008), Collection (TA0009), Command and Control (TA0011), Exfiltration (TA0010), Impact (TA0040).
+Tactic order: Reconnaissance (TA0043), Resource Development (TA0042), Initial Access (TA0001), Execution (TA0002), Persistence (TA0003), Privilege Escalation (TA0004), Stealth (TA0005), Defense Impairment (TA0112), Credential Access (TA0006), Discovery (TA0007), Lateral Movement (TA0008), Collection (TA0009), Command and Control (TA0011), Exfiltration (TA0010), Impact (TA0040).
 
 | Technique | Name | Tactics | Used in |
 |---|---|---|---|
@@ -49,8 +75,8 @@ Tactic order: Reconnaissance (TA0043), Resource Development (TA0042), Initial Ac
 | T1543.003 | Create or Modify System Process: Windows Service | Persistence, Privilege Escalation | intel/attackMap (distractor pool for technique matching) |
 | T1547.001 | Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | Persistence, Privilege Escalation | intel/attackMap (distractor pool for technique matching) |
 | T1136 | Create Account | Persistence | intel/attackMap (distractor pool for technique matching) |
-| T1070.001 | Indicator Removal: Clear Windows Event Logs | Defense Evasion | intel/attackMap |
-| T1027 | Obfuscated Files or Information | Defense Evasion | intel/attackMap (distractor pool for technique matching) |
+| T1685.005 | Disable or Modify Tools: Clear Windows Event Logs | Defense Impairment | intel/attackMap |
+| T1027 | Obfuscated Files or Information | Stealth | intel/attackMap (distractor pool for technique matching) |
 | T1110.001 | Brute Force: Password Guessing | Credential Access | intel/attackMap (distractor pool for technique matching) |
 | T1110.003 | Brute Force: Password Spraying | Credential Access | intel/attackMap (distractor pool for technique matching) |
 | T1003.001 | OS Credential Dumping: LSASS Memory | Credential Access | intel/attackMap |
@@ -95,16 +121,16 @@ Kill Chain phases: Reconnaissance, Weaponization, Delivery, Exploitation, Instal
 
 Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0.62 (0.68 scope changed), H 0.27 (0.5 scope changed); UI N 0.85 / R 0.62; C/I/A H 0.56 / L 0.22 / N 0. Impact and Roundup per the v3.1 specification. Tested vectors: 9.8, 10.0, 7.8, 8.8, 6.1, 9.9, 8.1 and 0.0 as listed in the spec. Vectors per finding type are in vuln/triage.ts (KINDS).
 
-## Output formats imitated (to verify)
+## Output formats imitated
 
 - Linux auth.log sshd lines (`Mmm dd HH:MM:SS host sshd[pid]: Failed|Accepted password for USER from IP port N ssh2`) and sudo lines: siem/authAttack.
 - Apache/nginx combined log format: webapp/accessLog.
-- Nmap normal output (`Nmap scan report for`, `Host is up`, `Not shown: N closed tcp ports (reset)`, PORT/STATE/SERVICE/VERSION columns, `smb-protocols` script lines including `NT LM 0.12 (SMBv1) [dangerous, but default]`, `Nmap done`) and grepable output (`Host: … Ports: port/state/proto//service//version/`): recon/nmapBaseline. The `Starting Nmap … ( https://nmap.org )` banner is omitted because exhibits may contain only reserved domains.
+- Nmap normal output (`Nmap scan report for`, `Host is up`, `Not shown: N closed tcp ports (reset)`, PORT/STATE/SERVICE/VERSION columns, `smb-protocols` script lines including `NT LM 0.12 (SMBv1) [dangerous, but default]` and dialects `2.0.2`…`3.1.1`, `Nmap done`) and grepable output (`Host: … Ports: port/state/proto//service//version/`): recon/nmapBaseline. The `Starting Nmap … ( https://nmap.org )` banner is omitted because exhibits may contain only reserved domains.
 - Email headers: Received lines, `Authentication-Results` with spf/dkim/dmarc and header.from: phishing/headerScope.
 - Windows events, firewall logs, flow logs, EDR timelines, proxy logs, DNS logs, sandbox reports, scanner exports and CMDB tables are shown as clearly labelled generic SIEM/console tables, not imitations of a specific product.
 - Payloads are textbook, inert strings: SQLi (`'`, `' OR '1'='1`, `UNION SELECT username,password FROM users--`), XSS (`<script>alert(1)</script>`, `"><img src=x onerror=alert(1)>`), traversal (`../../../../etc/passwd`), a truncated base64 PowerShell fragment and an `IEX (New-Object Net.WebClient).DownloadString(...)` cradle pointing at a `.test`/`.invalid` domain. Hashes are generated hex and fictional.
 
-## Concept cards (`shared/pbq/concepts.ts`), all to verify
+## Concept cards (`shared/pbq/concepts.ts`)
 
 - **Brute force followed by success** (`brute-force-success`): Many failed logons for one account from one source, then a success from the same source, is the classic sign that a password was guessed. The success is the event that matters: it marks the start of unauthorized access and the time to scope from.
 - **Password spraying** (`password-spray`): One or two attempts against many accounts from the same source, usually with a common password, avoids lockout thresholds. Look for one source touching many usernames with few attempts each, rather than many attempts on one account.
@@ -121,7 +147,7 @@ Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0
 - **Least-privilege firewall rules** (`least-privilege-rules`): Allow only the sources, destinations and ports a service needs, and end with an explicit deny. "Any" in the source or service field of an allow rule is the usual cause of over-permissive access.
 - **Containment by segmentation** (`segmentation`): Blocking a compromised host or subnet at the firewall contains it without touching unrelated services. A good containment rule is specific, placed above the rules it must override, and does not cut critical traffic.
 - **SPF, DKIM and DMARC** (`email-auth`): SPF checks the sending IP against the envelope domain; DKIM checks a signature for the signing domain; DMARC passes only when SPF or DKIM passes AND that domain aligns with the visible From domain.
-- **Reading the Received chain** (`received-chain`): Received headers are added top-down by each hop, so the bottom one is closest to the sender. The first external hop that your own servers recorded is the most trustworthy origin IP.
+- **Reading the Received chain** (`received-chain`): Each hop adds its Received header above the ones already there, so the bottom one is closest to the sender. The first external hop that your own servers recorded is the most trustworthy origin IP.
 - **Scoping a phishing campaign** (`phish-scope`): Affected users are those who received the message; at risk are those who clicked or opened an attachment; confirmed compromise needs evidence such as credential submission or a process launch on the device.
 - **Insecure protocols** (`insecure-protocols`): Telnet, FTP, TFTP, SNMP v1/v2c and SMBv1 send credentials or data in clear text or have known design weaknesses. Replace them with SSH, SFTP/FTPS, SNMPv3 and SMBv3, or restrict them to isolated management networks.
 - **Reading Nmap output** (`nmap-reading`): Each host block lists port/protocol, state (open, closed, filtered) and the service. With -sV the version column shows the banner Nmap identified. Filtered means a firewall dropped the probe; it does not prove the service is absent.
@@ -142,16 +168,16 @@ Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0
 - **Classifying malware by behaviour** (`malware-type`): Ransomware encrypts and leaves notes, a RAT gives interactive remote control, a downloader fetches further payloads, a keylogger or infostealer collects credentials, a worm spreads by itself.
 - **Extracting IOCs** (`ioc-extraction`): Useful IOCs are specific: file hashes, C2 domains and IPs actually contacted by the sample, mutexes and dropped file paths. Legitimate services the sample also touched (time servers, OS update sites) are not IOCs.
 - **Exfiltration indicators** (`exfiltration`): Large or steady outbound transfers to unfamiliar destinations, especially outside business hours or over unusual protocols, indicate data leaving. Compare bytes out with bytes in.
-- **IR lifecycle** (`ir-lifecycle`): Preparation; detection and analysis; containment, eradication, and recovery; post-incident activity. Contain before you eradicate, and eradicate before you restore.
+- **IR lifecycle** (`ir-lifecycle`): NIST SP 800-61 Rev. 2 phases: preparation; detection and analysis; containment, eradication, and recovery; post-incident activity. Contain before you eradicate, and eradicate before you restore. (Rev. 3, 2025, maps the same work onto the CSF 2.0 functions.)
 - **Containment vs eradication** (`containment-vs-eradication`): Containment limits spread (isolate the host, disable the account, block the IP). Eradication removes the cause (delete persistence, remove malware, patch). Recovery returns systems to service and monitors them.
 - **Finding Patient Zero** (`patient-zero`): The first host to show the initial-access event, after timestamps are normalized to one zone, is Patient Zero. Later hosts usually show lateral-movement artifacts that point back to it.
-- **Order of volatility** (`order-of-volatility`): Collect the most volatile evidence first: CPU registers and cache, memory (RAM), network state and running processes, temporary files, disk, then remote logs and archived media.
+- **Order of volatility** (`order-of-volatility`): Collect the most volatile evidence first (RFC 3227): CPU registers and cache; memory, which holds the process table, routing and ARP caches and network state; temporary files; disk; remote logs; then archival media.
 - **Chain of custody** (`chain-of-custody`): Every transfer of evidence is recorded: who, when, why, and a hash proving it did not change. A gap or a missing hash can make evidence inadmissible.
 - **DNS tunneling** (`dns-tunneling`): Tools hide data in DNS names: long, random-looking labels that never repeat, under one domain the operator controls, often asking for TXT, NULL or CNAME records that can carry replies. Reputation and telemetry services also use hashed labels, so check documented services first. Sinkhole the domain and force DNS through internal resolvers.
 - **Detecting port scans** (`scan-detection`): Many connection attempts from one source in seconds, mostly dropped, is a scan. Vertical scans try many ports on one host; horizontal sweeps try one port on many hosts. Approved scanners, monitoring and backup agents look similar, so check documented sources, then see which probes were accepted.
 - **External attack surface** (`attack-surface`): Compare what passive sources (certificate transparency, passive DNS) reveal with the asset inventory. Unlisted hosts are shadow IT with no owner or patching. A CNAME pointing to a provider resource that no longer exists is dangling: whoever claims it can serve content under your name, so remove the record.
-- **Unquoted service paths** (`unquoted-path`): If a service path contains spaces and is not in quotes, Windows tries each space-separated prefix as a program (C:Program.exe first). A user who can write to one of those folders gets code run with the service account, often LocalSystem. Quote the path and restrict folder permissions.
-- **Process tree anomalies** (`process-tree`): Core Windows processes have fixed locations and parents: services.exe starts svchost.exe, wininit.exe starts lsass.exe and services.exe, all from System32. A system name in the wrong folder, a web server spawning a shell, or anything dumping LSASS memory stands out once you know the normal tree.
+- **Unquoted service paths** (`unquoted-path`): If a service path contains spaces and is not in quotes, Windows tries each space-separated prefix as a program (C:\Program.exe first). A user who can write to one of those folders gets code run with the service account, often LocalSystem. Quote the path and restrict folder permissions.
+- **Process tree anomalies** (`process-tree`): Core Windows processes have fixed locations and parents: services.exe starts svchost.exe, wininit.exe starts lsass.exe and services.exe, all from System32; wininit.exe and winlogon.exe come from smss.exe instances that exit. A system name in the wrong folder, a web server spawning a shell, or anything dumping LSASS memory stands out once you know the normal tree.
 - **Credentialed scanning** (`credentialed-scan`): An unauthenticated scan judges only what services reveal over the network, such as banners. A credentialed scan (or an agent) logs on and reads installed package versions and settings, confirming or clearing banner findings and finding local flaws. Use a dedicated least-privilege account with a vaulted secret.
 - **Pyramid of Pain** (`pyramid-of-pain`): Indicator types ranked by how hard they are for an adversary to change: hash values, IP addresses, domain names, network and host artifacts, tools, then TTPs at the top. Blocking hashes or IPs costs the attacker little; detecting behaviour (TTPs) forces real change and lasts longer.
 - **Traffic Light Protocol (TLP 2.0)** (`tlp`): TLP labels limit sharing. RED: only the people it was given to. AMBER+STRICT: your own organization only. AMBER: your organization and its clients, on a need-to-know basis. GREEN: your wider community, not public channels. CLEAR: no limit.
@@ -170,18 +196,18 @@ Weights: AV N 0.85 / A 0.62 / L 0.55 / P 0.2; AC L 0.77 / H 0.44; PR N 0.85, L 0
 - **Fixing web application flaws** (`web-remediation`): Fix the root cause: parameterized queries for SQL injection, context-aware output encoding for XSS, server-side authorization per object for IDOR, anti-CSRF tokens, Secure and HttpOnly cookies, outbound allow-lists for SSRF, canonical paths for traversal. Check scanner evidence for false positives, and retest after fixing.
 - **Insecure direct object references** (`idor`): When an API returns objects by ID without checking that the caller owns them, anyone can walk the IDs and read other users' data. In logs it shows as one session requesting many distinct IDs with 200s. Fix it with a server-side ownership check on every request; random IDs or rate limits only slow it down.
 
-## Facts used by the Phase 4 templates (to verify)
+## Facts used by the Phase 4 templates
 
 - TLP 2.0 audiences (intel/feedTriage): RED named recipients only; AMBER+STRICT own organization; AMBER own organization and its clients on a need-to-know basis; GREEN community, not public; CLEAR public.
 - Pyramid of Pain order (intel/feedTriage, intel/actors): hash values, IP addresses, domain names, network/host artifacts, tools, TTPs.
 - Intelligence types (strategic / operational / tactical) and source types (open source, ISAC, commercial, internal): intel/feedTriage.
 - Threat actor typical capability order used as a judgment item: unskilled < hacktivist < organized crime < nation-state (intel/actors). Insiders are not ranked.
-- Normal Windows parents (windows/procTree): smss.exe → wininit.exe and winlogon.exe; wininit.exe → services.exe and lsass.exe; services.exe → svchost.exe; svchost.exe → taskhostw.exe; IIS w3wp.exe under the WAS svchost. comsvcs.dll MiniDump against the LSASS PID as the credential-dump example.
+- Normal Windows parents (windows/procTree): exited smss.exe instances → wininit.exe and winlogon.exe (PPID matches no live process); wininit.exe → services.exe and lsass.exe; services.exe → svchost.exe; svchost.exe → taskhostw.exe; IIS w3wp.exe under the WAS svchost. comsvcs.dll MiniDump against the LSASS PID as the credential-dump example.
 - Unquoted service path behaviour (windows/servicePersist): Windows tries each space-separated prefix of an unquoted path.
 - Magic bytes (malware/staticAnalysis): MZ 4D 5A, %PDF 25 50 44 46, ZIP/OOXML 50 4B 03 04, JPEG FF D8 FF; base64 of MZ starts "TVq". Packing judged by section entropy near 8 and a two-function import table (UPX section names).
 - CVSS v3.1 qualitative ratings and the temporal group holding Exploit Code Maturity (vuln/cvssRead); advisory sentences map one-to-one to metrics.
 - Debian/Ubuntu package revisions and backports (vuln/credScan): fixed revisions are compared numerically on the last component; version strings are fictional.
-- OWASP Top 10 (2021) categories as used by web/remediation: SQL injection and XSS under Injection; IDOR, CSRF and path traversal under Broken Access Control; cookie flags under Security Misconfiguration; SSRF as its own category. CSRF and traversal mappings especially need checking.
+- OWASP Top 10 (2021) categories as used by web/remediation: SQL injection and XSS under Injection; IDOR, CSRF and path traversal under Broken Access Control; cookie flags under Security Misconfiguration; SSRF as its own category. Confirmed against the 2021 CWE lists; in the 2025 edition SSRF sits under Broken Access Control.
 - Root-cause fixes per web flaw (web/remediation, web/idor) and WAF virtual patching as the VM-6 compensating control.
 - DNS tunneling tells and record types TXT/NULL/CNAME (siem/dnsTunnel); reputation lookups encoding hashes in DNS labels as a known false positive.
 - Subdomain takeover via dangling CNAME and passive sources (recon/surface): certificate transparency, WHOIS, passive DNS, search engines.
