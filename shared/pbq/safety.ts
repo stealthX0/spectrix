@@ -24,7 +24,8 @@ export function findIps(text: string): string[] {
 
 /** Any IPv6-looking token must be inside 2001:db8::/32. */
 export function badIpv6(text: string): string[] {
-  return [...text.matchAll(/\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}\b/gi)].map((m) => m[0]).filter((t) => /::|:.*:.*:/.test(t) && !/^\d{2}:\d{2}(:\d{2})?$/.test(t) && !/^2001:db8:/i.test(t));
+  return [...text.matchAll(/\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}\b/gi)].map((m) => m[0])
+    .filter((t) => (t.includes('::') || t.split(':').length >= 5 || /[a-f]/i.test(t)) && !/^\d{4}(:\d{2}){3}$/.test(t) && !/^2001:db8:/i.test(t));
 }
 
 const REAL_TLDS = ['com', 'net', 'org', 'io', 'ru', 'cn', 'info', 'biz', 'xyz', 'top', 'co', 'uk', 'de', 'us', 'me', 'cc', 'tk', 'online', 'site', 'app', 'dev', 'ly', 'su'];
