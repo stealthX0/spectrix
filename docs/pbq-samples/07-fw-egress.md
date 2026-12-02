@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Egress filtering review
 
-Code: `fw-egress@1/20251/2` · template fw-egress@1 · variant viol-smtp-smb-irc · self-check: passed
+Code: `fw-egress@2/20251/2` · template fw-egress@2 · variant viol-smtp-smb-irc · self-check: passed
 
 The SOC saw workstations talking to the internet on unusual ports. Brightwater Credit Union backs up nightly to a cloud provider over HTTPS.
 
@@ -48,7 +48,7 @@ The SOC saw workstations talking to the internet on unusual ports. Brightwater C
  3  172.16.8.44/32  ANY            TCP 25      Mail relay sends all outbound mail
  4  172.16.8.8/32   ANY            UDP 53      Only the internal resolver queries the internet
  5  172.16.8.25/32  ANY            UDP 123     Time server syncs with public NTP
- 6  10.60.5.0/24    ANY            TCP 80,443  Staff web browsing (through the proxy)
+ 6  10.60.5.0/24    ANY            TCP 80,443  Staff web browsing
  7  172.16.8.39/32  192.0.2.53/32  TCP 443     Nightly backup to the cloud provider
 ```
 
@@ -73,7 +73,7 @@ Which sessions break the egress policy? Select 3.
 - 172.16.8.25 → 198.51.100.192:123/UDP: Exhibit C permits this: the time server syncs with public NTP.
 - 10.60.5.98 → 192.0.2.76:80/TCP: Staff web browsing on 80/443 is permitted.
 
-**Hints:** 1) Check each session’s source and service against Exhibit C. 2) Large is not the same as forbidden: check the backup row.
+**Hints:** 1) Check each session’s source and service against Exhibit C. 2) A server sending its own listed service is permitted; a workstation doing it is not.
 
 **Takeaway:** Outbound traffic needs an allow list too.
 

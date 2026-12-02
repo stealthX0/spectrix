@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Cloud account takeover
 
-Code: `ir-cloud@3/20251/2` · template ir-cloud@3 · variant far-lagos · self-check: passed
+Code: `ir-cloud@4/20251/2` · template ir-cloud@4 · variant far-lagos · self-check: passed
 
 A user said mail they never saw was answered from their account. Larkspur County Services has staff in several offices and some on travel this week.
 
@@ -150,7 +150,7 @@ The impossible-travel rule also fired on other users. Which alerts are explained
 - grace.olsen: sign-in from Singapore, SG: Exhibit A has no sign-in matching “grace.olsen: sign-in from Singapore, SG”, so there is no alert to explain.
 - viktor.nguyen: sign-in from Lagos, NG: Nothing in Exhibit C explains this address or location.
 
-**Hints:** 1) Look up each address in Exhibit C. 2) Check the app column for the travelling user.
+**Hints:** 1) Look up each address in Exhibit C. 2) An address listed as an egress point explains the location it shows.
 
 **Takeaway:** Check egress points and travel before calling impossible travel.
 

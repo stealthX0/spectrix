@@ -151,7 +151,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'VPN and proxy egress points move a user’s apparent location, and sync clients keep signing in from home while the user travels. Documented egress and travel explain those alerts.',
     takeaway: 'Check egress points and travel before calling impossible travel.',
-    hints: ['Look up each address in Exhibit C.', 'Check the app column for the travelling user.'],
+    hints: ['Look up each address in Exhibit C.', fa.decoys.includes('travel') ? 'Check the app column for the travelling user.' : 'An address listed as an egress point explains the location it shows.'],
     evidence: [ev('A', aL((x) => ['vpn', 'proxy', 'travel', 'd-sync'].includes(x.kind)))], plausible: ['b-victim'] }, o));
 
   const steps = lifecycleOrder(['memory', 'disable-account', 'remove-persist', 'restore', 'lessons']);
@@ -228,7 +228,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 3, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 4, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

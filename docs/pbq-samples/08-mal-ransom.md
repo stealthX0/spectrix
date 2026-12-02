@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Ransomware on the file server
 
-Code: `mal-ransom@1/20251/2` · template mal-ransom@1 · variant ext-enc9 · self-check: passed
+Code: `mal-ransom@2/20251/2` · template mal-ransom@2 · variant ext-enc9 · self-check: passed
 
 The help desk is getting calls about unreadable documents. Calder Freight maps department shares as drive letters on every PC.
 
@@ -12,27 +12,27 @@ The help desk is getting calls about unreadable documents. Calder Freight maps d
  3  2025-11-10T12:37:48Z  172.20.4.6    svc_av        READ    \\FS01\Sales\forecast.xlsx
  4  2025-11-10T12:37:49Z  172.20.4.6    svc_av        READ    \\FS01\Projects\budget_2025.xlsx
  5  2025-11-10T12:37:50Z  172.20.4.6    svc_av        READ    \\FS01\Finance\contract_v2.docx
- 6  2025-11-10T12:44:36Z  172.20.4.210  sam.moreau    READ    \\FS01\Projects\payroll_q3.xlsx
- 7  2025-11-10T12:49:43Z  172.20.4.99   sam.moreau    READ    \\FS01\Finance\audit_notes.docx
- 8  2025-11-10T13:03:49Z  172.20.4.210  jonas.petrov  READ    \\FS01\HR\budget_2025.xlsx
- 9  2025-11-10T13:08:58Z  172.20.4.210  it.helpdesk   READ    \\FS01\Legal\vendor_list.csv
-10  2025-11-10T13:13:14Z  172.20.4.78   jonas.petrov  WRITE   \\FS01\Legal\tender.pdf
-11  2025-11-10T13:17:05Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\contract_v2.docx -> \Projects\Archive-Alpha\contract_v2.docx
-12  2025-11-10T13:17:07Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\pricing.xlsx -> \Projects\Archive-Alpha\pricing.xlsx
-13  2025-11-10T13:17:09Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\vendor_list.csv -> \Projects\Archive-Alpha\vendor_list.csv
-14  2025-11-10T13:26:54Z  172.20.4.101  it.helpdesk   READ    \\FS01\Legal\vendor_list.csv
-15  2025-11-10T13:39:44Z  172.20.4.78   jonas.petrov  WRITE   \\FS01\Sales\budget_2025.xlsx
-16  2025-11-10T14:07:12Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\vendor_list.csv -> vendor_list.csv.enc9
-17  2025-11-10T14:07:14Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Sales\HOW_TO_RESTORE.txt
-18  2025-11-10T14:07:23Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Legal\handbook.docx -> handbook.docx.enc9
-19  2025-11-10T14:07:25Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Legal\HOW_TO_RESTORE.txt
-20  2025-11-10T14:07:29Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Projects\audit_notes.docx -> audit_notes.docx.enc9
-21  2025-11-10T14:07:31Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt
-22  2025-11-10T14:07:34Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\plan_b.docx -> plan_b.docx.enc9
-23  2025-11-10T14:07:37Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Legal\forecast.xlsx -> forecast.xlsx.enc9
-24  2025-11-10T14:07:44Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Projects\budget_2025.xlsx -> budget_2025.xlsx.enc9
-25  2025-11-10T14:07:50Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\tender.pdf -> tender.pdf.enc9
-26  2025-11-10T14:24:08Z  172.20.4.101  it.helpdesk   WRITE   \\FS01\Finance\vendor_list.csv
+ 6  2025-11-10T12:47:27Z  172.20.4.101  jonas.petrov  READ    \\FS01\Finance\plan_b.docx
+ 7  2025-11-10T13:17:05Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\contract_v2.docx -> \Projects\Archive-Alpha\contract_v2.docx
+ 8  2025-11-10T13:17:07Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\pricing.xlsx -> \Projects\Archive-Alpha\pricing.xlsx
+ 9  2025-11-10T13:17:09Z  172.20.4.101  jonas.petrov  RENAME  \\FS01\Projects\Alpha\vendor_list.csv -> \Projects\Archive-Alpha\vendor_list.csv
+10  2025-11-10T13:26:54Z  172.20.4.101  jonas.petrov  WRITE   \\FS01\Projects\plan_b.docx
+11  2025-11-10T13:38:46Z  172.20.4.78   nadia.moreau  READ    \\FS01\Legal\roadmap.pptx
+12  2025-11-10T13:42:21Z  172.20.4.101  jonas.petrov  WRITE   \\FS01\HR\budget_2025.xlsx
+13  2025-11-10T13:59:15Z  172.20.4.78   nadia.moreau  READ    \\FS01\HR\handbook.docx
+14  2025-11-10T13:59:18Z  172.20.4.78   nadia.moreau  WRITE   \\FS01\Legal\budget_2025.xlsx
+15  2025-11-10T14:03:49Z  172.20.4.210  it.helpdesk   READ    \\FS01\Legal\vendor_list.csv
+16  2025-11-10T14:06:31Z  172.20.4.101  jonas.petrov  READ    \\FS01\Projects\vendor_list.csv
+17  2025-11-10T14:07:12Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\vendor_list.csv -> vendor_list.csv.enc9
+18  2025-11-10T14:07:14Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Sales\HOW_TO_RESTORE.txt
+19  2025-11-10T14:07:23Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Legal\handbook.docx -> handbook.docx.enc9
+20  2025-11-10T14:07:25Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Legal\HOW_TO_RESTORE.txt
+21  2025-11-10T14:07:29Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Projects\audit_notes.docx -> audit_notes.docx.enc9
+22  2025-11-10T14:07:31Z  172.20.4.73   sam.moreau    CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt
+23  2025-11-10T14:07:34Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\plan_b.docx -> plan_b.docx.enc9
+24  2025-11-10T14:07:37Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Legal\forecast.xlsx -> forecast.xlsx.enc9
+25  2025-11-10T14:07:44Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Projects\budget_2025.xlsx -> budget_2025.xlsx.enc9
+26  2025-11-10T14:07:50Z  172.20.4.73   sam.moreau    RENAME  \\FS01\Sales\tender.pdf -> tender.pdf.enc9
 ```
 
 ## Exhibit B: EDR events from WS-SAL-073 (UTC)
@@ -40,10 +40,10 @@ The help desk is getting calls about unreadable documents. Calder Freight maps d
 ```text
  1  time                  event
  2  --------------------  ------------------------------------------------------------------------------
- 3  2025-11-10T13:58:12Z  WS-SAL-073: invoice_viewer.exe started from the Downloads folder by sam.moreau
+ 3  2025-11-10T14:03:12Z  WS-SAL-073: invoice_viewer.exe started from the Downloads folder by sam.moreau
  4  2025-11-10T14:04:12Z  WS-SAL-073: cmd.exe /c vssadmin delete shadows /all /quiet
  5  2025-11-10T14:06:42Z  WS-SAL-073: bcdedit /set {default} recoveryenabled no
- 6  2025-11-10T14:08:12Z  WS-SAL-073: invoice_viewer.exe enumerating mapped drive letters
+ 6  2025-11-10T14:09:12Z  WS-SAL-073: invoice_viewer.exe enumerating mapped drive letters
 ```
 
 ## Exhibit C: Scheduled jobs and approved changes on FS01
@@ -79,7 +79,7 @@ Which client is encrypting files on FS01?
 
 **Takeaway:** The client session doing the renames is the source.
 
-Evidence: A:16,17,18,19,20,21,22,23,24,25
+Evidence: A:17,18,19,20,21,22,23,24,25,26
 
 ## Task 2 (single, 1 pt, Ransomware on shared drives)
 
@@ -104,7 +104,7 @@ Which account must be disabled to stop the encryption on every share it can reac
 
 **Takeaway:** Disable the account the encryption runs as.
 
-Evidence: A:16,17,18,19,20,21,22,23,24,25 · B:3
+Evidence: A:17,18,19,20,21,22,23,24,25,26 · B:3
 
 ## Task 3 (single, 1 pt, Ransomware on shared drives)
 
@@ -129,7 +129,7 @@ When was the first file on FS01 encrypted (UTC)?
 
 **Takeaway:** Impact starts at the first encrypted file; preparation comes before it.
 
-Evidence: A:16
+Evidence: A:17
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 
@@ -154,7 +154,7 @@ The mass-file-change rule also fired on other activity. Which of it is expected?
 
 **Takeaway:** Bulk change is normal when documented; unknown extensions plus notes are not.
 
-Evidence: A:3,4,5,11,12,13
+Evidence: A:3,4,5,7,8,9
 
 ## Walkthrough
 

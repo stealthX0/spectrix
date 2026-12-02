@@ -68,9 +68,19 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   for (let i = 0; i < nNoise; i++) E.push({ t: at(), seq: seq++, src: n.pick(fa.users), dst: n.pick(fa.servers.slice(0, 3)), port: n.pick([80, 443]), proto: 'TCP', ok: true, kind: 'noise' });
   if (level === 3) for (let i = 0; i < 3; i++) E.push({ t: fa.base + (i * 4 + 2) * SEC, seq: seq++, src: fa.scanner, dst: probes[i].dst, port: probes[i].port, proto: 'TCP', ok: false, kind: 'ids', ids: true });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
+  // Per source: a SYN scanner reuses one source port for its probes; ordinary clients pick a fresh ephemeral port per
+  // connection. TTL reflects the hops: a local Linux or Windows host arrives with 64 or 128, an internet host lower.
+  const scanPort = new Map<string, number>();
+  const ttlOf = new Map<string, number>();
+  const ttl = (src: string) => { if (!ttlOf.has(src)) ttlOf.set(src, src.startsWith(`${fa.net}.`) ? n.pick([64, 128]) : n.int(46, 54)); return ttlOf.get(src)!; };
+  const spt = (e: (typeof E)[number]) => {
+    if (e.kind === 'noise' || e.kind === 'backup' || e.kind === 'health') return n.int(32768, 60999);
+    if (!scanPort.has(e.src)) scanPort.set(e.src, n.int(33000, 61000));
+    return scanPort.get(e.src)!;
+  };
   const lines = E.map((e) => (e.ids
     ? `${iso(e.t)} ids-01 alert: inbound probe sequence src=${e.src} dst=${e.dst} dport=${e.port}`
-    : iptablesLine(e.t, 'fw-core', e.ok ? 'ACCEPT:' : 'DROP:', e.src, e.dst, e.proto, 40000 + (e.seq * 37) % 20000, e.port)));
+    : iptablesLine(e.t, 'fw-core', e.ok ? 'ACCEPT:' : 'DROP:', e.src, e.dst, e.proto, spt(e), e.port, ttl(e.src))));
   const A = { id: 'A', kind: 'log' as const, title: level === 3 ? 'Firewall kernel log and IDS alerts (both UTC)' : 'Firewall kernel log (UTC)', source: level === 3 ? 'iptables LOG target and IDS' : 'iptables LOG target', lines };
   const B = { id: 'B', kind: 'table' as const, title: 'Documented internal sources', source: 'Network operations notes', lines: table(['Source', 'Purpose'], [
     [fa.vscanIp, 'Approved vulnerability scanner (weekly authenticated scans)'],
@@ -200,7 +210,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const scanDetect: PbqTemplate<Facts> = {
-  id: 'recon-scan', version: 1, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
+  id: 'recon-scan', version: 2, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
   concepts: ['scan-detection', 'false-positive-triage', 'active-passive'],
   variants: ['vertical-external', 'horizontal-external', 'vertical-internal', 'horizontal-internal'], provides: [], accepts: [],
   drawFacts, build, solve,

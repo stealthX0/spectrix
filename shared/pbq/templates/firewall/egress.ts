@@ -77,7 +77,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     [`${fa.relay}/32`, 'ANY', 'TCP 25', 'Mail relay sends all outbound mail'],
     [`${fa.dns}/32`, 'ANY', 'UDP 53', 'Only the internal resolver queries the internet'],
     [`${fa.ntp}/32`, 'ANY', 'UDP 123', 'Time server syncs with public NTP'],
-    [fa.user, 'ANY', 'TCP 80,443', 'Staff web browsing (through the proxy)'],
+    [fa.user, 'ANY', 'TCP 80,443', 'Staff web browsing'],
     [`${fa.bkp}/32`, `${fa.bkpDst}/32`, 'TCP 443', 'Nightly backup to the cloud provider'],
   ]) };
   const bL = (pred: (e: F) => boolean) => E.flatMap((e, i) => (pred(e) ? [i + 3] : []));
@@ -97,7 +97,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     ], correct: vOpts.map((e) => `v-${e.kind}`),
     reason: 'Egress policy is an allow list: anything not listed is a violation. Workstations should never send mail, SMB, IRC or DNS directly to the internet; those flows suggest malware or misuse.',
     takeaway: 'Outbound traffic needs an allow list too.',
-    hints: ['Check each session’s source and service against Exhibit C.', 'Large is not the same as forbidden: check the backup row.'],
+    hints: ['Check each session’s source and service against Exhibit C.', fa.decoys.includes('backup') ? 'Large is not the same as forbidden: check the backup row.' : 'A server sending its own listed service is permitted; a workstation doing it is not.'],
     evidence: [ev('B', bL((e) => fa.viols.includes(e.kind as Viol)))], plausible: fa.decoys.includes('backup') ? ['v-backup'] : [`v-${fa.decoys[0]}`] }, o));
 
   tasks.push(single({ ...tag, id: 'culprit', exhibitRefs: ['A', 'B'], concept: 'firewall-rule-order', prompt: 'Which rule lets the violating sessions out?',
@@ -208,7 +208,7 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const egress: PbqTemplate<Facts> = {
-  id: 'fw-egress', version: 1, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
+  id: 'fw-egress', version: 2, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
   concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'],
   variants: ['viol-smtp-dns', 'viol-smtp-smb', 'viol-smtp-irc', 'viol-smtp-dns-smb', 'viol-smtp-dns-irc', 'viol-smtp-smb-irc'], provides: [], accepts: [],
   drawFacts, build, solve,

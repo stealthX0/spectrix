@@ -21,8 +21,8 @@ export function combinedLine(ip: string, t: number, method: string, path: string
 }
 
 /** iptables LOG target line (kernel log). */
-export function iptablesLine(t: number, host: string, prefix: string, src: string, dst: string, proto: 'TCP' | 'UDP', spt: number, dpt: number): string {
-  return `${syslog(t)} ${host} kernel: ${prefix} IN=eth0 OUT= SRC=${src} DST=${dst} LEN=60 TTL=52 PROTO=${proto} SPT=${spt} DPT=${dpt}${proto === 'TCP' ? ' SYN' : ''}`;
+export function iptablesLine(t: number, host: string, prefix: string, src: string, dst: string, proto: 'TCP' | 'UDP', spt: number, dpt: number, ttl = 64): string {
+  return `${syslog(t)} ${host} kernel: ${prefix} IN=eth0 OUT= SRC=${src} DST=${dst} LEN=60 TTL=${ttl} PROTO=${proto} SPT=${spt} DPT=${dpt}${proto === 'TCP' ? ' SYN' : ''}`;
 }
 
 export type TimeStyle = 'dt' | 'iso';
