@@ -99,8 +99,8 @@ function LinePane({ artifact: a, marks, onMark, fontStep, onFont, wrap, onWrap, 
       <div className="my-2 flex flex-wrap items-center gap-1.5">
         <Btn kind="ghost" aria-pressed={wrap} onClick={() => onWrap(!wrap)}>{wrap ? 'Wrap: on' : 'Wrap: off'}</Btn>
         <Btn kind="ghost" onClick={copy}>Copy</Btn>
-        <Btn kind="ghost" aria-label="Smaller text" disabled={fontStep <= 0} onClick={() => onFont(fontStep - 1)}>A−</Btn>
-        <Btn kind="ghost" aria-label="Larger text" disabled={fontStep >= FONT_CLASSES.length - 1} onClick={() => onFont(fontStep + 1)}>A+</Btn>
+        <Btn kind="ghost" aria-label="A− smaller text" disabled={fontStep <= 0} onClick={() => onFont(fontStep - 1)}>A−</Btn>
+        <Btn kind="ghost" aria-label="A+ larger text" disabled={fontStep >= FONT_CLASSES.length - 1} onClick={() => onFont(fontStep + 1)}>A+</Btn>
         <span role="status" aria-live="polite" className="text-xs text-muted">{copied}</span>
       </div>
       {allowFilter && (

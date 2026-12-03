@@ -162,7 +162,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
       </div>
       <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-line bg-panel/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <span className="mr-auto text-sm text-muted" aria-live="polite"><span className="sr-only">Answered: </span>{answeredCount(run.index)}/{tasks.length}<span className="hidden sm:inline"> answered</span></span>
-        <Btn disabled={st.active === 0} onClick={() => goTask(st.active - 1)} aria-label="Previous task">←<span className="hidden sm:inline"> Prev</span></Btn>
+        <Btn disabled={st.active === 0} onClick={() => goTask(st.active - 1)} aria-label="Prev task">←<span className="hidden sm:inline"> Prev</span></Btn>
         <Btn disabled={st.active >= tasks.length - 1} onClick={() => goTask(st.active + 1)} aria-label="Next task"><span className="hidden sm:inline">Next </span>→</Btn>
         {examLike ? <Btn kind="primary" onClick={() => lab.dispatch({ type: 'review' })}>Review</Btn> : <Btn kind="primary" onClick={requestSubmit}>Submit</Btn>}
       </div>

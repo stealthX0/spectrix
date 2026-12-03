@@ -203,7 +203,10 @@ function DiagramView({ d, selected, onToggle, disabled, keyIds }: { d: Diagram; 
   const W = 130; const H = 56;
   const pos = new Map(d.nodes.map((n) => [n.id, n]));
   return (
-    <svg viewBox={`0 0 ${d.width} ${d.height}`} className="h-auto w-full rounded-lg border border-line bg-bg2" aria-hidden="true">
+    // min-w keeps each 56-unit box at least 44 px tall on phones (diagrams are at most 700 units wide); narrower screens
+    // scroll the diagram inside its own box instead of shrinking the hit areas.
+    <div className="overflow-x-auto rounded-lg border border-line">
+    <svg viewBox={`0 0 ${d.width} ${d.height}`} className="h-auto w-full min-w-[560px] bg-bg2" aria-hidden="true">
       {(d.zones ?? []).map((z) => (
         <g key={z.label}><rect x={z.x} y={z.y} width={z.w} height={z.h} rx={10} className="fill-transparent stroke-line2" strokeDasharray="6 4" /><text x={z.x + 8} y={z.y + 16} className="fill-faint text-[12px]">{z.label}</text></g>
       ))}
@@ -221,6 +224,7 @@ function DiagramView({ d, selected, onToggle, disabled, keyIds }: { d: Diagram; 
         );
       })}
     </svg>
+    </div>
   );
 }
 

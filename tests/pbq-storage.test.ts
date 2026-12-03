@@ -249,3 +249,25 @@ describe('lists and settings', () => {
     assert.ok(!fingerprintCollides(recent, ['siem-auth:spray', 'app-02', '192.0.2.9', 'zoe.keller']));
   });
 });
+
+describe('storage refused: the UI is told (second audit, UI fix U3)', () => {
+  const full = { get: () => null, set: () => 'quota' as const, remove: () => {}, keys: () => [] as string[] };
+  it('saveAttempt reports failed when nothing can be trimmed to make room', () => {
+    const r = saveAttempt(withFallback(full), att());
+    assert.equal(r.saved, false);
+    assert.equal(r.failed, true);
+  });
+  it('saveDraft reports a non-ok result when storage is full', () => {
+    assert.equal(saveDraft(withFallback(full), newRun('run-q', 'practice', 2, [{ code: 'siem-auth@1/5/2', topic: 'siem', isReplay: false, fromEntered: false }], ['att-q']), {}, 1), 'quota');
+  });
+  it('the lab hook turns failed saves into a visible warning and the debrief names a lost attempt', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync(new URL('../src/pages/pbq/useLab.ts', import.meta.url), 'utf8');
+    assert.match(lab, /noteSave\(saveDraft\(/);
+    assert.match(lab, /saveFailed = o\.failed \|\| saveFailed/);
+    const page = readFileSync(new URL('../src/pages/PbqPage.tsx', import.meta.url), 'utf8');
+    assert.match(page, /lab\.storageWarning && \(\s*<p role="status"/);
+    const debrief = readFileSync(new URL('../src/pages/pbq/Debrief.tsx', import.meta.url), 'utf8');
+    assert.match(debrief, /res\.saveFailed && /);
+  });
+});

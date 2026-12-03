@@ -604,3 +604,12 @@ that depend on them are "unverified (source unavailable)" unless another primary
 | S1 | constants/attack.ts, quickRef.ts | Tactic table and quick reference showed TA0005 as Defense Evasion with no TA0112 and called T1685.005 "unverified"; ATT&CK v20.1 confirms the earlier pass's names (the first audit had reverted them). No task offers these, so no key changed. | medium (misleading reference content) | v20.1 names, TA0112 added, note on the CS0-003-era name | A-1..A-4 |
 | S2 | ir-p0 6→7, rules/ir.ts, order-of-volatility card | Third volatility tier said "Temporary files and swap"; RFC 3227 says temporary file systems and names no swap | low (wording of an ordered item; the order did not change) | RFC wording; golden regenerated | A-5 |
 | S3 | ir-lifecycle card | Card did not say Rev. 2 is withdrawn | low | "NIST withdrew Rev. 2 in April 2025" | A-9 |
+| U1 | src/pages/pbq/Questions.tsx (DiagramView) | Hotspot boxes 67x29 px at 412 px wide (below 44 px) | medium (UI defect) | SVG min width 560 px inside its own scroll box; boxes 107x46 px | browser measurement, docs/pbq-ui-verification.md |
+| U2 | ui.tsx, ExhibitViewer.tsx, SettingsDialog.tsx, RunView.tsx | "?" button 35 px wide; axe label-content-name-mismatch on A−/A+/← Prev | low | `min-w-11` on Btn; names contain the visible label | axe-core 4.14.1 |
+| U3 | useLab.ts, PbqPage.tsx, Debrief.tsx | Storage refused: drafts and attempts silently lost; Leave dialog promised they were saved | medium (UI defect that misleads) | Visible role=status notice, honest Leave text, debrief says the attempt was not saved | browser check with throwing localStorage |
+
+**Phase C tooling (exact).** Playwright 1.63.0 (preinstalled) with its bundled headless Chromium at /opt/pw-browsers;
+axe-core 4.14.1 installed in the session scratchpad (not in package.json or the lockfile); Python Pillow 13.0.0 to shrink
+screenshots. The built `dist/` was served from inside each test process on 127.0.0.1 with a random port and closed at
+the end of each run, so no preview server or other background process was left. Results: `docs/pbq-ui-verification.md`
+(111 checks, 0 open failures after fixes U1–U3; zero external requests; no console errors).
