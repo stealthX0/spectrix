@@ -762,7 +762,7 @@ Results after these decisions (3 December 2026):
 - Mutation (`--seeds 10`): load-bearing 1994/2004 (99.5%), every kind at or above the 95% gate (evidence 96.8%, line
   98.6%, the rest 100%); raw 3959/5275 (75.1%). Misses rose from 7 to 10, all references moved within one exhibit
   (vuln-cvss, fw-rules, web-remed); see the backlog item above.
-- `npm run audit:pbq:deep`: running at commit time; result recorded in the next commit.
+- `npm run audit:pbq:deep`: 137,400 PBQs, 0 finding patterns.
 - `npm run build` succeeds (PbqPage 66.7 KB gzip).
 - Browser check of the whole-PBQ reset: `docs/pbq-ui-verification.md`.
 - Ledger: B-15 resolved (criteria stated in the exhibit); new rows E-a (ProgramData default ACL, unverified: only a
