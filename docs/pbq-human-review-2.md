@@ -38,7 +38,19 @@ states them in these terms.
 - E-1 (ir-cloud benign task): the old distractor was keyed wrong only because the alert "never fired". It is replaced by
   an alert from an undocumented city. Is the new wording clear enough?
 - Low wording backlog, not changed (see the log): ir-p0 L1 hints mention approved alerts that L1 lacks; the fw-rules
-  overpermissive variant reuses an "outage" takeaway.
+  overpermissive variant reuses an "outage" takeaway; the siem-auth sshd-exploit distractor says "dozens of password
+  failures" where the L3 exhibit has eight.
+- Key review (Phase E), defensible but worth a look:
+  - vuln-triage L2: an internet-facing local kernel privilege escalation ranks above an internal CVSS 10.0 only because
+    the written policy puts exposure first. Is that policy what you want to teach?
+  - win-service L2: the approved BkAgent also sits under ProgramData, yet "user-writable folder" is one of the keyed
+    signals for the rogue service. The reason text says a writable location can be innocent and that the signals work
+    together. Is that enough?
+  - intel-actor: the capability order behind the actor-type answers (B-15) has no single authoritative source.
+  - web-remed L3 (vendor-frame/vendor-sqli): a CVSS 9.8 SQL injection whose probe got the WAF block page is keyed as a
+    false positive. A stricter reading calls it unconfirmed and retests with the scanner allow-listed.
+  - vuln-controls 3 (E-5): each incident now maps to the detectors that watch its gap (VPN: failed-sign-in alert or
+    VPN log review; web: file integrity monitoring or IDS; ransomware: EDR mass-encryption alert). Agree with the map?
 - D3 proposals (coverage matrix): operate-the-tool tasks, accepting two defensible answers, and a whole-PBQ reset. They
   are not implemented: decide whether any belong in the backlog.
 - The app shell around the lab (header buttons 36 px, sidebar links 36 px) is outside the PBQ scope and was not changed.
@@ -192,10 +204,9 @@ Code `ir-cloud@8/7007/2`. The identity provider raised several impossible-travel
 4. In Exhibit B, everything from 203.0.113.201 must be reversed.
 5. Candidates lose points by flagging VPN or proxy egress, or by resetting the password without removing persistence.
 
+### intel-feed@7 L3 seed 7007 (variant tlp-amber+strict): Indicators to action
 
-### intel-feed@6 L3 seed 7007 (variant tlp-amber+strict): Indicators to action
-
-Code `intel-feed@6/7007/3`. The firewall team asked which feed indicators they should block today. Northwind Health shares intelligence with clients only where TLP allows.
+Code `intel-feed@7/7007/3`. The firewall team asked which feed indicators they should block today. Northwind Health shares intelligence with clients only where TLP allows.
 
 **Exhibit A: Indicators from the partner feed (report date 2025-06-04)** (Threat intelligence platform)
 
@@ -354,7 +365,6 @@ Code `intel-feed@6/7007/3`. The firewall team asked which feed indicators they s
 3. WS-ENG-041 contacted login-link.test.
 4. Candidates lose points by blocking stale or shared indicators or by over-sharing a TLP-marked report.
 
-
 ### fw-egress@5 L2 seed 7007 (variant viol-smtp-dns-smb): Temporary rule audit
 
 Code `fw-egress@5/7007/2`. An audit compared outbound sessions with the egress standard. Hollis Manufacturing backs up nightly to a cloud provider over HTTPS.
@@ -501,7 +511,6 @@ Code `fw-egress@5/7007/2`. An audit compared outbound sessions with the egress s
 3. Deleting rule 40 enforces the policy; every permitted service has its own rule above it.
 4. Candidates lose points by flagging the backup upload or blocking port 25 for everyone.
 
-
 ### vuln-triage@4 L1 seed 7007 (variant no-kev): Disputed scan results
 
 Code `vuln-triage@4/7007/1`. Your manager asks which scanner findings the team should fix first this week. Calder Freight had an auditor flag stale findings that were never verified.
@@ -614,10 +623,9 @@ Code `vuln-triage@4/7007/1`. Your manager asks which scanner findings the team s
 4. Candidates often pick the highest CVSS first (F-04, 8.1) and lose the ranking points.
 5. SRV-VPN-16 is frozen: compensate and track rather than wait or rescore.
 
+### phish-url@7 L2 seed 7007 (variant tech-subdomain-short-combo): URL triage from the report button
 
-### phish-url@6 L2 seed 7007 (variant tech-subdomain-short-combo): URL triage from the report button
-
-Code `phish-url@6/7007/2`. A look-alike domain rule fired on links in inbound mail. Arcadia Software hosts web images on a content delivery network.
+Code `phish-url@7/7007/2`. A look-alike domain rule fired on links in inbound mail. Arcadia Software hosts web images on a content delivery network.
 
 **Exhibit A: Links from reported messages** (Phishing report mailbox)
 
@@ -685,7 +693,7 @@ Code `phish-url@6/7007/2`. A look-alike domain rule fired on links in inbound ma
 - Task 1 key: L-1, L-2, L-3
   - Why: Read each URL right to left to find the registered domain, then check it against the allow list. Brand names in a subdomain, extra words or swapped characters do not make a domain the company’s.
   - L-1: Correct: L-1 really goes to arcadiasoft-support.test, which is not approved (combosquatting (brand plus a word)).
-  - L-3: Correct: L-3 really goes to shortlink.test, which is not approved (uRL shortener hiding the target).
+  - L-3: Correct: L-3 really goes to shortlink.test, which is not approved (URL shortener hiding the target).
   - L-2: Correct: L-2 really goes to update-drive.invalid, which is not approved (brand used as a subdomain of another domain).
   - L-6: L-6 goes to mailvendor.test, which Exhibit B approves.
   - L-4: L-4 goes to arcadiasoft.example, which Exhibit B approves.
@@ -696,7 +704,7 @@ Code `phish-url@6/7007/2`. A look-alike domain rule fired on links in inbound ma
 - Task 2 key: L-2 -> Brand used as a subdomain of another domain; L-3 -> URL shortener hiding the target; L-1 -> Combosquatting (brand plus a word)
   - Why: Typosquats swap characters, combosquats add words, subdomain tricks put the brand on the left of someone else’s domain, punycode uses look-alike Unicode, redirects borrow a trusted site, and shorteners hide the target.
   - L-2: L-2 (update-drive.invalid): brand used as a subdomain of another domain.
-  - L-3: L-3 (shortlink.test): uRL shortener hiding the target.
+  - L-3: L-3 (shortlink.test): URL shortener hiding the target.
   - L-1: L-1 (arcadiasoft-support.test): combosquatting (brand plus a word).
   - Hints: 1) Compare each host with the real company domain character by character. 2) Look for xn--, url= and very short paths.
   - Takeaway: Name the trick to explain it to users and to block it.
@@ -735,7 +743,6 @@ Code `phish-url@6/7007/2`. A look-alike domain rule fired on links in inbound ma
 2. Compare it with the allow list in Exhibit B.
 3. L-2 is update-drive.invalid, not arcadiasoft.example.
 4. Candidates lose points by blocking approved vendor links that carry the company name, or by trusting a brand name in a subdomain.
-
 
 ### win-service@6 L2 seed 7007 (variant dir-1): Server autostart review
 
@@ -877,7 +884,6 @@ Code `win-service@6/7007/2`. A weekly autostart diff for SRV-SQL-09 shows new en
 3. UpdHelper has no change and was installed by tariq.petrov: persistence and a compromised account.
 4. PrintHubSvc is a separate weakness: unquoted path with spaces.
 5. Candidates lose points by flagging documented in-house or vendor services.
-
 
 ### malware-sandbox@4 L3 seed 7007 (variant downloader): Malware behaviour and IOC hunt
 
@@ -1049,10 +1055,9 @@ Code `malware-sandbox@4/7007/3`. EDR quarantined an executable and the SOC deton
 4. Read bytes sent and received to tell downloads from exfiltration.
 5. Candidates lose points by listing time servers as IOCs or by reimaging before isolating.
 
+### siem-beacon@6 L2 seed 7007 (variant iv-120): Flow log anomaly review
 
-### siem-beacon@5 L2 seed 7007 (variant iv-120): Flow log anomaly review
-
-Code `siem-beacon@5/7007/2`. The network team noticed steady small connections from a workstation. Hollis Manufacturing has staff in two offices with separate firewalls.
+Code `siem-beacon@6/7007/2`. The network team noticed steady small connections from a workstation. Hollis Manufacturing has staff in two offices with separate firewalls.
 
 **Exhibit A: Firewall session log (times UTC)** (Flow / session export)
 
@@ -1184,7 +1189,6 @@ Code `siem-beacon@5/7007/2`. The network team noticed steady small connections f
 2. Explain the documented periodic flows first using Exhibit B (ntp).
 3. 10.60.5.189 to 203.0.113.63: about 120 s apart, small and similar: a beacon.
 4. Candidates lose points by flagging the monitoring check-ins or by blocking the CDN.
-
 
 ### recon-nmap@6 L3 seed 7007 (variant mixed-output): Unexpected services on the server VLAN
 
@@ -1364,10 +1368,9 @@ Code `recon-nmap@6/7007/3`. The audit team asked for proof that only approved se
 4. Unusual but approved ports (false positives for "rogue") should be ignored.
 5. Candidates lose points by reading "filtered" as closed, or by trusting banners over a credentialed scan.
 
+### web-attacks@5 L2 seed 7007 (variant traversal-success): Injection attempts on the web app
 
-### web-attacks@4 L2 seed 7007 (variant traversal-success): Injection attempts on the web app
-
-Code `web-attacks@4/7007/2`. A customer reported odd behaviour on the search page. Meridian Retail Group's download page returns its custom error page with HTTP 200 when a file is missing.
+Code `web-attacks@5/7007/2`. A customer reported odd behaviour on the search page. Meridian Retail Group's download page returns its custom error page with HTTP 200 when a file is missing.
 
 **Exhibit A: Access log for shop.example.com** (Apache/nginx combined log format)
 
@@ -1496,5 +1499,3 @@ Code `web-attacks@4/7007/2`. A customer reported odd behaviour on the search pag
 3. The traversal returned 1755 bytes: not a PDF and not the error page, so it likely leaked /etc/passwd.
 4. Ignore the approved scanner and the apostrophe search: false positives.
 5. Candidates lose points by trusting status codes alone and by choosing WAF rules as the fix.
-
-

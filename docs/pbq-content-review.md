@@ -229,6 +229,24 @@ collisions, giveaways, evidence references, hints and wording.
 | recon-nmap | 4→5 | reasons name the host |
 | recon-surface | 4→5 | reason names the host; "points" instead of "delegates" |
 
+Second-audit key review (Phase E, 3 December 2026). Details and regression tests: `docs/pbq-build-log.md`, Phase E
+changes. Only E-5 changes which option is keyed; the others fix explanations, exhibit consistency or wording.
+
+| Template | Version | What changed in the content |
+|---|---|---|
+| ir-cloud | 7→8 | benign-alert distractor and attacker city (E-1, E-2) |
+| recon-nmap | 5→6 | database-host distractor explanation (E-3) |
+| fw-segment | 5→6 | correct-option explanation names the Management admin path (E-4) |
+| vuln-controls | 2→3 | detection-gap key drawn from the incident's own detectors; new EDR mass-encryption control (E-5) |
+| phish-attach | 5→6 | exception-covered attachments take names that fit the exception (E-6) |
+| mal-ransom | 5→6 | timeline order, archive renames and "every few hours" job (E-7) |
+| siem-beacon | 5→6 | hosts with no sessions explained as such (E-8) |
+| siem-dns | 5→6 | hosts with no queries explained as such (E-9) |
+| intel-feed | 6→7 | "1 day" singular (L-E1) |
+| phish-url | 6→7 | "URL shortener" case (L-E2) |
+| recon-surface | 5→6 | source-mapping reasons read "Use …" (L-E3) |
+| web-attacks | 4→5 | scanner sentence only when the scanner is logged (L-E4) |
+
 ### Convention-dependent answers (tag: convention)
 
 Each of these answers follows a convention rather than a universal fact. The governing rule is stated in the task or its

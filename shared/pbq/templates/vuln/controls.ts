@@ -8,7 +8,7 @@
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import type { Streams } from '../../rng';
-import { CONTROL_RULES, CONTROLS, DECISIONS, RISK_LABEL, controlByText, decisionByText, type ControlDef, type ControlFunction, type ControlType, type RiskResponse } from '../../rules/controls';
+import { CONTROL_RULES, CONTROLS, DECISIONS, GAP_DETECTORS, RISK_LABEL, controlByText, decisionByText, type ControlDef, type ControlFunction, type ControlType, type RiskResponse } from '../../rules/controls';
 import { classifyInterim } from '../../rules/vuln';
 import { choiceByLabel } from '../../solverView';
 import { table } from '../../text';
@@ -17,10 +17,13 @@ import { ev, rowsTask, single } from '../helpers';
 
 const ORGS = ['Pinecrest University', 'Calder Freight', 'Meridian Retail Group', 'Larkspur County Services', 'Northwind Health', 'Harbor Credit Union'];
 const INCIDENTS = [
-  { kind: 'vpn', text: 'password guessing against the VPN went unnoticed for two days before an account was taken over' },
-  { kind: 'web', text: 'an attacker exploited an outdated plugin on the public web server and changed site files' },
-  { kind: 'ransom', text: 'ransomware encrypted two file servers after a user ran a malicious attachment' },
-];
+  { kind: 'vpn', text: 'password guessing against the VPN went unnoticed for two days before an account was taken over', gap: 'the password guessing against the VPN' },
+  { kind: 'web', text: 'an attacker exploited an outdated plugin on the public web server and changed site files', gap: 'the exploit and the changed site files' },
+  { kind: 'ransom', text: 'ransomware encrypted two file servers after a user ran a malicious attachment', gap: 'the encryption on the file servers' },
+] as const;
+/** Solver side: incident kind from the scenario wording. */
+const incidentKind = (intro: string): keyof typeof GAP_DETECTORS | undefined =>
+  /password guessing against the VPN/.test(intro) ? 'vpn' : /outdated plugin on the public web server/.test(intro) ? 'web' : /ransomware encrypted/.test(intro) ? 'ransom' : undefined;
 const FN: ControlFunction[] = ['preventative', 'detective', 'corrective', 'compensating'];
 const TY: ControlType[] = ['managerial', 'operational', 'technical'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -53,8 +56,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const fpCount = f.int(k.falsePositives[0], k.falsePositives[1]);
-  // Controls: at least one of each function and each type, so both dropdowns can cover every choice.
-  const need = [...FN.map((x) => CONTROLS.filter((c) => c.fn === x)), ...TY.map((x) => CONTROLS.filter((c) => c.type === x))];
+  const inc = f.pick(INCIDENTS);
+  // Controls: a detective control that would have noticed this incident (for the gap task), then at least one of each
+  // function and each type, so both dropdowns can cover every choice.
+  const need = [CONTROLS.filter((c) => GAP_DETECTORS[inc.kind].includes(c.key)), ...FN.map((x) => CONTROLS.filter((c) => c.fn === x)), ...TY.map((x) => CONTROLS.filter((c) => c.type === x))];
   const chosen = new Set<ControlDef>();
   for (const pool of need) if (!pool.some((c) => chosen.has(c))) chosen.add(f.pick(pool));
   const n = level === 1 ? 8 : level === 2 ? 9 : 11;
@@ -65,7 +70,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const none = f.sample(DECISIONS.filter((d) => d.resp === 'none'), fpCount);
   const decisions = f.shuffle([...valid, ...none]);
   return {
-    org: core?.org ?? f.pick(ORGS), inc: f.pick(INCIDENTS), incId: `INC-${f.int(2000, 8999)}`, controls, decisions, fpCount,
+    org: core?.org ?? f.pick(ORGS), inc, incId: `INC-${f.int(2000, 8999)}`, controls, decisions, fpCount,
     legacy: f.pick(['SRV-HR-04', 'SRV-LAB-11', 'SRV-PAY-02', 'SRV-OPS-17']), findingId: `F-${f.int(10, 99)}`, level,
   };
 }
@@ -136,15 +141,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which option reduces the risk now?', 'Which options only change paperwork?'],
     evidence: [ev('C', [1, 2, 3])], plausible: ['ia-wait'] }, o));
 
-  // Detection gap: the incident went unnoticed. Exactly one detective control among the options.
-  const detective = fa.controls.find((c) => c.fn === 'detective')!;
+  // Detection gap: the incident went unnoticed. Exactly one detective control among the options, and it is one that
+  // watches the activity that went unnoticed (GAP_DETECTORS), not just any detective control.
+  const detective = fa.controls.find((c) => GAP_DETECTORS[fa.inc.kind].includes(c.key))!;
   const nonDetective = fa.controls.filter((c) => c.fn && c.fn !== 'detective').slice(0, 3);
   const others = nonDetective.length === 3 ? nonDetective : [...nonDetective, ...fa.controls.filter((c) => !c.fn && !nonDetective.includes(c))].slice(0, 3);
   tasks.push(single({ ...tag, id: 'gap', exhibitRefs: ['A'], concept: 'control-types', rules: ['CT-2'],
-    prompt: `The ${fa.incId} review found that the activity was not noticed until much later. Which control in Exhibit A addresses that gap?`,
-    options: [detective, ...others].map((c) => ({ id: `g-${c.key}`, text: `${ids[fa.controls.indexOf(c)]} – ${c.text}`, why: c === detective ? `Correct: ${ids[fa.controls.indexOf(c)]} is the detective control; it makes the activity visible to the team.` : `${ids[fa.controls.indexOf(c)]} is ${c.fn ?? c.type}: ${c.fn ? FN_WHY[c.fn] : TY_WHY[c.type!]}; it does not make activity visible.` })),
+    prompt: `The ${fa.incId} review found that ${fa.inc.gap} went unnoticed until much later. Which control in Exhibit A addresses that gap?`,
+    options: [detective, ...others].map((c) => ({ id: `g-${c.key}`, text: `${ids[fa.controls.indexOf(c)]} – ${c.text}`, why: c === detective ? `Correct: ${ids[fa.controls.indexOf(c)]} is a detective control that watches this activity, so it would make it visible to the team.` : `${ids[fa.controls.indexOf(c)]} is ${c.fn ?? c.type}: ${c.fn ? FN_WHY[c.fn] : TY_WHY[c.type!]}; it does not make activity visible.` })),
     correct: `g-${detective.key}`,
-    reason: 'A gap in noticing activity is a detection gap; only a detective control (an alert, monitoring or a log review) closes it. Preventative controls reduce how often it happens but do not tell anyone when it does.',
+    reason: 'A gap in noticing activity is a detection gap; only a detective control (an alert, monitoring or a log review) that watches that activity closes it. Preventative controls reduce how often it happens but do not tell anyone when it does.',
     takeaway: 'A "nobody noticed" finding needs a detective control.',
     hints: ['Which control would make someone aware of the activity?', 'Stopping something is not the same as noticing it.'],
     evidence: [ev('A', [aLine(detective)])], plausible: others.filter((c) => c.fn === 'preventative').slice(0, 1).map((c) => `g-${c.key}`) }, o));
@@ -222,8 +228,11 @@ function solve(seg: SolverView): SolverResult {
   }
   const gp = t('gap');
   if (gp) {
+    const kind = incidentKind(seg.intro);
     const det = gp.options.filter((op) => label(op.text)?.fn === 'detective');
-    if (det.length !== 1) problems.push(`gap: ${det.length} detective options`); else keys.gap = { ids: [det[0].id] };
+    if (det.length !== 1) problems.push(`gap: ${det.length} detective options`);
+    else if (!kind || !GAP_DETECTORS[kind].includes(label(det[0].text)!.key)) problems.push('gap: the detective option does not watch the unnoticed activity');
+    else keys.gap = { ids: [det[0].id] };
   }
   const nf = t('interimfn');
   if (nf) {
@@ -236,7 +245,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const controls: PbqTemplate<Facts> = {
-  id: 'vuln-controls', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
+  id: 'vuln-controls', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
   concepts: ['control-types', 'risk-responses', 'compensating-control'],
   variants: ['vpn-<n>', 'web-<n>', 'ransom-<n>'], provides: [], accepts: [],
   drawFacts, build, solve,

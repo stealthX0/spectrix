@@ -1,11 +1,11 @@
 {
  "id": "fw-segment",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "42e116e070b60a751090686c513cda1415f9be616120a57e2f7f73f07dd34054",
+   "sha256": "885d449ef908a1a4726506233fd682909c25fcb0868aca9e9f46dfcc37b65f04",
    "title": "Segmentation design review",
    "tasks": [
     "place:hotspot",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "92333a5ae13933067195a45fec23eb5aa0f8ce1e935acca47c8aa22a5da9aeab",
+   "sha256": "bbe27e43b8b6e08f2f7245891ec7f38f274772f0ff02fb6656b7311fa7d58ff5",
    "title": "Segmentation design review",
    "tasks": [
     "place:hotspot",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "5e2417de08c4d64968d8673f0ff755bd37c80d5049b9b18c10083f048fbdd74a",
+   "sha256": "ea3654ff76a331a09b8e5ad92693ad34d93a6b7a9ef6dca6659f5762f3716d34",
    "title": "Segmentation design review",
    "tasks": [
     "place:hotspot",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "de640b207cc05aa9305f8dc007400701d66b880272ac3702ca502fec486c58cd",
+   "sha256": "67de2df2e6196864c510e9073b2b16b145e3339e6cb913fd440f4c03023da69c",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "25edef292bbcc1321b5404f49683127cf67ee32bcfd7d03c7632358706bba3c3",
+   "sha256": "5a6828110689f9235eaf1e8722db13e1e032e51437de2dd5286a914bfd5d591f",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "b6b90ed35d4ee7b35c5b062601b7ad81aee78749a4ea7ac286ea209b742f0529",
+   "sha256": "1aa9ac17b32ebbc1a5d4da2e1c2042052fa801a8f5facbfc9fb9fd2d08233aee",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "53db0ab634beee6baf5d59a3eb600b6d8e6f775bda0ff3e5e128f89e209e859b",
+   "sha256": "f063444a12e8c979ec886c5e21aa404a3a544e09b548b24f7e0264bbb707d7de",
    "title": "Is the network built as designed?",
    "tasks": [
     "place:hotspot",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "985799dc16c41b5258addd06276a2f1459a9cfbb5e314959ee07f95444f87153",
+   "sha256": "6d7524e675574b1b9bb6df424b9ef89bc493d778cd593fbed4cca68180a2bdf4",
    "title": "Is the network built as designed?",
    "tasks": [
     "place:hotspot",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "4cfa92c2c98238e64eada191de8bfa1041e19da7c9b17c77a0c2baf5bc38d72e",
+   "sha256": "f824a8d8d05cd14caad8eb74961ecf4f7b97161b902db4cf9b9835907318ab87",
    "title": "Is the network built as designed?",
    "tasks": [
     "place:hotspot",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "67ecf4d4d92274de4f799c3d2fa9b9c5bec1c368efeac908e64ef6dc3e61cede",
+   "sha256": "23552dc2bbbdaaedf4480c737cf8b57429fe52eb3a89113e84e36b71ac894c13",
    "title": "Three-tier segmentation check",
    "tasks": [
     "place:hotspot",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "3feaa20344e9294ee726d72d2bfa646778b9c11c1012d7aa52fca7358b56cb43",
+   "sha256": "3546c09d1f839b16309c61675a2adaa2ef92a5480a55bd2bbd6b65f4b1d2f51d",
    "title": "Three-tier segmentation check",
    "tasks": [
     "place:hotspot",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "76ceb45dd6549d85feae775c2b05b4ab3db4dcb219a454846e24d1c5cf7170df",
+   "sha256": "012dbeff7586d78485d5015a1fb329a0439fc927a0baa20eaedf90b5ab469fb0",
    "title": "Three-tier segmentation check",
    "tasks": [
     "place:hotspot",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "368fa9fce173ac72b7341654f8a34f58fc7359db7eecaaa4047a7c4b235905b6",
+   "sha256": "0dc035d4ae78d9c740d300840352c9390c6e0769f6e79a42e779df71ebaad800",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "1d5a00717013931cdb5c2582ae5a3b304f579460386c820e9c460c3a709d5393",
+   "sha256": "560e1a78d77469ec7a63a219907f1b161c222e9167359190e2da192f8543ebfd",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "8a2a6bf56fd3df7d73e4717cbef9c8fff767615f26bc1fdd1e3471cc3b3cd0a6",
+   "sha256": "bc34ec3c1dce7d3544d78ddafd8072b7af93aaf2314cc0aa836e2c7af2c83ae3",
    "title": "Zone design and flow audit",
    "tasks": [
     "place:hotspot",

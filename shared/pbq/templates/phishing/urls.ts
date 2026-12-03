@@ -60,7 +60,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const mis = links.find((l) => l.kind === fa.techs[fa.mismatch])!;
   links.forEach((l) => { l.text = l === mis ? `https://sso.${fa.domain}/login` : l.kind === 'cdn' ? '(company logo image)' : l.kind === 'tracker' ? 'Read our newsletter' : l.kind === 'sso' ? 'Sign in to the portal' : l.kind === 'plain' ? l.href : n.pick(texts); });
   const plainLink = links.find((l) => l.kind === 'plain')!;
-  const techLower = (k: Tech) => TECH_TEXT[k].charAt(0).toLowerCase() + TECH_TEXT[k].slice(1);
+  const techLower = (k: Tech) => (/^[A-Z]{2}/.test(TECH_TEXT[k]) ? TECH_TEXT[k] : TECH_TEXT[k].charAt(0).toLowerCase() + TECH_TEXT[k].slice(1));
   const defang = (u: string) => u.replace(/^https/, 'hxxps').replace(/\.(test|example|invalid|com|net|org)\b/g, '[.]$1');
   const sub = links.find((l) => l.kind === 'subdomain')!;
   // The reporting tool defanged some links (alternate rows). The subdomain link, whose registered domain a task asks
@@ -217,7 +217,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const urls: PbqTemplate<Facts> = {
-  id: 'phish-url', version: 6, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
+  id: 'phish-url', version: 7, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
   concepts: ['url-analysis', 'false-positive-triage'],
   variants: ['tech-subdomain-<one or two of typo, combo, puny, redirect, short>'], provides: [], accepts: [],
   drawFacts, build, solve,

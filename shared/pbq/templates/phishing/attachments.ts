@@ -21,7 +21,18 @@ const NAMES = [
   { b: 'Payment_Details', s: 'Payment details' }, { b: 'Budget_Template', s: 'FY budget template' }, { b: 'Claims_Batch_42', s: 'Claims batch 42' },
   { b: 'E-Ticket', s: 'Your e-ticket' }, { b: 'Secure_Message', s: 'You have a secure message' }, { b: 'Statement_Q3', s: 'Quarterly statement' },
   { b: 'Travel_Itinerary', s: 'Updated travel itinerary' }, { b: 'PO_5518', s: 'Purchase order 5518' }, { b: 'Policy_Update', s: 'Policy update for review' },
+  { b: 'Claims_Batch_57', s: 'Claims batch 57' }, { b: 'Boarding_Pass', s: 'Your boarding pass' },
 ] as const;
+/**
+ * Names an approved attachment may carry, so it fits the wording of its exception in Exhibit C ("claims archives",
+ * "e-tickets ... from the travel agency"). The signed-macro exception names no content, so any finance name fits.
+ * Malicious attachments may still use these names: a name alone never proves an attachment is safe.
+ */
+const DECOY_NAMES: Record<'finmacro' | 'partnerzip' | 'eticket', readonly string[]> = {
+  finmacro: ['Invoice_7731', 'Bonus_Schedule', 'Payment_Details', 'Budget_Template', 'PO_5518', 'Statement_Q3', 'Shipment_Docs'],
+  partnerzip: ['Claims_Batch_42', 'Claims_Batch_57'],
+  eticket: ['E-Ticket', 'Boarding_Pass'],
+};
 type Named = { file: string; analysis: string; subject: string };
 const badSpec = (t: Tech, n: { b: string; s: string }, macroExt: string): Named => ({
   double: { file: `${n.b}.pdf.exe`, analysis: 'PE executable (MZ header); icon copies a PDF reader icon', subject: n.s },
@@ -63,8 +74,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const rc = (i: number) => `${fa.rcpts[i % fa.rcpts.length]}@${fa.domain}`;
   const TECHS: Tech[] = ['double', 'smuggle', 'zip', 'iso', 'macro'];
   const DECOYS: Decoy[] = ['finmacro', 'partnerzip', 'eticket'];
-  const BAD = Object.fromEntries(TECHS.map((t, i) => [t, badSpec(t, NAMES[fa.names[i]], fa.macroExt[0])])) as Record<Tech, Named>;
-  const DECOY = Object.fromEntries(DECOYS.map((d, i) => [d, decoySpec(d, NAMES[fa.names[5 + i]], fa.macroExt[1])])) as Record<Decoy, Named & { rule: string }>;
+  // Approved attachments take names that fit their exception first (preferring the drawn order), then the malicious
+  // ones take the remaining drawn names, so no two attachments share a name.
+  const used = new Set<number>();
+  const order = [...fa.names, ...NAMES.keys()];
+  const decoyName = (d: Decoy) => { const i = order.find((j) => !used.has(j) && DECOY_NAMES[d].includes(NAMES[j].b))!; used.add(i); return NAMES[i]; };
+  const DECOY = Object.fromEntries(DECOYS.map((d) => [d, decoySpec(d, decoyName(d), fa.macroExt[1])])) as Record<Decoy, Named & { rule: string }>;
+  const badNames = fa.names.filter((j) => !used.has(j));
+  const BAD = Object.fromEntries(TECHS.map((t, i) => [t, badSpec(t, NAMES[badNames[i]], fa.macroExt[0])])) as Record<Tech, Named>;
   fa.techs.forEach((t, i) => M.push({ t: at(), from: fa.senders[i], to: rc(i), subject: BAD[t].subject, file: BAD[t].file, analysis: BAD[t].analysis, kind: t, relay: 'edge' }));
   fa.decoys.forEach((d, i) => M.push({ t: at(), from: d === 'finmacro' ? `finance.ops@${fa.domain}` : d === 'partnerzip' ? fa.partner : fa.travel, to: rc(i + 3), subject: DECOY[d].subject, file: DECOY[d].file, analysis: DECOY[d].analysis, kind: d, relay: d === 'finmacro' ? 'cloud' : 'edge' }));
   const plain = [{ file: 'Minutes_0912.pdf', analysis: 'PDF, no JavaScript, no embedded files', subject: 'Meeting minutes' }, { file: 'Floorplan.png', analysis: 'PNG image', subject: 'New office floor plan' }];
@@ -192,8 +209,9 @@ function solve(seg: SolverView): SolverResult {
     const e = exc.get(m.from); const a = an.get(m.file) ?? '';
     if (!e) return false;
     if (/signed/.test(e)) return /signed with the company/.test(a) && !/unsigned/.test(a);
-    if (/Encrypted/.test(e)) return /encrypted/i.test(a) && !/password:/.test(a);
-    if (/HTML/.test(e)) return /no script/.test(a);
+    // Content must also fit the exception's wording: claims archives, travel e-tickets.
+    if (/Encrypted claims/.test(e)) return /encrypted/i.test(a) && !/password:/.test(a) && /^Claims_/.test(m.file);
+    if (/HTML e-tickets/.test(e)) return /no script/.test(a) && /^(E-Ticket|Boarding_Pass)\./.test(m.file);
     return false;
   };
   const techOf = (a: string): Tech | null => /^PE executable/.test(a) ? 'double' : /decodes a base64 blob/.test(a) ? 'smuggle' : /password:/.test(a) ? 'zip' : /^ISO image/.test(a) ? 'iso' : /unsigned VBA macro/.test(a) ? 'macro' : null;
@@ -214,7 +232,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const attachments: PbqTemplate<Facts> = {
-  id: 'phish-attach', version: 5, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
+  id: 'phish-attach', version: 6, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
   concepts: ['attachment-analysis', 'false-positive-triage'],
   variants: ['tech-<two or three of double, smuggle, zip, iso, macro>'], provides: [], accepts: [],
   drawFacts, build, solve,

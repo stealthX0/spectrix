@@ -108,7 +108,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const decoyInds = fa.inds.filter((x) => x.role !== 'action');
 
   tasks.push(multi({ ...tag, id: 'block', exhibitRefs: ['A', 'C'], concept: 'ioc-matching', prompt: `Under the policy in Exhibit C, which indicators should be blocked? Select ${act.length}.`,
-    options: fa.inds.map((x) => ({ id: `i-${x.value.slice(0, 16)}`, text: x.type === 'sha256' ? `${x.value.slice(0, 16)}… (sha256)` : x.value, why: x.role === 'action' ? `Correct: ${x.type === 'sha256' ? 'the hash' : x.value} has ${x.conf} confidence, was last seen ${x.age} days before the report and is not shared infrastructure.` : x.role === 'shared' ? 'Tagged shared hosting / CDN: blocking it would cut off legitimate sites, so monitor it instead.' : x.conf === 'Low' ? 'Low confidence: the policy does not allow blocking it.' : `Last seen ${x.age} days before the report, outside the 30-day window: the indicator has likely moved on.` })),
+    options: fa.inds.map((x) => ({ id: `i-${x.value.slice(0, 16)}`, text: x.type === 'sha256' ? `${x.value.slice(0, 16)}… (sha256)` : x.value, why: x.role === 'action' ? `Correct: ${x.type === 'sha256' ? 'the hash' : x.value} has ${x.conf} confidence, was last seen ${x.age} ${x.age === 1 ? 'day' : 'days'} before the report and is not shared infrastructure.` : x.role === 'shared' ? 'Tagged shared hosting / CDN: blocking it would cut off legitimate sites, so monitor it instead.' : x.conf === 'Low' ? 'Low confidence: the policy does not allow blocking it.' : `Last seen ${x.age} ${x.age === 1 ? 'day' : 'days'} before the report, outside the 30-day window: the indicator has likely moved on.` })),
     correct: act.map((x) => `i-${x.value.slice(0, 16)}`),
     reason: 'Indicators decay: addresses and domains get reused, and shared infrastructure hosts many innocent sites. A policy on confidence, age and sharing keeps the block list from breaking business traffic.',
     takeaway: 'Block fresh, confident, specific indicators; monitor the rest.',
@@ -202,7 +202,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 6, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 7, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,

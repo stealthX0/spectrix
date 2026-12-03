@@ -85,7 +85,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const ben = fa.benign;
 
   tasks.push(single({ ...tag, id: 'host', exhibitRefs: ['A', 'B'], concept: 'beaconing', prompt: 'Which host shows command-and-control beaconing?',
-    options: fa.hosts.map((h, i) => ({ id: `h-${h.ip}`, text: `${h.name} (${h.ip})`, why: i === fa.beacon ? `Correct: ${h.ip} connects to ${fa.c2}:443 at a steady interval with nearly identical small byte counts.` : (ben.includes('monitor') && h === other[0]) ? `${h.ip}’s regular traffic goes to the documented monitoring server in Exhibit B.` : (ben.includes('ntp') && h === other[1]) ? `${h.ip}’s periodic UDP 123 traffic is NTP to a documented time server.` : (ben.includes('backup') && h === other[2]) ? `${h.ip}’s heartbeat goes to the documented backup server.` : `${h.ip} only shows irregular CDN downloads, which is browsing.` })),
+    options: fa.hosts.map((h, i) => ({ id: `h-${h.ip}`, text: `${h.name} (${h.ip})`, why: i === fa.beacon ? `Correct: ${h.ip} connects to ${fa.c2}:443 at a steady interval with nearly identical small byte counts.` : (ben.includes('monitor') && h === other[0]) ? `${h.ip}’s regular traffic goes to the documented monitoring server in Exhibit B.` : (ben.includes('ntp') && h === other[1]) ? `${h.ip}’s periodic UDP 123 traffic is NTP to a documented time server.` : (ben.includes('backup') && h === other[2]) ? `${h.ip}’s heartbeat goes to the documented backup server.` : F.some((q) => q.src === h.ip) ? `${h.ip} only shows irregular CDN downloads, which is browsing.` : `${h.ip} has no sessions at all in Exhibit A.` })),
     correct: `h-${bh.ip}`,
     reason: `${bh.ip} contacts ${fa.c2} on 443 again and again at nearly the same interval, with small, similar request and response sizes, and the destination is not documented. Regularity to an unknown external address is the beacon signature.`,
     takeaway: 'Beacons are regular, small and repetitive; browsing is bursty.',
@@ -237,7 +237,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 5, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  id: 'siem-beacon', version: 6, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
   concepts: ['beaconing', 'data-exfiltration', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,
