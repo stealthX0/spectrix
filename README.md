@@ -120,10 +120,11 @@ CompTIA. See [docs/pbq-architecture.md](docs/pbq-architecture.md), [docs/pbq-rul
 [docs/pbq-maintenance.md](docs/pbq-maintenance.md) and [docs/pbq-samples/](docs/pbq-samples/README.md).
 
 **Limits.** The lab is unofficial practice for performance-based style tasks only: it does not cover the Reporting and
-Communication domain or multiple-choice recall, its scores do not predict a real exam result, and its content was
-reviewed without access to official sources, so facts listed in [docs/pbq-content-review.md](docs/pbq-content-review.md)
-should be verified against the official CompTIA objectives and primary sources. The page's "How to use this lab" dialog
-says the same to users.
+Communication domain or multiple-choice recall, and its scores do not predict a real exam result. A second
+review checked its technical facts against primary sources ([docs/pbq-sources.md](docs/pbq-sources.md)) and its UI in a
+real browser ([docs/pbq-ui-verification.md](docs/pbq-ui-verification.md)); what it could not confirm is listed in
+[docs/pbq-human-review-2.md](docs/pbq-human-review-2.md). The page's "How to use this lab" dialog states these limits
+to users. Privacy is unchanged: nothing leaves the browser at runtime.
 
 - `npm run test:pbq` runs the PBQ suites (`PBQ_SEEDS=50` for a quick run; default 300 seeds per template and level).
 - `npm run audit:pbq` runs the reliability audit (independent solvers on a redacted view, cross-exhibit consistency,

@@ -92,3 +92,29 @@ These variants and levels of reviewed templates were not rendered:
 - win-proc masq, webshell; mal-static (all except docx-plain); siem-dns (all except cname-b32)
 - recon-scan vertical-*, horizontal-external; web-attacks traversal-failed
 - Every Mixed chain (mechanical checks only)
+
+## Second audit (Phase E, 3 December 2026)
+
+Independence kept: each PBQ was judged from the rendered exhibits and the rule tables first (`npx tsx
+scripts/pbq-audit-render.ts show <id> <seed> <level>`), and earlier documents were compared afterwards. CVSS scores
+and incident times were recomputed by hand. Only levels and variants the first audit had not rendered were chosen,
+in risk order, with the fixed seeds 4004, 5005 and 6006.
+
+Reviewed (11 PBQs, 52 tasks). This is far short of the ~100 the brief asked for: the budget went to Phases A to C as
+the brief prioritised. Every option of every task was judged:
+
+- ir-p0@7 L1 seed 4004 (break-unsigned): keys defensible; two low hint/takeaway wording items (log backlog).
+- ir-cloud@7 L3 seed 5005 (far-lagos): **E-1** found (benign task). Fixed in ir-cloud@8.
+- ir-cloud@7 L1 seed 2 (far-singapore), found by the E-1 regression test: **E-2**. Fixed in ir-cloud@8.
+- ir-metrics@5 L3 seed 6006 (mixed-zones): every duration recomputed by hand; keys defensible.
+- intel-attack@6 L3 seed 6006 (exfil): day counts recomputed (669 and 585 days); keys defensible.
+- fw-rules@4 L1 seed 4004 (overpermissive): every option simulated against every MUST line; keys defensible; one low takeaway.
+- fw-segment@5 L3 seed 6006 (place-web): keys defensible.
+- vuln-cvss@4 L3 seed 5005 (adv-nc): all seven base scores and the advisory vector (5.4) recomputed by hand; keys defensible.
+- phish-headers@8 L3 seed 4004 (unaligned): keys defensible (DMARC alignment per RFC 7489, ledger B-rows).
+- win-proc@5 L1 seed 5005 (dump): keys defensible.
+- recon-nmap@5 L3 seed 5005 (mixed-output): **E-3** (explanation). Fixed in recon-nmap@6.
+
+Not reviewed manually in either audit (mechanical checks only): the remaining L1/L3 levels and variants of intel-feed,
+intel-actor, fw-egress, vuln-triage, vuln-controls, vuln-cred, phish-url, the other Windows, malware, SIEM and web-app
+templates, and Mixed chains at L3.

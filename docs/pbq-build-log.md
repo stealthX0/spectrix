@@ -613,3 +613,16 @@ axe-core 4.14.1 installed in the session scratchpad (not in package.json or the 
 screenshots. The built `dist/` was served from inside each test process on 127.0.0.1 with a random port and closed at
 the end of each run, so no preview server or other background process was left. Results: `docs/pbq-ui-verification.md`
 (111 checks, 0 open failures after fixes U1–U3; zero external requests; no console errors).
+
+**Phase E changes (second audit).**
+
+| # | Template / file | Problem | Severity | Fix | Ledger / test |
+|---|---|---|---|---|---|
+| E-1 | ir-cloud 7→8 (benign task) | An unkeyed option "user: Tokyo and home office within an hour" was explained by Exhibit C's approved-travel note and was wrong only because that alert never fired: a technicality that makes two answer sets defensible | high (key defensible only on a technicality) | Unused decoy users now get an alert from a city nothing documents (Nairobi, Lima, Jakarta), wrong on both counts | tests/pbq-audit2.test.ts |
+| E-2 | ir-cloud 7→8 (attacker city) | The attacker's far city could be Singapore, which Exhibit C always lists as the proxy egress location, so "nothing in Exhibit C explains this location" was false and the location (not just the IP) matched a benign explanation | medium (misleading explanation, avoidable ambiguity) | Singapore removed from the attacker cities; variant far-singapore retired | tests/pbq-audit2.test.ts |
+| E-3 | recon-nmap 5→6 (db task) | The explanation for a web-server distractor listed its first three ports and hid its open 5432/postgresql, the one fact that makes the option tempting | medium (misleading explanation; key unchanged) | Explanation names the database port and why the SQL Server host is still the database server | tests/pbq-audit2.test.ts |
+
+Low items seen and left in the backlog: ir-p0 L1 hint 2 and walkthrough step 1 mention "alerts documented as
+approved" when the L1 exhibit has none, and the Patient Zero takeaway mentions normalizing time zones when all times are
+UTC (ir-p0@7 L1 seed 4004). fw-rules overpermissive variant reuses the takeaway "never fix an outage by opening access
+wider" although the scenario is not an outage (fw-rules@4 L1 seed 4004).

@@ -142,9 +142,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 1. identify the database server
   const db = fa.hosts.find((h) => h.role === 'db')!;
+  // Second audit E-3: a non-database host can carry an approved database port (5432/3306); say so instead of listing
+  // only its first three ports, so the explanation does not hide the one fact that makes the option tempting.
+  const DB_PORTS = [1433, 1521, 3306, 5432, 27017];
+  const dbNote = (h: (typeof fa.hosts)[number]) => {
+    const p = h.ports.find((x) => x.state === 'open' && DB_PORTS.includes(x.port));
+    return p ? `; its ${p.port}/${p.proto} ${p.service} is a supporting database on that host, while ${db.ip} is built around database services and exposes SQL Server` : '';
+  };
   const others = fa.hosts.filter((h) => h !== db).slice(0, 3);
   tasks.push(single({ ...tag, id: 'db', exhibitRefs: refs, concept: 'nmap-reading', prompt: 'Based on the scan output alone, which host is the database server?',
-    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of ${withArticle(ROLE_LABEL[h.role])}.` })),
+    options: [db, ...others].map((h) => ({ id: `h-${h.ip}`, text: h.ip, why: h === db ? `Correct: ${h.ip} exposes 1433/tcp with a Microsoft SQL Server version string.` : `${h.ip} shows ${joinList(h.ports.filter((p) => p.state === 'open').slice(0, 3).map((p) => `${p.port}/${p.proto} ${p.service}`))}, typical of ${withArticle(ROLE_LABEL[h.role])}${dbNote(h)}.` })),
     correct: `h-${db.ip}`,
     reason: `Port 1433/tcp with the service ms-sql-s and a SQL Server version banner identifies ${db.ip} as the database server. Read the open ports and VERSION column, not the hostname.`,
     takeaway: 'Identify roles from open ports and version banners.',
@@ -271,7 +278,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 6, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,
