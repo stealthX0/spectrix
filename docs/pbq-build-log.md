@@ -626,3 +626,66 @@ Low items seen and left in the backlog: ir-p0 L1 hint 2 and walkthrough step 1 m
 approved" when the L1 exhibit has none, and the Patient Zero takeaway mentions normalizing time zones when all times are
 UTC (ir-p0@7 L1 seed 4004). fw-rules overpermissive variant reuses the takeaway "never fix an outage by opening access
 wider" although the scenario is not an outage (fw-rules@4 L1 seed 4004).
+
+### Final report (second audit, 3 December 2026)
+
+**Verified, corrected, removed (by topic and severity).** Ledger `docs/pbq-sources.md` has 74 rows. Results: 62
+verified (including convention-consistent, trimmed or paraphrase notes), 4 corrected, 1 removed, 3 unverified (not in
+official wording), 4 unverified (source unavailable).
+- Threat intelligence / ATT&CK: TA0005 Stealth, TA0112 Defense Impairment and T1685.005 restored to the v20.1 names
+  (S1, medium; A-1..A-3). No key changed.
+- Incident response: RFC 3227 tier wording (S2, low; A-5; ir-p0 6→7); ir-lifecycle card notes Rev. 2 withdrawn (S3,
+  low; A-9); ir-cloud 7→8 benign-alert distractor (E-1, high) and attacker city colliding with the documented proxy
+  egress city (E-2, medium).
+- Recon: recon-nmap 5→6, the database-host distractor explanation (E-3, medium).
+- Help page (exam facts): "scaled" claim removed and replaced with CompTIA's stated cut-score approach (D-3/D-4, low);
+  the content-checking note was updated.
+- Everything else in B1 verified: CVSS (28 FIRST examples, 10 scope-changed), event IDs, Sysmon, logon types, email RFCs,
+  ports, Nmap formats, OpenSSH, Apache/nginx, iptables/tcpdump, Kill Chain, Diamond Model, TLP 2.0, OWASP CWEs.
+
+**UI defects found and fixed.** U1 hotspot targets (medium), U2 button size and accessible names (low), U3 silent
+storage failure (medium). Each has a regression test.
+
+**Network-request result.** Zero requests to any external origin in every browser flow (C1 to C5). The build makes no
+runtime network calls; no change in this audit added any.
+
+**Accessibility result.** axe-core 4.14.1 (WCAG 2.0/2.1/2.2 A and AA): 0 violations on landing, PBQ (hotspot and exam),
+debrief, debrief with evidence, history, settings and quick reference, at 412 and 1280 px in dark and light. Three
+violations were found before fixes U2. Keyboard-only operation passes for every question type; dialogs trap and restore
+focus; the debrief focuses its heading and announces the score; reduced motion stops all animation. Remaining judgement
+call: 24 px log-line mark buttons.
+
+**Objectives coverage and gaps.** All 13 objectives of domains 1 to 3 are mapped in `docs/pbq-coverage-matrix.md`;
+domain 4 is out of scope by design. The open gaps are unchanged from the first audit (host resource consumption,
+LFI/RFI, cloud posture output, OT scanning, SOAR, honeypots). D3 compares the lab with CompTIA's public PBQ description
+and makes three proposals (not implemented).
+
+**Manual-review coverage.** 11 PBQs (52 tasks) in this audit, against a target of about 100. This is a shortfall: the
+budget went to Phases A to C as the brief prioritised. The list is in `docs/pbq-audit-coverage.md`; 3 of the 11 PBQs led
+to fixes.
+
+**Mutation catch rates.** Load-bearing 2001/2008 (99.7%): key, ip, timestamp, name and fact 100%; line 98.6%;
+evidence 98.0%. Raw 3965/5259 (75.4%). The 7 load-bearing misses are the same known cases as in the first audit:
+evidence references moved within an exhibit, where the moved-to line still shows the quoted value. They were not
+re-investigated.
+
+**Template versions changed.** ir-p0 6→7, ir-cloud 7→8, recon-nmap 5→6. Golden snapshots were regenerated for each.
+
+**Tests.** `npm test`: 2669 tests, 2665 pass, 0 fail, 4 todo (106.8 s). `npm run typecheck` is clean. `npm run
+audit:pbq:deep`: 137,400 PBQs, 0 finding patterns. `npm run build` succeeds (PbqPage 66.5 KB gzip; topic chunks
+16.2–21.7 KB gzip).
+
+**Still unverified (exact list).** A-8 (wininit/winlogon parent PID), B-11 (intelligence levels), B-15 (actor
+capability order), B-16 (dwell-time definition; the exhibit states it), B-27 (System 7036), B-34 (TCP 9102 backup
+agent), D-7 (help.comptia.org article; not needed). Not confirmed by official wording (B3): isolation before memory
+capture, training as an operational control, phishing response order, first-match firewall evaluation, plus B-11,
+B-15 and B-16.
+
+**Not verified.** No real screen reader, real phone, notch, Safari or Firefox engine, Windows high-contrast mode or
+200% text zoom. The sudo auth.log line was not checked (B4). Sites blocked by the network allowlist or refusing
+automated access (sans.org, httpd.apache.org, nginx.org, netfilter.org, tcpdump.org, man7.org, wireshark.org,
+debian.org, access.redhat.com, bacula.org, docs.python.org, apps.dtic.mil; cisa.gov and nvd.nist.gov returned 403) were
+not visited by any workaround; project source on raw.githubusercontent.com was used where it settled a format.
+About 89 of the requested ~100 manual PBQ reviews were not done. The content-review ledger column was assigned by
+keyword matching and spot-checked, not confirmed row by row. No background processes are left running: each browser
+run served `dist/` from inside its own process and closed it.

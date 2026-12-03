@@ -98,10 +98,10 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-dns | line | `siem-dns@5/10/2` | A:21 replaced by a copy of A:20 |
 | siem-dns | evidence | `siem-dns@5/1/2` | task host: evidence A:15 moved to A:18 |
 | siem-dns | evidence | `siem-dns@5/3/2` | task benign: evidence A:18 moved to A:14 |
-| recon-nmap | name | `recon-nmap@5/1/1` | A:20: Nmap scan report for web09.corp.example (172.20.4.245) => Nmap scan report for web09.corp.examplex (172.20.4.245) |
-| recon-nmap | name | `recon-nmap@5/1/2` | B:4: sql07.corp.example  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp => sql07.corp.examplex  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp |
-| recon-nmap | evidence | `recon-nmap@5/1/1` | task insecure: evidence A:24 moved to A:1 |
-| recon-nmap | evidence | `recon-nmap@5/1/2` | task db: evidence A:17 moved to A:27 |
+| recon-nmap | name | `recon-nmap@6/1/1` | A:20: Nmap scan report for web09.corp.example (172.20.4.245) => Nmap scan report for web09.corp.examplex (172.20.4.245) |
+| recon-nmap | name | `recon-nmap@6/1/2` | B:4: sql07.corp.example  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp => sql07.corp.examplex  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp |
+| recon-nmap | evidence | `recon-nmap@6/1/1` | task insecure: evidence A:24 moved to A:1 |
+| recon-nmap | evidence | `recon-nmap@6/1/2` | task db: evidence A:17 moved to A:27 |
 | recon-scan | ip | `recon-scan@5/1/3` | A:6: Feb 18 12:09:28 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.128 DST=172.20.104.104 LEN=60 TTL=64 PROTO=TCP SPT=56496 DPT=9102 SYN => Feb 18 12:09:28 fw-core kernel: ACCEPT: IN=eth1 OUT= |
 | recon-scan | ip | `recon-scan@5/2/1` | A:3: Sep 22 09:17:09 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=192.0.2.123 DST=172.20.104.189 LEN=60 TTL=49 PROTO=TCP SPT=45910 DPT=3389 SYN => Sep 22 09:17:09 fw-core kernel: DROP: IN=eth0 OUT=eth2  |
 | recon-scan | timestamp | `recon-scan@5/10/2` | A:21: Jun 18 15:06:22 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.66 DST=172.20.104.167 LEN=60 TTL=128 PROTO=TCP SPT=45778 DPT=443 SYN => Jun 18 22:06:22 fw-core kernel: ACCEPT: IN=eth1 OUT= |
@@ -172,21 +172,21 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | intel-actor | name | `intel-actor@5/1/2` | B:6: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager           Stopped the DLP agent service on their laptop                      - => 2025-09-16T14:48:13Z  HQ      amara.nguyenx    Sales  |
 | intel-actor | evidence | `intel-actor@5/1/1` | task insider: evidence B:5 moved to B:6 |
 | intel-actor | evidence | `intel-actor@5/1/2` | task insider: evidence B:4 moved to B:3 |
-| ir-p0 | timestamp | `ir-p0@6/1/3` | B:5: 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T13:24:07Z  SHA256 ca04a992f440f33d  Signed => 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T19:24:0 |
-| ir-p0 | timestamp | `ir-p0@6/2/1` | B:3: 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T16:31:33Z  SHA256 41c490038bfcc8f5  Signed => 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T20:31:3 |
-| ir-p0 | name | `ir-p0@6/1/1` | A:8: 2025-11-07T10:45:59Z  WS-OPS-137  Type 3 admin logon from WS-SAL-122, then service install svcupd => 2025-11-07T10:45:59Z  WS-OPS-144  Type 3 admin logon from WS-SAL-122, then service install svc |
-| ir-p0 | name | `ir-p0@6/1/2` | A:8: 2025-04-10T08:45:23Z  WS-FIN-122  Beacon to pay-relay.test every 60 s started => 2025-04-10T08:45:23Z  WS-FIN-129  Beacon to pay-relay.test every 60 s started |
-| ir-p0 | line | `ir-p0@6/1/3` | A:10 replaced by a copy of A:6 |
-| ir-p0 | line | `ir-p0@6/2/2` | B:6 replaced by a copy of B:5 |
-| ir-p0 | evidence | `ir-p0@6/1/2` | task p0: evidence A:11 moved to A:4 |
-| ir-p0 | evidence | `ir-p0@6/3/1` | task contain: evidence A:7 moved to A:3 |
-| ir-cloud | ip | `ir-cloud@7/2/1` | A:9: 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.192  Singapore, SG  Web mail      MFA denied => 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.231  Singapore, SG  Web mail      MFA denied |
-| ir-cloud | ip | `ir-cloud@7/2/2` | A:11: 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.192  Singapore, SG  Web mail      MFA denied => 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.231  Singapore, SG  Web mail      MFA denied |
-| ir-cloud | name | `ir-cloud@7/1/1` | A:11: 2025-09-16T10:34:20Z  jonas.keller    198.51.100.105  Sao Paulo, BR  Web mail      MFA denied => 2025-09-16T10:34:20Z  jonas.kellerx    198.51.100.105  Sao Paulo, BR  Web mail      MFA denied |
-| ir-cloud | name | `ir-cloud@7/2/1` | A:11: 2025-04-03T09:27:57Z  hiro.olsen      198.51.100.192  Singapore, SG  Web mail      MFA denied => 2025-04-03T09:27:57Z  hiro.olsenx      198.51.100.192  Singapore, SG  Web mail      MFA denied |
-| ir-cloud | evidence | `ir-cloud@7/1/2` | task account: evidence A:16 moved to A:11 |
-| ir-cloud | evidence | `ir-cloud@7/1/3` | task order: evidence B:8 moved to B:3 |
-| ir-cloud | fact | `ir-cloud@7/9/2` | task eradicate explanation p-mfa: Correct: made from the attacker’s address 203.0.113.67; it lets the attacker pas => Correct: made from the attacker’s address 203.0.113.190; it lets the attacker pa |
+| ir-p0 | timestamp | `ir-p0@7/1/3` | B:5: 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T13:24:07Z  SHA256 ca04a992f440f33d  Signed => 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T19:24:0 |
+| ir-p0 | timestamp | `ir-p0@7/2/1` | B:3: 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T16:31:33Z  SHA256 41c490038bfcc8f5  Signed => 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T20:31:3 |
+| ir-p0 | name | `ir-p0@7/1/1` | A:8: 2025-11-07T10:45:59Z  WS-OPS-137  Type 3 admin logon from WS-SAL-122, then service install svcupd => 2025-11-07T10:45:59Z  WS-OPS-144  Type 3 admin logon from WS-SAL-122, then service install svc |
+| ir-p0 | name | `ir-p0@7/1/2` | A:8: 2025-04-10T08:45:23Z  WS-FIN-122  Beacon to pay-relay.test every 60 s started => 2025-04-10T08:45:23Z  WS-FIN-129  Beacon to pay-relay.test every 60 s started |
+| ir-p0 | line | `ir-p0@7/1/3` | A:10 replaced by a copy of A:6 |
+| ir-p0 | line | `ir-p0@7/2/2` | B:6 replaced by a copy of B:5 |
+| ir-p0 | evidence | `ir-p0@7/1/2` | task p0: evidence A:11 moved to A:4 |
+| ir-p0 | evidence | `ir-p0@7/3/1` | task contain: evidence A:7 moved to A:3 |
+| ir-cloud | ip | `ir-cloud@8/2/1` | A:9: 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.231  Sao Paulo, BR  Web mail      MFA denied |
+| ir-cloud | ip | `ir-cloud@8/2/2` | A:11: 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.231  Sao Paulo, BR  Web mail      MFA denied |
+| ir-cloud | name | `ir-cloud@8/1/1` | A:11: 2025-09-16T10:34:20Z  jonas.keller    198.51.100.105  Lagos, NG      Web mail      MFA denied => 2025-09-16T10:34:20Z  jonas.kellerx    198.51.100.105  Lagos, NG      Web mail      MFA denied |
+| ir-cloud | name | `ir-cloud@8/2/1` | A:11: 2025-04-03T09:27:57Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:27:57Z  hiro.olsenx      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied |
+| ir-cloud | evidence | `ir-cloud@8/1/2` | task account: evidence A:16 moved to A:11 |
+| ir-cloud | evidence | `ir-cloud@8/1/3` | task order: evidence B:8 moved to B:3 |
+| ir-cloud | fact | `ir-cloud@8/9/2` | task eradicate explanation p-mfa: Correct: made from the attacker’s address 203.0.113.67; it lets the attacker pas => Correct: made from the attacker’s address 203.0.113.190; it lets the attacker pa |
 | ir-metrics | timestamp | `ir-metrics@5/1/2` | A:3: INC-2403  High      Resolved                2025-12-18T16:42:00Z      2025-12-18T17:29:00Z  2025-12-19T00:01:00Z  2025-12-20T20:14:00Z => INC-2403  High      Resolved                2025-12-18T21 |
 | ir-metrics | timestamp | `ir-metrics@5/1/3` | A:4: INC-2405  Critical  Resolved                2025-12-20T16:37:00Z      2025-12-20T21:27:00-05:00  2025-12-20T23:13:00-05:00  2025-12-22T09:06:00-05:00 => INC-2405  Critical  Resolved               |
 | ir-metrics | line | `ir-metrics@5/1/1` | B:2 replaced by a copy of B:5 |
