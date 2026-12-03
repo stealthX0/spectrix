@@ -405,3 +405,41 @@ is the shared core, not a topic chunk, and was left as is (moving the checks int
   design); one look-alike row was added at L2/L3.
 - No real-device, screen-reader or browser check of the new UI pieces in this run (render tests only); see
   docs/pbq-manual-qa.md.
+
+## Independent audit (3 December 2026)
+
+Brief: `docs/pbq-audit-spec.md` (verbatim). Role: independent reviewer of the generated PBQs. Nothing in this section was
+checked against official sources (no browsing). Progress files: `docs/pbq-audit-coverage.md` (what was reviewed, with
+template id, version, level and seed) and `docs/pbq-human-review.md` (what only a human can verify).
+
+**Git.** The brief and `docs/pbq-spec.md` name branch `feature/pbq-lab` with no push; CLAUDE.md says push to main; the
+cloud harness names `claude/awesome-clarke-uj5t38` and requires pushing there. Same resolution as the previous audit:
+work and push on the harness branch only (the container is ephemeral), open a PR, never push to main.
+
+**Baseline.** `npm run build` OK. `npm test` (default seeds): 2620 tests, 2615 pass, 1 fail, 4 todo, 71 s. The failure
+was not PBQ code: `tests/fileContentPipeline.test.ts` L-02 is flaky under parallel load (passes alone). Cause: the
+test harness's fake `sleep` advanced the shared clock when called, so a lane that had already acquired a pacer slot but
+not yet resumed was stamped with a later time, and a 60 s window could appear to hold more than the budget. Fix (test
+harness only): the clock advances when the sleeper wakes, to `max(t, wake)`. The pacer itself was correct.
+
+### Status
+
+| Step | State |
+|---|---|
+| Part 1 mechanical checks | in progress |
+| Part 2 Pass A | not started |
+| Part 2 Pass B | not started |
+| Medium backlog | not started |
+| Low backlog | not started |
+| Human review packet and final report | not started |
+
+### Changes
+
+| # | Template | Task | Problem | Severity | Fix | Technical fact? |
+|---|---|---|---|---|---|---|
+| 0 | (none) | tests/fileContentPipeline L-02 | flaky fake clock in the test harness | n/a | clock advances on wake | no |
+
+### Backlog (medium and low)
+
+| # | Template | Task | Problem | Severity | State |
+|---|---|---|---|---|---|
