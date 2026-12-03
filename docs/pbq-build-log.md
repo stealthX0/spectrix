@@ -577,8 +577,8 @@ packet lists where to look first.
 
 ## Second audit (with browser access) (3 December 2026)
 
-Brief: `docs/pbq-audit2-spec.md` (verbatim; the prompt as received ends mid-sentence in Phase D2, so the saved copy does
-too). Role: independent reviewer with web and browser access. Progress files: `docs/pbq-sources.md` (verification
+Brief: `docs/pbq-audit2-spec.md` (verbatim). The first copy was cut off mid-sentence in Phase D2 because the prompt
+arrived truncated; the user then sent the complete prompt, and the file was completed from it once (the only edit). Role: independent reviewer with web and browser access. Progress files: `docs/pbq-sources.md` (verification
 ledger, one row per checked claim) and `docs/pbq-ui-verification.md` (real-browser checks).
 
 **Git.** The brief names branch `feature/pbq-lab`; CLAUDE.md says push to main; the cloud harness names
