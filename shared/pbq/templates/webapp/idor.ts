@@ -8,7 +8,7 @@ import { combinedLine } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, parseClf, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
-import { table } from '../../text';
+import { plural, table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single, terminalTask } from '../helpers';
 
@@ -100,7 +100,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', aL((q) => q.kind === 'enum')), ev('B', [3])], plausible: ['v-brute'] }, o));
 
   tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A', 'B'], concept: 'idor', prompt: `Use the terminal: how many other customers’ invoices did ${fa.att} receive?`, answer: String(exposed), answerHint: 'a number',
-    why: `Count ${fa.att}’s /api/invoices/<id> requests that returned 200, then leave out invoice ${fa.own}, which is its own: ${exposed}. The ${misses} requests that returned 404 exposed nothing.`,
+    why: `Count ${fa.att}’s /api/invoices/<id> requests that returned 200, then leave out invoice ${fa.own}, which is its own: ${exposed}. ${misses === 1 ? 'The one request' : `The ${plural(misses, 'request')}`} that returned 404 exposed nothing.`,
     reason: `Of the invoice requests, ${exposed} returned 200 for IDs that are not ${fa.own}; ${misses} returned 404 because no such invoice exists. Each 200 is a disclosure to report.`,
     takeaway: 'Scope the exposure: count successful responses for objects the client does not own.',
     hints: [`Try: grep '${fa.att} - ' exhibit_a.txt | grep '/api/invoices/' | grep '" 200 ' | wc -l`, `Then subtract invoice ${fa.own}, which belongs to the client.`],
@@ -158,7 +158,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     variant: `n-${fa.n}`, artifacts: [A, B], tasks,
     walkthrough: [
       { text: `${fa.att} signs in, fetches invoice ${fa.own}, then walks the following IDs.`, evidenceRefs: [ev('A', aL((q) => q.ip === fa.att))] },
-      { text: `${exposed} other invoices came back with 200; ${misses} IDs returned 404.`, evidenceRefs: [ev('A', aL((q) => q.kind === 'enum'))] },
+      { text: `${exposed} other invoices came back with 200; ${plural(misses, 'ID')} returned 404.`, evidenceRefs: [ev('A', aL((q) => q.kind === 'enum'))] },
       { text: 'The other sequential traffic (crawler pages, health checks, own-list paging) is explained by Exhibit B.' },
       { text: 'Candidates lose points by counting the client’s own invoice or by choosing random IDs as the fix.' },
     ],
@@ -197,7 +197,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const idor: PbqTemplate<Facts> = {
-  id: 'web-idor', version: 3, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
+  id: 'web-idor', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
   concepts: ['idor', 'false-positive-triage'],
   variants: ['n-6', 'n-7', 'n-8', 'n-9', 'n-10', 'n-11', 'n-12'], provides: [], accepts: [],
   drawFacts, build, solve,

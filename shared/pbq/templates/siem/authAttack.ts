@@ -226,7 +226,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: `Only ${fa.attacker} combines a run of failures with a success from outside the network. ${fa.fps.length ? `The internal ${fa.fps.length === 1 ? 'source with a few failures is a user mistyping' : 'sources with a few failures are users mistyping'} a password.` : 'The other sources only show successful logons.'}`,
     takeaway: 'Failures alone do not make a true positive; context and the success decide.',
     hints: ['For each address, count failures and successes in Exhibit A.', 'Is the source internal or external, and does it target one user or many?'],
-    evidence: [ev('A', lineOf((l) => !l.ok || l.ip === fa.attacker))], plausible: fa.fps.length ? ['c-ok'] : undefined }, o));
+    // Every classified source's lines, so the rows answered "not flagged" are supported too.
+    evidence: [ev('A', lineOf((l) => !l.ok || l.ip === fa.attacker || rowsSrc.some((s) => s.ip === l.ip)))], plausible: fa.fps.length ? ['c-ok'] : undefined }, o));
 
   // 7. post-access activity (multi)
   const mOpts: Opt[] = B.map((b, i) => ({ id: `b-${i}`, text: `${fmtT(b.t)} ${b.user}: ${b.act}`, why: b.bad ? `Correct: ${b.user} ran \u201c${b.act}\u201d at ${fmtT(b.t)}, after the attacker\u2019s logon at ${hms(success)} UTC.` : b.user === fa.victim ? `${fmtT(b.t)} is before the compromise, so \u201c${b.act}\u201d was the legitimate user.` : `${b.user} is not the compromised account and has no logon from the attacking source, so \u201c${b.act}\u201d is that user\u2019s own activity.` }));
@@ -327,7 +328,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const authAttack: PbqTemplate<Facts> = {
-  id: 'siem-auth', version: 4, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
+  id: 'siem-auth', version: 5, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
   concepts: ['brute-force-success', 'password-spray', 'false-positive-triage', 'log-correlation', 'time-normalization', 'alert-priority'],
   variants: ['bruteforce-linux', 'bruteforce-windows', 'spray-linux', 'spray-windows'],
   provides: ['compromised-account', 'attacker-ip'], accepts: ['phish-credentials'],

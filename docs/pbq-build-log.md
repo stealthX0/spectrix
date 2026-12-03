@@ -426,18 +426,60 @@ harness only): the clock advances when the sleeper wakes, to `max(t, wake)`. The
 
 | Step | State |
 |---|---|
-| Part 1 mechanical checks | in progress |
+| Part 1 mechanical checks | done (see "Part 1" below) |
 | Part 2 Pass A | not started |
 | Part 2 Pass B | not started |
 | Medium backlog | not started |
 | Low backlog | not started |
 | Human review packet and final report | not started |
 
+### Part 1: mechanical checks
+
+New validators, all in `shared/pbq/audit/` and run by `auditProblems()`, so the runtime guard (`checkBuilt`) and the
+tests run the same checks:
+
+- `prose.ts`: a/an (acronyms, numbers and vowel-less words such as "sshd" are skipped because their sound is not
+  decidable by rule), "1 hosts" / "3 user" after a number (event ids and "type 3 logon" excluded), doubled lower-case
+  words, a sentence repeated inside any one text or across walkthrough steps, identical hints. Over all text a
+  candidate reads (title, intro, context, prompts, options, rows, hints, reasons, explanations, takeaways, walkthrough).
+- `evidence.ts`: (a) every cited evidence line shares a distinctive token (not on every line of its exhibit) with the
+  task's text; (b) coverage: every scenario value (IP, host or record id, user, domain, clock time) quoted in a task's
+  keyed options, row labels or reason that an exhibit shows is on one of the task's evidence lines. 16 judgment tasks
+  whose evidence is context are listed in `CONTEXT_EVIDENCE` and skipped (reviewed one by one; a test checks the list
+  names real tasks).
+- `consistency.ts`: keyed options and row labels must not quote a fact no exhibit shows (before, options were only
+  checked when they started with a value).
+- Debrief integrity (`tests/pbq-integrity.ts`): correct answers score 100%, all-wrong 0%, first half correct and the
+  rest unanswered exactly their share of points; hints cost 10% each in practice only; after submit, answers, resets,
+  hints and a second submit change nothing; the Markdown debrief's "Correct:" line is the key; the rendered feedback
+  marks exactly the keyed options, names the key per dropdown row, shows the typed key and lists the key order.
+- Mutation harness (`tests/pbq-mutants.ts`): two new kinds, **evidence** (an evidence reference moved to a line no task
+  cites) and **fact** (a value quoted in a prompt, hint, reason, explanation or walkthrough step changed), and a
+  load-bearing oracle that does not use the checks (see `docs/pbq-audit-mutation.md`). Target asserted in
+  `tests/pbq-mutation.test.ts`: at least 95% of load-bearing mutants caught per kind.
+- `npm run audit:pbq:deep` (`scripts/pbq-audit-deep.ts`, not in `npm test`): 1,000 seeds × 3 levels × 31 templates
+  through the full self-check and the debrief check, every Mixed chain × 3 levels × 200 seeds with the CoreFacts check,
+  the spec's answer-leak thresholds (1/n + 15 points) and mutation testing on 100 seeds × 3 levels; writes
+  `docs/pbq-audit-deep.md`. The default suite runs the same validators on bounded seeds (`tests/pbq-debrief.test.ts`,
+  `tests/pbq-mutation.test.ts`).
+
+Investigated and kept as they are: mutants that leave every quoted claim visible (one of twelve spray attempts with a
+different source IP, a 403 instead of 200 on a phishing-page GET that still shows the click) are valid PBQs, so no
+text-only check can flag them; they count in the raw rate only. HTTP status and ALLOW/DENY flips are never classed
+load-bearing by the oracle (no answer quotes a status code as a value), so for those kinds the raw rate and the
+existing firewall log-verdict test (every flipped log verdict caught) are the measures.
+
 ### Changes
 
 | # | Template | Task | Problem | Severity | Fix | Technical fact? |
 |---|---|---|---|---|---|---|
 | 0 | (none) | tests/fileContentPipeline L-02 | flaky fake clock in the test harness | n/a | clock advances on wake | no |
+| 1 | web-idor 3→4 | count (explanation), walkthrough | "The 1 requests that returned 404", "1 IDs returned 404" (found by the new prose check) | low | `plural()` | no |
+| 2 | intel-actor 4→5 | capability (order) | evidence cited the insider incident although insiders are not among the four actor types to order | medium | cite only incidents of the ordered types | no |
+| 3 | vuln-cred 4→5 | agent | the only evidence line was the table header row | medium | no evidence lines (a premise question, like intel-actor's hunt task) | no |
+| 4 | phish-headers 6→7 | classify (dropdown) | evidence covered quarantined rows only; "delivered, no click" rows had no supporting line | medium | cite every classified recipient's trace row | no |
+| 5 | siem-auth 4→5 | class (dropdown) | sources answered "not flagged" had no evidence lines | medium | cite every classified source's lines | no |
+| 6 | vuln-triage 3→4 | plan (dropdown) | row labels name findings (F-03…) but no Exhibit A line was cited | medium | cite the three findings' Exhibit A rows | no |
 
 ### Backlog (medium and low)
 

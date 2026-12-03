@@ -1,11 +1,11 @@
 {
  "id": "siem-auth",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "66d99b74e4bbdeb084d96b1d8a725bd2afe746288995a1de0a2eda23423de8f9",
+   "sha256": "9e7104640bfa6ddc6749a1de8f885724ddaf211c07d3cc70234c2a7f4d313000",
    "title": "Authentication anomaly on SRV-RDS-01",
    "tasks": [
     "src:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "b1ee6fba2fa5e759e2ed2b95186d7f5b10cf710222c327483d5e93cb05c97d26",
+   "sha256": "f0e54c840aca3abddd68a11c74129645c3d9ea3d39d8499fd91eb9e0e63d9374",
    "title": "Authentication anomaly on SRV-RDS-01",
    "tasks": [
     "src:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "88d63d7efb5e408308ca0237afc0ac956e8f02ed9782b7bc116b8cd5c67fbdc2",
+   "sha256": "b24328bbcb9c9d1e56ad98a7624a060d7309ef9343b7f61e28a42be9b7f12b67",
    "title": "Authentication anomaly on SRV-RDS-01",
    "tasks": [
     "src:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "28d18009cc7e54a67f4259002cd8df366e1fa5f9866fa0794637c0a921d477b4",
+   "sha256": "7d0a41b2e1462855178bd9975d7bf601318ecd2c3f61089ae7c6c3a428d9ee78",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "91e4b6372ccc037069d64a34fafbc0c339b76ec8b717e5cb6cd4071bcb3ef634",
+   "sha256": "1edbc69baae6cb0e93b769fcb1dd40f54c69fe1ae01f1b170a8942290530d27a",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "d0a354a9788a61e966386372115d749a11319049a95d116300cbea68052e9c30",
+   "sha256": "9af18bfdf552d4307205a883191320a8d49bcd6e45453bc56d14b7baff509f57",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "ca80c1908410ff0e2e675e6a3221bc2120d753a763175603b87c7d03578956aa",
+   "sha256": "f10d0ef207607ab0c031d489bc552ba4954cb2f1d8c3468b2f03efb4461199ed",
    "title": "Repeated logon failures on vpn-07",
    "tasks": [
     "src:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "264e10a6c00348514bfe600383e7ee79b3af6a698c6935cfd3caef0d58ddc9cc",
+   "sha256": "9da32a5a937c9b7e831fd0a30d9280d8e033cd86e4af1b03db504f5e9f6160dc",
    "title": "Repeated logon failures on vpn-07",
    "tasks": [
     "src:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "ecfca53781938621cdf17caf4daf83c53ebe89f9e4975fcd2ed45dd60039a668",
+   "sha256": "fd532c87525bd942f35d726317bd665edf1579d6d51a7acfd880ec777b0630e6",
    "title": "Repeated logon failures on vpn-07",
    "tasks": [
     "src:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "36169ea33579541d9c55f5dd88629e389b4eae0ead491430c8b9c180b8c1f3ae",
+   "sha256": "1c07ae76e906ca109dfbda9fdc5e5d31aafc7565dfce7272da5880e0f4e2fd80",
    "title": "Logon burst on jump-05",
    "tasks": [
     "src:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "57c38ab1ee36af0962643b7ffe0333da2a28fb5ebdeea13482757fb50d92c140",
+   "sha256": "6d9652ef040d1f559a082c24f926ad816857c9bbf79635a2472f760cf2833f56",
    "title": "Logon burst on jump-05",
    "tasks": [
     "src:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "4ec0dd72657cd8b92b2ba45df335afa2071ab47de4504638505ca91701ba65cb",
+   "sha256": "1e7df39ef8b9f886826fd16c7db51e98b8a70751983864cfacb8a0b38922cb88",
    "title": "Logon burst on jump-05",
    "tasks": [
     "src:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "e409a29f7cd1f5d7620585cf4433edeab7f01ccb207557f8808866978c707d7f",
+   "sha256": "2e59fdc863798764f1823674790daf4e4f75284846e7fffb47934d1cdbd4b679",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "42dfeac4df840da3e7fa4595e30c9972d3a029a6b6ade99844fa8ac5d9f75983",
+   "sha256": "e0b899df65b2710dda169909666e236a79d0d6836a78ac21f6d0e2d20246b6ce",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "ba9acdb40018187c2ccebf1070d50bd2e5c7b7b39eead574819a763cfd118ef6",
+   "sha256": "b592a165eb92170446fe432a85bff5419cc3cd0086c891acf0135e6b0dd54cd3",
    "title": "Suspicious sign-ins to SRV-RDS-08",
    "tasks": [
     "src:single",

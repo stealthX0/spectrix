@@ -153,7 +153,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Scope comes from combining the delivery trace with the proxy evidence: delivered, clicked, and submitted are three different risk levels that need different responses.',
     takeaway: 'Received, clicked and submitted each call for a different response.',
     hints: ['Start with the delivery column in Exhibit B.', 'Then look for GET and POST requests per user in Exhibit C.'],
-    evidence: [ev('B', fa.rcpts.flatMap((x, i) => (x.fate === 'quarantined' ? [i + 3] : []))), ev('C', cl((p) => p.url.includes(fa.phishDomain)))] }, o));
+    // Every classified recipient's trace row (delivered or quarantined) and every request to the phishing site.
+    evidence: [ev('B', fa.rcpts.flatMap((x, i) => (rowRcpts.includes(x) ? [i + 3] : []))), ev('C', cl((p) => p.url.includes(fa.phishDomain)))] }, o));
 
   // 6. response order (IR lifecycle rules)
   const acts = lifecycleOrder(['memory', 'block-ip', 'remove-persist', 'lessons'], { evidenceFirst: true });
@@ -247,7 +248,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 6, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 7, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,
