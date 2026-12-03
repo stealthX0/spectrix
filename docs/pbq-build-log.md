@@ -550,6 +550,16 @@ recon-nmap 4→5, recon-surface 4→5, win-service 5→6. Golden snapshots and `
 (82 s under load; baseline 2620 tests). No new network calls: every change is in pure `shared/pbq/` code, tests, scripts
 and docs.
 
+**Deep audit and mutation testing** (`npm run audit:pbq:deep` on the final versions, `docs/pbq-audit-deep.md`):
+137,400 PBQs (1,000 seeds × 3 levels × 31 templates; 74 Mixed chains × 3 levels × 200 seeds), **no findings**. Mutation
+testing on 100 seeds × 3 levels per template, load-bearing catch rate per kind: key 100% (9300), ip 100% (388), timestamp
+100% (87), name 100% (459), line 98.5% (1406), evidence 97.2% (2602), fact 100% (5762). Status and rule mutants have no
+load-bearing samples: none of them changes a value that a task's answer side quotes (their raw rates, 28.6% and 91.8%,
+are reported in the deep-audit file). The remaining evidence misses move a line whose only link to the task is a path or
+a value named in the prompt, which the coverage check deliberately ignores (prompt facts produced false positives). The
+first 1,000-seed run found the two Mixed-chain highs (changes 13 and 14); before the recon-nmap/recon-surface fixes and
+the fact-extraction fix, load-bearing evidence mutants were at 94.2%.
+
 **Manual coverage.** Pass A read 22 PBQs across 20 templates (target about 100), plus 3 more PBQs from unread templates
 read for the packet. Pass B was not run as a separate pass. Not read at all in Pass A: phish-attach, win-ps,
 win-service (packet only), malware-sandbox (packet only), mal-ransom, siem-auth, siem-beacon, recon-nmap, recon-surface,
