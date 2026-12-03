@@ -50,11 +50,21 @@ src/lib/pbq/*               browser bindings (localStorage KV, entropy, session)
    stream leaves the facts unchanged).
 2. `build(facts, streams, level)` writes the exhibits from the facts (noise from the **noise** stream, option order from
    the **order** stream, wording from the **phrase** stream) and builds tasks whose keys come from the same facts.
-3. `solve(segment)` is the independent solver: it parses the exhibit **text** (and option text) and re-derives every key;
-   judgment tasks are evaluated against the rule tables and must give exactly one answer.
-4. `guard.generateChecked` validates, runs the solver, and re-rolls up to 20 times for freshly generated seeds. An entered
-   code or a replay is never re-rolled: it is shown exactly or rejected with a clear message. Failures are recorded in
-   `spectrix.pbq.selfcheck.v1`.
+3. `solve(view)` is the independent solver. It receives `solverView(segment)` (`solverView.ts`): the exhibit text and
+   the public task text only, with every option, row and hotspot id replaced by an opaque id (`o1`, `r1` …). No facts,
+   keys, explanations, hints, evidence refs, walkthrough or variant label reach it, so it must derive each key from the
+   wording, the rule tables (`rules/`, including the wording classifiers `classifyAction` / `classifyInterim`) and the
+   engines (CVSS calculator, firewall simulator). Judgment tasks must give exactly one answer.
+4. `guard.generateChecked` runs `checkBuilt`: schema validation (`validate.ts`), the shared audit checks (`audit/`:
+   time order, cross-exhibit consistency, evidence support, giveaway distractors, answers named in exhibit titles, data
+   realism) and the solver, compared with the key of **every** task the template built (a PBQ shows a seeded sample of
+   them). The tests call the same function, so the runtime guard is never weaker than the test suite. Freshly generated
+   seeds are re-rolled up to 20 times; an entered code or a replay is never re-rolled: it is shown exactly or rejected
+   with a clear message. Failures are recorded in `spectrix.pbq.selfcheck.v1`.
+
+Regression protection: `tests/pbq-golden.test.ts` compares fixed seeds with `tests/golden/*.json` (bump the version and
+run `npm run pbq:golden` after an intended change); `tests/pbq-mutation.test.ts` corrupts keys and evidence lines and
+checks the guard catches them; `npm run audit:pbq` regenerates the audit reports. See docs/pbq-maintenance.md.
 
 Codes: `templateId@version/seed/level` (single) and `a@1+b@2/seed/level` (mixed). `parseCode` validates strictly.
 

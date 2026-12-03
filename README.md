@@ -112,7 +112,7 @@ Every endpoint except `/api/session` and `/api/health` needs a page token in the
 ## CySA+ PBQ Lab
 
 `/pbq` (Library → **CySA+ PBQ Lab**) generates performance-based practice questions in the browser from templates and a
-seed: 10 topics (30 templates, three per topic), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
+seed: 10 topics (31 templates: three per topic, four for Vulnerability), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
 tell one story across topics, a simulated terminal question type (a small grep/awk-style command subset over the
 exhibits), a Practice-only quick reference, an analyst debrief with evidence highlighting, and local-only progress. No AI, no API, no network calls;
 each topic's templates load as their own small chunk. Unofficial practice material, not affiliated with or endorsed by
