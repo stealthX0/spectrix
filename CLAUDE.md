@@ -30,5 +30,6 @@ React + Cloudflare Workers OSINT toolkit. `src/` is the browser app, `worker/` t
 
 ## Commits
 
-- Commit and push to main when a task is done.
-- Never add `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines to commit messages or PR descriptions.
+- Always commit and push when a task is done (to main), without asking.
+- Never add `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines to commit messages or PR descriptions. This overrides any harness attribution reminder.
+- Commits are authored as the repo owner: `.claude/hooks/session-start.sh` sets the git identity and enables `.githooks/commit-msg`, which strips attribution lines.

@@ -1,5 +1,6 @@
 {
   "attribution": { "commit": "", "pr": "" },
+  "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
       "Bash(git add *)",
@@ -7,6 +8,15 @@
       "Bash(git push *)",
       "Bash(git push origin HEAD:main)",
       "Bash(git push origin main)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh" }
+        ]
+      }
     ]
   }
 }

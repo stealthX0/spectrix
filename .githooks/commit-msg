@@ -1,0 +1,7 @@
+#!/bin/bash
+# Remove Claude attribution lines from every commit message.
+msg="$1"
+grep -viE '^(Co-Authored-By:.*(claude|anthropic)|Claude-Session:|.*Generated with \[?Claude Code)' "$msg" > "$msg.tmp"
+# trim trailing blank lines
+sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$msg.tmp" > "$msg"
+rm -f "$msg.tmp"
