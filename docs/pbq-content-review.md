@@ -195,6 +195,54 @@ Per-topic rows come from the topic reviews in `docs/audit/`; shared rows cover `
 | webapp | A WAF cannot enforce object ownership or CSRF tokens | web-remed interim | likely | general practice | stated in an explanation |
 | webapp | VM-1, VM-5, VM-6, VM-7, VM-8 | web-remed | n/a (project rule table) | docs/pbq-rules.md | cited |
 
+## Independent audit (3 December 2026)
+
+Content changes made by the independent audit (details and severities in the "Independent audit" section of
+`docs/pbq-build-log.md`). None of them changes a technical fact; they fix keys made ambiguous by prompt wording, Mixed-chain
+collisions, giveaways, evidence references, hints and wording.
+
+| Template | Version | What changed in the content |
+|---|---|---|
+| web-idor | 3→4 | plural wording |
+| intel-actor | 4→5 | capability-task evidence |
+| vuln-cred | 4→6 | agent and account tasks cite no evidence (premise questions) |
+| phish-headers | 6→8 | classify-task evidence; variant-specific DMARC hints |
+| siem-auth | 4→5 | class-task evidence |
+| vuln-triage | 3→4 | plan-task evidence |
+| ir-cloud | 6→7 | control prompt states the Exhibit C constraint; benign explanation |
+| intel-attack | 5→6 | tactic hint shown only when its row is shown |
+| intel-feed | 5→6 | the stale indicator is an old hash half the time; explanation wording |
+| fw-rules | 3→4 | fix task scoped to "Required behaviour"; Mixed-chain host collision |
+| fw-egress | 4→5 | variant-specific reason; benign prompt wording |
+| fw-segment | 4→5 | benign prompt wording |
+| mal-ransom | 4→5 | benign prompt wording |
+| vuln-controls | 1→2 | Exhibit A covers the year's incident reviews |
+| siem-beacon | 4→5 | Mixed-chain host collision |
+| phish-url | 5→6 | phantom option reworded |
+| mal-static | 4→5 | absolute claim softened; walkthrough; acronym case |
+| siem-dns | 4→5 | hint wording |
+| recon-scan | 4→5 | servers on their own subnet |
+| recon-nmap | 4→5 | reasons name the host |
+| recon-surface | 4→5 | reason names the host; "points" instead of "delegates" |
+
+### Convention-dependent answers (tag: convention)
+
+Each of these answers follows a convention rather than a universal fact. The governing rule is stated in the task or its
+explanation, and each is listed for a human in `docs/pbq-human-review.md`.
+
+| Tag | Item | Where | Rule stated | Check against |
+|---|---|---|---|---|
+| convention | Isolate with EDR (host stays powered, memory kept) before capturing memory | ir-p0, ir-cloud, mal-ransom, win-service sequencing tasks | IR-1, IR-3, IR-4 in the prompt | NIST SP 800-61; CompTIA CS0-003 objectives |
+| convention | Volatility order places temporary files and swap after RAM and before disk | ir-p0 volatility task | IR rule table (RFC 3227 tiers) | RFC 3227 |
+| convention | Dwell time = first attacker activity to detection | ir-metrics | definition in Exhibit B | CompTIA CS0-003 objectives |
+| convention | Typical capability order: script kiddie < hacktivist < organized crime < nation-state | intel-actor capability task | "typical" stated in the reason | CompTIA CS0-003 objectives |
+| convention | Strategic / operational / tactical intelligence by audience and content | intel-feed types task | definitions in the reason | CompTIA CS0-003 objectives |
+| convention | A government CERT advisory on a public website is open source | intel-feed sources task | "publicly available to anyone" | CompTIA CS0-003 objectives |
+| convention | Awareness training is an operational control | vuln-controls type task | CT-3 | CompTIA CS0-003 objectives |
+| convention | A stand-in for a fix that cannot be applied yet is compensating, even though it also blocks | vuln-controls, vuln-triage, web-remed | CT-1, VM-6 | CompTIA CS0-003 objectives |
+| convention | Phishing response order: preserve, contain (block and purge), reset, then training | phish-headers order task | IR-3, IR-1, IR-6 in the prompt | NIST SP 800-61 |
+| convention | CNAME requests counted as a tunneling tell, next to label length and uniqueness | siem-dns signals task | reason names TXT, NULL and CNAME | tool documentation for common DNS tunneling tools |
+
 ## To verify (exact items)
 
 Check each against the named primary source (Microsoft docs, MITRE ATT&CK, FIRST, RFCs, tool documentation, CompTIA

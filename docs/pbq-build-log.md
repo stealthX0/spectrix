@@ -427,11 +427,11 @@ harness only): the clock advances when the sleeper wakes, to `max(t, wake)`. The
 | Step | State |
 |---|---|
 | Part 1 mechanical checks | done (see "Part 1" below) |
-| Part 2 Pass A | not started |
-| Part 2 Pass B | not started |
-| Medium backlog | not started |
-| Low backlog | not started |
-| Human review packet and final report | not started |
+| Part 2 Pass A | done, capped: 22 PBQs across 20 templates (target about 100); see `docs/pbq-audit-coverage.md` |
+| Part 2 Pass B | not run as a separate pass; its checks were applied to the full Pass A renders |
+| Medium backlog | done: every medium found was fixed when found |
+| Low backlog | 3 low items open (below) |
+| Human review packet and final report | done |
 
 ### Part 1: mechanical checks
 
@@ -500,8 +500,16 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | 24 | (audit check) shared/pbq/audit/consistency.ts | all | a user name ending a sentence ("as amara.brennan.") was not extracted as a fact, so evidence-coverage missed it | n/a | USER pattern rejects only a following ".word" | no |
 | 25 | vuln-cred 5→6 | account (single) | the only evidence line was Exhibit B's table header row (as in fix 3 for the agent task) | medium | no evidence lines (a premise question) | no |
 | 26 | (audit check) shared/pbq/audit/evidence.ts | all | nothing rejected evidence that cites a table header row | n/a | new rule: a cited line directly above a "----" separator is a finding (the guard runs it); negative test in tests/pbq-debrief.test.ts | no |
+| 27 | win-service 5→6 | Exhibit B (noise) | noise could include "The Windows Event Log service entered the stopped state" followed by more logged events: unrealistic, and a stopped Event Log is itself a defence-evasion signal that no task explains | medium | the Event Log service is left out of the noise | no |
 
 ### Backlog (medium and low)
 
 | # | Template | Task | Problem | Severity | State |
 |---|---|---|---|---|---|
+| B1 | ir-cloud | control | needed an unstated rule (blocking the country would also stop the sign-in) | medium | fixed (change 7) |
+| B2 | intel-attack | tactic hint 2 | named a row that was not always shown | medium | fixed (change 9) |
+| B3 | intel-feed | block | the hash was always keyed | medium | fixed (change 10) |
+| B4 | phish-headers, phish-url, vuln-controls, vuln-cred, recon-scan, win-service | see changes 17–19, 22, 25, 27 | hints, phantom option, realism, evidence | medium | fixed |
+| B5 | all templates | walkthrough | walkthrough steps are not filtered to the tasks shown at a seed (intel-attack Kill Chain, intel-actor Exhibit B, fw-segment violations, vuln-controls risk register) | low | open: a generic change to how walkthroughs are built; judgment call 2 in the human review packet |
+| B6 | intel-attack | technique (explanations) | per-row explanation repeats the row label | low | open |
+| B7 | fw-egress, siem-dns and others | reasons and takeaways | reasons that list every possibility the template can draw ("TXT, NULL, CNAME"; "SQL, SMB …") read as generic; fw-egress fixed (change 15), others left | low | open |

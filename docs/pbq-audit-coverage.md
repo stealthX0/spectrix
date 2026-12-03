@@ -17,6 +17,78 @@ those in the rendered PBQs. Rendered with `npx tsx scripts/pbq-audit-render.ts s
 - ir-cloud@6 (fixed → 7): L2 seed 2002 (far-sydney). Other far-* variants differ only in the remote city (aggregate only). L1 and L3: aggregate only.
 - ir-metrics@5: L2 seed 3003 (fp-2), every metric recomputed by hand. fp-1, fp-3 and L3 mixed-zones: aggregate only.
 
+### Threat Intelligence
+- intel-attack@5 (fixed → 6): L2 seed 1001 (exfil); aggregate review of every option. ransom variant, L1 and L3: aggregate only.
+- intel-feed@5 (fixed → 6): L2 seed 47 (tlp-red), every day count recomputed by hand. Other TLP variants differ only in the label (TLP task checked in the aggregate). L1 and L3: aggregate only.
+- intel-actor@5: L2 seed 1001 (set-cnhu).
+
+### Firewall and segmentation
+- fw-rules@3 (fixed → 4): L2 seed 2002 (overpermissive), every option simulated by hand against every MUST line. outage variant, L1 and L3: not rendered.
+- fw-egress@4 (fixed → 5): L2 seed 3003 (viol-smtp-irc-dns).
+- fw-segment@4 (fixed → 5): L2 seed 1001 (place-app).
+
+### Vulnerability management
+- vuln-cvss@4: L2 seed 1001 (adv-nu); every base score in Exhibit B recomputed by hand.
+- vuln-triage@4: L3 seed 2002 (mixed-scanners); priority order and the three distractor scores (9.3, 9.8, 9.9) recomputed by hand.
+- vuln-controls@1 (fixed → 2): L2 seed 3003 (web-2).
+- vuln-cred@5 (fixed → 6): L2 seed 1001 (fp-2-loc-1).
+
+### Phishing
+- phish-headers@7 (fixed → 8): L2 seed 1001 (spf-fail).
+- phish-url@5 (fixed → 6): L2 seed 2002 (tech-subdomain-typo-redirect).
+
+### Windows and EDR
+- win-proc@5: L2 seed 1001 (dump).
+
+### Malware
+- mal-static@4 (fixed → 5): L2 seed 2002 (docx-plain).
+
+### SIEM
+- siem-dns@4 (fixed → 5): L2 seed 3003 (cname-b32).
+
+### Recon
+- recon-scan@4 (fixed → 5): L2 seed 1001 (horizontal-internal).
+
+### Web
+- web-attacks@4: L2 seed 3003 (traversal-success).
+
+Pass A total: 22 rendered PBQs across 20 templates (the brief's target was about 100), plus aggregate option reviews for
+the IR and Threat Intel templates. Templates that were not rendered still had automated checks (below), and several were
+changed through findings from those checks: siem-beacon, siem-auth, recon-nmap, recon-surface, mal-ransom (wording) and
+web-idor.
+
 ## Pass B
 
+Not run as a separate pass. Every Pass A PBQ was rendered in full (exhibits, tasks, key, every per-option explanation,
+hints, takeaway and walkthrough), and the Pass B checks were applied to those renders as they were read: explanation
+accuracy and absolute claims (mal-static), hints (intel-attack, phish-headers, siem-dns), realism (recon-scan,
+vuln-controls), giveaways (intel-feed) and terminology. The difficulty-fit notes are in `docs/pbq-difficulty-report.md`.
+The objectives PDF (`docs/cs0-003-objectives.pdf`) was not opened in this session, so no objective-scope check was made.
+
+## Mechanical coverage (every template, variant and level)
+
+`npm run audit:pbq:deep`: 1,000 seeds × 3 levels × 31 templates, every valid Mixed chain × 3 levels × 200 seeds, and
+mutation testing on 100 seeds × 3 levels per template. Results are in `docs/pbq-audit-deep.md`.
+
 ## Not manually reviewed
+
+No seed was rendered and read for these templates (at any level or variant):
+
+- Phishing: phish-attach@5 (all tech-* variants)
+- Windows and EDR: win-ps@4 (task, runkey); win-service@5 (dir-0, dir-1, dir-2)
+- Malware: malware-sandbox@4 (ransomware, rat, downloader, infostealer); mal-ransom@5 (ext-*)
+- SIEM: siem-auth@5 (all four variants); siem-beacon@5 (iv-*)
+- Recon: recon-nmap@5 (with-mail, no-mail, mixed-output); recon-surface@5 (takeover-*)
+- Web: web-remed@4 (vendor-*); web-idor@4 (n-*)
+
+These variants and levels of reviewed templates were not rendered:
+
+- L1 and L3 of every template except ir-p0 (L1 seed 19, L3 seed 1001) and vuln-triage (L3 seed 2002)
+- ir-p0 break-unsigned; ir-cloud far-singapore, far-saopaulo, far-lagos, far-mumbai; ir-metrics fp-1, fp-3, mixed-zones
+- intel-attack ransom; intel-feed tlp-amber+strict, tlp-amber, tlp-green, tlp-clear
+- fw-rules outage; fw-egress (all except viol-smtp-irc-dns); fw-segment place-web, place-db
+- vuln-cvss (all except adv-nu); vuln-triage kev-exposed, no-kev; vuln-controls vpn-*, ransom-*; vuln-cred (all except fp-2-loc-1)
+- phish-headers unaligned; phish-url (other technique sets)
+- win-proc masq, webshell; mal-static (all except docx-plain); siem-dns (all except cname-b32)
+- recon-scan vertical-*, horizontal-external; web-attacks traversal-failed
+- Every Mixed chain (mechanical checks only)

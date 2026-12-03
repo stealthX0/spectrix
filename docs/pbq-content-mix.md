@@ -24,14 +24,14 @@ Keyword-based classification, so treat the numbers as approximate.
 
 | Industry keyword | PBQs |
 |---|---|
-| health | 815 |
-| (not stated) | 790 |
+| health | 808 |
+| (not stated) | 805 |
 | retail | 787 |
 | manufactur | 723 |
-| credit union | 692 |
+| credit union | 676 |
 | software | 592 |
 | university | 573 |
-| county | 528 |
+| county | 536 |
 | media | 43 |
 | bank | 19 |
 | finance | 9 |
