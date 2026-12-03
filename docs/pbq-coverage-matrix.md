@@ -71,7 +71,7 @@ recall questions (N), or partly (~).
 | 1.3 | Programming/scripting: JSON, XML, Python, shell script | P | terminal tasks (siem-dns count, web-idor count: shell-style pipelines) | Y |
 | 1.3 | Programming/scripting: PowerShell | C | win-ps exec | Y |
 | 1.3 | Programming/scripting: regular expressions | C | siem-dns regex | Y |
-| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | C | intel-actor actors/motive/capability | Y |
+| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | P | intel-actor actors/motive/capability (no APT, supply chain or unintentional insider) | Y |
 | 1.4 | TTP | C | intel-attack tactic/technique, intel-actor detect | Y |
 | 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age) | Y |
 | 1.4 | Collection methods and sources (open/closed source, ISACs, internal, CERT/CSIRT, deep/dark web) | C | intel-feed sources | ~ |
@@ -184,20 +184,23 @@ partial credit. CompTIA picks knowledge-based or performance-based items per obj
 | Aspect | CompTIA (public) | This lab | Difference |
 |---|---|---|---|
 | Form | Simulated tool or environment | Simulated exhibits (logs, scans, headers, rule tables, diagrams, terminal transcript) with selection, ordering, matching, hotspot and dropdown tasks | Close in spirit. The lab mostly asks the candidate to read and decide; it rarely asks them to operate a tool (e.g. edit a rule). |
-| Several valid paths | Allowed; scoring handles different approaches | One keyed answer set per task; ambiguous tasks are removed by the solver and guard rather than accepted multiple ways | Stricter than CompTIA's description. |
+| Several valid paths | Allowed; scoring handles different approaches | One keyed answer set per task; where several answers are right the task asks for a defined correct set ("select all that apply") or the exhibit states the governing policy | Stricter than CompTIA's description, by decision (see below). |
 | Partial credit | Yes | Per-task points across a PBQ; multi-select, dropdown and ordering tasks score per item | Similar. |
 | Skip and return; work saved | Yes | Navigator, flags, drafts that survive a refresh | Matches. |
-| Reset | A reset button covers the whole item | Reset per task (with confirmation) | Finer-grained; no whole-PBQ reset. |
+| Reset | A reset button covers the whole item | Reset per task, and "Reset PBQ" for the whole item, both with confirmation | Matches, plus per-task reset. |
 | Mix with multiple choice | The exam mixes both | PBQ-style only, stated on the help page | Deliberate scope. |
 | Timing | The objectives give 165 minutes for the whole exam (D-2) | No timers by design | Deliberate; the lab does not state a per-PBQ time. |
 
-Proposals (not implemented in this audit):
+Decisions (3 December 2026, after the Phase E review):
 
-1. Add a few "operate the tool" tasks within existing templates: for example, edit one firewall rule row (action,
-   source, port) and let the existing rule simulator score the resulting behaviour rather than a fixed answer. This
-   naturally accepts several correct configurations, as CompTIA describes.
-2. Where two answers are equally defensible (the B3 convention items), consider accepting both and explaining the
-   trade-off, instead of reworking the task until only one is defensible.
+1. Operate-the-tool tasks (for example filtering or grepping a log in a simulated terminal, or editing one firewall
+   rule row scored by the rule simulator) are in the backlog (`docs/pbq-build-log.md`), not implemented yet.
+2. Two defensible answers are not accepted. A task that could be read two ways is given a defined correct set or a
+   stated policy instead (vuln-controls v4, vuln-triage v5).
+3. Whole-PBQ reset with confirmation is implemented ("Reset PBQ" in the run bar).
+
+Objective 1.4 gap: intel-actor uses nation-state, organized crime, hacktivist, intentional insider and script kiddie.
+APT, supply chain and unintentional insider are listed in the objectives but not exercised (ledger E-b).
 3. A whole-PBQ "Reset all tasks" control next to the per-task reset, matching the simulation reset CompTIA describes.
 4. Keep the help page free of exam numbers the lab does not need. If any are added later, cite the objectives PDF
    (D-2), not memory.

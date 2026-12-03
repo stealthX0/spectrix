@@ -1,5 +1,6 @@
 /**
- * Threat intel 3: threat actors. Classify incident summaries by actor type and motivation, rank typical capability,
+ * Threat intel 3: threat actors. Classify incident summaries by actor type and motivation, rank the incidents by the
+ * capability they show using the tiers stated in Exhibit C (a team convention, not an official ranking),
  * pick insider-risk indicators from user activity (documented activity is the false-positive pool), and choose a hunt
  * hypothesis and a detection that survives infrastructure changes.
  */
@@ -29,6 +30,14 @@ const INCIDENTS: { actor: Actor; motive: Motive | null; text: string }[] = [
   { actor: 'unskilled', motive: null, text: 'A public proof-of-concept was run unchanged against the VPN, with the tool’s default user agent; every attempt failed on a patched system.' },
 ];
 const CAPABILITY: Actor[] = ['unskilled', 'hacktivist', 'crime', 'nation'];
+/** Capability tiers stated in Exhibit C: observable behaviour, not reputation, places an incident (convention). */
+const TIERS = [
+  'Tier 1: runs public tools or proof-of-concept code unchanged, and does not adapt when it fails.',
+  'Tier 2: simple, visible attacks for publicity: defacement, denial-of-service claims, dumps of easily reached data.',
+  'Tier 3: an organized operation run for profit: ransomware with a leak site, or payment fraud through mule accounts.',
+  'Tier 4: custom tooling never seen before, and long, quiet access aimed at strategic information.',
+  'Insider incidents are rated by the access they abuse, not by tooling, and get no tier.',
+];
 
 type Sig = 'outside-role' | 'bulk-resign' | 'dlp-off' | 'personal-mail' | 'usb';
 type Decoy = 'quarter-end' | 'hr-files' | 'backup';
@@ -61,6 +70,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
   const inc = fa.incidents.map((i) => INCIDENTS[i]);
   const A = { id: 'A', kind: 'report' as const, title: 'Incident summaries from the sector sharing group', source: 'ISAC quarterly digest', lines: inc.map((x, i) => `I-${i + 1}: ${x.text}`) };
+  const C = { id: 'C', kind: 'report' as const, title: 'Capability tiers used in threat briefings', source: 'Threat intelligence team standard', lines: TIERS };
   interface Row { t: number; user: string; role: string; act: string; ok: string; site: 'HQ' | 'Branch'; kind: string }
   const roles: Record<Sig, string> = { 'outside-role': 'Warehouse supervisor', 'bulk-resign': 'Design engineer', 'dlp-off': 'Sales manager', 'personal-mail': 'Account executive', usb: 'Lab technician' };
   // Every decoy offered as an option is in Exhibit B (an option nobody did could be eliminated without analysis).
@@ -109,14 +119,17 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Does the activity fit the person’s role?', 'Is there an approval or business reason in the last column?'],
     evidence: [ev('B', bL((x) => fa.sigs.includes(x.kind as Sig)))], plausible: [`d-${fa.decoys[0]}`] }, o));
 
-  tasks.push(ordering({ ...tag, id: 'capability', exhibitRefs: ['A'], concept: 'threat-actors', prompt: 'Order these actor types by typical capability and resources, lowest first.',
-    items: CAPABILITY.map((a, i) => ({ id: `c-${a}`, text: ACTOR_TEXT[a], why: `Position ${i + 1}: ${['uses public tools with little skill', 'often relies on simple attacks such as defacement and DDoS', 'well funded, with specialist tools and services', 'state resources, bespoke tools and long-term operations'][i]}.` })),
-    correctOrder: CAPABILITY.map((a) => `c-${a}`),
-    reason: 'Script kiddies run what they find; hacktivists usually use simple, visible attacks (capable groups exist, but this is the typical case); organized crime is well resourced; nation-states have the most resources and patience.',
-    takeaway: 'Typically: script kiddie < hacktivist < organized crime < nation-state.',
-    hints: ['Who writes their own tools?', 'Who runs public exploits unchanged?'],
-    // Only the incidents of actor types being ordered (an insider incident says nothing about this ranking).
-    evidence: [ev('A', inc.flatMap((x, i) => (CAPABILITY.includes(x.actor) ? [i + 1] : [])))] }, o));
+  // Rank the incidents (not actor types in general) by the tiers stated in Exhibit C; insider incidents get no tier.
+  const tiered = inc.map((x, i) => ({ x, i })).filter(({ x }) => CAPABILITY.includes(x.actor)).sort((a, b) => CAPABILITY.indexOf(a.x.actor) - CAPABILITY.indexOf(b.x.actor));
+  const tierOf = (a: Actor) => CAPABILITY.indexOf(a) + 1;
+  const tierWhy: Record<Actor, string> = { unskilled: 'a public proof-of-concept run unchanged that failed', hacktivist: 'a simple, visible attack for publicity', crime: 'an organized operation for profit', nation: 'custom tooling and long, quiet access', insider: '' };
+  tasks.push(ordering({ ...tag, id: 'capability', exhibitRefs: ['A', 'C'], concept: 'threat-actors', prompt: `Using the tiers in Exhibit C, order these incidents by the capability they show, lowest first.`,
+    items: tiered.map(({ x, i }) => ({ id: `c-${x.actor}`, text: `I-${i + 1}`, why: `I-${i + 1} is Tier ${tierOf(x.actor)}: ${tierWhy[x.actor]}.` })),
+    correctOrder: tiered.map(({ x }) => `c-${x.actor}`),
+    reason: `Place each incident by the behaviour Exhibit C describes: ${tiered.map(({ x, i }) => `I-${i + 1} Tier ${tierOf(x.actor)}`).join(', ')}. The tiers are this team’s convention for briefings; the exam objectives list actor types without ranking them, and capable groups exist in every type.`,
+    takeaway: 'Rate an incident by the capability it shows, against a stated scale.',
+    hints: ['Match each incident to the behaviour in one tier.', 'Custom tools and months of quiet access are the top tier.'],
+    evidence: [ev('A', tiered.map(({ i }) => i + 1)), ev('C', [...new Set(tiered.map(({ x }) => tierOf(x.actor)))].sort((a, b) => a - b))] }, o));
 
   // Hunt and detection questions rest on the intel quoted in the prompt, not on a line of the exhibits.
   tasks.push(single({ ...tag, id: 'hunt', exhibitRefs: ['A'], concept: 'threat-hunting', prompt: `Intel says ${fa.group} creates scheduled tasks named like updaters that launch HTTPS beacons. Which is the best hunt hypothesis?`,
@@ -148,7 +161,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     templateId: 'intel-actor', title: ph.pick(['Threat actor profiling', 'Who is behind it?', 'Actors, motives and insider risk', 'Sector threat briefing review']),
     intro: ph.pick(['The sector sharing group published its quarterly incident digest.', 'Leadership asked which kinds of attackers the company should worry about.', 'User behaviour analytics flagged several staff this week.', 'You are preparing a threat briefing and a hunt plan.']),
     context: ph.pick([`${fa.org} belongs to a sector ISAC that shares incident summaries.`, `${fa.org} recently announced layoffs in two departments.`, `${fa.org} has staff at a head office and a branch in another time zone.`]),
-    variant: `set-${inc.map((x) => x.actor[0]).join('')}`, artifacts: [A, B], tasks,
+    variant: `set-${inc.map((x) => x.actor[0]).join('')}`, artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: 'For each incident, note what the actor took, demanded or claimed, and how capable they looked.', evidenceRefs: [ev('A', inc.map((_, i) => i + 1))] },
       { text: 'In Exhibit B, rule out activity that the role or an approval explains.', evidenceRefs: [ev('B', bL((x) => x.ok !== '-'))] },
@@ -172,9 +185,12 @@ const MOTIVE_CUES: [RegExp, string][] = [
   [/disciplinary meeting/, 'Revenge or grievance'], [/bid documents|was read for a year/, 'Espionage'], [/slogan|statement opposing/, 'Ideology or a cause'],
   [/demanded payment|bank details|mule accounts/, 'Financial gain'],
 ];
+const TIER_CUES: [RegExp, number][] = [
+  [/proof-of-concept was run unchanged/, 1], [/defaced|statement opposing|paste site/, 2], [/leak site|mule accounts/, 3], [/custom implant|bespoke/, 4],
+];
 const PAIN: [RegExp, number][] = [[/scheduled task|process that|behaviour/i, 5], [/domain/i, 2], [/address|\bIP\b/i, 1], [/hash/i, 0]];
 function solve(seg: SolverView): SolverResult {
-  const [A, B] = seg.artifacts;
+  const [A, B, C] = seg.artifacts;
   const problems: string[] = [];
   const summary = (label: string) => A.lines.find((l) => l.startsWith(`${label}: `)) ?? '';
   const cue = (table: [RegExp, string][], s: string) => { const hit = table.find(([re]) => re.test(s))?.[1]; if (!hit) problems.push(`no cue in: ${s}`); return hit ?? ''; };
@@ -185,7 +201,13 @@ function solve(seg: SolverView): SolverResult {
   const mo = t('motive'); if (mo) keys.motive = { ids: [choiceByLabel(mo, cue(MOTIVE_CUES, summary(/I-\d+/.exec(mo.prompt)![0])))!] };
   // Insider indicators: flagged activity with no approval or business context.
   const ins = t('insider'); if (ins) keys.insider = { ids: ins.options.filter((op) => rows.some((x) => x.act === op.text && x.ok === '-')).map((op) => op.id) };
-  const ca = t('capability'); if (ca) keys.capability = { ids: [...ca.options].sort((a, b) => CAPABILITY.findIndex((x) => ACTOR_TEXT[x] === a.text) - CAPABILITY.findIndex((x) => ACTOR_TEXT[x] === b.text)).map((op) => op.id) };
+  const ca = t('capability');
+  if (ca) {
+    // Tier from Exhibit C's stated criteria, matched against each incident's summary.
+    if (!C || !TIERS.every((l) => C.lines.includes(l))) problems.push('capability: Exhibit C does not state the tiers');
+    const tier = (label: string) => { const s = summary(label); const hit = TIER_CUES.find(([re]) => re.test(s))?.[1]; if (!hit) problems.push(`capability: no tier for ${label}`); return hit ?? 0; };
+    keys.capability = { ids: [...ca.options].sort((a, b) => tier(a.text) - tier(b.text)).map((op) => op.id) };
+  }
   // A hypothesis is a testable statement: not a response (block/disable), not reliance on alerts, not a vague possibility.
   const hu = t('hunt'); if (hu) keys.hunt = { ids: hu.options.filter((op) => !/^(Block|Disable)\b|alert on its own|may already be/.test(op.text)).map((op) => op.id) };
   const de = t('detect');
@@ -194,7 +216,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const actors: PbqTemplate<Facts> = {
-  id: 'intel-actor', version: 5, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
+  id: 'intel-actor', version: 6, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
   concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'],
   variants: ['set-<initials of the four actor types shown>'], provides: [], accepts: [],
   drawFacts, build, solve,

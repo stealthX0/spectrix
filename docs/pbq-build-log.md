@@ -722,3 +722,50 @@ used, per the brief). B-46 is also confirmed in the official Apache and nginx do
 help.comptia.org and techcommunity.microsoft.com still refuse automated requests at the site itself; no workaround was
 used. Ledger now: 64 verified, 1 partly verified, 4 corrected, 1 removed, 3 unverified (not in official wording), 1
 unverified (source unavailable, D-7). No template output changed, so no version bumps.
+
+### Decisions on Phase E review items (3 December 2026)
+
+The reviewer decided the five Phase E judgement calls and the three D3 proposals. Each change below has a suite in
+`tests/pbq-audit2.test.ts`; goldens were regenerated with `npx tsx scripts/pbq-golden.ts --template <id>`.
+
+| Id | Template | Version | Severity | Change |
+|---|---|---|---|---|
+| E-10 | web-remed | 4→5 | high | A SQL injection whose probe drew the WAF block page was keyed as a false positive. It is now keyed "unconfirmed: retest with the scanner allow-listed" (a WAF is a compensating control, not a fix). The WAF row is drawn on about half the seeds, has its own anchored task, is offered but not keyed in the false-positive task, and is excluded from "fix first". |
+| E-11 | vuln-controls | 3→4 | high | The detection-gap task is now "select all that apply" with a defined correct set: every detective control that watches the incident's gap. Incident texts were sharpened so each gap is explicit (VPN: hundreds of failed sign-ins an hour; web: outdated plugin; ransomware: the user's own access over file shares), and options that could also be defended (account lockout for VPN, training for ransomware) are never offered. The solver keys the set independently and flags any excluded control. |
+| E-12 | vuln-triage | 4→5 | medium | Exhibit C states the remediation priority policy, varied across seeds: exposure-first, criticality-first or known-exploited-first (about a third each). Draws where the policy would rank a local-only, non-exploited finding above a higher-scoring remote one, an isolated finding above a higher-scoring internet-facing one, or a score below 4 above a 9+, are rejected, so a local vulnerability never beats a remote CVSS 10.0 without evidence. `priorityScore` takes the policy (`shared/pbq/rules/vuln.ts`); exposure-first keeps the old order. |
+| E-13 | win-service | 6→7 | medium | The signals task asks what sets the rogue service apart from the approved ones. Only distinguishing evidence is keyed (no approved change; installed minutes after an RDP logon); "unsigned" and "outside Program Files/System32" are keyed only when no approved service shares them. Nothing relies on ProgramData being user-writable, which no Microsoft documentation confirmed (ledger E-a). |
+| E-14 | intel-actor | 5→6 | medium | The capability task now orders the incidents shown by five tiers stated in Exhibit C, tagged as a team convention (the objectives do not rank actor types). The categories match CS0-003 1.4 (ledger E-b); APT, supply chain and unintentional insider are a coverage gap. |
+| D3-1 | UI | n/a | low | Whole-PBQ reset: a "Reset PBQ" button in the run bar opens a danger confirmation; it clears answers, confidence and flags, keeps hints, marks and scratch, and does nothing after submit (`reset-all` in `shared/pbq/state.ts`). Test in `tests/pbq-storage.test.ts`. |
+
+Test changed: the E-5 test in `tests/pbq-audit2.test.ts` asserted a single keyed detector. It was rewritten (not
+dropped) for the multi-select design: it finds the ransomware incident by its new text and requires every keyed option to
+watch the incident's gap. The old assertion no longer matched the decided task type.
+
+D3 decisions recorded:
+- Backlog: operate-the-tool tasks, such as filtering or grepping a log in a simulated terminal and answering from the
+  result, or editing one firewall rule row scored by the rule simulator.
+- Principle: never accept two defensible answers. Where a task could be read two ways, use a defined correct set
+  ("select all that apply") or state the governing policy in the exhibit, as E-11 and E-12 do.
+- Implemented: whole-PBQ reset with confirmation (D3-1).
+
+Backlog added with these decisions:
+- Operate-the-tool tasks (filter or grep a log in a simulated terminal; edit a firewall rule row scored by the
+  simulator). Medium, open.
+- Evidence references in web-remed's owasp and interim tasks are not tied to the cited row by any check, so a mutant
+  that moves them to another row of Exhibit A is missed (4 of the 10 load-bearing mutation misses below). Low, open.
+
+Results after these decisions (3 December 2026):
+- Template versions changed: web-remed 4→5, vuln-controls 3→4, vuln-triage 4→5, win-service 6→7, intel-actor 5→6.
+  Golden snapshots regenerated for each; `selfCheck` over seeds 1 to 300 at L1, L2 and L3 reports no problems for any of the five.
+- `npm run typecheck` clean. `npm test`: 2683 tests, 2679 pass, 0 fail, 4 todo (`tests/pbq-audit2.test.ts` now has
+  13 suites, E-10 to E-14 added; the reset test is in `tests/pbq-storage.test.ts`).
+- Mutation (`--seeds 10`): load-bearing 1994/2004 (99.5%), every kind at or above the 95% gate (evidence 96.8%, line
+  98.6%, the rest 100%); raw 3959/5275 (75.1%). Misses rose from 7 to 10, all references moved within one exhibit
+  (vuln-cvss, fw-rules, web-remed); see the backlog item above.
+- `npm run audit:pbq:deep`: running at commit time; result recorded in the next commit.
+- `npm run build` succeeds (PbqPage 66.7 KB gzip).
+- Browser check of the whole-PBQ reset: `docs/pbq-ui-verification.md`.
+- Ledger: B-15 resolved (criteria stated in the exhibit); new rows E-a (ProgramData default ACL, unverified: only a
+  Microsoft Q&A community thread was found, consistent with the claim; no key depends on it) and E-b (CS0-003 1.4 actor
+  categories, verified; APT, supply chain and unintentional insider are a coverage gap).
+

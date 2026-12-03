@@ -13,17 +13,24 @@ import { classifyInterim } from '../../rules/vuln';
 import { choiceByLabel } from '../../solverView';
 import { table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
-import { ev, rowsTask, single } from '../helpers';
+import { ev, multi, rowsTask, single } from '../helpers';
 
 const ORGS = ['Pinecrest University', 'Calder Freight', 'Meridian Retail Group', 'Larkspur County Services', 'Northwind Health', 'Harbor Credit Union'];
 const INCIDENTS = [
-  { kind: 'vpn', text: 'password guessing against the VPN went unnoticed for two days before an account was taken over', gap: 'the password guessing against the VPN' },
-  { kind: 'web', text: 'an attacker exploited an outdated plugin on the public web server and changed site files', gap: 'the exploit and the changed site files' },
-  { kind: 'ransom', text: 'ransomware encrypted two file servers after a user ran a malicious attachment', gap: 'the encryption on the file servers' },
+  // Each incident's wording fixes which detectors would have seen it (GAP_DETECTORS): hundreds of failures an hour trip
+  // a ten-in-five-minutes alert and show in a morning log review; a known plugin exploit matches IDS signatures and the
+  // changed files trip FIM; ransomware run with the user's own rights over normal shares involves no exploit, so only
+  // the mass-encryption alert sees it.
+  { kind: 'vpn', text: 'password guessing against the VPN (hundreds of failed sign-ins an hour) went unnoticed for two days before an account was taken over', gap: 'the password guessing against the VPN' },
+  { kind: 'web', text: 'an attacker exploited a known flaw in an outdated plugin on the public web server and changed site files', gap: 'the exploit and the changed site files' },
+  { kind: 'ransom', text: 'a user ran a malicious attachment and the ransomware, using that user’s own access over normal file shares, encrypted two file servers', gap: 'the encryption on the file servers' },
 ] as const;
+/** Controls left out of the gap task's options per incident: they arguably surface the activity indirectly (lockouts
+ * reach the help desk; trained users report attachments), so they would make a second answer set defensible. */
+const GAP_EXCLUDE: Record<keyof typeof GAP_DETECTORS, readonly string[]> = { vpn: ['lockout'], web: [], ransom: ['training'] };
 /** Solver side: incident kind from the scenario wording. */
 const incidentKind = (intro: string): keyof typeof GAP_DETECTORS | undefined =>
-  /password guessing against the VPN/.test(intro) ? 'vpn' : /outdated plugin on the public web server/.test(intro) ? 'web' : /ransomware encrypted/.test(intro) ? 'ransom' : undefined;
+  /password guessing against the VPN/.test(intro) ? 'vpn' : /outdated plugin on the public web server/.test(intro) ? 'web' : /encrypted two file servers/.test(intro) ? 'ransom' : undefined;
 const FN: ControlFunction[] = ['preventative', 'detective', 'corrective', 'compensating'];
 const TY: ControlType[] = ['managerial', 'operational', 'technical'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -141,19 +148,23 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which option reduces the risk now?', 'Which options only change paperwork?'],
     evidence: [ev('C', [1, 2, 3])], plausible: ['ia-wait'] }, o));
 
-  // Detection gap: the incident went unnoticed. Exactly one detective control among the options, and it is one that
-  // watches the activity that went unnoticed (GAP_DETECTORS), not just any detective control.
-  const detective = fa.controls.find((c) => GAP_DETECTORS[fa.inc.kind].includes(c.key))!;
-  const nonDetective = fa.controls.filter((c) => c.fn && c.fn !== 'detective').slice(0, 3);
-  const others = nonDetective.length === 3 ? nonDetective : [...nonDetective, ...fa.controls.filter((c) => !c.fn && !nonDetective.includes(c))].slice(0, 3);
-  tasks.push(single({ ...tag, id: 'gap', exhibitRefs: ['A'], concept: 'control-types', rules: ['CT-2'],
-    prompt: `The ${fa.incId} review found that ${fa.inc.gap} went unnoticed until much later. Which control in Exhibit A addresses that gap?`,
-    options: [detective, ...others].map((c) => ({ id: `g-${c.key}`, text: `${ids[fa.controls.indexOf(c)]} – ${c.text}`, why: c === detective ? `Correct: ${ids[fa.controls.indexOf(c)]} is a detective control that watches this activity, so it would make it visible to the team.` : `${ids[fa.controls.indexOf(c)]} is ${c.fn ?? c.type}: ${c.fn ? FN_WHY[c.fn] : TY_WHY[c.type!]}; it does not make activity visible.` })),
-    correct: `g-${detective.key}`,
-    reason: 'A gap in noticing activity is a detection gap; only a detective control (an alert, monitoring or a log review) that watches that activity closes it. Preventative controls reduce how often it happens but do not tell anyone when it does.',
-    takeaway: 'A "nobody noticed" finding needs a detective control.',
-    hints: ['Which control would make someone aware of the activity?', 'Stopping something is not the same as noticing it.'],
-    evidence: [ev('A', [aLine(detective)])], plausible: others.filter((c) => c.fn === 'preventative').slice(0, 1).map((c) => `g-${c.key}`) }, o));
+  // Detection gap: the incident went unnoticed. A defined correct set (select all that apply): every control in
+  // Exhibit A that watches the activity that went unnoticed (GAP_DETECTORS). Every other detective control in Exhibit A
+  // is offered too, so "any detective control" is not enough; non-detective controls fill the rest.
+  const watchers = fa.controls.filter((c) => GAP_DETECTORS[fa.inc.kind].includes(c.key));
+  const otherDet = fa.controls.filter((c) => c.fn === 'detective' && !watchers.includes(c));
+  const fillers = fa.controls.filter((c) => c.fn !== 'detective' && !GAP_EXCLUDE[fa.inc.kind].includes(c.key));
+  const gapOpts = [...watchers, ...otherDet, ...fillers.filter((c) => c.fn).concat(fillers.filter((c) => !c.fn))].slice(0, 6);
+  const notWatch: Record<string, string> = { siem: 'it alerts on failed sign-ins, which this incident did not involve', logreview: 'it covers VPN logs, which this incident does not appear in', fim: 'it watches the web servers, not where this activity happened', ids: 'it matches known exploit signatures, and no exploit was involved here', edr: 'it alerts on mass file encryption, which this incident did not involve' };
+  const cid = (c: ControlDef) => ids[fa.controls.indexOf(c)];
+  tasks.push(multi({ ...tag, id: 'gap', exhibitRefs: ['A'], concept: 'control-types', rules: ['CT-2'], announceCount: false,
+    prompt: `The ${fa.incId} review found that ${fa.inc.gap} went unnoticed until much later. Which controls in Exhibit A would have made that activity visible to the team? Select all that apply.`,
+    options: gapOpts.map((c) => ({ id: `g-${c.key}`, text: `${cid(c)} – ${c.text}`, why: watchers.includes(c) ? `Correct: ${cid(c)} is a detective control that watches this activity, so it would have made it visible.` : c.fn === 'detective' ? `${cid(c)} is detective, but ${notWatch[c.key]}.` : `${cid(c)} is ${c.fn ?? c.type}: ${c.fn ? FN_WHY[c.fn] : TY_WHY[c.type!]}; it does not make activity visible.` })),
+    correct: watchers.map((c) => `g-${c.key}`),
+    reason: `A gap in noticing activity is a detection gap; it is closed by detective controls (an alert, monitoring or a log review) that watch that activity: here ${watchers.map(cid).join(' and ')}. A detective control that watches something else would still have missed it, and preventative controls reduce how often it happens but do not tell anyone when it does.`,
+    takeaway: 'A "nobody noticed" finding needs a detective control that watches that activity.',
+    hints: ['Which controls would make someone aware of this activity?', 'Detective is not enough: does it watch where this happened?'],
+    evidence: [ev('A', watchers.map(aLine))], plausible: otherDet.slice(0, 1).map((c) => `g-${c.key}`) }, o));
 
   // How the interim isolation from Exhibit C is classified: the stated rule CT-1 decides between compensating and
   // preventative (it also blocks).
@@ -229,10 +240,13 @@ function solve(seg: SolverView): SolverResult {
   const gp = t('gap');
   if (gp) {
     const kind = incidentKind(seg.intro);
-    const det = gp.options.filter((op) => label(op.text)?.fn === 'detective');
-    if (det.length !== 1) problems.push(`gap: ${det.length} detective options`);
-    else if (!kind || !GAP_DETECTORS[kind].includes(label(det[0].text)!.key)) problems.push('gap: the detective option does not watch the unnoticed activity');
-    else keys.gap = { ids: [det[0].id] };
+    if (!kind) problems.push('gap: cannot read the incident');
+    else {
+      const ids = gp.options.filter((op) => GAP_DETECTORS[kind].includes(label(op.text)?.key ?? '')).map((op) => op.id);
+      if (!ids.length) problems.push('gap: no option watches the unnoticed activity');
+      if (gp.options.some((op) => GAP_EXCLUDE[kind].includes(label(op.text)?.key ?? ''))) problems.push('gap: an indirectly defensible control is offered');
+      keys.gap = { ids };
+    }
   }
   const nf = t('interimfn');
   if (nf) {
@@ -245,7 +259,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const controls: PbqTemplate<Facts> = {
-  id: 'vuln-controls', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
+  id: 'vuln-controls', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
   concepts: ['control-types', 'risk-responses', 'compensating-control'],
   variants: ['vpn-<n>', 'web-<n>', 'ransom-<n>'], provides: [], accepts: [],
   drawFacts, build, solve,

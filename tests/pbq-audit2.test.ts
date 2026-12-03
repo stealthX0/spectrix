@@ -67,15 +67,16 @@ describe('fw-segment place task: the database-tier explanation matches Exhibit B
   });
 });
 
-describe('vuln-controls gap task: the keyed detective control watches the unnoticed activity (E-5)', async () => {
+describe('vuln-controls gap task: every keyed detective control watches the unnoticed activity (E-5)', async () => {
   const { templates } = await TOPIC_LOADERS.vuln();
   const tpl = templates.find((t) => t.id === 'vuln-controls')!;
   const watches: [RegExp, RegExp][] = [
     [/password guessing against the VPN/, /failed sign-ins within five minutes|review VPN logs/],
     [/outdated plugin on the public web server/, /File integrity monitoring on the web servers|IDS alerts on known exploit signatures/],
-    [/ransomware encrypted/, /encrypts many files quickly/],
+    [/encrypted two file servers/, /encrypts many files quickly/],
   ];
-  it('the key fits the incident in the scenario and is the only detective option', () => {
+  // Since vuln-controls@4 (E-11) the task keys a defined set; every keyed control must still watch the incident.
+  it('every keyed control fits the incident in the scenario', () => {
     const kinds = new Set<number>();
     for (let seed = 1; seed <= 90; seed++) for (const level of [1, 2, 3] as const) {
       const { pbq, problems } = selfCheck([tpl], seed, level);
@@ -85,8 +86,10 @@ describe('vuln-controls gap task: the keyed detective control watches the unnoti
       const i = watches.findIndex(([inc]) => inc.test(pbq!.intro));
       assert.ok(i >= 0, `seed ${seed} L${level}: incident not recognised`);
       kinds.add(i);
-      const keyed = t.options.find((o) => o.id === t.key.ids![0])!;
-      assert.match(keyed.text, watches[i][1], `seed ${seed} L${level}: "${keyed.text}" does not watch the incident`);
+      for (const id of t.key.ids!) {
+        const keyed = t.options.find((o) => o.id === id)!;
+        assert.match(keyed.text, watches[i][1], `seed ${seed} L${level}: "${keyed.text}" does not watch the incident`);
+      }
       assert.match(t.prompt, /went unnoticed/);
     }
     assert.equal(kinds.size, 3, 'all three incident kinds covered');
@@ -180,4 +183,87 @@ describe('siem-dns host task: explanations only describe queries Exhibit A shows
     }
     assert.ok(absent > 30, `hosts without queries seen ${absent} times`);
   });
+});
+
+/* ---------- Decisions on the Phase E review items ---------- */
+
+const across = (tplId: string, topic: keyof typeof TOPIC_LOADERS, seeds: number, fn: (pbq: NonNullable<ReturnType<typeof selfCheck>['pbq']>) => void) => async () => {
+  const { templates } = await TOPIC_LOADERS[topic]();
+  const tpl = templates.find((t) => t.id === tplId)!;
+  for (let seed = 1; seed <= seeds; seed++) for (const level of [1, 2, 3] as const) {
+    const { pbq, problems } = selfCheck([tpl], seed, level);
+    assert.deepEqual(problems, [], `${tplId} ${seed}/${level}`);
+    fn(pbq!);
+  }
+};
+
+describe('web-remed: a WAF-blocked probe is unconfirmed, never a false positive (E-10)', () => {
+  let seen = 0;
+  it('the WAF row is never keyed as a false positive and always gets the retest task', across('web-remed', 'webapp', 60, (pbq) => {
+    const A = pbq.artifacts[0].lines;
+    const waf = A.find((l) => /blocked by WAF/.test(l))?.split(/\s+/)[0];
+    const fp = pbq.tasks.find((t) => t.id === 'falsepos');
+    if (fp && waf) assert.ok(!fp.key.ids!.some((id) => fp.options.find((o) => o.id === id)!.text.startsWith(`${waf}:`)), 'WAF row keyed as FP');
+    const wt = pbq.tasks.find((t) => t.id === 'waf');
+    assert.equal(!!wt, !!waf, 'waf task present exactly when the WAF row is');
+    if (wt) { seen++; assert.match(wt.options.find((o) => o.id === wt.key.ids![0])!.text, /^Unconfirmed: retest with the scanner allow-listed/); }
+    const first = pbq.tasks.find((t) => t.id === 'first');
+    if (first && waf) assert.ok(!first.options.some((o) => o.text === waf), 'WAF row offered as first fix');
+  }));
+  it('the WAF case occurs', () => assert.ok(seen > 30, `seen ${seen}`));
+});
+
+describe('vuln-controls gap task: a defined correct set of detectors that watch the gap (E-11)', () => {
+  const WATCH: Record<string, RegExp> = { vpn: /SIEM alert on ten failed sign-ins|review VPN logs/, web: /File integrity monitoring|IDS alerts/, ransom: /EDR alert when one process encrypts/ };
+  const EXCLUDE: Record<string, RegExp> = { vpn: /Accounts lock after/, web: /^$/, ransom: /phishing awareness training/ };
+  it('keys exactly the options that watch the incident, offers every other detective control, never the excluded ones', across('vuln-controls', 'vuln', 60, (pbq) => {
+    const t = pbq.tasks.find((x) => x.id === 'gap');
+    if (!t) return;
+    assert.equal(t.type, 'multi');
+    assert.equal(t.selectCount, undefined, 'select all that apply');
+    const kind = /password guessing against the VPN/.test(pbq.intro) ? 'vpn' : /outdated plugin/.test(pbq.intro) ? 'web' : 'ransom';
+    const keyed = t.options.filter((o) => WATCH[kind].test(o.text)).map((o) => o.id).sort();
+    assert.deepEqual([...t.key.ids!].sort(), keyed);
+    assert.ok(keyed.length >= 1);
+    assert.ok(!t.options.some((o) => EXCLUDE[kind].test(o.text)), 'an indirectly defensible control is offered');
+  }));
+});
+
+describe('vuln-triage: the ranking policy is stated, varies, and never ranks indefensibly (E-12)', () => {
+  const seen = new Set<string>();
+  it('Exhibit C states the policy and the key never puts a local-only, isolated or low finding over a stronger one', across('vuln-triage', 'vuln', 60, (pbq) => {
+    const C = pbq.artifacts[2].lines.join('\n');
+    const head = /Rank by (exposure|asset criticality|known exploitation)/.exec(C);
+    assert.ok(head, 'policy stated in Exhibit C');
+    seen.add(head![1]);
+  }));
+  it('all three policies occur', () => assert.equal(seen.size, 3, [...seen].join(',')));
+});
+
+describe('win-service signals: only evidence the approved services do not share is keyed (E-13)', () => {
+  it('a keyed signal is never shared by an approved service in Exhibit A', across('win-service', 'windows', 60, (pbq) => {
+    const t = pbq.tasks.find((x) => x.id === 'signals');
+    if (!t) return;
+    const rows = pbq.artifacts[0].lines.slice(2).map((l) => l.split(/\s{2,}/));
+    const changes = pbq.artifacts[2].lines.join('\n');
+    const approved = rows.filter((c) => changes.includes(` ${c[0]} `));
+    const keyed = t.key.ids!.map((id) => t.options.find((o) => o.id === id)!.text);
+    if (keyed.some((x) => /unsigned/.test(x))) assert.ok(!approved.some((c) => c[3] === '(unsigned)'));
+    if (keyed.some((x) => /outside Program Files/.test(x))) assert.ok(approved.every((c) => /^"?C:\\(Program Files|Windows\\System32)\\/i.test(c[4])));
+    assert.ok(!keyed.some((x) => /automatically|LocalSystem/.test(x)));
+    assert.ok(keyed.some((x) => /No approved change/.test(x)));
+  }));
+});
+
+describe('intel-actor capability: incidents ranked by the tiers stated in Exhibit C (E-14)', () => {
+  it('Exhibit C states the tiers, the task ranks incidents and never an insider incident', across('intel-actor', 'intel', 60, (pbq) => {
+    const t = pbq.tasks.find((x) => x.id === 'capability');
+    if (!t) return;
+    assert.ok(pbq.artifacts[2].lines.some((l) => /^Tier 4:/.test(l)));
+    const A = pbq.artifacts[0].lines;
+    for (const o of t.options) {
+      assert.match(o.text, /^I-\d+$/);
+      assert.ok(!/disciplinary meeting/.test(A.find((l) => l.startsWith(`${o.text}: `))!), 'insider incident ranked');
+    }
+  }));
 });

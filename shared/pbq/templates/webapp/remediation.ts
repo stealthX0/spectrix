@@ -1,8 +1,9 @@
 /**
  * Web app 2: remediation choices for web findings. A DAST report with evidence: choose the root-cause fix for each
- * real finding, spot scanner false positives (encoded output, WAF block pages, frame headers on JSON), pick the first
- * fix, map a finding to its OWASP category, and choose an interim control for a vendor module that cannot change yet
- * (VM rules via rules/vuln.ts).
+ * real finding, spot scanner false positives (encoded output, frame headers on JSON), treat a probe that only reached
+ * the WAF block page as unconfirmed (retest with the scanner allow-listed: the WAF is a compensating control, not a
+ * fix), pick the first fix, map a finding to its OWASP category, and choose an interim control for a vendor module
+ * that cannot change yet (VM rules via rules/vuln.ts).
  */
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
@@ -14,7 +15,7 @@ import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverVie
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Find = 'sqli' | 'xss' | 'idor' | 'csrf' | 'cookie' | 'ssrf' | 'traversal' | 'frame';
-type Fp = 'fp-xss' | 'fp-waf' | 'fp-frame';
+type Fp = 'fp-xss' | 'fp-frame';
 interface Spec { title: string; path: string; evidence: string; evidenceL3?: string; cvss: number; fix: string; owasp: string }
 const F: Record<Find, Spec> = {
   // Real findings share titles with the scanner's false positives (SQL injection, XSS, clickjacking): the evidence, not
@@ -35,9 +36,10 @@ const FIXES = [
 ];
 const FPS: Record<Fp, { title: string; path: string; evidence: string; cvss: number; why: string }> = {
   'fp-xss': { title: 'Reflected cross-site scripting', path: '/help', evidence: 'q=<script> is returned as &lt;script&gt; (HTML-encoded)', cvss: 6.1, why: 'the payload comes back encoded, so the browser shows it as text' },
-  'fp-waf': { title: 'SQL injection', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8, why: 'the response is the WAF block page, not a database error, so the scanner’s evidence shows no injection' },
   'fp-frame': { title: 'Clickjacking: frame protection missing', path: '/api/v1/status', evidence: 'No X-Frame-Options on a JSON-only status endpoint', cvss: 4.3, why: 'a JSON endpoint renders no page that could be framed' },
 };
+/** A probe that only reached the WAF block page proves nothing either way: the flaw may sit behind the WAF. */
+const WAF = { title: 'SQL injection', path: '/products', evidence: 'id=1\' → 403 “Request blocked by WAF” page; no database error', cvss: 9.8 };
 /** Why each root-cause fix works (debrief text). */
 const FIX_WHY: Record<Find, string> = {
   sqli: 'Input is bound as data and cannot change the query.',
@@ -51,16 +53,16 @@ const FIX_WHY: Record<Find, string> = {
 };
 const OWASP = ['Injection', 'Broken Access Control', 'Security Misconfiguration', 'Server-Side Request Forgery', 'Insecure Design', 'Cryptographic Failures'];
 
-interface Facts { finds: Find[]; fps: Fp[]; vendor: number; ask: number; level: Level; org: string; app: string }
+interface Facts { finds: Find[]; fps: Fp[]; waf: boolean; vendor: number; ask: number; level: Level; org: string; app: string }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const finds = f.sample<Find>(['sqli', 'xss', 'idor', 'csrf', 'cookie', 'ssrf', 'traversal', 'frame'], 4);
-  return { finds, fps: f.sample<Fp>(['fp-xss', 'fp-waf', 'fp-frame'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))), vendor: f.int(0, 3), ask: f.int(0, 3), level, org: core?.org ?? f.pick(['Meridian Retail Group', 'Pinecrest University', 'Calder Freight', 'Brightwater Credit Union']), app: f.pick(['customer portal', 'partner portal', 'booking site']) };
+  return { finds, fps: f.sample<Fp>(['fp-xss', 'fp-frame'], Math.min(2, Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1])))), waf: f.int(0, 1) === 1, vendor: f.int(0, 3), ask: f.int(0, 3), level, org: core?.org ?? f.pick(['Meridian Retail Group', 'Pinecrest University', 'Calder Freight', 'Brightwater Credit Union']), app: f.pick(['customer portal', 'partner portal', 'booking site']) };
 }
 
-interface Row { id: string; title: string; path: string; evidence: string; cvss: number; kind: Find | Fp }
+interface Row { id: string; title: string; path: string; evidence: string; cvss: number; kind: Find | Fp | 'waf' }
 
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const o = r.order;
@@ -68,6 +70,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const rowsRaw: Omit<Row, 'id'>[] = [
     ...fa.finds.map((x) => ({ title: F[x].title, path: (x === vendorFind ? '/vendor-module' : '') + F[x].path, evidence: level === 3 && F[x].evidenceL3 ? F[x].evidenceL3! : F[x].evidence, cvss: F[x].cvss, kind: x as Find | Fp })),
     ...fa.fps.map((x) => ({ title: FPS[x].title, path: FPS[x].path, evidence: FPS[x].evidence, cvss: FPS[x].cvss, kind: x as Find | Fp })),
+    ...(fa.waf ? [{ ...WAF, kind: 'waf' as const }] : []),
   ];
   const rows: Row[] = o.shuffle(rowsRaw).map((x, i) => ({ ...x, id: `W-${i + 1}` }));
   const A = { id: 'A', kind: 'table' as const, title: level === 3 ? `DAST findings for the ${fa.app} (evidence as captured: some URL-encoded)` : `DAST findings for the ${fa.app}`, source: 'Dynamic application scanner', ordered: false,
@@ -83,6 +86,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const tasks = [];
   const real = rows.filter((x) => fa.finds.includes(x.kind as Find));
   const fpRows = rows.filter((x) => fa.fps.includes(x.kind as Fp));
+  const wafRow = rows.find((x) => x.kind === 'waf');
 
   tasks.push(rowsTask('dropdown', { ...tag, id: 'fixes', exhibitRefs: ['A'], concept: 'web-remediation', prompt: 'Choose the fix that removes the root cause of each real finding.', choices: FIXES,
     rows: real.map((x) => ({ id: `f-${x.id}`, label: `${x.id}: ${x.title}`, correct: F[x.kind as Find].fix, why: `${x.title}: ${FIXES.find((y) => y.id === F[x.kind as Find].fix)!.text}. ${FIX_WHY[x.kind as Find]}` })),
@@ -106,16 +110,30 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which option lowers the actual risk?', 'Which options only change paperwork?'],
     evidence: [ev('A', aL((x) => x === vRow)), ev('B', [2, 3, 4])], plausible: ['ia-rescore'] }, o));
 
-  const allF: Fp[] = ['fp-xss', 'fp-waf', 'fp-frame'];
   tasks.push(multi({ ...tag, id: 'falsepos', exhibitRefs: ['A'], concept: 'vuln-false-positive', prompt: `Which findings are scanner false positives? Select ${fpRows.length}.`,
     options: [
       ...fpRows.map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `Correct: ${FPS[x.kind as Fp].why}.` })),
-      ...real.slice(0, Math.max(2, 5 - fpRows.length)).map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `${x.id} is real: its evidence confirms the weakness (${x.evidence}).` })),
+      ...(wafRow ? [{ id: `p-${wafRow.id}`, text: `${wafRow.id}: ${wafRow.title}`, why: `${wafRow.id} is not shown to be false: the probe only reached the WAF block page, so the result is unconfirmed until a retest with the scanner allow-listed.` }] : []),
+      ...real.slice(0, Math.max(2, 5 - fpRows.length - (wafRow ? 1 : 0))).map((x) => ({ id: `p-${x.id}`, text: `${x.id}: ${x.title}`, why: `${x.id} is real: its evidence confirms the weakness (${x.evidence}).` })),
     ], correct: fpRows.map((x) => `p-${x.id}`),
-    reason: 'Scanners flag patterns; the evidence decides. Encoded output, a WAF block page or a missing frame header on a JSON endpoint show the attack did not work or cannot matter.',
+    reason: `Scanners flag patterns; the evidence decides. Encoded output or a missing frame header on a JSON endpoint shows the attack did not work or cannot matter.${wafRow ? ' A WAF block page is different: it shows only that the WAF stopped the probe, not that the application is safe.' : ''}`,
     takeaway: 'Read the evidence before trusting a finding.',
-    hints: ['Did the payload come back encoded?', 'Is the error from the database or from the WAF?'],
+    hints: ['Did the payload come back encoded?', 'Could that endpoint ever be shown inside a frame?'],
     evidence: [ev('A', aL((x) => fpRows.includes(x)))], plausible: real.filter((x) => x.kind === 'xss' || x.kind === 'sqli').map((x) => `p-${x.id}`).slice(0, 1) }, o));
+
+  if (wafRow) {
+    tasks.push(single({ ...tag, id: 'waf', exhibitRefs: ['A', 'B'], concept: 'vuln-false-positive', prompt: `The scanner’s probe for ${wafRow.id} got the WAF block page. How should ${wafRow.id} be handled?`,
+      options: [
+        { id: 'wf-retest', text: 'Unconfirmed: retest with the scanner allow-listed past the WAF', why: `Correct: the block page shows only that the WAF stopped this probe. The application behind it was never tested, so ${wafRow.id} stays open until a retest that bypasses the WAF shows whether the injection is real.` },
+        { id: 'wf-fp', text: 'Close it as a false positive: the response shows no database error', why: 'No database error came back because the request never reached the application; absence of evidence is not a clean result.' },
+        { id: 'wf-fixed', text: 'Close it: the WAF already fixes the injection', why: 'A WAF is a compensating control that attackers can often bypass with encoding; it does not remove the flaw in the code.' },
+        { id: 'wf-confirmed', text: 'Record it as a confirmed critical injection and fix it first', why: 'Nothing in the evidence shows the injection works; confirm it before ranking it against proven findings.' },
+      ], correct: 'wf-retest',
+      reason: 'A WAF block page proves the WAF saw an attack pattern, not that the application is safe or vulnerable. The finding is unconfirmed: retest with the scanner allow-listed (or from inside the WAF) and decide on that evidence. The WAF stays a compensating control, not the fix.',
+      takeaway: 'Blocked is not the same as not vulnerable: retest past the WAF.',
+      hints: ['Did the probe reach the application at all?', 'Is a WAF a fix or a compensating control?'],
+      evidence: [ev('A', aL((x) => x === wafRow)), ev('B', [4])], plausible: ['wf-fp'] }, o));
+  }
 
   // Same app, same exposure and criticality, so VM-5 decides: highest CVSS base score among the real findings the
   // developers can change. A real finding that ties with it is left out of the options, so exactly one is best.
@@ -127,10 +145,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     prompt: 'Your developers can change everything except /vendor-module. All findings are on the same internet-facing app. Which finding should they fix first?',
     options: prOpts.map((x) => ({ id: `o-${x.id}`, text: x.id, why: x === first ? `Correct: the highest-scoring real finding (${x.cvss.toFixed(1)}) the developers can change (VM-5).` : x === fpTop ? `${x.id} is a false positive, whatever its score (VM-1).` : x === vRow ? `${x.id} is in the vendor module, which the developers cannot change; it gets a compensating control instead (VM-6).` : `${x.id} is real but scores lower (${x.cvss.toFixed(1)}), so it comes later (VM-5).` })),
     correct: `o-${first.id}`,
-    reason: `Drop false positives (VM-1) and the vendor finding the developers cannot change (VM-6). Among the rest, all on the same internet-facing app, the highest CVSS base score goes first (VM-5): ${first.id} (${first.cvss.toFixed(1)}).`,
+    reason: `Drop false positives (VM-1)${wafRow ? `, the unconfirmed ${wafRow.id}` : ''} and the vendor finding the developers cannot change (VM-6). Among the rest, all on the same internet-facing app, the highest CVSS base score goes first (VM-5): ${first.id} (${first.cvss.toFixed(1)}).`,
     takeaway: 'Drop false positives, then rank what is real.',
     hints: ['Remove the false positives first.', 'Then compare scores.'],
-    evidence: [ev('A', aL((x) => x === first))], plausible: [`o-${fpTop.id}`] }, o));
+    evidence: [ev('A', aL((x) => x === first || x === wafRow))], plausible: [`o-${fpTop.id}`] }, o));
 
   // Clickjacking is left out: OWASP 2021 maps CWE-1021 to Insecure Design, but A05's text also names missing security
   // headers, so two categories are defensible. For the cookie finding, Cryptographic Failures (cleartext transmission)
@@ -159,6 +177,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Which option produces evidence?', 'What could a fix break elsewhere?'],
     evidence: [ev('A', aL((x) => real.includes(x)))], plausible: ['v-waf'] }, o));
 
+  // The WAF task is an anchor (always shown) whenever the WAF-blocked finding is in Exhibit A.
+  const wi = tasks.findIndex((t) => t.id === 'waf');
+  if (wi > 1) tasks.splice(1, 0, ...tasks.splice(wi, 1));
+
   const ph = r.phrase;
   return {
     templateId: 'web-remed', title: ph.pick(['Web findings remediation plan', 'From DAST report to fixes', 'Which fix for which flaw?', 'Web application scan review']),
@@ -169,10 +191,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { text: 'Read the evidence of every finding: did the attack actually work?', evidenceRefs: [ev('A', aL(() => true))] },
       { text: `False positives: ${fpRows.map((x) => x.id).join(', ')}.`, evidenceRefs: [ev('A', aL((x) => fpRows.includes(x)))] },
       { text: `Fix the rest at the root cause; ${vRow.id} needs a compensating control (${noWaf ? 'disable the feature' : 'a WAF virtual patch'}) until the vendor ships.`, evidenceRefs: [ev('B', [2, 3])] },
-      { text: 'Candidates lose points by fixing a 9.8 false positive first or by lowering a score instead of reducing risk.' },
+      ...(wafRow ? [{ text: `${wafRow.id} only reached the WAF block page: unconfirmed, retest with the scanner allow-listed.`, evidenceRefs: [ev('A', aL((x) => x === wafRow))] }] : []),
+      { text: 'Candidates lose points by trusting a finding’s title over its evidence, by closing a WAF-blocked probe as clean, or by lowering a score instead of reducing risk.' },
     ],
     meta: { falsePositives: fpRows.length, mixedFormat: level === 3 },
-    fingerprint: ['web-remed', fa.finds.join(','), fa.fps.join(','), vendorFind],
+    fingerprint: ['web-remed', fa.finds.join(','), fa.fps.join(','), fa.waf ? 'waf' : '', vendorFind],
   };
 }
 
@@ -184,10 +207,12 @@ function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ id: c[0], title: c[1], path: c[2], cvss: Number(c[3]), evidence: decodeURIComponent(c[4].replace(/%(?![0-9A-F]{2})/g, '%25')) }));
-  // The evidence decides: encoded output, a WAF block page, or a frame header missing on a JSON-only endpoint.
-  const isFp = (x: { evidence: string }) => /&lt;script&gt;/.test(x.evidence) || /blocked by WAF/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));
+  // The evidence decides: encoded output, or a frame header missing on a JSON-only endpoint. A probe that only reached
+  // the WAF block page is unconfirmed (neither real nor false).
+  const isFp = (x: { evidence: string }) => /&lt;script&gt;/.test(x.evidence) || (/X-Frame-Options/.test(x.evidence) && /JSON/.test(x.evidence));
+  const isUnconf = (x: { evidence: string }) => /blocked by WAF/.test(x.evidence);
   const vendorPath = /under (\/\S+) is a licensed vendor component/.exec(B.lines.join('\n'))?.[1] ?? '/vendor-module';
-  const real = rows.filter((x) => !isFp(x));
+  const real = rows.filter((x) => !isFp(x) && !isUnconf(x));
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const fx = t('fixes');
@@ -202,7 +227,7 @@ function solve(seg: SolverView): SolverResult {
   const fp = t('falsepos'); if (fp) keys.falsepos = { ids: fp.options.filter((op) => { const r = rows.find((x) => x.id === op.text.split(':')[0])!; return isFp(r); }).map((op) => op.id) };
   const fi = t('first');
   if (fi) {
-    const cands = fi.options.map((op) => ({ op, r: rows.find((x) => x.id === op.text)! })).filter((x) => !isFp(x.r) && !x.r.path.startsWith(vendorPath));
+    const cands = fi.options.map((op) => ({ op, r: rows.find((x) => x.id === op.text)! })).filter((x) => !isFp(x.r) && !isUnconf(x.r) && !x.r.path.startsWith(vendorPath));
     const top = Math.max(...cands.map((x) => x.r.cvss));
     const best = cands.filter((x) => x.r.cvss === top);
     if (best.length !== 1) problems.push('first: no single highest-scoring fixable finding');
@@ -210,13 +235,18 @@ function solve(seg: SolverView): SolverResult {
   }
   const ow = t('owasp');
   if (ow) { const id = /does (W-\d+) belong/.exec(ow.prompt)![1]; const cat = OWASP_BY_TITLE.get(rows.find((x) => x.id === id)!.title); keys.owasp = { ids: ow.options.filter((op) => op.text === cat).map((op) => op.id) }; }
+  const wf = t('waf');
+  if (wf) {
+    if (!rows.some(isUnconf)) problems.push('waf: no WAF-blocked finding in Exhibit A');
+    keys.waf = { ids: wf.options.filter((op) => /^Unconfirmed: retest/.test(op.text)).map((op) => op.id) };
+  }
   const ve = t('verify'); if (ve) keys.verify = { ids: ve.options.filter((op) => /^Retest each finding/.test(op.text)).map((op) => op.id) };
   if (!real.length) problems.push('no real findings');
   return { keys, problems };
 }
 
 export const remediation: PbqTemplate<Facts> = {
-  id: 'web-remed', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  id: 'web-remed', version: 5, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
   concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
   variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal', 'vendor-frame'], provides: [], accepts: [],
   drawFacts, build, solve,

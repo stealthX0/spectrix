@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 1999/2006 caught (99.7%).** By kind: key 100.0% (930/930); ip 100.0% (42/42); timestamp 100.0% (13/13); status – (0/0); rule – (0/0); name 100.0% (49/49); line 98.5% (135/137); evidence 98.0% (249/254); fact 100.0% (581/581).
+**Load-bearing: 1994/2004 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (42/42); timestamp 100.0% (13/13); status – (0/0); rule – (0/0); name 100.0% (49/49); line 98.6% (138/140); evidence 96.8% (242/250); fact 100.0% (580/580).
 
-**Raw (all mutants): 3963/5259 caught (75.4%).** By kind: key 100.0% (930/930); ip 49.7% (270/543); timestamp 83.8% (501/598); status 26.7% (24/90); rule 91.1% (82/90); name 44.8% (274/611); line 88.4% (791/895); evidence 55.3% (508/918); fact 99.8% (583/584).
+**Raw (all mutants): 3959/5275 caught (75.1%).** By kind: key 100.0% (930/930); ip 49.5% (269/543); timestamp 83.6% (500/598); status 26.7% (24/90); rule 91.1% (82/90); name 45.3% (277/611); line 87.4% (796/911); evidence 54.3% (499/919); fact 99.8% (582/583).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -34,15 +34,15 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | recon-scan | 30/30 (30/30) | 17/30 | 29/30 | – | 26/30 | – | 25/30 | 12/30 (2/2) | 30/30 (29/29) |
 | recon-surface | 30/30 (30/30) | 0/30 | – | – | – | 26/30 | 24/30 (15/15) | 25/30 (23/23) | – |
 | win-ps | 30/30 (30/30) | 21/21 (21/21) | 30/30 | – | – | 18/30 | 30/30 (3/3) | 11/30 (4/4) | 30/30 (30/30) |
-| win-service | 30/30 (30/30) | – | 30/30 | – | – | 0/30 | 29/30 | 11/30 (2/2) | 30/30 (30/30) |
+| win-service | 30/30 (30/30) | – | 30/30 | – | – | 0/30 | 28/30 | 10/30 (2/2) | 30/30 (30/30) |
 | win-proc | 30/30 (30/30) | – | 0/30 | – | – | 13/30 | 25/30 | 17/30 | – |
-| vuln-triage | 30/30 (30/30) | – | – | – | – | 17/30 | 27/30 (1/1) | 21/30 (13/13) | 30/30 (30/30) |
+| vuln-triage | 30/30 (30/30) | – | – | – | – | 20/30 | 22/30 (1/1) | 17/30 (10/10) | 30/30 (30/30) |
 | vuln-cvss | 30/30 (30/30) | – | – | – | – | – | 25/30 (8/10) | 22/30 (22/25) | – |
 | vuln-cred | 30/30 (30/30) | – | – | – | – | 0/30 | 22/30 | 16/30 | – |
 | vuln-controls | 30/30 (30/30) | – | – | – | – | 21/21 (21/21) | 25/30 (23/23) | 24/30 (24/24) | 18/18 (18/18) |
 | intel-attack | 30/30 (30/30) | 24/24 | – | – | – | 6/30 | 24/28 | 5/28 (2/2) | 24/24 (24/24) |
 | intel-feed | 30/30 (30/30) | 21/30 (16/16) | 30/30 | – | – | 30/30 | 30/30 (4/4) | 22/30 (10/10) | 30/30 (30/30) |
-| intel-actor | 30/30 (30/30) | – | 13/20 | – | – | 0/20 | 20/20 | 4/20 | – |
+| intel-actor | 30/30 (30/30) | – | 12/20 | – | – | 0/20 | 28/28 | 4/21 | – |
 | ir-p0 | 30/30 (30/30) | – | 15/30 | – | – | 5/30 | 20/30 | 22/30 (7/7) | 30/30 (30/30) |
 | ir-cloud | 30/30 (30/30) | 10/30 | 30/30 (6/6) | – | – | 14/30 | 30/30 (5/5) | 14/30 (8/8) | 29/30 (29/29) |
 | ir-metrics | 30/30 (30/30) | – | 12/30 | – | – | – | 23/30 (15/15) | 23/30 (13/13) | – |
@@ -56,7 +56,7 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | phish-attach | 30/30 (30/30) | – | 17/20 | – | – | 14/30 | 26/30 | 19/30 | – |
 | phish-url | 30/30 (30/30) | – | – | – | – | 0/7 | 30/30 (26/26) | 28/30 (24/24) | – |
 | web-attacks | 30/30 (30/30) | 6/30 | 29/30 | 7/30 | – | 0/20 | 27/30 | 14/30 (5/5) | 22/22 (22/22) |
-| web-remed | 30/30 (30/30) | 11/21 | – | – | – | – | 10/10 (10/10) | 19/30 (18/19) | 11/11 (11/11) |
+| web-remed | 30/30 (30/30) | 10/21 | – | – | – | – | 13/18 (13/13) | 15/30 (14/18) | 10/10 (10/10) |
 | web-idor | 30/30 (30/30) | 15/30 | 28/30 | 17/30 | – | – | 25/30 | 7/30 | 30/30 (30/30) |
 
 ## Load-bearing misses (every one)
@@ -69,7 +69,10 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | vuln-cvss | evidence | `vuln-cvss@4/9/1` | task group: evidence A:1 moved to A:11 |
 | vuln-cvss | evidence | `vuln-cvss@4/9/3` | task group: evidence A:1 moved to A:2 |
 | fw-rules | evidence | `fw-rules@4/4/2` | task culprit: evidence C:4 moved to C:14 |
-| web-remed | evidence | `web-remed@4/3/1` | task interim: evidence A:5 moved to A:4 |
+| web-remed | evidence | `web-remed@5/3/1` | task interim: evidence A:5 moved to A:4 |
+| web-remed | evidence | `web-remed@5/4/1` | task owasp: evidence A:4 moved to A:3 |
+| web-remed | evidence | `web-remed@5/9/1` | task owasp: evidence A:4 moved to A:6 |
+| web-remed | evidence | `web-remed@5/9/2` | task interim: evidence A:7 moved to A:6 |
 
 ## Sample neutral misses (up to 2 per template and kind)
 
@@ -123,11 +126,12 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | win-ps | name | `win-ps@4/2/1` | A:7: 2025-02-13 13:31:53  WS-HR-014  Security    4688     yusuf.kowalski  New process: powershell.exe \| Parent: WINWORD.EXE \| Cmd: powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoA |
 | win-ps | evidence | `win-ps@4/1/2` | task exec: evidence A:11 moved to A:23 |
 | win-ps | evidence | `win-ps@4/2/1` | task persist: evidence A:10 moved to A:6 |
-| win-service | name | `win-service@6/1/1` | B:8: 2025-12-15 11:51:22  4697     Service installed: PrintAgent \| File: C:\Users\Public\Libraries\printagent.exe \| Subject: priya.ibrahim => 2025-12-15 11:51:22  4697     Service installed: PrintAg |
-| win-service | name | `win-service@6/1/2` | A:9: ScanAssist   Auto       LocalSystem             Scan Assist Inc.       C:\Program Files\Scan Assist\Agent Core\scanagent.exe => ScanAssist   Auto       LocalSystem             Scan Assist Inc.    |
-| win-service | line | `win-service@6/8/1` | B:6 replaced by a copy of B:5 |
-| win-service | evidence | `win-service@6/1/2` | task service: evidence A:6 moved to A:7 |
-| win-service | evidence | `win-service@6/1/3` | task benign: evidence A:6 moved to A:5 |
+| win-service | name | `win-service@7/1/1` | B:8: 2025-12-15 11:51:22  4697     Service installed: PrintAgent \| File: C:\Users\Public\Libraries\printagent.exe \| Subject: priya.ibrahim => 2025-12-15 11:51:22  4697     Service installed: PrintAg |
+| win-service | name | `win-service@7/1/2` | A:9: ScanAssist   Auto       LocalSystem             Scan Assist Inc.       C:\Program Files\Scan Assist\Agent Core\scanagent.exe => ScanAssist   Auto       LocalSystem             Scan Assist Inc.    |
+| win-service | line | `win-service@7/6/1` | B:7 replaced by a copy of B:6 |
+| win-service | line | `win-service@7/8/1` | B:6 replaced by a copy of B:5 |
+| win-service | evidence | `win-service@7/1/2` | task service: evidence A:6 moved to A:7 |
+| win-service | evidence | `win-service@7/1/3` | task benign: evidence A:6 moved to A:5 |
 | win-proc | timestamp | `win-proc@5/1/1` | A:4: 600   2760  IIS APPPOOL\Portal  2025-02-11T12:39:37Z  C:\Windows\System32\cmd.exe                                cmd.exe /c whoami & net localgroup administrators => 600   2760  IIS APPPOOL\Porta |
 | win-proc | timestamp | `win-proc@5/1/2` | A:4: 440   5424  NETWORK SERVICE     2025-02-03T12:39:43Z  C:\Windows\System32\svchost.exe                               svchost.exe -k NetworkService -p => 440   5424  NETWORK SERVICE     2025-02-03T |
 | win-proc | name | `win-proc@5/2/1` | A:17: 7851  3606  nadia.duarte        2025-09-02T12:33:00Z  C:\Windows\System32\taskhostw.exe                          taskhostw.exe => 7851  3606  nadia.duartex        2025-09-02T12:33:00Z  C:\Window |
@@ -136,12 +140,12 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | win-proc | line | `win-proc@5/2/2` | A:10 replaced by a copy of A:7 |
 | win-proc | evidence | `win-proc@5/1/2` | task process: evidence A:5 moved to A:16 |
 | win-proc | evidence | `win-proc@5/3/1` | task technique: evidence A:7 moved to A:17 |
-| vuln-triage | name | `vuln-triage@4/1/2` | A:8: F-06  SRV-WIKI-17  Outdated Apache httpd (version banner)       CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  No => F-06  SRV-WIKI-24  Outdated Apache httpd (version banner |
-| vuln-triage | name | `vuln-triage@4/3/2` | C:4: F-06 SRV-WEB-06: installed package includes the vendor backported fix. Result: NOT VULNERABLE => F-06 SRV-WEB-13: installed package includes the vendor backported fix. Result: NOT VULNERABLE |
-| vuln-triage | line | `vuln-triage@4/1/2` | B:4 replaced by a copy of B:8 |
-| vuln-triage | line | `vuln-triage@4/3/3` | B:7 replaced by a copy of B:3 |
-| vuln-triage | evidence | `vuln-triage@4/4/1` | task plan: evidence B:6 moved to B:5 |
-| vuln-triage | evidence | `vuln-triage@4/4/2` | task first: evidence B:7 moved to B:5 |
+| vuln-triage | name | `vuln-triage@5/1/1` | A:6: F-04  SRV-API-12  Outdated Apache httpd (version banner)     CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  Yes => F-04  SRV-API-19  Outdated Apache httpd (version banner)   |
+| vuln-triage | name | `vuln-triage@5/2/3` | A:8: F-06  SRV-BLD-18   Weak TLS protocol versions enabled              Nessus   CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N  3.7    Remote check    Yes => F-06  SRV-BLD-25   Weak TLS protocol versio |
+| vuln-triage | line | `vuln-triage@5/2/1` | C:10 replaced by a copy of C:6 |
+| vuln-triage | line | `vuln-triage@5/2/2` | C:10 replaced by a copy of C:3 |
+| vuln-triage | evidence | `vuln-triage@5/1/1` | task rank: evidence C:11 moved to C:1 |
+| vuln-triage | evidence | `vuln-triage@5/2/1` | task rank: evidence C:8 moved to C:6 |
 | vuln-cvss | line | `vuln-cvss@4/4/1` | A:5 replaced by a copy of A:11 |
 | vuln-cvss | line | `vuln-cvss@4/7/2` | A:3 replaced by a copy of A:11 |
 | vuln-cvss | evidence | `vuln-cvss@4/1/2` | task metrics: evidence A:10 moved to A:11 |
@@ -152,10 +156,10 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | vuln-cred | line | `vuln-cred@6/2/1` | A:4 replaced by a copy of A:3 |
 | vuln-cred | evidence | `vuln-cred@6/1/2` | task falsepos: evidence B:3 moved to B:8 |
 | vuln-cred | evidence | `vuln-cred@6/2/3` | task localonly: evidence B:9 moved to B:5 |
-| vuln-controls | line | `vuln-controls@3/3/3` | C:3 replaced by a copy of C:4 |
-| vuln-controls | line | `vuln-controls@3/8/1` | C:3 replaced by a copy of C:4 |
-| vuln-controls | evidence | `vuln-controls@3/2/2` | task interim: evidence C:2 moved to C:4 |
-| vuln-controls | evidence | `vuln-controls@3/4/1` | task interimfn: evidence C:3 moved to C:4 |
+| vuln-controls | line | `vuln-controls@4/3/3` | C:3 replaced by a copy of C:4 |
+| vuln-controls | line | `vuln-controls@4/8/1` | C:3 replaced by a copy of C:4 |
+| vuln-controls | evidence | `vuln-controls@4/2/2` | task interim: evidence C:2 moved to C:4 |
+| vuln-controls | evidence | `vuln-controls@4/4/1` | task interimfn: evidence C:3 moved to C:4 |
 | intel-attack | name | `intel-attack@6/1/1` | A:3: 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example => 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share. |
 | intel-attack | name | `intel-attack@6/1/2` | A:6: 2025-04-21 18:19  An unsigned process read the memory of lsass.exe on the workstation => 2025-04-21 18:19  An unsigned process read the memory of lsass.exex on the workstation |
 | intel-attack | line | `intel-attack@6/2/3` | A:5 replaced by a copy of A:7 |
@@ -166,12 +170,12 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | intel-feed | ip | `intel-feed@7/4/3` | B:14: 2025-05-22T17:25:11Z proxy01 client=WS-MKT-025 CONNECT 203.0.113.164:443 status=200 => 2025-05-22T17:25:11Z proxy01 client=WS-MKT-025 CONNECT 203.0.113.203:443 status=200 |
 | intel-feed | evidence | `intel-feed@7/2/1` | task host: evidence B:6 moved to B:2 |
 | intel-feed | evidence | `intel-feed@7/4/1` | task host: evidence B:9 moved to B:4 |
-| intel-actor | timestamp | `intel-actor@5/1/2` | B:6: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager           Stopped the DLP agent service on their laptop                      - => 2025-09-16T17:48:13Z  HQ      amara.nguyen    Sales m |
-| intel-actor | timestamp | `intel-actor@5/2/1` | B:3: 2025-02-09T22:29:25Z  HQ      wen.petrov      Design engineer      Downloaded 12 GB of design files; resignation submitted last week  - => 2025-02-09T04:29:25Z  HQ      wen.petrov      Design eng |
-| intel-actor | name | `intel-actor@5/1/1` | B:5: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager         Stopped the DLP agent service on their laptop          - => 2025-09-16T14:48:13Z  HQ      amara.nguyenx    Sales manager        |
-| intel-actor | name | `intel-actor@5/1/2` | B:6: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager           Stopped the DLP agent service on their laptop                      - => 2025-09-16T14:48:13Z  HQ      amara.nguyenx    Sales  |
-| intel-actor | evidence | `intel-actor@5/1/1` | task insider: evidence B:5 moved to B:6 |
-| intel-actor | evidence | `intel-actor@5/1/2` | task insider: evidence B:4 moved to B:3 |
+| intel-actor | timestamp | `intel-actor@6/2/1` | B:6: 2025-02-10T05:06:15Z  Branch  chen.castillo   Account executive    Emailed the customer list to a personal webmail address            - => 2025-02-10T13:06:15Z  Branch  chen.castillo   Account ex |
+| intel-actor | timestamp | `intel-actor@6/2/2` | B:6: 2025-02-10T05:06:15Z  Branch  chen.castillo   Account executive    Emailed the customer list to a personal webmail address            - => 2025-02-10T13:06:15Z  Branch  chen.castillo   Account ex |
+| intel-actor | name | `intel-actor@6/1/1` | B:5: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager         Stopped the DLP agent service on their laptop          - => 2025-09-16T14:48:13Z  HQ      amara.nguyenx    Sales manager        |
+| intel-actor | name | `intel-actor@6/1/2` | B:4: 2025-09-16T06:39:53Z  HQ      wen.kowalski    Warehouse supervisor    Opened 40 payroll files; role is warehouse supervisor              - => 2025-09-16T06:39:53Z  HQ      wen.kowalskix    Wareho |
+| intel-actor | evidence | `intel-actor@6/1/1` | task insider: evidence B:5 moved to B:6 |
+| intel-actor | evidence | `intel-actor@6/1/2` | task insider: evidence B:4 moved to B:3 |
 | ir-p0 | timestamp | `ir-p0@7/1/3` | B:5: 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T13:24:07Z  SHA256 ca04a992f440f33d  Signed => 3  Memory image of WS-FIN-122  (no record) -> jonas.tanaka  2025-09-22T19:24:0 |
 | ir-p0 | timestamp | `ir-p0@7/2/1` | B:3: 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T16:31:33Z  SHA256 41c490038bfcc8f5  Signed => 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T20:31:3 |
 | ir-p0 | name | `ir-p0@7/1/1` | A:8: 2025-11-07T10:45:59Z  WS-OPS-137  Type 3 admin logon from WS-SAL-122, then service install svcupd => 2025-11-07T10:45:59Z  WS-OPS-144  Type 3 admin logon from WS-SAL-122, then service install svc |
@@ -271,10 +275,12 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | web-attacks | line | `web-attacks@5/8/1` | B:6 replaced by a copy of B:4 |
 | web-attacks | evidence | `web-attacks@5/1/1` | task classify: evidence A:7 moved to A:1 |
 | web-attacks | evidence | `web-attacks@5/1/3` | task sources: evidence A:15 moved to A:7 |
-| web-remed | ip | `web-remed@4/2/3` | A:6: W-4  Server-side request forgery             /fetch                 8.6   url=http%3A%2F%2F10.0.0.1%2Fadmin returns the internal admin page => W-4  Server-side request forgery             /fetch  |
-| web-remed | ip | `web-remed@4/5/1` | A:5: W-3  Server-side request forgery       /fetch                        8.6   url=http://10.0.0.1/admin returns the internal admin page => W-3  Server-side request forgery       /fetch               |
-| web-remed | evidence | `web-remed@4/1/1` | task interim: evidence B:4 moved to B:1 |
-| web-remed | evidence | `web-remed@4/2/1` | task interim: evidence B:2 moved to B:1 |
+| web-remed | ip | `web-remed@5/2/3` | A:6: W-4  Server-side request forgery             /fetch                 8.6   url=http%3A%2F%2F10.0.0.1%2Fadmin returns the internal admin page => W-4  Server-side request forgery             /fetch  |
+| web-remed | ip | `web-remed@5/5/1` | A:5: W-3  Server-side request forgery       /fetch                        8.6   url=http://10.0.0.1/admin returns the internal admin page => W-3  Server-side request forgery       /fetch               |
+| web-remed | line | `web-remed@5/5/2` | B:4 replaced by a copy of B:3 |
+| web-remed | line | `web-remed@5/9/1` | B:4 replaced by a copy of B:3 |
+| web-remed | evidence | `web-remed@5/1/1` | task interim: evidence B:4 moved to B:1 |
+| web-remed | evidence | `web-remed@5/2/1` | task interim: evidence B:2 moved to B:1 |
 | web-idor | ip | `web-idor@4/1/3` | A:18: 198.51.100.241 - - [18/Feb/2025:07:09:55 -0500] "GET /api/invoices/11138 HTTP/1.1" 404 112 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" => 198.51.100.30 - - [18/Feb/2025:07:09:55 -0500] "GET  |
 | web-idor | ip | `web-idor@4/2/2` | A:9: 198.51.100.93 - - [17/Jan/2025:09:41:58 +0000] "GET /api/invoices/13036 HTTP/1.1" 404 112 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" => 198.51.100.132 - - [17/Jan/2025:09:41:58 +0000] "GET / |
 | web-idor | timestamp | `web-idor@4/7/1` | A:15: 172.16.8.33 - - [24/Mar/2025:10:17:46 +0000] "GET /health HTTP/1.1" 200 17 "-" "monitor-probe/1.0" => 172.16.8.33 - - [24/Mar/2025:17:17:46 +0000] "GET /health HTTP/1.1" 200 17 "-" "monitor-prob |

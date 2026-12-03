@@ -160,6 +160,14 @@ screenshots to 96-colour PNGs. Rules run in axe: wcag2a, wcag2aa, wcag21a, wcag2
 | U2 | low | The "?" help button was 35x44 px. axe `label-content-name-mismatch` (WCAG 2.5.3) on "A−"/"A+" (named "Smaller text"/"Larger text") and on "← Prev" (named "Previous task"), so voice-control users saying the visible label would miss them. | `Btn` gets `min-w-11`. Names now contain the visible label: "A− smaller text", "A+ larger text", "Prev task". `ui.tsx`, `ExhibitViewer.tsx`, `SettingsDialog.tsx`, `RunView.tsx`. | `tests/pbq-render.test.ts` "button targets and names". |
 | U3 | medium | When the browser refused storage (private mode, blocked, or full with nothing left to trim), drafts and attempts were silently not kept: no notice, the Leave dialog still promised "Your answers are saved on this device", and a submitted attempt vanished from History with no word. This contradicts the spec's storage-failure rule and the rule that failures must be visible. | `useLab` records any non-ok draft save, any failed attempt save, or a degraded (memory-only) store as `storageWarning`. The page shows a `role="status"` notice; the Leave dialog says leaving loses answers; the debrief says when an attempt could not be saved. `useLab.ts`, `PbqPage.tsx`, `Debrief.tsx`. | `tests/pbq-storage.test.ts` "storage refused: the UI is told": full storage makes `saveAttempt` report failed and `saveDraft` report quota; source checks tie those results to the notice. Browser check: localStorage `setItem` throwing QuotaExceededError shows the notice (screenshot `storage-failure-412-dark.png`). |
 
+## Whole-PBQ reset (D3-1, added after the Phase E decisions)
+
+Checked in Chromium on the built `dist/` (practice mode, `vuln-triage@5/7007/1`) at 412x915 and 1280x800, dark scheme:
+"Reset PBQ" is disabled with no answers and enabled after one; it opens a confirmation dialog (0 axe violations, WCAG
+2.0 to 2.2 A and AA); "Keep my answers" keeps the answer and returns focus to the button; "Reset all answers" clears
+it and disables the button again; after a reload and Resume, the draft stays cleared. No external requests, console
+messages or page errors.
+
 ## Observations not changed
 
 - Log-line mark buttons are 24 px tall (rows of the log). This meets WCAG 2.2 AA but not the 44 px target in the brief;

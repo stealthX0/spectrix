@@ -14,7 +14,6 @@ still answer 403 to automated requests from the sites themselves.
 |---|---|---|---|---|
 | A-8 | wininit.exe and winlogon.exe show a parent PID that matches no running process (their smss.exe parent exits) | win-proc parents task and explanations | Partly verified (2026-12-03): Microsoft's Old New Thing confirms an exited parent leaves an orphaned PPID; the "smss child exits" half is only in a Microsoft Tech Community article that refuses automated requests, and the SANS poster needs a registration form | Open the Tech Community article "WS2008: Startup Processes and Delayed Automatic Start" in a browser, or check with Process Explorer on a test VM |
 | B-11 | Strategic, operational and tactical intelligence differ by audience and content | intel-feed types task | Not in the objectives; no primary source fetched | A CTI textbook or vendor framework you trust |
-| B-15 | Actor capability: script kiddie < hacktivist < organized crime < nation-state | intel-actor capability task | Objectives list the types without ranking them | Accept as common study-guide convention, or rework the task so no ranking is needed |
 | B-16 | Dwell time = first attacker activity to detection | ir-metrics (the policy exhibit states the definition) | Not in the objectives; the exhibit defines it, so the key does not depend on outside knowledge | Confirm the exhibit wording is enough |
 | D-7 | CompTIA help-centre article on PBQs | D3 comparison only | HTTP 403 from help.comptia.org | Not needed: ledger D-5 covers the same points |
 
@@ -26,10 +25,11 @@ states them in these terms.
 1. Isolate the host (kept powered on) before capturing memory when the threat is active (IR-3, IR-4).
 2. Security awareness training is an operational control (NIST 800-53r3 and 800-12 support it; the objectives give no examples).
 3. The three intelligence levels (B-11).
-4. The actor capability order (B-15).
+4. The capability tiers in intel-actor Exhibit C (B-15: now stated in the exhibit as a team convention).
 5. The dwell-time definition (B-16; the exhibit states it).
 6. Phishing response order: preserve, then contain (block and purge), then reset, then training.
 7. Firewall evaluation is first match wins with an implicit deny (every prompt states the rule).
+8. The vuln-triage remediation priority policy (exposure, criticality or known-exploited first): stated in Exhibit C and varied by seed.
 
 ## 3. Judgement calls
 
@@ -40,19 +40,13 @@ states them in these terms.
 - Low wording backlog, not changed (see the log): ir-p0 L1 hints mention approved alerts that L1 lacks; the fw-rules
   overpermissive variant reuses an "outage" takeaway; the siem-auth sshd-exploit distractor says "dozens of password
   failures" where the L3 exhibit has eight.
-- Key review (Phase E), defensible but worth a look:
-  - vuln-triage L2: an internet-facing local kernel privilege escalation ranks above an internal CVSS 10.0 only because
-    the written policy puts exposure first. Is that policy what you want to teach?
-  - win-service L2: the approved BkAgent also sits under ProgramData, yet "user-writable folder" is one of the keyed
-    signals for the rogue service. The reason text says a writable location can be innocent and that the signals work
-    together. Is that enough?
-  - intel-actor: the capability order behind the actor-type answers (B-15) has no single authoritative source.
-  - web-remed L3 (vendor-frame/vendor-sqli): a CVSS 9.8 SQL injection whose probe got the WAF block page is keyed as a
-    false positive. A stricter reading calls it unconfirmed and retests with the scanner allow-listed.
-  - vuln-controls 3 (E-5): each incident now maps to the detectors that watch its gap (VPN: failed-sign-in alert or
-    VPN log review; web: file integrity monitoring or IDS; ransomware: EDR mass-encryption alert). Agree with the map?
-- D3 proposals (coverage matrix): operate-the-tool tasks, accepting two defensible answers, and a whole-PBQ reset. They
-  are not implemented: decide whether any belong in the backlog.
+- Key review (Phase E) and D3 proposals: decided on 3 December 2026 and implemented (build log, "Decisions on Phase E
+  review items"): vuln-triage states a varied policy in Exhibit C (E-12); win-service keys only distinguishing signals
+  (E-13; the ProgramData permissions claim stays unverified, ledger E-a, and no key depends on it); intel-actor orders
+  incidents by tiers stated in Exhibit C (E-14); web-remed keys the WAF-blocked finding as unconfirmed, retest with the
+  scanner allow-listed (E-10); vuln-controls asks for a defined correct set (E-11). D3: whole-PBQ reset implemented,
+  operate-the-tool tasks in the backlog, two defensible answers not accepted. Worth a glance: the new wording in the
+  vuln-triage and win-service PBQs below.
 - The app shell around the lab (header buttons 36 px, sidebar links 36 px) is outside the PBQ scope and was not changed.
 
 ## 4. One PBQ per topic (final versions)
@@ -511,117 +505,124 @@ Code `fw-egress@5/7007/2`. An audit compared outbound sessions with the egress s
 3. Deleting rule 40 enforces the policy; every permitted service has its own rule above it.
 4. Candidates lose points by flagging the backup upload or blocking port 25 for everyone.
 
-### vuln-triage@4 L1 seed 7007 (variant no-kev): Disputed scan results
+### vuln-triage@5 L1 seed 7007 (variant kev-first): Disputed scan results
 
-Code `vuln-triage@4/7007/1`. Your manager asks which scanner findings the team should fix first this week. Calder Freight had an auditor flag stale findings that were never verified.
+Code `vuln-triage@5/7007/1`. Your manager asks which scanner findings the team should fix first this week. Brightwater Credit Union had an auditor flag stale findings that were never verified.
 
 **Exhibit A: Scanner findings (network scan, plus endpoint agents where installed)** (Nessus-style export)
 
 ```text
- 1  ID    Host         Finding                                         CVSS v3.1 vector                              Score  Detection       Exploited in wild
- 2  ----  -----------  ----------------------------------------------  --------------------------------------------  -----  --------------  -----------------
- 3  F-01  SRV-VPN-16   Outdated OpenSSL library (version banner)       CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N  ?      Version banner  No
- 4  F-02  SRV-API-10   Insecure deserialization in application server  CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H  10.0   Remote check    No
- 5  F-03  SRV-LAB-01   Outdated Apache httpd (version banner)          CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  No
- 6  F-04  SRV-DB-18    Outdated OpenSSH server (version banner)        CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  8.1    Version banner  No
- 7  F-05  SRV-MAIL-17  Weak TLS protocol versions enabled              CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N  3.7    Remote check    No
+ 1  ID    Host         Finding                                    CVSS v3.1 vector                              Score  Detection       Exploited in wild
+ 2  ----  -----------  -----------------------------------------  --------------------------------------------  -----  --------------  -----------------
+ 3  F-01  SRV-WIKI-10  Outdated OpenSSH server (version banner)   CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  8.1    Version banner  No
+ 4  F-02  SRV-DB-01    Outdated OpenSSL library (version banner)  CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N  7.5    Version banner  Yes
+ 5  F-03  SRV-STG-18   Local privilege escalation in kernel       CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H  7.8    Agent check     No
+ 6  F-04  SRV-PRN-17   Outdated Apache httpd (version banner)     CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  ?      Version banner  No
+ 7  F-05  SRV-LAB-04   Default credentials on management web UI   CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N  6.5    Remote check    Yes
 ```
 
 **Exhibit B: Asset inventory** (CMDB export)
 
 ```text
- 1  Host         Role             Exposure         Criticality  Patch window
- 2  -----------  ---------------  ---------------  -----------  -----------------------
- 3  SRV-API-10   Payment API      Internet-facing  Critical     Available now
- 4  SRV-DB-18    Database server  Internal only    High         Available now
- 5  SRV-LAB-01   Lab test VM      Isolated lab     Low          Available now
- 6  SRV-MAIL-17  Mail relay       Internal only    High         Available now
- 7  SRV-VPN-16   VPN gateway      Internet-facing  Low          Change freeze (2 weeks)
+ 1  Host         Role                Exposure       Criticality  Patch window
+ 2  -----------  ------------------  -------------  -----------  -----------------------
+ 3  SRV-DB-01    Database server     Internal only  Low          Available now
+ 4  SRV-LAB-04   Lab test VM         Isolated lab   Low          Available now
+ 5  SRV-PRN-17   Print server        Internal only  High         Available now
+ 6  SRV-STG-18   Staging web server  Isolated lab   High         Available now
+ 7  SRV-WIKI-10  Internal wiki       Internal only  High         Change freeze (2 weeks)
 ```
 
-**Exhibit C: Credentialed re-check of banner-based findings** (Authenticated scan)
+**Exhibit C: Credentialed re-check of banner-based findings, and the remediation policy** (Authenticated scan; vulnerability management standard)
 
 ```text
  1  Authenticated scan of 3 hosts; package versions read locally.
- 2  F-01 SRV-VPN-16: installed version is affected and unpatched. Result: VULNERABLE
- 3  F-03 SRV-LAB-01: installed package includes the vendor backported fix. Result: NOT VULNERABLE
- 4  F-04 SRV-DB-18: installed version is affected and unpatched. Result: VULNERABLE
+ 2  F-01 SRV-WIKI-10: installed version is affected and unpatched. Result: VULNERABLE
+ 3  F-02 SRV-DB-01: installed package includes the vendor backported fix. Result: NOT VULNERABLE
+ 4  F-04 SRV-PRN-17: installed version is affected and unpatched. Result: VULNERABLE
+ 5  
+ 6  Remediation priority policy (vulnerability management standard):
+ 7  1. False positives (a credentialed check shows the fix) are not remediated: document and suppress them.
+ 8  2. Rank by known exploitation: findings exploited in the wild come first.
+ 9  3. Then exposure: internet-facing, internal only, isolated lab.
+10  4. Then asset criticality: Critical, High, Low.
+11  5. Then the CVSS base score, highest first.
 ```
 
-**Task 1** (single, id first, rules VM-1, VM-2, VM-3, VM-4, VM-5): Team policy: false positives are not remediated; rank exploited-in-the-wild findings on internet-facing hosts first, then by exposure (internet-facing, internal, isolated), then exploited in the wild, then asset criticality, then CVSS base score. Using Exhibits A, B and C, which finding should be remediated first?
+**Task 1** (single, id first, rules VM-1): Apply the remediation policy in Exhibit C. Using Exhibits A, B and C, which finding should be remediated first?
 
-- F-02 Insecure deserialization in application server on SRV-API-10
-- F-04 Outdated OpenSSH server on SRV-DB-18
-- F-01 Outdated OpenSSL library on SRV-VPN-16
-- F-03 Outdated Apache httpd on SRV-LAB-01
+- F-05 Default credentials on management web UI on SRV-LAB-04
+- F-01 Outdated OpenSSH server on SRV-WIKI-10
+- F-04 Outdated Apache httpd on SRV-PRN-17
+- F-02 Outdated OpenSSL library on SRV-DB-01
 
-**Task 2** (order, id rank, rules VM-2, VM-3, VM-4, VM-5): Team policy: false positives are not remediated; rank exploited-in-the-wild findings on internet-facing hosts first, then by exposure (internet-facing, internal, isolated), then exploited in the wild, then asset criticality, then CVSS base score. Put these findings in remediation order, highest priority first.
+**Task 2** (order, id rank): Apply the remediation policy in Exhibit C. Put these findings in remediation order, highest priority first.
 
-- F-02 Insecure deserialization in application server on SRV-API-10
-- F-05 Weak TLS protocol versions enabled on SRV-MAIL-17
-- F-01 Outdated OpenSSL library on SRV-VPN-16
-- F-04 Outdated OpenSSH server on SRV-DB-18
+- F-05 Default credentials on management web UI on SRV-LAB-04
+- F-03 Local privilege escalation in kernel on SRV-STG-18
+- F-01 Outdated OpenSSH server on SRV-WIKI-10
+- F-04 Outdated Apache httpd on SRV-PRN-17
 
-**Task 3** (single, id cvss): The score for F-01 is missing in Exhibit A. What is its CVSS v3.1 base score?
+**Task 3** (single, id cvss): The score for F-04 is missing in Exhibit A. What is its CVSS v3.1 base score?
 
-- 6.5
-- 8.6
-- 7.5
-- 6.2
+- 6.3
+- 8.3
+- 7.3
+- 5.9
 
-**Task 4** (single, id interim, rules VM-6, VM-7, VM-8): SRV-VPN-16 (F-01) is in a change freeze according to Exhibit B. What should the team do now?
+**Task 4** (single, id interim, rules VM-6, VM-7, VM-8): SRV-WIKI-10 (F-01) is in a change freeze according to Exhibit B. What should the team do now?
 
 - Mark F-01 as accepted and close it without an exception record
 - Lower F-01’s score in the scanner to match the freeze
 - Leave F-01 open and check it again in the next monthly scan
-- Restrict network access to SRV-VPN-16 until the fix is applied
+- Restrict network access to SRV-WIKI-10 until the fix is applied
 
 **Key and explanations**
 
-- Task 1 key: F-02 Insecure deserialization in application server on SRV-API-10
-  - Why: F-02: internet-facing, asset criticality Critical, CVSS 10.0. Under the stated policy, exploitation in the wild on an internet-facing asset, then exposure, known exploitation and criticality, outrank a higher base score on a less exposed system.
-  - F-02 Insecure deserialization in application server on SRV-API-10: Correct (VM-2 to VM-5): F-02: internet-facing, asset criticality Critical, CVSS 10.0.
-  - F-04 Outdated OpenSSH server on SRV-DB-18: F-04: internal only, asset criticality High, CVSS 8.1; it ranks below F-02 under the priority rules.
-  - F-01 Outdated OpenSSL library on SRV-VPN-16: F-01: internet-facing, asset criticality Low, CVSS 7.5; it ranks below F-02 under the priority rules.
-  - F-03 Outdated Apache httpd on SRV-LAB-01: F-03 is a false positive: the credentialed re-check in Exhibit C shows the backported fix (VM-1).
-  - Hints: 1) Look up each finding’s host in Exhibit B. 2) Known exploitation on an internet-facing asset comes before raw score.
-  - Takeaway: Priority = severity + exploitability + exposure + asset criticality, not CVSS alone.
-  - Evidence: A:4 B:3
-- Task 2 key: F-02 Insecure deserialization in application server on SRV-API-10 > F-01 Outdated OpenSSL library on SRV-VPN-16 > F-04 Outdated OpenSSH server on SRV-DB-18 > F-05 Weak TLS protocol versions enabled on SRV-MAIL-17
-  - Why: Apply the rules in order: exploited and internet-facing first, then exposure, then known exploitation, then asset criticality, then CVSS. That gives F-02, F-01, F-04 and F-05.
-  - F-02 Insecure deserialization in application server on SRV-API-10: Position 1: F-02: internet-facing, asset criticality Critical, CVSS 10.0.
-  - F-01 Outdated OpenSSL library on SRV-VPN-16: Position 2: F-01: internet-facing, asset criticality Low, CVSS 7.5.
-  - F-04 Outdated OpenSSH server on SRV-DB-18: Position 3: F-04: internal only, asset criticality High, CVSS 8.1.
-  - F-05 Weak TLS protocol versions enabled on SRV-MAIL-17: Position 4: F-05: internal only, asset criticality High, CVSS 3.7.
-  - Hints: 1) Start with anything exploited in the wild on an internet-facing host. 2) Break ties with exposure, then known exploitation, then criticality, then score.
+- Task 1 key: F-05 Default credentials on management web UI on SRV-LAB-04
+  - Why: F-05: isolated lab, asset criticality Low, CVSS 6.5, exploited in the wild. Under the stated policy, known exploitation comes first: a finding exploited in the wild outranks any that is not, whatever the base score. The base score only breaks ties at the end.
+  - F-05 Default credentials on management web UI on SRV-LAB-04: Correct (the policy in Exhibit C): F-05: isolated lab, asset criticality Low, CVSS 6.5, exploited in the wild.
+  - F-01 Outdated OpenSSH server on SRV-WIKI-10: F-01: internal only, asset criticality High, CVSS 8.1; it ranks below F-05 under the priority rules.
+  - F-04 Outdated Apache httpd on SRV-PRN-17: F-04: internal only, asset criticality High, CVSS 7.3; it ranks below F-05 under the priority rules.
+  - F-02 Outdated OpenSSL library on SRV-DB-01: F-02 is a false positive: the credentialed re-check in Exhibit C shows the backported fix (VM-1).
+  - Hints: 1) Look up each finding’s host in Exhibit B. 2) The policy in Exhibit C ranks by known exploitation in the wild first.
+  - Takeaway: Priority = severity + exploitability + exposure + asset criticality, in the order your policy states, not CVSS alone.
+  - Evidence: A:7 B:4 C:8
+- Task 2 key: F-05 Default credentials on management web UI on SRV-LAB-04 > F-01 Outdated OpenSSH server on SRV-WIKI-10 > F-04 Outdated Apache httpd on SRV-PRN-17 > F-03 Local privilege escalation in kernel on SRV-STG-18
+  - Why: Apply the policy’s rules in order: rank by known exploitation: findings exploited in the wild come first; then exposure: internet-facing, internal only, isolated lab; then asset criticality: critical, high, low; then the CVSS base score. That gives F-05, F-01, F-04 and F-03.
+  - F-05 Default credentials on management web UI on SRV-LAB-04: Position 1: F-05: isolated lab, asset criticality Low, CVSS 6.5, exploited in the wild.
+  - F-01 Outdated OpenSSH server on SRV-WIKI-10: Position 2: F-01: internal only, asset criticality High, CVSS 8.1.
+  - F-04 Outdated Apache httpd on SRV-PRN-17: Position 3: F-04: internal only, asset criticality High, CVSS 7.3.
+  - F-03 Local privilege escalation in kernel on SRV-STG-18: Position 4: F-03: isolated lab, asset criticality High, CVSS 7.8.
+  - Hints: 1) Start with the policy’s first ranking rule in Exhibit C: known exploitation in the wild. 2) Break ties with the next rules in order, and the score last.
   - Takeaway: Rank with an explicit, repeatable rule order so the list is defensible.
-  - Evidence: A:4,3,6,7 B:3,7,4,6
-- Task 3 key: 7.5
-  - Why: F-01 has the vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N. Exploitability and impact sub-scores combine to 7.5; changing any one metric gives one of the other values.
-  - 6.5: 6.5 is what the vector would score with privileges required Low, which is not what F-01 states.
-  - 8.6: 8.6 is what the vector would score with scope Changed, which is not what F-01 states.
-  - 7.5: Correct: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N computes to 7.5 with the CVSS v3.1 formula.
-  - 6.2: 6.2 is what the vector would score with attack vector Local, which is not what F-01 states.
-  - Hints: 1) Find F-01’s vector in Exhibit A. 2) Compare it with similar vectors whose scores are shown.
+  - Evidence: A:7,3,6,5 B:4,7,5,6 C:8,9,10,11
+- Task 3 key: 7.3
+  - Why: F-04 has the vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L. Exploitability and impact sub-scores combine to 7.3; changing any one metric gives one of the other values.
+  - 6.3: 6.3 is what the vector would score with privileges required Low, which is not what F-04 states.
+  - 8.3: 8.3 is what the vector would score with scope Changed, which is not what F-04 states.
+  - 7.3: Correct: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L computes to 7.3 with the CVSS v3.1 formula.
+  - 5.9: 5.9 is what the vector would score with attack vector Local, which is not what F-04 states.
+  - Hints: 1) Find F-04’s vector in Exhibit A. 2) Compare it with similar vectors whose scores are shown.
   - Takeaway: Read the vector metric by metric; one changed metric moves the score noticeably.
-  - Evidence: A:3
-- Task 4 key: Restrict network access to SRV-VPN-16 until the fix is applied
-  - Why: The fix cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to SRV-VPN-16) and tracks it. That reduces exposure without breaking the freeze. A change freeze is one of the usual inhibitors to remediation, along with business process interruption, degraded functionality, legacy or proprietary systems, and MOUs or SLAs that limit maintenance windows.
+  - Evidence: A:6
+- Task 4 key: Restrict network access to SRV-WIKI-10 until the fix is applied
+  - Why: The fix cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to SRV-WIKI-10) and tracks it. That reduces exposure without breaking the freeze. A change freeze is one of the usual inhibitors to remediation, along with business process interruption, degraded functionality, legacy or proprietary systems, and MOUs or SLAs that limit maintenance windows.
   - Mark F-01 as accepted and close it without an exception record: Violates VM-6: risk acceptance needs a documented, approved exception and usually a compensating control.
   - Lower F-01’s score in the scanner to match the freeze: Violates VM-7: editing the score hides the risk instead of reducing it.
   - Leave F-01 open and check it again in the next monthly scan: Violates VM-8: a month with no action leaves a known, reachable vulnerability open.
-  - Restrict network access to SRV-VPN-16 until the fix is applied: Correct (VM-6): a compensating control reduces the risk while the freeze blocks the patch, and it is tracked until the fix lands.
-  - Hints: 1) Find SRV-VPN-16’s patch window in Exhibit B. 2) Which option reduces risk without changing the frozen system itself?
+  - Restrict network access to SRV-WIKI-10 until the fix is applied: Correct (VM-6): a compensating control reduces the risk while the freeze blocks the patch, and it is tracked until the fix lands.
+  - Hints: 1) Find SRV-WIKI-10’s patch window in Exhibit B. 2) Which option reduces risk without changing the frozen system itself?
   - Takeaway: Cannot patch yet? Compensate and track; never hide or ignore the finding.
   - Evidence: B:7
 
 **Walkthrough**
 
 1. Read Exhibit C first: it removes the false positives before you rank anything.
-2. Join each remaining finding to its host in Exhibit B for exposure and criticality. Top priority: F-02: internet-facing, asset criticality Critical, CVSS 10.0.
-3. Apply the rule order: exploited and internet-facing, then exposure, then known exploitation, then criticality, then CVSS.
-4. Candidates often pick the highest CVSS first (F-04, 8.1) and lose the ranking points.
-5. SRV-VPN-16 is frozen: compensate and track rather than wait or rescore.
+2. Join each remaining finding to its host in Exhibit B for exposure and criticality. Top priority: F-05: isolated lab, asset criticality Low, CVSS 6.5, exploited in the wild.
+3. Apply the policy in Exhibit C: known exploitation in the wild first, then the next rules, then CVSS.
+4. Candidates often pick the highest CVSS first (F-01, 8.1) and lose the ranking points.
+5. SRV-WIKI-10 is frozen: compensate and track rather than wait or rescore.
 
 ### phish-url@7 L2 seed 7007 (variant tech-subdomain-short-combo): URL triage from the report button
 
@@ -744,9 +745,9 @@ Code `phish-url@7/7007/2`. A look-alike domain rule fired on links in inbound ma
 3. L-2 is update-drive.invalid, not arcadiasoft.example.
 4. Candidates lose points by blocking approved vendor links that carry the company name, or by trusting a brand name in a subdomain.
 
-### win-service@6 L2 seed 7007 (variant dir-1): Server autostart review
+### win-service@7 L2 seed 7007 (variant dir-1): Server autostart review
 
-Code `win-service@6/7007/2`. A weekly autostart diff for SRV-SQL-09 shows new entries. Meridian Retail Group lets service desk staff use RDP to reach servers.
+Code `win-service@7/7007/2`. A weekly autostart diff for SRV-SQL-09 shows new entries. Meridian Retail Group lets service desk staff use RDP to reach servers.
 
 **Exhibit A: Services on SRV-SQL-09** (Service inventory (name, start mode, account, path, signer))
 
@@ -795,14 +796,14 @@ Code `win-service@6/7007/2`. A weekly autostart diff for SRV-SQL-09 shows new en
 - MonAgent
 - MSSQLSERVER
 
-**Task 2** (multi, id signals): Which observations make that service suspicious? Select 3.
+**Task 2** (multi, id signals): Which observations set UpdHelper apart from the approved services on SRV-SQL-09? Select 4.
 
+- Its binary sits outside Program Files and System32
 - It starts automatically
-- It runs as LocalSystem
-- Its binary sits in a user-writable folder
 - No approved change covers its install
-- Its name is a single word
 - Its binary is unsigned
+- It runs as LocalSystem
+- It was installed minutes after an RDP logon by an account with no approved change
 
 **Task 3** (single, id unquoted): Which service has an unquoted service path that a local user could abuse to escalate privileges?
 
@@ -829,25 +830,25 @@ Code `win-service@6/7007/2`. A weekly autostart diff for SRV-SQL-09 shows new en
 **Key and explanations**
 
 - Task 1 key: UpdHelper
-  - Why: UpdHelper borrows a Windows-sounding name but runs an unsigned binary from a user-writable folder, and Exhibit B shows tariq.petrov installing it minutes after an RDP logon. No change in Exhibit C covers it.
+  - Why: UpdHelper borrows a Windows-sounding name and runs an unsigned binary from C:\Windows\Temp, but what sets it apart from the approved services is that Exhibit B shows tariq.petrov installing it minutes after an RDP logon and no change in Exhibit C covers it.
   - UpdHelper: Correct: an unsigned binary in C:\Windows\Temp, auto-start as LocalSystem, installed by tariq.petrov right after an RDP logon, with no change record.
   - PrintHubSvc: PrintHubSvc is a signed vendor agent; its unquoted path is a weakness, not an intrusion.
   - MonAgent: MonAgent was installed by dana.olsen under an approved change in Exhibit C.
   - MSSQLSERVER: MSSQLSERVER is signed by Microsoft Corporation and runs from Program Files: a standard installed service.
   - Hints: 1) Check each service’s signer and folder. 2) Which recent install has no matching change in Exhibit C?
-  - Takeaway: Unsigned binary + writable folder + no change record = suspect service.
+  - Takeaway: A new service with no change record, installed by an unexpected account, is the suspect.
   - Evidence: A:10 B:10
-- Task 2 key: Its binary sits in a user-writable folder, Its binary is unsigned, No approved change covers its install
-  - Why: Start mode and account are shared with legitimate services. A writable location or a missing signature can each have an innocent explanation (some vendors install under ProgramData, in-house tools are often unsigned); together, and with no change record, they set it apart.
+- Task 2 key: No approved change covers its install, It was installed minutes after an RDP logon by an account with no approved change, Its binary is unsigned, Its binary sits outside Program Files and System32
+  - Why: Only evidence that the approved services do not share separates the rogue service from them. Start mode and account are shared. The install with no change record, by an account that made no approved change, right after an RDP logon, is what sets it apart.
+  - Its binary sits outside Program Files and System32: Correct: every other service in Exhibit A runs from Program Files or System32; this one runs from C:\Windows\Temp.
   - It starts automatically: 5 other services in Exhibit A also start automatically.
-  - It runs as LocalSystem: Legitimate services in Exhibit A also run as LocalSystem (Spooler, wuauserv, MonAgent).
-  - Its binary sits in a user-writable folder: Correct: service binaries normally sit in folders only administrators can change, such as Program Files or System32; C:\Windows\Temp lets ordinary users create files.
-  - No approved change covers its install: Correct: every other recent service install has a change record.
-  - Its name is a single word: Service names are often single words; this says nothing.
-  - Its binary is unsigned: Correct: Windows and vendor service binaries are normally signed; an unsigned one needs a documented reason.
-  - Hints: 1) Which properties does it share with Windows services? 2) Which properties does only this service have?
-  - Takeaway: Look at location, signature and change records, not start mode.
-  - Evidence: A:10
+  - No approved change covers its install: Correct: every approved service installed this month has a change record in Exhibit C; this one has none.
+  - Its binary is unsigned: Correct: every other service in Exhibit A is signed; this one is not.
+  - It runs as LocalSystem: Approved services in Exhibit A also run as LocalSystem (Spooler, wuauserv, MonAgent).
+  - It was installed minutes after an RDP logon by an account with no approved change: Correct: tariq.petrov installed it right after an RDP logon, while every approved install was done by dana.olsen under a change.
+  - Hints: 1) Which properties does it share with the approved services? 2) Which properties does only this service have?
+  - Takeaway: Key on what differs from the approved services: change record, installer, and whatever else only the suspect has.
+  - Evidence: A:10 B:8,10
 - Task 3 key: PrintHubSvc
   - Why: When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here); whether a standard user can depends on the folder permissions, which by default protect the drive root and Program Files.
   - MSSQLSERVER: Its path has spaces but is quoted, so Windows reads it as one path.

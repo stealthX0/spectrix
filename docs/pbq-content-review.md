@@ -84,7 +84,7 @@ Per-topic rows come from the topic reviews in `docs/audit/`; shared rows cover `
 | windows | IIS: w3wp.exe under the WAS svchost (`-k iissvcs`), user `IIS APPPOOL\<pool>` | win-proc | likely | Microsoft IIS docs | keep | no ledger row (not separately source-checked; mechanical checks only) |
 | windows | Techniques: Masquerading, OS Credential Dumping (LSASS), Server Software Component: Web Shell (names only, no ids shown) | win-proc | certain | MITRE ATT&CK T1036, T1003.001, T1505.003 | keep | B-1, B-2 verified (ATT&CK v20.1); B-9 verified |
 | windows | Unquoted service path search order (C:\Program.exe, then C:\Program Files\<word>.exe …) | win-service | certain | Microsoft CreateProcess docs, ATT&CK T1574.009 | keep | B-1, B-2 verified (ATT&CK v20.1) |
-| windows | ProgramData, Windows\Temp, Users\Public as user-writable | win-service | likely (default ACLs allow users to create files) | Microsoft default ACL docs | wording softened to "lets ordinary users create files" | no ledger row (not separately source-checked; mechanical checks only) |
+| windows | ProgramData, Windows\Temp, Users\Public as user-writable (no longer keyed or explained from v7, E-13) | win-service | likely (default ACLs allow users to create files) | Microsoft default ACL docs | wording softened to "lets ordinary users create files" | no ledger row (not separately source-checked; mechanical checks only) |
 | windows | Encoded PowerShell flags `-nop -w hidden -enc`, `IEX (New-Object Net.WebClient).DownloadString` | win-ps | certain | Microsoft PowerShell docs | inert, truncated base64 | no ledger row (not separately source-checked; mechanical checks only) |
 | windows | IR phase terms, IR-1..IR-6 rules | all respond/order tasks | certain (project rule table) | CompTIA objectives 3.2 | keep | no ledger row (not separately source-checked; mechanical checks only) |
 | vuln | CVSS v3.1 base formula, weights and Roundup | engines/cvss.ts (shared), all vuln templates | certain (spec test vectors pass) | FIRST CVSS v3.1 spec | keep | B-17..B-21 verified |
@@ -120,8 +120,8 @@ Per-topic rows come from the topic reviews in `docs/audit/`; shared rows cover `
 | intel | TLP 2.0 audiences (RED, AMBER+STRICT, AMBER, GREEN, CLEAR) | intel-feed | likely | FIRST TLP 2.0 standard | kept; TLP 2.0 named in prompt | B-7 verified |
 | intel | Strategic / operational / tactical intelligence | intel-feed | likely (definitions vary between models) | vendor and government intel-type models; not in CS0-003 objectives | operational row reworded (INTEL-A18) | B-11 unverified (not in official wording) |
 | intel | Source types: open source covers government bulletins and CERT advisories; closed source covers paid feeds, ISACs and internal | intel-feed | certain | CS0-003 objectives 1.4 | kept | no ledger row (not separately source-checked; mechanical checks only) |
-| intel | Actor types: APT, hacktivists, organized crime, nation-state, script kiddie, insider (intentional/unintentional), supply chain | intel-actor | certain | CS0-003 objectives 1.4 | "Unskilled attacker" renamed to "Script kiddie" | B-15 unverified (not in official wording) |
-| intel | Typical capability ranking | intel-actor | likely | CompTIA study material | kept, softened (INTEL-A15) | no ledger row (not separately source-checked; mechanical checks only) |
+| intel | Actor types: APT, hacktivists, organized crime, nation-state, script kiddie, insider (intentional/unintentional), supply chain | intel-actor | certain | CS0-003 objectives 1.4 | "Unskilled attacker" renamed to "Script kiddie" | E-b verified (lab uses nation-state, organized crime, hacktivist, intentional insider, script kiddie; APT, supply chain and unintentional insider are not covered) |
+| intel | Capability tiers (Exhibit C, team convention) | intel-actor | n/a (stated in the exhibit) | not ranked in CS0-003 | replaced the typical ranking (E-14, intel-actor v6) | B-15 resolved |
 | intel | Insider-risk indicators (out-of-role access, collection before departure, disabling DLP, personal webmail, USB) | intel-actor | certain | CERT insider threat guidance | kept | no ledger row (not separately source-checked; mechanical checks only) |
 | intel | Proxy log line `… client=<host> CONNECT <dest>:443 status=200` and DNS line `… dns01 query <name> A from client=<host>` | intel-feed Exhibit B | likely (generic, not a specific product's format) | proxy and DNS server docs | kept as generic "Web proxy" / "Proxy and DNS servers" | no ledger row (not separately source-checked; mechanical checks only) |
 | ir | IR lifecycle phase names: Preparation; Detection and analysis; Containment, eradication, and recovery; Post-incident activity | ir-p0 phases | certain | NIST SP 800-61r2; CS0-003 3.2/3.3 | kept | A-9 verified |
@@ -246,6 +246,11 @@ changes. Only E-5 changes which option is keyed; the others fix explanations, ex
 | phish-url | 6→7 | "URL shortener" case (L-E2) |
 | recon-surface | 5→6 | source-mapping reasons read "Use …" (L-E3) |
 | web-attacks | 4→5 | scanner sentence only when the scanner is logged (L-E4) |
+| web-remed | 4→5 | WAF-blocked SQL injection keyed "unconfirmed, retest with the scanner allow-listed"; new anchored task (E-10, high) |
+| vuln-controls | 3→4 | detection-gap task is select-all with a defined correct set; sharper incident texts (E-11) |
+| vuln-triage | 4→5 | remediation policy stated in Exhibit C, varied by seed (exposure, criticality, known-exploited first) (E-12) |
+| win-service | 6→7 | signals keyed only when they distinguish the rogue from the approved services (E-13) |
+| intel-actor | 5→6 | capability tiers stated in Exhibit C; task orders the incidents shown (E-14) |
 
 ### Convention-dependent answers (tag: convention)
 
@@ -257,7 +262,8 @@ explanation, and each is listed for a human in `docs/pbq-human-review.md`.
 | convention | Isolate with EDR (host stays powered, memory kept) before capturing memory | ir-p0, ir-cloud, mal-ransom, win-service sequencing tasks | IR-1, IR-3, IR-4 in the prompt | NIST SP 800-61; CompTIA CS0-003 objectives |
 | convention | Volatility order places temporary files and swap after RAM and before disk | ir-p0 volatility task | IR rule table (RFC 3227 tiers) | RFC 3227 |
 | convention | Dwell time = first attacker activity to detection | ir-metrics | definition in Exhibit B | CompTIA CS0-003 objectives |
-| convention | Typical capability order: script kiddie < hacktivist < organized crime < nation-state | intel-actor capability task | "typical" stated in the reason | CompTIA CS0-003 objectives |
+| convention | Capability tiers (Tier 1 public tools … Tier 4 custom tooling and long, quiet access; insiders untiered) | intel-actor capability task | definitions in Exhibit C | CompTIA CS0-003 objectives (types listed, not ranked) |
+| convention | Remediation priority policy: exposure-first, criticality-first or known-exploited-first | vuln-triage first and rank tasks | the policy lines in Exhibit C | CompTIA CS0-003 objectives 2.3 (prioritization factors, no single order) |
 | convention | Strategic / operational / tactical intelligence by audience and content | intel-feed types task | definitions in the reason | CompTIA CS0-003 objectives |
 | convention | A government CERT advisory on a public website is open source | intel-feed sources task | "publicly available to anyone" | CompTIA CS0-003 objectives |
 | convention | Awareness training is an operational control | vuln-controls type task | CT-3 | CompTIA CS0-003 objectives |

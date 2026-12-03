@@ -29,6 +29,9 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
   const [exhibit, setExhibit] = useState(0);
   const [returnTo, setReturnTo] = useState<number | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  // Bumped on a whole-PBQ reset so every task card remounts and drops any local, unsaved input state.
+  const [resetN, setResetN] = useState(0);
   const [help, setHelp] = useState(false);
   const [ref, setRef] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -50,6 +53,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
   const onWrap = useCallback((w: boolean) => setSettings({ wrap: w }), [setSettings]);
   const openExhibit = (id: string) => { const i = pbq.artifacts.findIndex((a) => a.id === id); if (i >= 0) setExhibit(i); setReturnTo(st.active); setPane('exhibits'); };
 
+  const doResetAll = () => { setConfirmReset(false); lab.dispatch({ type: 'pbq', action: { type: 'reset-all' } }); setResetN((n) => n + 1); setPane('tasks'); lab.touch(tasks[0]?.id); };
   const requestSubmit = () => { if (unanswered.length) setConfirmSubmit(true); else doSubmit(); };
   const doSubmit = () => { setConfirmSubmit(false); lab.submit(); };
 
@@ -148,7 +152,7 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
         <div ref={tasksPane} className={`${pane === 'tasks' ? 'block' : 'hidden'} min-w-0 lg:block lg:overflow-y-auto lg:pr-1`}>
           <h2 className="sr-only">Current task</h2>
           <TaskCard
-            key={`${run.index}-${task.id}`}
+            key={`${run.index}-${task.id}-${resetN}`}
             task={task} index={st.active} total={tasks.length} mode={st.mode} answer={st.answers[task.id]} readOnly={st.submitted}
             flagged={st.flags.includes(task.id)} confidence={st.confidence[task.id]} hintsUsed={st.hints[task.id] ?? 0} hintTexts={hintTexts}
             onAnswer={(a) => { lab.dispatch({ type: 'pbq', action: { type: 'answer', taskId: task.id, answer: a } }); lab.touch(task.id); }}
@@ -162,11 +166,17 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
       </div>
       <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-line bg-panel/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <span className="mr-auto text-sm text-muted" aria-live="polite"><span className="sr-only">Answered: </span>{answeredCount(run.index)}/{tasks.length}<span className="hidden sm:inline"> answered</span></span>
+        {!st.submitted && <Btn kind="ghost" disabled={answeredCount(run.index) === 0 && !st.flags.length && !Object.keys(st.confidence).length} onClick={() => setConfirmReset(true)}>Reset PBQ</Btn>}
         <Btn disabled={st.active === 0} onClick={() => goTask(st.active - 1)} aria-label="Prev task">←<span className="hidden sm:inline"> Prev</span></Btn>
         <Btn disabled={st.active >= tasks.length - 1} onClick={() => goTask(st.active + 1)} aria-label="Next task"><span className="hidden sm:inline">Next </span>→</Btn>
         {examLike ? <Btn kind="primary" onClick={() => lab.dispatch({ type: 'review' })}>Review</Btn> : <Btn kind="primary" onClick={requestSubmit}>Submit</Btn>}
       </div>
       {confirmSubmit && <SubmitConfirm names={unanswered.map(name)} onConfirm={doSubmit} onCancel={() => setConfirmSubmit(false)} />}
+      {confirmReset && (
+        <ConfirmDialog title="Reset this PBQ?" danger confirmLabel="Reset all answers" cancelLabel="Keep my answers" onConfirm={doResetAll} onCancel={() => setConfirmReset(false)}>
+          Every answer, confidence rating and flag in this PBQ{run.items.length > 1 ? ` (PBQ ${run.index + 1})` : ''} will be cleared and you will return to task 1. Hints you have used, your line marks and your scratchpad are kept. This cannot be undone.
+        </ConfirmDialog>
+      )}
       {ref && run.mode === 'practice' && <QuickRef onClose={() => setRef(false)} />}
       {help && (
         <Modal title="Help and shortcuts" onClose={() => setHelp(false)}>

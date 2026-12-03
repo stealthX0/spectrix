@@ -4,7 +4,7 @@ import type { TopicId } from './types';
 export interface ManifestEntry { id: string; version: number; topic: TopicId; name: string; concepts: string[]; provides: string[]; accepts: string[]; mixable: boolean }
 
 export const MANIFEST: readonly ManifestEntry[] = [
-  { id: 'vuln-triage', version: 4, topic: 'vuln', name: 'Scanner findings triage with asset context', concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'], provides: ['vuln-host'], accepts: [], mixable: false },
+  { id: 'vuln-triage', version: 5, topic: 'vuln', name: 'Scanner findings triage with asset context', concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'], provides: ['vuln-host'], accepts: [], mixable: false },
   { id: 'fw-rules', version: 4, topic: 'firewall', name: 'First-match rule analysis, fix and containment', concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'], mixable: true },
   { id: 'phish-headers', version: 8, topic: 'phishing', name: 'Header analysis and campaign scoping', concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'], provides: ['phish-credentials', 'compromised-account'], accepts: [], mixable: true },
   { id: 'recon-nmap', version: 6, topic: 'recon', name: 'Nmap scan versus approved baseline', concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'], provides: ['host-inventory'], accepts: [], mixable: false },
@@ -18,13 +18,13 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'siem-dns', version: 6, topic: 'siem', name: 'DNS tunneling in resolver logs', concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'recon-scan', version: 5, topic: 'recon', name: 'Port scan detection in firewall logs', concepts: ['scan-detection', 'packet-analysis', 'false-positive-triage', 'active-passive'], provides: [], accepts: [], mixable: false },
   { id: 'recon-surface', version: 6, topic: 'recon', name: 'Passive attack-surface review', concepts: ['attack-surface', 'false-positive-triage', 'active-passive'], provides: [], accepts: [], mixable: false },
-  { id: 'win-service', version: 6, topic: 'windows', name: 'Service persistence and unquoted paths', concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
+  { id: 'win-service', version: 7, topic: 'windows', name: 'Service persistence and unquoted paths', concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'win-proc', version: 5, topic: 'windows', name: 'Process tree anomalies', concepts: ['process-tree', 'false-positive-triage', 'containment-vs-eradication'], provides: [], accepts: [], mixable: false },
   { id: 'vuln-cvss', version: 4, topic: 'vuln', name: 'Reading CVSS v3.1 vectors and advisories', concepts: ['cvss-base'], provides: [], accepts: [], mixable: false },
   { id: 'vuln-cred', version: 6, topic: 'vuln', name: 'Credentialed vs non-credentialed scan results', concepts: ['vuln-false-positive', 'credentialed-scan'], provides: [], accepts: [], mixable: false },
-  { id: 'vuln-controls', version: 3, topic: 'vuln', name: 'Control types and risk responses', concepts: ['control-types', 'risk-responses', 'compensating-control'], provides: [], accepts: [], mixable: false },
+  { id: 'vuln-controls', version: 4, topic: 'vuln', name: 'Control types and risk responses', concepts: ['control-types', 'risk-responses', 'compensating-control'], provides: [], accepts: [], mixable: false },
   { id: 'intel-feed', version: 7, topic: 'intel', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types', concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'], provides: [], accepts: [], mixable: false },
-  { id: 'intel-actor', version: 5, topic: 'intel', name: 'Threat actors, motives, insider risk and hunting', concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'], provides: [], accepts: [], mixable: false },
+  { id: 'intel-actor', version: 6, topic: 'intel', name: 'Threat actors, motives, insider risk and hunting', concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'], provides: [], accepts: [], mixable: false },
   { id: 'ir-cloud', version: 8, topic: 'ir', name: 'Cloud account takeover and impossible travel', concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'], provides: [], accepts: [], mixable: false },
   { id: 'ir-metrics', version: 5, topic: 'ir', name: 'Incident metrics, targets and reporting', concepts: ['ir-metrics', 'ir-reporting'], provides: [], accepts: [], mixable: false },
   { id: 'fw-egress', version: 5, topic: 'firewall', name: 'Egress filtering and an allow-all rule', concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
@@ -33,6 +33,6 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'mal-static', version: 5, topic: 'malware', name: 'Magic bytes, packing, imports and strings', concepts: ['static-analysis', 'ioc-extraction'], provides: [], accepts: [], mixable: false },
   { id: 'phish-attach', version: 6, topic: 'phishing', name: 'Attachment-based phishing techniques', concepts: ['attachment-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
   { id: 'phish-url', version: 7, topic: 'phishing', name: 'Look-alike links and URL analysis', concepts: ['url-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
-  { id: 'web-remed', version: 4, topic: 'webapp', name: 'Web findings: fixes, false positives and interim controls', concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'], provides: [], accepts: [], mixable: false },
+  { id: 'web-remed', version: 5, topic: 'webapp', name: 'Web findings: fixes, false positives and interim controls', concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'], provides: [], accepts: [], mixable: false },
   { id: 'web-idor', version: 4, topic: 'webapp', name: 'IDOR enumeration in access logs', concepts: ['idor', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
 ];
