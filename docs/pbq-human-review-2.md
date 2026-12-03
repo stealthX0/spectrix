@@ -6,14 +6,16 @@ can sanity-check them. Ledger ids refer to `docs/pbq-sources.md`; fixes are in `
 
 ## 1. Unverified facts (source unavailable or not found)
 
+Update 3 December 2026, after all sites were allowed: B-27 (event 7036) and B-34 (TCP 9102) are now verified
+(Microsoft Learn, IANA) and are no longer listed. cisa.gov, nvd.nist.gov, help.comptia.org and techcommunity.microsoft.com
+still answer 403 to automated requests from the sites themselves.
+
 | Ledger | Claim | Used in | Why unverified | Suggested check |
 |---|---|---|---|---|
-| A-8 | wininit.exe and winlogon.exe show a parent PID that matches no running process (their smss.exe parent exits) | win-proc parents task and explanations | SANS posters are blocked by the network allowlist; no Microsoft page states it | SANS "Hunt Evil" poster, or Sysinternals Process Explorer on a test VM |
+| A-8 | wininit.exe and winlogon.exe show a parent PID that matches no running process (their smss.exe parent exits) | win-proc parents task and explanations | Partly verified (2026-12-03): Microsoft's Old New Thing confirms an exited parent leaves an orphaned PPID; the "smss child exits" half is only in a Microsoft Tech Community article that refuses automated requests, and the SANS poster needs a registration form | Open the Tech Community article "WS2008: Startup Processes and Delayed Automatic Start" in a browser, or check with Process Explorer on a test VM |
 | B-11 | Strategic, operational and tactical intelligence differ by audience and content | intel-feed types task | Not in the objectives; no primary source fetched | A CTI textbook or vendor framework you trust |
 | B-15 | Actor capability: script kiddie < hacktivist < organized crime < nation-state | intel-actor capability task | Objectives list the types without ranking them | Accept as common study-guide convention, or rework the task so no ranking is needed |
 | B-16 | Dwell time = first attacker activity to detection | ir-metrics (the policy exhibit states the definition) | Not in the objectives; the exhibit defines it, so the key does not depend on outside knowledge | Confirm the exhibit wording is enough |
-| B-27 | System event 7036: a service entered the running or stopped state | win-service exhibits | No Microsoft Learn page found for 7036 | Windows Event Viewer on any machine (Service Control Manager, 7036) |
-| B-34 | TCP 9102 is a backup agent port (Bacula file daemon) | recon and fw exhibits | bacula.org blocked by the allowlist | IANA service registry entry for 9102 |
 | D-7 | CompTIA help-centre article on PBQs | D3 comparison only | HTTP 403 from help.comptia.org | Not needed: ledger D-5 covers the same points |
 
 ## 2. Conventions not confirmed by official wording (B3)

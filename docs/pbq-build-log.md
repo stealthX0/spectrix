@@ -675,9 +675,9 @@ re-investigated.
 audit:pbq:deep`: 137,400 PBQs, 0 finding patterns. `npm run build` succeeds (PbqPage 66.5 KB gzip; topic chunks
 16.2–21.7 KB gzip).
 
-**Still unverified (exact list).** A-8 (wininit/winlogon parent PID), B-11 (intelligence levels), B-15 (actor
-capability order), B-16 (dwell-time definition; the exhibit states it), B-27 (System 7036), B-34 (TCP 9102 backup
-agent), D-7 (help.comptia.org article; not needed). Not confirmed by official wording (B3): isolation before memory
+**Still unverified (exact list).** A-8 partly (the smss-child-exits half), B-11 (intelligence levels), B-15 (actor
+capability order), B-16 (dwell-time definition; the exhibit states it), D-7 (help.comptia.org article; not needed).
+B-27 and B-34 were verified after all sites were allowed (see the update below). Not confirmed by official wording (B3): isolation before memory
 capture, training as an operational control, phishing response order, first-match firewall evaluation, plus B-11,
 B-15 and B-16.
 
@@ -689,3 +689,14 @@ not visited by any workaround; project source on raw.githubusercontent.com was u
 About 89 of the requested ~100 manual PBQ reviews were not done. The content-review ledger column was assigned by
 keyword matching and spot-checked, not confirmed row by row. No background processes are left running: each browser
 run served `dist/` from inside its own process and closed it.
+
+### Update after all sites were allowed (3 December 2026)
+
+The previously blocked hosts were reachable. B-34 is verified (IANA lists 9102 as bacula-fd) and so is B-27 (a
+Microsoft Learn article shows SCM event 7036 "entered the stopped state"). A-8 is partly verified: Microsoft's Old New
+Thing confirms the orphaned-parent-PID mechanism, but the "smss child exits" half is only in a Microsoft Tech Community
+article that answers 403 to automated requests, and the SANS Hunt Evil poster sits behind a registration form (not
+used, per the brief). B-46 is also confirmed in the official Apache and nginx docs. cisa.gov, nvd.nist.gov,
+help.comptia.org and techcommunity.microsoft.com still refuse automated requests at the site itself; no workaround was
+used. Ledger now: 64 verified, 1 partly verified, 4 corrected, 1 removed, 3 unverified (not in official wording), 1
+unverified (source unavailable, D-7). No template output changed, so no version bumps.
