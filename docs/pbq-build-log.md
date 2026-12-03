@@ -591,3 +591,16 @@ the harness branch only (the container is ephemeral), open a PR, never push to m
 **Web access.** Outbound HTTPS works from the container (attack.mitre.org, first.org, learn.microsoft.com,
 rfc-editor.org, nmap.org, csrc.nist.gov, comptia.org all answered 200). Pages were fetched with `curl` and read as text;
 nothing was logged into, downloaded and run, or copied at length.
+
+**Blocked or refused hosts.** Not reachable through the environment's network allowlist: sans.org, httpd.apache.org,
+nginx.org, apps.dtic.mil, netfilter.org, tcpdump.org, man7.org, wireshark.org. Reachable but refusing automated requests
+(HTTP 403 from the site): cisa.gov, nvd.nist.gov. No workaround was used (no user-agent spoofing, no mirrors); items
+that depend on them are "unverified (source unavailable)" unless another primary source settled them.
+
+### Changes (second audit)
+
+| # | Template / file | Problem | Severity | Fix | Ledger |
+|---|---|---|---|---|---|
+| S1 | constants/attack.ts, quickRef.ts | Tactic table and quick reference showed TA0005 as Defense Evasion with no TA0112 and called T1685.005 "unverified"; ATT&CK v20.1 confirms the earlier pass's names (the first audit had reverted them). No task offers these, so no key changed. | medium (misleading reference content) | v20.1 names, TA0112 added, note on the CS0-003-era name | A-1..A-4 |
+| S2 | ir-p0 6→7, rules/ir.ts, order-of-volatility card | Third volatility tier said "Temporary files and swap"; RFC 3227 says temporary file systems and names no swap | low (wording of an ordered item; the order did not change) | RFC wording; golden regenerated | A-5 |
+| S3 | ir-lifecycle card | Card did not say Rev. 2 is withdrawn | low | "NIST withdrew Rev. 2 in April 2025" | A-9 |

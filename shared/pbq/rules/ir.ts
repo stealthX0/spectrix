@@ -66,7 +66,7 @@ export function lifecycleOrder(ids: readonly ActionId[], opts: { evidenceFirst?:
  * Order of volatility, most volatile first, one entry per tier of RFC 3227 section 2.1 (memory, the process table and
  * network state share a tier there, so they are one item here and never ordered against each other).
  */
-export const VOLATILITY = ['CPU registers and cache', 'RAM, process table and network state', 'Temporary files and swap', 'Local disk image', 'Remote logs and monitoring data', 'Archived backup media'] as const;
+export const VOLATILITY = ['CPU registers and cache', 'RAM, process table and network state', 'Temporary file systems', 'Local disk image', 'Remote logs and monitoring data', 'Archived backup media'] as const;
 
 /**
  * Reads an option's wording as an action of the rule table, the way an analyst would, so independent solvers evaluate

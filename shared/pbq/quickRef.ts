@@ -16,7 +16,7 @@ export const QUICK_REF: readonly RefSection[] = [
     ['Severity ratings', 'None 0.0 · Low 0.1-3.9 · Medium 4.0-6.9 · High 7.0-8.9 · Critical 9.0-10.0'],
   ] },
   { id: 'attack', title: 'MITRE ATT&CK Enterprise tactic order', rows: TACTICS.map((t, i) => [`${i + 1}. ${t.id}`, t.name] as [string, string]),
-    note: 'Names as used in CS0-003 study material. ATT&CK is revised regularly and recent releases may rename or split tactics (Defense Evasion in particular); check attack.mitre.org for the current names.' },
+    note: 'Names as in ATT&CK v20.1. CS0-003-era study material calls TA0005 Defense Evasion and has no TA0112: v20 renamed TA0005 to Stealth and split off Defense Impairment. ATT&CK is revised regularly; check attack.mitre.org for the current names.' },
 ];
 
 /** Rows whose label or text contain the query (case-insensitive); sections with no match are dropped. */
