@@ -63,6 +63,14 @@ describe('PBQ evidence-line signal', () => {
     a.lines[t.evidenceRefs[0].lines[0] - 1] = 'zz-unrelated filler qq';
     assert.ok(evidenceSignalProblems(p).some((x) => x.includes(`task ${t.id}`)));
   });
+  it('flags evidence that cites a table header row', () => {
+    const tpl = templates.find((t) => t.id === 'vuln-cred')!;
+    const p = generate([tpl], 5, 2);
+    const t = p.tasks.find((x) => x.evidenceRefs.some((e) => p.artifacts.find((a) => a.id === e.artifactId)?.lines[1]?.startsWith('--')))!;
+    const e = t.evidenceRefs.find((x) => p.artifacts.find((a) => a.id === x.artifactId)?.lines[1]?.startsWith('--'))!;
+    e.lines = [1];
+    assert.ok(evidenceSignalProblems(p).some((x) => x.includes(`task ${t.id}: evidence ${e.artifactId}:1 is a table header row`)));
+  });
   it('the context-evidence allowlist names only real templates and tasks', () => {
     for (const [id, tasks] of Object.entries(CONTEXT_EVIDENCE)) {
       const tpl = templates.find((t) => t.id === id);

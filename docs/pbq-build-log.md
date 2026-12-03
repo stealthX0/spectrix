@@ -498,6 +498,8 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | 22 | recon-scan 4→5 | Exhibit A (internal variants) | fw-core logged IN=eth1 OUT=eth2 between hosts in the same /24, which a router or firewall would not see | medium | servers moved to their own subnet (third octet + 100) | no |
 | 23 | recon-nmap 4→5, recon-surface 4→5 | filtered, cred, fix (reasons) | reasons did not name the host the task is about, so a wrong evidence line went undetected (load-bearing evidence mutants at 94.5%); recon-surface said the zone "delegates" the name (it is a CNAME) | low | reasons name the host; "points … at" | no |
 | 24 | (audit check) shared/pbq/audit/consistency.ts | all | a user name ending a sentence ("as amara.brennan.") was not extracted as a fact, so evidence-coverage missed it | n/a | USER pattern rejects only a following ".word" | no |
+| 25 | vuln-cred 5→6 | account (single) | the only evidence line was Exhibit B's table header row (as in fix 3 for the agent task) | medium | no evidence lines (a premise question) | no |
+| 26 | (audit check) shared/pbq/audit/evidence.ts | all | nothing rejected evidence that cites a table header row | n/a | new rule: a cited line directly above a "----" separator is a finding (the guard runs it); negative test in tests/pbq-debrief.test.ts | no |
 
 ### Backlog (medium and low)
 

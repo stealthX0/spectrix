@@ -79,6 +79,11 @@ export function evidenceSignalProblems(pbq: GeneratedPbq): string[] {
   const corpus = clean(pbq.artifacts.flatMap((a) => a.lines).join('\n'));
   const art = new Map(pbq.artifacts.map((a) => [a.id, a]));
   for (const t of pbq.tasks) {
+    // A table's header row (the line directly above a "----" separator) names columns, never the signal.
+    for (const e of t.evidenceRefs) for (const l of e.lines) {
+      const next = art.get(e.artifactId)?.lines[l];
+      if (next !== undefined && /^[\s-]*-{2,}[\s-]*$/.test(next)) p.push(`task ${t.id}: evidence ${e.artifactId}:${l} is a table header row`);
+    }
     if (contextTask(pbq, t)) continue;
     const side = expand(tokens(taskSideText(t, pbq)));
     for (const e of t.evidenceRefs) for (const l of e.lines) {

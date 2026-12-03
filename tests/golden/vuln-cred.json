@@ -1,11 +1,11 @@
 {
  "id": "vuln-cred",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "9f43eef942c13abeb6261a390152b847ba65b2a5d457b36004095f491f190875",
+   "sha256": "f91a9b2f8c34d644c87f3c019c94c8dd66583a147e55acaa08ab20c0f65e8f49",
    "title": "Credentialed vs non-credentialed results",
    "tasks": [
     "falsepos:multi",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "5c6eeab56d2091e5e5a4df2afb311be88cb7b6be2d5f1a32406dff2f049a27cb",
+   "sha256": "3174f14d12f938490a80ef613cb85a2483a8a2d79300fc1bbe19a783c76ff8ee",
    "title": "Credentialed vs non-credentialed results",
    "tasks": [
     "falsepos:multi",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "9b806103e031396b2bcf05abcedf016739317aecb621fd268dc68136963e176c",
+   "sha256": "b1dc72ddd75f092af7886ae2807344c5b2189e23e55fce0705be8039f11d4c54",
    "title": "Credentialed vs non-credentialed results",
    "tasks": [
     "falsepos:multi",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "af85f04203b0d41c59fb7e3ee489c724cdaa335874a81f26043451e4fe2bbfd6",
+   "sha256": "c916cb84bdd920057fa24eeb546573a9bc7bf44a06e2c52515b1f2df7333a934",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "7799603b6815867db84e0648ff5dec12ef8e83d9fdfe56e0497baabe06a1ecf6",
+   "sha256": "3b0f30a487d6e426fb230fee9fbb315bdefbf72fef4190bf9310a75bc923f583",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "fcabb1fe0076df42cbb3c88e8888a3b75f9228ddef8f76e8e1d3371a25906881",
+   "sha256": "c2e43b96fb391b1ec33fa02ed8ee2890f162d264d7180eaa24359cc5301c9aad",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "7c9326cf8e63553d40d7be7475ec388d478e875d453dcb513a981042203e03ee",
+   "sha256": "51c3fd8f4cb8e34539515041744d20420046f413d9e16219f4a0b9ae4d3cb113",
    "title": "Confirming banner findings",
    "tasks": [
     "falsepos:multi",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "53e6856c9a236bbfca865bf235dd66fb9558b9701e1506d564ba03d9c8f56bd3",
+   "sha256": "49140cc68a26e5e781e7b3c361cfaadb9c10f2484d177798a1948b649e9949cf",
    "title": "Confirming banner findings",
    "tasks": [
     "falsepos:multi",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "68f4973e4c8530e58c4f41b69d93e59543397fbcb1585edc7d51a2d1f033764a",
+   "sha256": "1050b1fc5e226f3733ef8045d9e8b436ec50c42651d5ec9da94e2db769a61920",
    "title": "Confirming banner findings",
    "tasks": [
     "falsepos:multi",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "72d1c11f59cadf3b4450386faaf6a7915ef25d2c9f37681464c26146ef8f8281",
+   "sha256": "a5c4cf16e6e26301bf0edcee2d58b3e90f8670f5debca08311701847573be9e5",
    "title": "Scan result validation",
    "tasks": [
     "falsepos:multi",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "dfc5062ba874dfbf3bb28bc2ed143e528b222db18336a4538914c10750f5d3f4",
+   "sha256": "e3875fe116f576b9345890d3358e68ea77d2c54d40accd72e7c57cd31530e12a",
    "title": "Scan result validation",
    "tasks": [
     "falsepos:multi",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "0dc8e0c177783cc7bc2c10b53e5eb377746d35266ade259c2cd5cf7b900c489f",
+   "sha256": "72126bcd4e7644f56610cb734a459bee7912dc36ea1ee8040ce2d8b0b19fea24",
    "title": "Scan result validation",
    "tasks": [
     "falsepos:multi",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "48146c04c5057546c774d1dd90a0bc61f82db25d2809c9a1085f1a087c617c3b",
+   "sha256": "bfeeb9c088b6dc4b943609679f80504c14bda19e5480256c5bc622e81ee4af09",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "93eb464288b5bafb6e368cb79c60187a4f50c1113934e6f5360c3d844f9f72d9",
+   "sha256": "e6d332242746edbf1ea268822da3743ca2df7347ebf7081597c0a1bc94076be6",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "004859754217c9750f161bc1a277c16a921cbc0b4697e1200f861fb89f9c4602",
+   "sha256": "d414c556392ac188432b708e3d2dc01670f4898e37df144687867147f29f1ef7",
    "title": "Two scans, different answers",
    "tasks": [
     "falsepos:multi",
