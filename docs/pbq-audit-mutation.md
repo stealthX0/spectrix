@@ -19,16 +19,16 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 1983/1993 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (48/48); timestamp 100.0% (25/25); status – (0/0); rule – (0/0); name 100.0% (49/49); line 98.4% (123/125); evidence 96.6% (229/237); fact 100.0% (579/579).
+**Load-bearing: 1977/1987 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (48/48); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 98.4% (127/129); evidence 96.8% (242/250); fact 100.0% (579/579).
 
-**Raw (all mutants): 3968/5249 caught (75.6%).** By kind: key 100.0% (930/930); ip 53.6% (291/543); timestamp 83.6% (500/598); status 26.7% (24/90); rule 91.1% (82/90); name 48.0% (295/615); line 87.3% (769/881); evidence 54.0% (496/919); fact 99.7% (581/583).
+**Raw (all mutants): 3970/5244 caught (75.7%).** By kind: key 100.0% (930/930); ip 53.6% (291/543); timestamp 83.1% (497/598); status 26.7% (24/90); rule 91.1% (82/90); name 47.4% (289/610); line 87.3% (769/881); evidence 55.2% (507/919); fact 99.7% (581/583).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
 | Template | key | ip | timestamp | status | rule | name | line | evidence | fact |
 |---|---|---|---|---|---|---|---|---|---|
-| siem-auth | 30/30 (30/30) | 22/30 (6/6) | 30/30 (16/16) | – | – | 15/30 | 28/30 (14/14) | 13/30 (6/6) | 30/30 (30/30) |
-| siem-beacon | 30/30 (30/30) | 14/30 | 30/30 | – | – | 24/30 (24/24) | 29/30 (2/2) | 14/30 (6/6) | 29/30 (29/29) |
+| siem-auth | 30/30 (30/30) | 22/30 (6/6) | 30/30 (16/16) | – | – | 15/30 | 28/30 (14/14) | 17/30 (10/10) | 30/30 (30/30) |
+| siem-beacon | 30/30 (30/30) | 14/30 | 27/30 (1/1) | – | – | 18/25 | 29/30 (6/6) | 21/30 (15/15) | 29/30 (29/29) |
 | siem-dns | 30/30 (30/30) | 23/30 | 30/30 | – | – | 27/30 (4/4) | 29/30 (5/5) | 23/30 (2/2) | 30/30 (30/30) |
 | recon-nmap | 30/30 (30/30) | 30/30 | – | – | – | 0/30 | 30/30 | 10/30 (7/7) | 30/30 (30/30) |
 | recon-scan | 30/30 (30/30) | 22/30 | 29/30 | – | 26/30 | – | 25/30 | 12/30 (2/2) | 30/30 (29/29) |
@@ -86,14 +86,16 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-auth | line | `siem-auth@7/9/3` | C:3 replaced by a copy of C:9 |
 | siem-auth | evidence | `siem-auth@7/2/1` | task scope: evidence C:3 moved to C:4 |
 | siem-auth | evidence | `siem-auth@7/2/2` | task acct: evidence A:28 moved to A:4 |
-| siem-beacon | ip | `siem-beacon@7/1/2` | A:21: 2025-09-01 11:23:31  fw-branch  172.20.4.139  172.20.4.196    9102   TCP    468        500 => 2025-09-01 11:23:31  fw-branch  172.20.4.217  172.20.4.196    9102   TCP    468        500 |
-| siem-beacon | ip | `siem-beacon@7/1/3` | A:5: 2025-09-01T12:08:30+01:00  fw-branch  172.20.4.228  172.20.4.97     8443   TCP    1165       1282 => 2025-09-01T12:08:30+01:00  fw-branch  172.20.4.17  172.20.4.97     8443   TCP    1165       12 |
-| siem-beacon | name | `siem-beacon@7/2/2` | B:8: 192.0.2.63                Public NTP pool server (time.example.com) => 192.0.2.63                Public NTP pool server (time.example.comx) |
-| siem-beacon | name | `siem-beacon@7/3/2` | B:8: 198.51.100.48                   Public NTP pool server (time.example.com) => 198.51.100.48                   Public NTP pool server (time.example.comx) |
-| siem-beacon | line | `siem-beacon@7/3/3` | A:7 replaced by a copy of A:8 |
-| siem-beacon | evidence | `siem-beacon@7/1/2` | task host: evidence A:20 moved to A:15 |
-| siem-beacon | evidence | `siem-beacon@7/1/3` | task signal: evidence A:27 moved to A:16 |
-| siem-beacon | fact | `siem-beacon@7/8/1` | task host explanation h-10.20.30.166: 10.20.30.166’s periodic UDP 123 traffic is NTP to a documented time server. => 10.20.30.37’s periodic UDP 123 traffic is NTP to a documented time server. |
+| siem-beacon | ip | `siem-beacon@8/1/1` | C:5: Software update service                                              secure-verify.invalid  172.18.22.10-172.18.22.250   443/TCP   every 3600 s => Software update service                          |
+| siem-beacon | ip | `siem-beacon@8/1/2` | A:39: 2025-11-12 15:32:47  192.168.50.97   198.51.100.45  443    TCP    1363       473 => 2025-11-12 15:32:47  192.168.50.136   198.51.100.45  443    TCP    1363       473 |
+| siem-beacon | timestamp | `siem-beacon@8/2/1` | B:10: 2025-03-14 16:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 => 2025-03-14 21:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 |
+| siem-beacon | timestamp | `siem-beacon@8/6/3` | B:17: 2025-02-21T14:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 => 2025-02-21T17:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 |
+| siem-beacon | name | `siem-beacon@8/1/2` | C:7: Orbisoft telemetry agent (C:\Program Files\Orbisoft\HealthSvc.exe)  acct-relay.test           192.168.50.100-192.168.50.140  443/TCP   every 900 s => Orbisoft telemetry agent (C:\Program Files\Or |
+| siem-beacon | name | `siem-beacon@8/3/3` | B:17: 2025-03-24T14:25:37+02:00  WS-MKT-195  172.18.22.195  [sensor] agent reconnected; backlog not recovered       - => 2025-03-24T14:25:37+02:00  WS-MKT-202  172.18.22.195  [sensor] agent reconnecte |
+| siem-beacon | line | `siem-beacon@8/9/2` | B:10 replaced by a copy of B:11 |
+| siem-beacon | evidence | `siem-beacon@8/1/2` | task verdict: evidence A:39 moved to A:37 |
+| siem-beacon | evidence | `siem-beacon@8/4/3` | task src: evidence A:37 moved to A:16 |
+| siem-beacon | fact | `siem-beacon@8/1/3` | walkthrough 1: Apply the rule to Exhibit A: only 192.168.50.97 to 198.51.100.45:443 has 6 or mo => Apply the rule to Exhibit A: only 192.168.50.250 to 198.51.100.45:443 has 6 or m |
 | siem-dns | ip | `siem-dns@7/2/3` | A:7: 2025-07-02T13:09:52Z       dns-hq      172.20.4.212  xquqfquq                                                           A      NXDOMAIN => 2025-07-02T13:09:52Z       dns-hq      172.20.4.251  xqu |
 | siem-dns | ip | `siem-dns@7/4/3` | B:6: 192.168.50.128              WS-MKT-128 (staff workstation) => 192.168.50.167              WS-MKT-128 (staff workstation) |
 | siem-dns | name | `siem-dns@7/3/2` | A:16: 2025-07-28T08:26:31Z  dns-branch  10.10.20.221  ce7e2aeca4fc2feacc39e.diag.os-vendor.test                             A     NOERROR => 2025-07-28T08:26:31Z  dns-branch  10.10.20.221  ce7e2aeca4f |

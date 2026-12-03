@@ -143,24 +143,30 @@ describe('mal-ransom: exhibits agree with each other (E-7)', async () => {
   });
 });
 
-describe('siem-beacon host task: explanations only describe traffic Exhibit A shows (E-8)', async () => {
+describe('siem-beacon source task: explanations only describe traffic Exhibit A shows (E-8)', async () => {
   const { templates } = await TOPIC_LOADERS.siem();
   const tpl = templates.find((t) => t.id === 'siem-beacon')!;
-  it('a host with no sessions is never said to show CDN downloads', () => {
-    let absent = 0;
+  // Rewritten for review 3: the host task became the source task (which address fired the rule). The E-8 intent stays:
+  // no explanation describes traffic that Exhibit A does not show for that address.
+  it('every source option has sessions in Exhibit A, and each kind of traffic an explanation names is there', () => {
+    let checked = 0;
     for (let seed = 1; seed <= 80; seed++) for (const level of [1, 2, 3] as const) {
       const { pbq, problems } = selfCheck([tpl], seed, level);
       assert.deepEqual(problems, []);
-      const A = pbq!.artifacts[0].lines.slice(2).join('\n');
-      const t = pbq!.tasks.find((x) => x.id.endsWith('host'))!;
+      const rows = pbq!.artifacts[0].lines.slice(2).map((l) => l.trim().split(/\s{2,}/));
+      const t = pbq!.tasks.find((x) => x.id.endsWith('src'));
+      if (!t) continue;
       for (const o of t.options) {
-        const ip = /\((\d+\.\d+\.\d+\.\d+)\)$/.exec(o.text)![1];
-        const seen = new RegExp(`\\s${ip.replace(/\./g, '\\.')}\\s`).test(A);
-        if (!seen) { absent++; assert.match(t.explanations[o.id], /no sessions/); }
-        else assert.doesNotMatch(t.explanations[o.id], /no sessions/);
+        const mine = rows.filter((c) => c[1] === o.text);
+        assert.ok(mine.length > 0, `seed ${seed} L${level}: ${o.text} has no sessions`);
+        const why = t.explanations[o.id];
+        if (/NTP/.test(why)) assert.ok(mine.some((c) => c[3] === '123'), `seed ${seed} L${level}: NTP claimed for ${o.text}`);
+        if (/monitoring to an internal/.test(why)) assert.ok(mine.some((c) => c[3] === '8443'), `seed ${seed} L${level}: monitoring claimed for ${o.text}`);
+        if (/irregular sessions to the CDN|browses irregularly/.test(why)) assert.ok(mine.some((c) => c[3] === '443'), `seed ${seed} L${level}: browsing claimed for ${o.text}`);
+        checked++;
       }
     }
-    assert.ok(absent > 30, `hosts without sessions seen ${absent} times`);
+    assert.ok(checked > 300, `source options checked ${checked}`);
   });
 });
 
