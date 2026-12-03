@@ -513,3 +513,54 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | B5 | all templates | walkthrough | walkthrough steps are not filtered to the tasks shown at a seed (intel-attack Kill Chain, intel-actor Exhibit B, fw-segment violations, vuln-controls risk register) | low | open: a generic change to how walkthroughs are built; judgment call 2 in the human review packet |
 | B6 | intel-attack | technique (explanations) | per-row explanation repeats the row label | low | open |
 | B7 | fw-egress, siem-dns and others | reasons and takeaways | reasons that list every possibility the template can draw ("TXT, NULL, CNAME"; "SQL, SMB …") read as generic; fw-egress fixed (change 15), others left | low | open |
+
+### Final report
+
+**Findings by severity and topic** (28 changes, rows 0–27 in "Changes"; backlog B1–B7):
+
+| Topic | High | Medium | Low |
+|---|---|---|---|
+| Incident Response | 0 | 1 (ir-cloud control) | 1 |
+| Threat Intelligence | 0 | 3 (intel-actor evidence, intel-attack hint, intel-feed hash giveaway) | 1 |
+| Firewall | 2 (fw-rules fix prompt had no literally correct option; fw-rules Mixed-chain contradiction) | 0 | 2 |
+| Vulnerability | 0 | 4 (vuln-cred evidence ×2, vuln-triage evidence, vuln-controls realism) | 0 |
+| Phishing | 0 | 3 (phish-headers evidence and hints, phish-url phantom option) | 0 |
+| Windows/EDR | 0 | 1 (win-service Event Log noise) | 0 |
+| Malware | 0 | 0 | 2 (mal-static wording; mal-ransom prompt) |
+| SIEM | 1 (siem-beacon Mixed-chain duplicate options) | 1 (siem-auth evidence) | 1 |
+| Recon | 0 | 1 (recon-scan same-subnet firewall) | 1 |
+| Web | 0 | 0 | 1 (web-idor plurals) |
+
+All three highs were fixed when found. Two of them only appeared in Mixed chains: the runtime guard rerolls a failing
+fresh question, so they could only be hit by typing in an affected code. Every medium was fixed when found. Three
+lows stay open (B5–B7). No fix changed a technical fact.
+
+**Checks added** (all in `shared/pbq/audit/`, so the runtime guard runs the same validators as the tests): prose (a/an,
+singular/plural, doubled words, duplicated sentences, identical hints); evidence signal (no blank or unrelated evidence
+lines, no table header rows); evidence coverage (every IP, host, user, domain and time in a reason or keyed answer sits
+on an evidence line); debrief integrity (correct, all-wrong and partial scoring; the key shown; idempotent submit);
+evidence-move and quoted-fact mutants with a load-bearing oracle; `npm run audit:pbq:deep`.
+
+**Versions changed** (22 templates): web-idor 3→4, intel-actor 4→5, vuln-cred 4→6, phish-headers 6→8, siem-auth 4→5,
+vuln-triage 3→4, ir-cloud 6→7, intel-attack 5→6, intel-feed 5→6, fw-rules 3→4, fw-egress 4→5, fw-segment 4→5,
+mal-ransom 4→5, vuln-controls 1→2, siem-beacon 4→5, phish-url 5→6, mal-static 4→5, siem-dns 4→5, recon-scan 4→5,
+recon-nmap 4→5, recon-surface 4→5, win-service 5→6. Golden snapshots and `docs/pbq-samples/` regenerated.
+
+**Tests.** `npm run typecheck` passes; `npm run build` passes; `npm test`: 2659 tests, 2655 pass, 0 fail, 4 todo
+(82 s under load; baseline 2620 tests). No new network calls: every change is in pure `shared/pbq/` code, tests, scripts
+and docs.
+
+**Manual coverage.** Pass A read 22 PBQs across 20 templates (target about 100), plus 3 more PBQs from unread templates
+read for the packet. Pass B was not run as a separate pass. Not read at all in Pass A: phish-attach, win-ps,
+win-service (packet only), malware-sandbox (packet only), mal-ransom, siem-auth, siem-beacon, recon-nmap, recon-surface,
+web-remed (packet only), web-idor; L1 and L3 of most templates; every Mixed chain. The exact list is in
+`docs/pbq-audit-coverage.md`. The objectives PDF was not opened, so no objective-scope check was made.
+
+**Remaining uncertainty.** The 15 ranked items in section 1 of `docs/pbq-human-review.md` (ATT&CK naming for the current
+release and the training-as-operational convention are the least certain), the 10 convention-tagged rows in
+`docs/pbq-content-review.md`, and the judgment calls in section 3 of the packet.
+
+**Not verified.** No content was checked against official sources: not the CompTIA CS0-003 objectives, MITRE ATT&CK,
+FIRST (CVSS 3.1, TLP 2.0), Microsoft event documentation, RFCs or tool documentation. No browsing was available. Every
+factual claim in the templates is as reliable as the memory of whoever wrote it and of this reviewer; the human review
+packet lists where to look first.
