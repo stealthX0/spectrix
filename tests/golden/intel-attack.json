@@ -1,0 +1,216 @@
+{
+ "id": "intel-attack",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "d8ae0aafdc6dc638c0a2f66d2b50ae1b077357b57077c5578bc2a988fec31758",
+   "title": "Mapping an intrusion to ATT&CK",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "ioc:multi"
+   ],
+   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "b122705022c855371ac3ee6d53a7ae5ff0a6910cb2ab51b0758e2e760ae61dba",
+   "title": "Mapping an intrusion to ATT&CK",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi"
+   ],
+   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "73b57afecd2cf41069210cf38bf7089bef49a0c056a15103aac5c75752e3b8a1",
+   "title": "Mapping an intrusion to ATT&CK",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "e48d3f76f143c094312fa691cae11b5a787a81615e5ca2948523108bbc4bea37",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match"
+   ],
+   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "d4480d8520cd7b6a845af44db9de99f6a53053b73038b7f2b7cf221e4aabc2c9",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi"
+   ],
+   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "9ec0c05037cb4358822fe58e5abaf88f481ee7414e5b7bf472b873675d7530c4",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "42af164a2e9f3d16f6363620a5e5aa841e4212879cbdaa3a7bae18ec2d8e62ce",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "2d802342ff2e1c80faf1928abfe583a4c1d0c400b76ecd86d1a951b76d90f4ca",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "7983ec4bc47ca127c2d026e17c3da72458114ed3cab19a0d4928b33d7e502974",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "19ac7f87951b27b53a07e7a81737564c6ad159de99efc4f0fc773789ee884cf1",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match"
+   ],
+   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "47e24ec97b84811356918574f4a23803b0a907813ea4b0a64f84ce3ffd7b156d",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi"
+   ],
+   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "80f98dd177e217470873d83f9d399e197aa3e8f2e5ce235d2ab7e34c263c445c",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "c085a29e47086cc96ced3776422ec7694ac2c1620cec7cb9583edc3675075a74",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "diamond:match",
+    "priority:single"
+   ],
+   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "236864a1af11a6fe2549393ca234532445123e23aad8d6f0a4903d820cada95c",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "4e41bfbf4c3f141703fa13a07ec87a42f35b6382d48f7abe56d3d88d4dced533",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order",
+    "diamond:match",
+    "ioc:multi",
+    "priority:single"
+   ],
+   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+  }
+ ]
+}

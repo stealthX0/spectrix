@@ -135,7 +135,7 @@ export function History({ onBack, onReplay }: { onBack: () => void; onReplay: (c
           <input ref={file} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm">{flags.length} reported question{flags.length === 1 ? '' : 's'}</span>
+          <span className="text-sm">{flags.length} reported question{flags.length === 1 ? '' : 's'}{flags.length ? ` (${flags.filter((f) => f.category === 'inaccuracy').length} inaccuracy, ${flags.filter((f) => f.category !== 'inaccuracy').length} bad question)` : ''}</span>
           <Btn disabled={!flags.length} onClick={() => downloadText(`pbq-flagged-${now()}.json`, JSON.stringify(flags, null, 2), 'application/json')}>Download flagged (JSON)</Btn>
           <Btn disabled={!flags.length} onClick={() => downloadText(`pbq-flagged-${now()}.md`, flagsMarkdown(flags), 'text/markdown')}>Download flagged (Markdown)</Btn>
           {selfcheck.length > 0 && <span className="text-xs text-muted">{selfcheck.length} self-check re-roll{selfcheck.length === 1 ? '' : 's'} recorded</span>}

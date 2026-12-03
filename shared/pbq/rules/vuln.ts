@@ -39,3 +39,16 @@ export function priorityScore(f: FindingRisk): number {
   const kev = f.exploited && f.exposure === 'internet' ? 1 : 0;
   return kev * 1e8 + EXPO[f.exposure] * 1e6 + (f.exploited ? 1 : 0) * 1e4 + CRIT[f.criticality] * 1e2 + Math.round(f.cvss * 10) / 10;
 }
+
+/** Reads an interim-action option's wording as an InterimAction (see classifyAction in rules/ir.ts for the idea). */
+const INTERIM_WORDING: readonly [RegExp, InterimAction][] = [
+  [/^lower\b.*score/i, 'rescore'],
+  [/(accepted and close|close \S+ as .*without approval|without an exception record)/i, 'accept-silent'],
+  [/^leave\b.*(open|until)/i, 'wait'],
+  [/^(restrict network access|waf virtual patch|disable the|isolate)/i, 'compensate'],
+];
+
+export function classifyInterim(text: string): InterimAction | null {
+  for (const [re, id] of INTERIM_WORDING) if (re.test(text.trim())) return id;
+  return null;
+}

@@ -1,0 +1,216 @@
+{
+ "id": "web-remed",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "85e1be6e7ce623eba0a79e29b6af74cb3d928969cad043f683ac29e61ec3bb34",
+   "title": "Web findings remediation plan",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "owasp:single"
+   ],
+   "firstLine": "W-1  Server-side request forgery     /fetch                8.6   url=http://10.0.0.1/admin returns the internal admin page"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "ea5e70ed9dd0efaf6d7ea8e28295eac5f5c39a3917f9a8c5de18fd916d57a440",
+   "title": "Web findings remediation plan",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single"
+   ],
+   "firstLine": "W-1  Server-side request forgery     /fetch                8.6   url=http://10.0.0.1/admin returns the internal admin page"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "e8feb5e8ecabc062c0644b3fc53ef74eb978607ca583346bb154efbaa5cbcecf",
+   "title": "Web findings remediation plan",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  SQL injection                   /vendor-module/login  9.8   POST username=admin%27-- → 302 to /dashboard without a password"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "287879cf52ffa967edfa02d92c66bd08d72d945073159fbb8ed34f37f71202c1",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting  /vendor-module/search  6.1   q=<script>alert(1)</script> is returned unencoded in the page"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "a6111e134c139e9b7c605bb091eb743a1080f489b8416240683ffebe7d210ff6",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting  /vendor-module/search  6.1   q=<script>alert(1)</script> is returned unencoded in the page"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "cf24f5e56c578328cd964c9ef57d173bbfa2dc935cd90588ad2abffbeb59a4aa",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting          /vendor-module/search  6.1   q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "f08c265330027f87d3b93e800aae9c8763fbb2c779f490e9f19d03b036090ab1",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Path traversal                          /download                        7.5   file=../../etc/passwd returns lines starting root:x:0:0"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "13296511b2780d2e9a691608ccfa3453d784e079cdf49d3a57642784d3e8f5ee",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Cross-site request forgery              /account/email                   6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "4000947f256d1fd6d008ef19203c97ca3bd50641e5aeaa8e151145f22ebc894f",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Insecure direct object reference        /api/orders/10452                6.5   User B requesting order 10452 receives user A’s order"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "65deb3b4d9a4fa1b31731e614f485fc1b71fff291ea86e7d9146ba57471faeba",
+   "title": "Web application scan review",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting           /help                         6.1   q=<script> is returned as &lt;script&gt; (HTML-encoded)"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "9bd6fb04db300ecabe556be88a57968a22df952e8571312470d08c091df4ad20",
+   "title": "Web application scan review",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting           /help                         6.1   q=<script> is returned as &lt;script&gt; (HTML-encoded)"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "29cdc13db1da28a9de8c32dd96a5a03923ff3b894480cfee90365347a15587d7",
+   "title": "Web application scan review",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Cross-site request forgery               /vendor-module/account/email  6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "fa1dc9b09a918099fb81e5eba44550c1950c5735bfa9477740e88842e6b095bc",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "first:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Session cookie without protective flags  /vendor-module/    4.3   Set-Cookie: session=…; Path=/ (no Secure, no HttpOnly)"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "ff018fab5935cd4f9e399ea93bc65dcd0183e0ed4599910230e13f3da7372b09",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting           /search            6.1   q=<script>alert(1)</script> is returned unencoded in the page"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "061889c906acd7dca3f41db0a2a08d7205957283bb90f04f7c01530699ab4bca",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "fixes:dropdown",
+    "interim:single",
+    "falsepos:multi",
+    "first:single",
+    "owasp:single",
+    "verify:single"
+   ],
+   "firstLine": "W-1  Reflected cross-site scripting           /search            6.1   q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>"
+  }
+ ]
+}

@@ -329,3 +329,79 @@ Coverage gaps closed:
   bytes_out with bytes_in (CDN downloads).
 - Remediation inhibitors (objective 2.5): vuln-triage's change-freeze explanation names the inhibitor types.
 - Regex options render in monospace; the placeholder check allows regex quantifiers such as {36,}.
+
+## Reliability and exam-fidelity audit (3 December 2026)
+
+Task: the audit brief stored as a scheduled prompt (phases A-F). Nothing was verified against official sources (no
+browsing in this run); uncertain content was removed, neutralized or put on the "to verify" list.
+
+**Git.** The spec asks for branch `feature/pbq-lab` and no push; the repo's CLAUDE.md asks to push to main; the cloud
+harness names `claude/kind-franklin-xc09kf` and asks to push there and open a pull request. Decision: work on the
+harness branch (the container is ephemeral, so unpushed work would be lost, and earlier PBQ work reached main through
+pull requests from such branches), push only that branch, open a PR, never push to main. Small commits throughout. The
+topic reviews ran as five parallel agents in isolated git worktrees and were merged (manifest conflicts resolved by
+keeping the higher version per template).
+
+**Baseline (A1).** `npm run build` OK; `PBQ_SEEDS=300 npm test`: 2444 tests, 2440 pass, 0 fail, 4 todo.
+
+**Built.**
+- B2: `shared/pbq/solverView.ts`: solvers get only exhibit text and public tasks with opaque option/row ids. 23 of 30
+  solvers read answers through meaningful ids and were rewritten to read wording (rule-table classifiers
+  `classifyAction`, `classifyInterim`, tested for agreement with the generator). Mutation harness
+  (`tests/pbq-mutants.ts`, `tests/pbq-mutation.test.ts`, `scripts/pbq-mutation-report.ts`).
+- B3/B4: `shared/pbq/audit/` (time order, cross-exhibit consistency, evidence support, giveaway distractors, answers in
+  exhibit titles, data realism: ports, timestamps, HTTP status vs size, byte counts, CVSS vector vs score, email header
+  agreement, Nmap states). 1,000-seed realism property tests per template (`tests/pbq-audit.test.ts`).
+- B5: `guard.checkBuilt` runs the same checks as the tests, and checks solver agreement on every built task (defect
+  fixed: it used to check only the first n tasks while `pickTasks` can show later ones).
+- E1-E3: `npm run audit:pbq` (regenerates `docs/pbq-audit-*.md`, fails on any finding), golden snapshots
+  (`tests/golden/`, `npm run pbq:golden`), maintenance guide with the template review checklist.
+- E4: results screen shows the content version; "Report inaccuracy" alongside "Report a bad question"; category and
+  content version stored and included in the flagged exports (older reports read as "bad question").
+- F1/F2: "How to use this lab" dialog (text in `shared/pbq/howTo.ts`, tested for the required limits and for no
+  marketing claims); README limits paragraph.
+- A2/A3: `docs/pbq-coverage-matrix.md` against `docs/cs0-003-objectives.pdf`; the top PBQ-suitable gap (2.5 control
+  types and risk responses) filled with a new template `vuln-controls` (rule table `rules/controls.ts`, CT-1..3,
+  RR-1..2; two new concept cards).
+- D2/D4: `scripts/pbq-reports.ts` → `docs/pbq-difficulty-report.md`, `docs/pbq-content-mix.md`.
+- C1: `docs/pbq-content-review.md` rebuilt as a review table (180 rows) with a 50-item "to verify" list; the earlier
+  session's source-check notes are kept but labelled "not re-verified".
+
+**Findings by severity** (details in `docs/pbq-audit-ambiguity.md` and `docs/audit/*.md`): high 15 (12 template
+content, 3 engine/check), all fixed; medium 74, all fixed; low 77, 55 fixed, 22 accepted and listed.
+
+**Mutation catch rate** (10 seeds × 3 levels × 31 templates, one mutant per kind): 2765/3757 (73.6%). Keys 100%,
+rule verdicts 91.1%, line replacement 85.3%, timestamp 83.9%, IP 42.4%, host/user 38.3%, HTTP status 26.7%. Misses
+were reviewed: they are corruptions that change no answer (a stray value on one of several lines, noise lines,
+shadowed rules). One real gap was found and fixed (fw-rules log verdicts were not checked against the simulator).
+
+**Template versions.** Every template's output changed, so every version was bumped once (unreleased versions were not
+bumped again for later changes in this branch): siem-auth/beacon/dns 4, recon-nmap/scan/surface 4, win-proc 5, win-ps
+4, win-service 5, vuln-triage 3, vuln-cvss 4, vuln-cred 4, vuln-controls 1 (new), intel-attack 5, intel-feed 5,
+intel-actor 4, ir-p0 6, ir-cloud 6, ir-metrics 5, fw-egress 4, fw-rules 3, fw-segment 4, malware-sandbox 4,
+mal-ransom 4, mal-static 4, phish-headers 6, phish-attach 5, phish-url 5, web-attacks 4, web-idor 3, web-remed 4.
+Old codes and drafts therefore say "a replay may differ" instead of showing changed content.
+
+**Template counts by topic.** SIEM 3, Recon 3, Windows/EDR 3, Vulnerability 4, Threat intel 3, IR 3, Firewall 3,
+Malware 3, Phishing 3, Web app 3 (31).
+
+**Results.** `npm run build` passes. `PBQ_SEEDS=300 npm test`: 2620 tests, 2616 pass, 0 fail, 4 todo (pre-existing).
+`npm run audit:pbq`: 4650 PBQs, 0 findings. No new network calls (all new code is pure or test/script code; the
+shared/pbq scan test passes). Chunk sizes (gzip): topic chunks 16.2-21.7 KB; PbqPage 63.9 KB, up from 53.7 KB because
+the runtime guard now bundles the audit checks (B5). That is above the 60 KB target the spec sets for topic chunks; it
+is the shared core, not a topic chunk, and was left as is (moving the checks into a lazily loaded chunk is an option).
+
+**Open items.**
+- Coverage gaps still open (ranked in the matrix): host resource consumption indicators, LFI/RFI and overflow
+  indicators, cloud posture tool output, OT/ICS scanning considerations, SOAR/automation, honeypots, legal hold,
+  tabletop/BC-DR; recall-only bullets (debuggers, OSSTMM) not planned.
+- Accepted low findings (22) and the "to verify" list (50 items), notably the ATT&CK v20 naming question, Security
+  4697 and System 7036, TLP 2.0 wording, control classifications, Authentication-Results comment format, Nmap details.
+- Proposals not applied: a dedicated `reset-creds` IR action; per-row choices for dropdowns (field-by-field firewall
+  rule rows); `nmapNormal` host-script output, an sshd "invalid user" line and full iptables LOG fields in the engines;
+  ranking KEV ahead of exposure (policy question, would change keys); a fully benign PBQ (whole alert benign) is not
+  generated (benign outcomes are 12% of tasks, as planted false positives).
+- difficulty: vuln-cvss L2 stays flagged by the single-line proxy (a CVSS reading drill cites nearly every row by
+  design); one look-alike row was added at L2/L3.
+- No real-device, screen-reader or browser check of the new UI pieces in this run (render tests only); see
+  docs/pbq-manual-qa.md.

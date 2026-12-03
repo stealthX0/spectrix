@@ -7,7 +7,7 @@ export const PORTS: readonly PortConst[] = [
   { port: 23, proto: 'tcp', service: 'telnet', insecure: 'Telnet sends credentials and sessions in clear text', secure: 'SSH' },
   { port: 25, proto: 'tcp', service: 'smtp' },
   { port: 53, proto: 'udp', service: 'domain' },
-  { port: 69, proto: 'udp', service: 'tftp', insecure: 'TFTP has no authentication at all', secure: 'SFTP or SCP' },
+  { port: 69, proto: 'udp', service: 'tftp', insecure: 'TFTP has no authentication at all', secure: 'SFTP or FTPS' },
   { port: 80, proto: 'tcp', service: 'http' },
   { port: 123, proto: 'udp', service: 'ntp' },
   { port: 135, proto: 'tcp', service: 'msrpc' },

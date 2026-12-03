@@ -30,12 +30,33 @@ analysis; Containment, eradication, and recovery; Post-incident activity.
 | VM-3 | Then exposure: internet-facing, internal, isolated; at the same exposure, known exploitation in the wild (e.g. CISA KEV) first. |
 | VM-4 | Then asset criticality: critical, high, low. |
 | VM-5 | Then CVSS base score. |
-| VM-6 | If a patch cannot be applied yet, apply and track a compensating control. |
+| VM-6 | If a patch cannot be applied yet, apply and track a compensating control. A WAF virtual patch suits injection-style flaws; it cannot enforce authorization (IDOR) or CSRF tokens, so those take segmentation or disabling the feature. |
 | VM-7 | Never edit scanner results to hide a finding. |
 | VM-8 | Doing nothing until the next scan leaves a known risk open; acceptance needs a documented exception. |
 
 `priorityScore` implements VM-1..VM-5 lexicographically. CVSS v3.1 base scores come from `engines/cvss.ts` (FIRST
 specification weights and Roundup), tested against published vectors.
+
+## Control and risk-response rules (`rules/controls.ts`, template vuln-controls)
+
+| Id | Rule |
+|---|---|
+| CT-1 | Classify a control by the role it plays in the scenario: one that stands in for a required control that cannot be applied yet is compensating, even if it also blocks or detects. |
+| CT-2 | Preventative stops an event before it happens; detective identifies or alerts on it; corrective repairs or restores afterwards. |
+| CT-3 | Managerial = policies, plans and risk decisions; operational = carried out by people as routine work; technical = enforced by hardware or software. |
+| RR-1 | Accept (documented owner decision), transfer (another party bears the loss), avoid (stop the activity), mitigate (add or improve controls). |
+| RR-2 | Closing or ignoring a finding without a documented, approved decision is not risk acceptance. |
+
+The control pool lists only controls whose function and/or type is unambiguous under these rules; a control is used
+only in the dimension it is unambiguous in (for example awareness training is used for type, not function). The
+classifications are on the "to verify" list in `docs/pbq-content-review.md`.
+
+## Rule wording classifiers
+
+Solvers read judgment options by their wording: `classifyAction` (rules/ir.ts) maps option text to an IR action and
+`classifyInterim` (rules/vuln.ts) to an interim action; `tests/pbq-audit.test.ts` checks that every generated judgment
+option reads as the action the generator intended. "Reset passwords …" currently reads as the eradicate-phase action
+`remove-persist` (a dedicated `reset-creds` action is an open proposal).
 
 ## Firewall simulator (`engines/firewall.ts`)
 

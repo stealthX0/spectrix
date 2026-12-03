@@ -53,3 +53,8 @@ on real devices and assistive technology.
 - [ ] Two tabs open: finishing a PBQ in one refreshes History/landing in the other.
 - [ ] Storage blocked (private mode with storage disabled): the lab still works for the session.
 - [ ] Simulate a stale chunk (deploy while the page is open): "Could not load, tap to reload" appears instead of a blank page.
+- [ ] Landing: "How to use this lab" opens a dialog (unofficial, PBQ-style only, no Reporting and Communication, scores do not predict, verify content); Escape and the close button work; focus returns to the button.
+- [ ] Results screen shows "Content version" (template id and version) next to the code, at 360 px without overflow.
+- [ ] Each debrief task has "Report a bad question" and "Report inaccuracy"; the dialog title and help text differ; after saving, the task shows "Reported".
+- [ ] History shows the count of reports by category; the JSON and Markdown downloads include the category and content version.
+- [ ] New template vuln-controls (Vulnerability topic): dropdowns for function, type and risk responses render at 360 px; L3 shows the table plus the plan excerpt.

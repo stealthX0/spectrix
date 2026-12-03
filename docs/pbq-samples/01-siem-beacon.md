@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Suspected C2 beaconing
 
-Code: `siem-beacon@3/20251/2` · template siem-beacon@3 · variant iv-60 · self-check: passed
+Code: `siem-beacon@4/20251/2` · template siem-beacon@4 · variant iv-60 · self-check: passed
 
 Intel warned about a loader that checks in at fixed intervals. Arcadia Software has staff in two offices with separate firewalls.
 
@@ -66,7 +66,7 @@ Which host shows command-and-control beaconing?
 
 **Takeaway:** Beacons are regular, small and repetitive; browsing is bursty.
 
-Evidence: A:3,6,9,10,12,13,15
+Evidence: A:3,6,9,10,12,13,15 · B:4
 
 ## Task 2 (single, 1 pt, C2 beaconing)
 
@@ -79,7 +79,7 @@ Roughly how often does the beaconing host call out to 192.0.2.17?
 
 **Key:** About every 1 minute
 
-**Why:** Subtracting consecutive start times for 172.20.4.73 to 192.0.2.17 gives gaps close to 60 seconds. Malware adds jitter (here up to about 8%) so the interval is not exact.
+**Why:** Subtracting consecutive start times for 172.20.4.73 to 192.0.2.17 gives gaps close to 60 seconds. Many implants add jitter (here up to about 8%), so the interval is not exact.
 
 **Per option / row:**
 - About every 1 minute: Correct: the start times are about this far apart, with a little jitter.
@@ -120,7 +120,7 @@ Evidence: A:3,6,9,10,12,13,15
 
 ## Task 4 (single, 1 pt, Containment vs eradication)
 
-What should happen first?
+The implant on WS-ENG-073 is still checking in. What should happen first?
 
 - Isolate WS-ENG-073 with the EDR agent
 - Reimage WS-ENG-073 before anything else

@@ -9,8 +9,9 @@ import { cells } from '../../engines/log';
 import { DOC_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
+import { choiceByLabel, optionByText } from '../../solverView';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, hotspot, multi, rowsTask, single } from '../helpers';
 
 type Zone = 'inet' | 'dmz' | 'app' | 'db' | 'users' | 'mgmt' | 'guest';
@@ -47,7 +48,7 @@ const ROW_POOL: { from: Zone; to: Zone; port: number; proto: 'TCP' | 'UDP' }[] =
   { from: 'users', to: 'app', port: 443, proto: 'TCP' }, { from: 'dmz', to: 'inet', port: 22, proto: 'TCP' },
 ];
 
-interface Facts { cidr: Record<Zone, string>; hosts: Record<Zone, string[]>; viols: Viol[]; decoys: Decoy[]; rows: number[]; role: 'web' | 'db'; base: number; offset: number; level: Level; org: string }
+interface Facts { cidr: Record<Zone, string>; hosts: Record<Zone, string[]>; viols: Viol[]; decoys: Decoy[]; rows: number[]; role: 'web' | 'app' | 'db'; base: number; offset: number; level: Level; org: string }
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
@@ -57,7 +58,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const cidr: Record<Zone, string> = { inet: '0.0.0.0/0', dmz: `172.16.${oc[0]}.0/24`, app: `10.${a}.${oc[1]}.0/24`, db: `10.${a}.${oc[2]}.0/24`, users: `10.${a}.${oc[3]}.0/24`, mgmt: `10.${a}.${oc[4]}.0/24`, guest: `192.168.${f.int(100, 200)}.0/24` };
   const hosts = Object.fromEntries((Object.keys(cidr) as Zone[]).map((z) => [z, z === 'inet' ? distinct(3, () => `${f.pick(DOC_NETS)}.${f.int(2, 254)}`) : distinct(3, () => cidr[z].replace('0/24', String(f.int(5, 250))))])) as Record<Zone, string[]>;
   const rows = f.sample([0, 1, 2, 3, 4, 5, 6, 7], 4);
-  return { cidr, hosts, viols: f.sample<Viol>(['user-db', 'guest-int', 'user-rdp', 'dmz-db', 'inet-app'], level === 1 ? 2 : 3), decoys: f.sample<Decoy>(['app-db', 'mgmt-rdp', 'snmp'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))), rows, role: f.pick(['web', 'db'] as const), base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, -300, 120]) : 0, level, org: core?.org ?? f.pick(['Larkspur County Services', 'Northwind Health', 'Calder Freight', 'Pinecrest University']) };
+  return { cidr, hosts, viols: f.sample<Viol>(['user-db', 'guest-int', 'user-rdp', 'dmz-db', 'inet-app'], level === 1 ? 2 : 3), decoys: f.sample<Decoy>(['app-db', 'mgmt-rdp', 'snmp'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))), rows, role: f.pick(['web', 'app', 'db'] as const), base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, -300, 120]) : 0, level, org: core?.org ?? f.pick(['Larkspur County Services', 'Northwind Health', 'Calder Freight', 'Pinecrest University']) };
 }
 
 /** Internet destinations are anything outside the private ranges; model them as "not in any internal zone". */
@@ -88,20 +89,20 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const pos: Record<Zone, [number, number]> = { inet: [90, 60], dmz: [270, 60], app: [450, 60], db: [620, 60], users: [270, 220], mgmt: [450, 220], guest: [90, 220] };
   const diagram = { width: 700, height: 290, nodes: zones.map((z) => ({ id: `z-${z}`, label: ZNAME[z], sub: z === 'inet' ? 'public' : fa.cidr[z], x: pos[z][0], y: pos[z][1] })), links: [['z-inet', 'z-dmz'], ['z-dmz', 'z-app'], ['z-app', 'z-db'], ['z-users', 'z-app'], ['z-mgmt', 'z-app'], ['z-guest', 'z-inet']] as [string, string][] };
-  const target: Zone = fa.role === 'web' ? 'dmz' : 'db';
+  const target: Zone = fa.role === 'web' ? 'dmz' : fa.role === 'app' ? 'app' : 'db';
   const placeWhy: Record<string, string> = {
-    dmz: fa.role === 'web' ? 'Correct: public services sit in the DMZ, the only zone the internet may reach.' : 'The DMZ is exposed to the internet; a database belongs deeper inside.',
-    app: 'The app tier holds application servers and is not reachable from the internet.',
-    db: fa.role === 'db' ? 'Correct: databases go in the database tier, reachable only from the app tier.' : 'The database tier must never be reachable from the internet.',
-    users: 'Servers never belong on the user LAN with staff devices.',
+    dmz: fa.role === 'web' ? 'Correct: public services sit in the DMZ, the only zone Exhibit B lets the internet reach.' : `The DMZ is exposed to the internet; ${fa.role === 'app' ? 'an internal API' : 'a data store'} belongs deeper inside.`,
+    app: fa.role === 'app' ? 'Correct: Exhibit B lets the DMZ call the app tier on TCP 8443, and the internet cannot reach the app tier.' : fa.role === 'web' ? 'The internet cannot reach the app tier, so a public website there would not work without opening a new path.' : 'The DMZ can reach the app tier, so data placed there loses the layer that separates it from the web servers.',
+    db: fa.role === 'db' ? 'Correct: the database tier is reachable only from the app tier on TCP 1433.' : `The database tier accepts only the app tier on TCP 1433 and admin access from Management; ${fa.role === 'web' ? 'the internet' : 'the web servers'} could not reach it there.`,
+    users: 'Production servers do not belong on the user LAN with staff devices; any compromised PC could reach them.',
     mgmt: 'The management zone is for admin tools such as the jump host, not production services.',
   };
-  tasks.push(hotspot({ ...tag, id: 'place', exhibitRefs: ['A', 'B'], concept: 'segmentation', prompt: fa.role === 'web' ? 'Click the zone where a new public-facing web server should go.' : 'Click the zone where a new database server for the customer app should go.',
+  tasks.push(hotspot({ ...tag, id: 'place', exhibitRefs: ['A', 'B'], concept: 'segmentation', prompt: fa.role === 'web' ? 'Click the zone where a new public-facing web server should go.' : fa.role === 'app' ? 'Click the zone where a new internal API server, called only by the public web servers, should go.' : 'Click the zone where a new SQL Server instance, queried only by the application servers, should go.',
     diagram, targets: (['dmz', 'app', 'db', 'users', 'mgmt'] as Zone[]).map((z) => ({ id: `z-${z}`, text: ZNAME[z], why: placeWhy[z] })), correct: [`z-${target}`],
-    reason: fa.role === 'web' ? 'Internet-facing servers belong in the DMZ so that a compromise there is still separated from the app and database tiers.' : 'Databases belong in the innermost tier, reachable only from the app servers that use them, so that no exposed system can query them directly.',
+    reason: fa.role === 'web' ? 'Internet-facing servers belong in the DMZ so that a compromise there is still separated from the app and database tiers.' : fa.role === 'app' ? 'A service that only the web tier calls belongs in the app tier: Exhibit B lets the DMZ reach it on TCP 8443 while the internet cannot reach it at all.' : 'Data stores belong in the innermost tier, reachable only from the app servers that use them, so that no exposed system can query them directly.',
     takeaway: 'Exposed services in the DMZ; data in the innermost tier.',
-    hints: ['Which zones may the internet reach in Exhibit B?', 'Which zone may reach the database tier?'],
-    evidence: [ev('B', [3, 5])], plausible: [fa.role === 'web' ? 'z-app' : 'z-app'] }, o));
+    hints: ['Which zones may the internet reach in Exhibit B?', 'Which zone pair and port in Exhibit B matches who must call the new server?'],
+    evidence: [ev('B', [3, 4, 5])], plausible: [fa.role === 'app' ? 'z-dmz' : 'z-app'] }, o));
 
   const rows = fa.rows.map((i) => ROW_POOL[i]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'flows', exhibitRefs: ['A', 'B'], concept: 'segmentation', prompt: 'Does the design allow or deny each flow?', choices: [{ id: 'f-allow', text: 'Allow' }, { id: 'f-deny', text: 'Deny' }],
@@ -140,7 +141,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(single({ ...tag, id: 'eastwest', exhibitRefs: ['A'], concept: 'segmentation', prompt: 'Two web servers in the DMZ should not be able to talk to each other. Which control does that?',
     options: [
       { id: 'e-micro', text: 'Micro-segmentation: host rules inside the zone', why: 'Correct: rules on each host (or a private VLAN) control traffic that never crosses the zone firewall.' },
-      { id: 'e-perim', text: 'A stricter rule on the perimeter firewall', why: 'Traffic between two DMZ hosts never passes the perimeter firewall.' },
+      { id: 'e-perim', text: 'A stricter rule on the perimeter firewall', why: 'Traffic between two hosts in the same DMZ subnet does not pass through the perimeter firewall.' },
       { id: 'e-ids', text: 'An IDS sensor watching the internet link', why: 'An IDS on the internet link does not see traffic inside the DMZ and blocks nothing.' },
       { id: 'e-nat', text: 'Network address translation for the web servers', why: 'NAT changes addresses for outside traffic; it does not separate hosts in one subnet.' },
     ], correct: 'e-micro',
@@ -151,11 +152,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const allD: Decoy[] = ['app-db', 'mgmt-rdp', 'snmp'];
   const dLab = (d: Decoy) => `${ZNAME[DECOY[d].from]} → ${ZNAME[DECOY[d].to]} ${DECOY[d].proto} ${DECOY[d].port}`;
-  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `A new detection flagged several flows into server zones. Which flagged flows are approved? Select ${fa.decoys.length}.`,
+  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning a new detection for flows into server zones, you review the zone pairs below. Which both appear in Exhibit C and are approved by Exhibit B? Select ${fa.decoys.length}.`,
     options: [
-      ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dLab(d), why: `Correct: Exhibit B approves ${dLab(d)} (${REQS.find((q) => q.from === DECOY[d].from && q.to === DECOY[d].to && q.proto === DECOY[d].proto)!.why.toLowerCase()}).` })),
+      ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dLab(d), why: `Correct: Exhibit B approves ${dLab(d)} (purpose: ${REQS.find((q) => q.from === DECOY[d].from && q.to === DECOY[d].to && q.proto === DECOY[d].proto)!.why}).` })),
       { id: 'b-viol', text: `${ZNAME[VIOL[fa.viols[0]].from]} → ${ZNAME[VIOL[fa.viols[0]].to]} ${VIOL[fa.viols[0]].proto} ${VIOL[fa.viols[0]].port}`, why: 'No line in Exhibit B covers this flow.' },
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dLab(d), why: `Exhibit C shows no ${dLab(d)} flow this week.` })),
+      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dLab(d), why: `Exhibit B would approve it, but Exhibit C shows no ${dLab(d)} flow this week.` })),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'Database connections from the app tier, admin protocols from the jump host and SNMP from monitoring all look like attacks out of context, but the design approves them.',
     takeaway: 'Check the design before calling a flow malicious.',
@@ -179,7 +180,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const byName = Object.fromEntries((Object.keys(ZNAME) as Zone[]).map((z) => [ZNAME[z], z])) as Record<string, Zone>;
   const cidr = Object.fromEntries(A.lines.slice(2).map(cells).map((c) => [byName[c[0]], c[1] === 'any public address' ? '0.0.0.0/0' : c[1]])) as Record<Zone, string>;
@@ -189,8 +190,18 @@ function solve(seg: PbqSegment): SolverResult {
   const seen = C.lines.slice(2).map(cells).map((c) => { const [proto, port] = c[3].split(' '); return { src: c[1], dst: c[2], proto: proto as 'TCP' | 'UDP', port: Number(port) }; });
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const pl = t('place'); if (pl) { const web = /web server/.test(pl.prompt); keys.place = { ids: [web ? 'z-dmz' : 'z-db'] }; }
-  const fl = t('flows'); if (fl) keys.flows = { rows: Object.fromEntries((fl.rows ?? []).map((row) => { const m = /^(.+) → (.+) (TCP|UDP) (\d+)$/.exec(row.label)!; return [row.id, ok(byName[m[1]], byName[m[2]], m[3], Number(m[4])) ? 'f-allow' : 'f-deny']; })) };
+  // Place: a public-facing server goes in the zone Exhibit B lets the internet reach; a database server goes in the zone
+  // that Exhibit B lets the app tier reach on the database port (1433).
+  const pl = t('place');
+  if (pl) {
+    const zone = /public-facing/.test(pl.prompt) ? reqs.find((q) => q.from === 'inet')?.to
+      : /called only by the public web servers/.test(pl.prompt) ? reqs.find((q) => q.from === reqs.find((r) => r.from === 'inet')?.to && q.to !== 'inet')?.to
+        : reqs.find((q) => q.from === 'app' && q.ports.split(',').includes('1433'))?.to;
+    const id = zone ? optionByText(pl, ZNAME[zone]) : undefined;
+    if (id) keys.place = { ids: [id] };
+  }
+  const fl = t('flows');
+  if (fl) { const [allow, deny] = [choiceByLabel(fl, 'Allow')!, choiceByLabel(fl, 'Deny')!]; keys.flows = { rows: Object.fromEntries((fl.rows ?? []).map((row) => { const m = /^(.+) → (.+) (TCP|UDP) (\d+)$/.exec(row.label)!; return [row.id, ok(byName[m[1]], byName[m[2]], m[3], Number(m[4])) ? allow : deny]; })) }; }
   const vi = t('violations'); if (vi) keys.violations = { ids: vi.options.filter((op) => { const m = /^(\S+) → (\S+) (TCP|UDP) (\d+)$/.exec(op.text)!; return !flowOk({ src: m[1], dst: m[2], proto: m[3] as 'TCP' | 'UDP', port: Number(m[4]) }); }).map((op) => op.id) };
   const ad = t('admin'); if (ad) keys.admin = { ids: [ad.options.find((op) => /jump host/.test(op.text))!.id] };
   const ew = t('eastwest'); if (ew) keys.eastwest = { ids: [ew.options.find((op) => /^Micro-segmentation/.test(op.text))!.id] };
@@ -199,8 +210,8 @@ function solve(seg: PbqSegment): SolverResult {
 }
 
 export const segmentDesign: PbqTemplate<Facts> = {
-  id: 'fw-segment', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
+  id: 'fw-segment', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
   concepts: ['segmentation', 'false-positive-triage'],
-  variants: ['place-web', 'place-db'], provides: [], accepts: [],
+  variants: ['place-web', 'place-app', 'place-db'], provides: [], accepts: [],
   drawFacts, build, solve,
 };

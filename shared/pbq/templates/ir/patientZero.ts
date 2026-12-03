@@ -6,10 +6,11 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { EXT_DOMAINS, distinct, fakeHash, username } from '../../engines/pools';
 import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
-import { IR_ACTIONS, VOLATILITY, bestContainment, lifecycleOrder, type ActionId } from '../../rules/ir';
+import { IR_ACTIONS, VOLATILITY, bestContainment, classifyAction, lifecycleOrder, type ActionId } from '../../rules/ir';
+import { choiceByLabel, optionByText } from '../../solverView';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, ordering, rowsTask, single } from '../helpers';
 
 interface Host { name: string; offset: number }
@@ -100,7 +101,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 3. IR sequencing
   const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
   const stext: Record<string, string> = { memory: `Capture memory from ${p0.name} while it stays powered on`, isolate: 'Isolate all affected hosts', 'remove-persist': 'Remove the svcupd service and the macro payload', restore: 'Restore the hosts to service and monitor closely', lessons: 'Hold a lessons-learned review and update the playbook' };
-  tasks.push(ordering({ ...tag, id: 'sequence', exhibitRefs: ['A'], concept: 'ir-lifecycle', prompt: 'Put the response steps in the correct order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
+  tasks.push(ordering({ ...tag, id: 'sequence', exhibitRefs: ['A'], concept: 'ir-lifecycle', prompt: 'The affected hosts are still beaconing, and EDR isolation keeps a host powered on with its memory intact. Put the response steps in the correct order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
     items: steps.map((s, i) => ({ id: `s-${s}`, text: stext[s], why: `Step ${i + 1}: ${IR_ACTIONS[s].phase === 'evidence' ? 'volatile evidence from the contained host, before anything destroys it (IR-3)' : IR_ACTIONS[s].phase === 'contain' ? 'the hosts are actively beaconing: contain now; EDR isolation keeps memory intact (IR-4)' : IR_ACTIONS[s].phase === 'eradicate' ? 'eradicate before recovery (IR-2)' : IR_ACTIONS[s].phase === 'recover' ? 'recovery after the cause is removed' : 'post-incident activity last (IR-6)'}.` })),
     correctOrder: steps.map((s) => `s-${s}`),
     reason: 'Contain the active intrusion with isolation (it keeps the hosts running), capture memory before anything reboots them, remove the cause, restore and monitor, then improve the process. Restoring before eradication would reinfect the hosts.',
@@ -160,7 +161,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const A = seg.artifacts.find((a) => a.id === 'A')!; const C = seg.artifacts.find((a) => a.id === 'B')!;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, host: c[1], text: c[2] }));
@@ -170,26 +171,29 @@ function solve(seg: PbqSegment): SolverResult {
   if (laterals.some((r) => !r.text.includes(initial.host))) problems.push('lateral logons do not point at Patient Zero');
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id)!;
-  keys.p0 = { ids: [t('p0').options.find((o) => o.text === initial.host)!.id] };
-  const ct = t('contain');
-  const v = bestContainment(ct.options.map((o) => o.id.replace(/^c-/, '') as ActionId), { activeThreat: true });
-  keys.contain = { ids: [`c-${v.best}`] };
-  const sq = t('sequence');
-  const rank = (s: string) => (/^Isolate/.test(s) ? 0 : /^Capture memory/.test(s) ? 1 : /^Remove/.test(s) ? 2 : /^Restore/.test(s) ? 3 : 4);
-  keys.sequence = { ids: [...sq.options].sort((a, b) => rank(a.text) - rank(b.text)).map((o) => o.id) };
+  keys.p0 = { ids: [optionByText(t('p0'), initial.host)!] };
+  // Read each option's wording as an IR action, then apply the rule table (IR-1, IR-3, IR-5) and the lifecycle order.
+  const read = (o: { id: string; text: string }) => { const a = classifyAction(o.text); if (!a) problems.push(`unreadable action wording: ${o.text}`); return { id: o.id, a: a as ActionId }; };
+  const cands = t('contain').options.map(read);
+  const v = bestContainment(cands.map((c) => c.a), { activeThreat: true });
+  keys.contain = { ids: cands.filter((c) => c.a === v.best).map((c) => c.id) };
+  const seq = t('sequence').options.map(read);
+  keys.sequence = { ids: lifecycleOrder(seq.map((c) => c.a)).map((a) => seq.find((c) => c.a === a)!.id) };
   const vo = t('volatility');
   keys.volatility = { ids: [...vo.options].sort((a, b) => VOLATILITY.indexOf(a.text as (typeof VOLATILITY)[number]) - VOLATILITY.indexOf(b.text as (typeof VOLATILITY)[number])).map((o) => o.id) };
   const cr = C.lines.slice(2).map(cells);
   const origHash = cr[0][4];
-  const badIdx = cr.findIndex((c) => /Memory/.test(c[1]) && (c[4] !== origHash || c[5] !== 'Signed' || /no record/.test(c[2])));
-  keys.custody = { ids: [`cc-${cr[badIdx][0]}`] };
+  const bad = cr.filter((c) => /Memory/.test(c[1]) && (c[4] !== origHash || c[5] !== 'Signed' || /no record/.test(c[2])));
+  if (bad.length !== 1) problems.push(`expected one broken custody entry, found ${bad.length}`);
+  keys.custody = { ids: [optionByText(t('custody'), `Entry ${bad[0]?.[0]}`)!] };
   const pt = t('phases');
-  keys.phases = { rows: Object.fromEntries((pt.rows ?? []).map((row) => [row.id, /before any incident/.test(row.label) ? 'ph-0' : /Correlating/.test(row.label) ? 'ph-1' : /^Isolating/.test(row.label) ? 'ph-2' : 'ph-3'])) };
+  const phaseOf = (label: string) => (/before any incident/.test(label) ? 'Preparation' : /^Correlating .* confirm/.test(label) ? 'Detection and analysis' : /^(Isolating|Removing|Restoring)/.test(label) ? 'Containment, eradication, and recovery' : /^Writing the incident report/.test(label) ? 'Post-incident activity' : '');
+  keys.phases = { rows: Object.fromEntries((pt.rows ?? []).map((row) => [row.id, choiceByLabel(pt, phaseOf(row.label)) ?? '?'])) };
   return { keys, problems };
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 6, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

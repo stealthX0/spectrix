@@ -6,10 +6,11 @@ import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, dt, iso, parseIso, SEC } from '../../engines/time';
-import { bestContainment, type ActionId } from '../../rules/ir';
+import { bestContainment, classifyAction, type ActionId } from '../../rules/ir';
+import { optionByText } from '../../solverView';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
 type Benign = 'monitor' | 'ntp' | 'backup';
@@ -87,12 +88,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: `${bh.ip} contacts ${fa.c2} on 443 again and again at nearly the same interval, with small, similar request and response sizes, and the destination is not documented. Regularity to an unknown external address is the beacon signature.`,
     takeaway: 'Beacons are regular, small and repetitive; browsing is bursty.',
     hints: ['Group rows by source and destination, then look at the spacing between starts.', 'Check each regular destination against Exhibit B.'],
-    evidence: [ev('A', bl)], plausible: [`h-${other[0].ip}`] }, o));
+    evidence: [ev('A', bl), ev('B', [fa.beacon + 3])], plausible: [`h-${other[0].ip}`] }, o));
 
   tasks.push(single({ ...tag, id: 'interval', exhibitRefs: ['A'], concept: 'beaconing', prompt: `Roughly how often does the beaconing host call out to ${fa.c2}?`,
     options: INTERVALS.map((iv) => ({ id: `i-${iv}`, text: IV_TEXT[iv], why: iv === fa.interval ? 'Correct: the start times are about this far apart, with a little jitter.' : iv === 60 && ben.includes('monitor') ? 'One minute is the monitoring agent’s documented check-in, not the beacon.' : `The gaps between the beacon’s connections are not close to ${IV_TEXT[iv].toLowerCase().replace('about every ', '')}.` })),
     correct: `i-${fa.interval}`,
-    reason: `Subtracting consecutive start times for ${bh.ip} to ${fa.c2} gives gaps close to ${fa.interval} seconds. Malware adds jitter (here up to about 8%) so the interval is not exact.`,
+    reason: `Subtracting consecutive start times for ${bh.ip} to ${fa.c2} gives gaps close to ${fa.interval} seconds. Many implants add jitter (here up to about 8%), so the interval is not exact.`,
     takeaway: 'Measure the gaps; jitter blurs but does not hide the interval.',
     hints: ['Subtract consecutive start times for the beacon rows.', fa.offset ? 'All beacon rows come from one sensor, so offsets do not matter here.' : 'Ignore small differences: jitter is expected.'],
     evidence: [ev('A', bl)], plausible: [fa.interval === 60 ? 'i-120' : 'i-60'] }, o));
@@ -102,7 +103,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'b-c2', text: fa.c2, why: 'Correct: the undocumented external destination of the beacon.' },
       { id: 'b-ntp', text: fa.ntpIp, why: 'This is the documented public NTP server; blocking it breaks time sync.' },
       { id: 'b-cdn', text: fa.cdn[0], why: 'This CDN serves many legitimate sites; the traffic to it is irregular browsing.' },
-      { id: 'b-mon', text: fa.monIp, why: 'An internal monitoring server cannot be blocked at the perimeter and is documented.' },
+      { id: 'b-mon', text: fa.monIp, why: 'This internal monitoring server is documented; its traffic stays inside the network, so a perimeter block would do nothing.' },
     ], correct: 'b-c2',
     reason: `${fa.c2} receives the regular check-ins and is not documented anywhere in Exhibit B, so it is the C2 address to block and hunt for elsewhere.`,
     takeaway: 'Block the C2 destination, not shared or documented services.',
@@ -121,7 +122,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Regularity alone is not malicious: monitoring agents, NTP and backup heartbeats are periodic by design. They are explained by Exhibit B; the beacon is not.',
     takeaway: 'Rule out documented periodic jobs before calling a beacon.',
     hints: ['List every destination that shows regular spacing.', 'Which of them does Exhibit B explain?'],
-    evidence: [ev('B', [fa.hosts.length + 3, fa.hosts.length + 4, fa.hosts.length + 5])], plausible: ['f-c2'] }, o));
+    evidence: [ev('A', al((q) => ben.includes(q.kind as Benign))), ev('B', [fa.hosts.length + 3, fa.hosts.length + 4, fa.hosts.length + 5])], plausible: ['f-c2'] }, o));
 
   tasks.push(single({ ...tag, id: 'signal', exhibitRefs: ['A'], concept: 'beaconing', prompt: 'Which characteristic in Exhibit A best separates the beacon from normal web browsing?',
     options: [
@@ -157,7 +158,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const v = bestContainment(cand, { activeThreat: true });
   const txt: Record<string, string> = { isolate: `Isolate ${bh.name} with the EDR agent`, poweroff: `Unplug ${bh.name} and power it off`, reimage: `Reimage ${bh.name} before anything else`, monitor: `Watch ${bh.name} for another day first` };
   const why: Record<string, string> = { isolate: 'Correct: stops the C2 channel and keeps memory for analysis (IR-1, IR-3).', poweroff: 'Violates IR-3: memory evidence of the implant is lost.', reimage: 'Violates IR-3: evidence is wiped and other infected hosts may be missed.', monitor: 'Violates IR-4: the implant is active and can receive commands at any check-in.' };
-  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'What should happen first?', options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: why[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
+  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: `The implant on ${bh.name} is still checking in. What should happen first?`, options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: why[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
     reason: 'Isolation cuts the C2 channel while preserving memory for analysis; blocking the C2 address and hunting for other beaconing hosts follow.',
     takeaway: 'Isolate the beaconing host, then hunt for others.',
     hints: ['Which option keeps volatile evidence?', 'Is waiting acceptable with an active implant?'],
@@ -180,7 +181,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B] = seg.artifacts;
   const rows = A.lines.slice(2).map(cells).map((c) => ({ t: parseIso(c[0])!, src: c[2], dst: c[3], port: Number(c[4]) }));
@@ -203,11 +204,18 @@ function solve(seg: PbqSegment): SolverResult {
   const iv = INTERVALS.reduce((best, x) => (Math.abs(x - median) < Math.abs(best - median) ? x : best), INTERVALS[0]);
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const h = t('host'); if (h) keys.host = { ids: [h.options.find((o) => o.text.endsWith(`(${src})`))!.id] };
-  const i = t('interval'); if (i) keys.interval = { ids: [`i-${iv}`] };
-  const b = t('block'); if (b) keys.block = { ids: [b.options.find((o) => o.text === dst)!.id] };
+  const one = (id: string, pick: (text: string) => boolean) => {
+    const task = t(id);
+    if (!task) return;
+    const hit = task.options.filter((o) => pick(o.text));
+    if (hit.length === 1) keys[id] = { ids: [hit[0].id] }; else problems.push(`${id}: ${hit.length} options match`);
+  };
+  one('host', (x) => x.endsWith(`(${src})`));
+  const i = t('interval'); const iid = optionByText(i, IV_TEXT[iv]); if (i && iid) keys.interval = { ids: [iid] }; else if (i) problems.push('interval: no option');
+  one('block', (x) => x === dst);
   const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((o) => { const m = /^(\S+) to (\S+?):/.exec(o.text); return !!m && documented.has(m[2]) && rows.some((r) => r.src === m[1] && r.dst === m[2]) && (groups.get(`${m[1]}>${m[2]}:${rows.find((r) => r.src === m[1] && r.dst === m[2])!.port}`)?.length ?? 0) >= 2; }).map((o) => o.id) };
-  const s = t('signal'); if (s) keys.signal = { ids: [s.options.find((o) => /steady interval/.test(o.text))!.id] };
+  // The beacon's measured properties: one destination, evenly spaced, small sessions; the option describing that wins.
+  one('signal', (x) => /^small sessions at a steady interval$/i.test(x));
   const xt = t('exfil');
   if (xt) {
     const raw = A.lines.slice(2).map(cells).map((c) => ({ src: c[2], dst: c[3], out: Number(c[6]), inn: Number(c[7]) }));
@@ -216,12 +224,18 @@ function solve(seg: PbqSegment): SolverResult {
     if (op) keys.exfil = { ids: [op.id] }; else problems.push('exfil: no upload found');
   }
   const rt = t('respond');
-  if (rt) { const v = bestContainment(rt.options.map((o) => o.id.replace(/^r-/, '') as ActionId), { activeThreat: true }); keys.respond = { ids: [`r-${v.best}`] }; }
+  if (rt) {
+    const acts = rt.options.map((o) => ({ id: o.id, a: classifyAction(o.text) }));
+    if (acts.some((x) => !x.a)) problems.push('respond: an option does not read as a known action');
+    const v = bestContainment(acts.flatMap((x) => (x.a ? [x.a as ActionId] : [])), { activeThreat: true });
+    const hit = acts.filter((x) => x.a === v.best);
+    if (v.best && hit.length === 1) keys.respond = { ids: [hit[0].id] }; else problems.push('respond: rules do not give exactly one answer');
+  }
   return { keys, problems };
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 3, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  id: 'siem-beacon', version: 4, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
   concepts: ['beaconing', 'data-exfiltration', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,

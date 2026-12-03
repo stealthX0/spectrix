@@ -67,3 +67,28 @@ export function lifecycleOrder(ids: readonly ActionId[], opts: { evidenceFirst?:
  * network state share a tier there, so they are one item here and never ordered against each other).
  */
 export const VOLATILITY = ['CPU registers and cache', 'RAM, process table and network state', 'Temporary files and swap', 'Local disk image', 'Remote logs and monitoring data', 'Archived backup media'] as const;
+
+/**
+ * Reads an option's wording as an action of the rule table, the way an analyst would, so independent solvers evaluate
+ * the rendered text against IR-1..IR-6 instead of trusting an option id. Patterns are tried in order (the first verb
+ * decides: "Restore ... and monitor" is a restore, "Isolate ... and disable" an isolation). A test checks that every
+ * judgment option the templates generate reads as the action they intended; unknown wording returns null.
+ */
+const ACTION_WORDING: readonly [RegExp, ActionId][] = [
+  [/^(capture memory|preserve the original|export .*(sign-in|audit) logs)/i, 'memory'],
+  [/^(isolate|investigate and isolate)\b/i, 'isolate'],
+  [/^(unplug|pull the power|power off|shut down \S+( and \S+)? immediately)/i, 'poweroff'],
+  [/^(reimage|rebuild)\b/i, 'reimage'],
+  [/^(disconnect the whole|cut the entire)/i, 'segment-site'],
+  [/^(disable \S+ and block|revoke all sessions)/i, 'disable-account'],
+  [/^block \S+ (at the proxy )?and purge/i, 'block-ip'],
+  [/^(remove|stop and delete|delete|reset passwords)\b/i, 'remove-persist'],
+  [/^(restore|return \S+ to service|re-enable)\b/i, 'restore'],
+  [/^(hold a lessons-learned|review how|review push|run targeted awareness)/i, 'lessons'],
+  [/^(leave|keep watching|keep monitoring|watch \S+ for|monitor)\b/i, 'monitor'],
+];
+
+export function classifyAction(text: string): ActionId | null {
+  for (const [re, id] of ACTION_WORDING) if (re.test(text.trim())) return id;
+  return null;
+}

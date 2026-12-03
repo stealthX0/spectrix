@@ -1,0 +1,216 @@
+{
+ "id": "recon-surface",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "94b6cd6d8f741c6edcc0bd1b0e59030522d38154c5962cb868edf25850a79f80",
+   "title": "External attack surface review",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "sources:dropdown"
+   ],
+   "firstLine": "intranet-gw.meridianretail.example  A      203.0.113.196                          resolves  CT log       2024-05-12"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "728fb2bf0a31d3ceaafd24650c7bdcd91ba1f30cc75ca99a9639b59547f0cc94",
+   "title": "External attack surface review",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown"
+   ],
+   "firstLine": "temp-upload.meridianretail.example  A      203.0.113.100                          resolves  CT log       2024-09-08"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "16ec27086912bbe8f4679ae80b5a141c801bf3b3e113a19025b9427821c0155a",
+   "title": "External attack surface review",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "sso.meridianretail.example          A      203.0.113.16                           resolves  Passive DNS  08 May 2024"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "f5075b92ca4a8afbd058fbf79445f9551cf87d65e0a3e8535267f1850490be3f",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi"
+   ],
+   "firstLine": "intranet-gw.meridianretail.example  A      198.51.100.129                           resolves  Passive DNS  2024-06-20"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "b757856783da25b0295ce9db6639c4fc12391ba92e48a47beeda558d60dd1532",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown"
+   ],
+   "firstLine": "jenkins-old.meridianretail.example  A      198.51.100.198                           resolves  CT log       2025-03-01"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "f414c17cfa8c9a94b4ed3f5db5dd2a91098ae3eb4cc766def561a5bd8865b83d",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "backup-gw.meridianretail.example    A      198.51.100.36                          resolves  CT log       2024-11-15"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "f114e99fe3d218d9ff66799d9297a84e1a41dfb51b9c7871b09ffb4042ad0a1e",
+   "title": "What can the internet see?",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "backup-gw.northwind-health.example    A      203.0.113.196                                  resolves  CT log       2025-05-19"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "309d100a6c6a2f1a54f5e4c01b835a1e4478d7a9e391d48d27ab6b458c2a11ef",
+   "title": "What can the internet see?",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "shop.northwind-health.example         CNAME  stores.commerce-saas.test                      resolves  Passive DNS  2025-01-26"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "033c1644cf7a2259ddff81a88df55887d22959b0b219df09c3e92bae7cfb061f",
+   "title": "What can the internet see?",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "help.northwind-health.example         CNAME  desk.helpdesk-saas.test                        resolves  CT log       2024-10-18"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "2d9517c69620c5c29cbeb8f9f50367a14e43f48e6da92923f14c1293d72562a0",
+   "title": "Passive reconnaissance of our own domain",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi"
+   ],
+   "firstLine": "intranet-gw.brightwater-cu.example  A      203.0.113.240                        resolves  CT log       2024-08-24"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "1984d34ebf3e1144872afc189f4cc55d0aaf95539bd950f6a4df4a1fbc8896b9",
+   "title": "Passive reconnaissance of our own domain",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown"
+   ],
+   "firstLine": "vpn.brightwater-cu.example          A      203.0.113.101                        resolves  CT log       2025-06-12"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "8b01e7eb4cc5d1b7e1005461238d2892105a3b8f561facf52bc7ae9cbfea40fc",
+   "title": "Passive reconnaissance of our own domain",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "vpn.brightwater-cu.example          A      203.0.113.101                        resolves  CT log       2025-06-12"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "260964431fd7289dc6ab39c653486aa634b2737ddbd5dd042939c849ee912c7e",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "thirdparty:multi",
+    "authorize:single"
+   ],
+   "firstLine": "api.larkspur-county.example      A      198.51.100.236                        resolves  CT log       2024-10-18"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "851bc9c5fcc6a2d26ff751f23459fea64a6265b56b9ebd3ff4f0310dcdf929e1",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "demo.larkspur-county.example     A      198.51.100.181                        resolves  Passive DNS  2025-01-16"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "da43efa1ea10f4978348dcb71f19aa422f9f5e7c552fd0ba92d68b132c7234e2",
+   "title": "Subdomain discovery findings",
+   "tasks": [
+    "takeover:single",
+    "shadow:multi",
+    "fix:single",
+    "thirdparty:multi",
+    "sources:dropdown",
+    "authorize:single"
+   ],
+   "firstLine": "shop.larkspur-county.example     CNAME  stores.commerce-saas.test               resolves  CT log       2024-07-04"
+  }
+ ]
+}

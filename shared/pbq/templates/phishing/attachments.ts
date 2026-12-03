@@ -9,7 +9,8 @@ import { EXT_DOMAINS, ORGS, distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import { choiceByLabel } from '../../solverView';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView } from '../../types';
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Tech = 'double' | 'smuggle' | 'zip' | 'iso' | 'macro';
@@ -27,10 +28,12 @@ const badSpec = (t: Tech, n: { b: string; s: string }, macroExt: string): Named 
   smuggle: { file: `${n.b}.html`, analysis: `HTML with script that decodes a base64 blob and saves ${n.b}.iso in the browser`, subject: n.s },
   zip: { file: `${n.b}.zip`, analysis: 'ZIP, AES encrypted, cannot be scanned; body says “password: 4471”', subject: `${n.s} (protected)` },
   iso: { file: `${n.b}.iso`, analysis: `ISO image containing ${n.b}.lnk that runs powershell.exe -w hidden`, subject: n.s },
-  macro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, unsigned VBA macro with AutoOpen launching powershell.exe`, subject: n.s },
+  macro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, unsigned VBA macro with ${macroExt === 'xlsm' ? 'Workbook_Open' : 'AutoOpen'} launching powershell.exe`, subject: n.s },
 }[t]);
 type Decoy = 'finmacro' | 'partnerzip' | 'eticket';
 const RULE: Record<Decoy, string> = { finmacro: 'Macro in attachment', partnerzip: 'Encrypted attachment', eticket: 'HTML attachment' };
+/** First clause of an analysis line, for explanations (keeps the tool's capitalization: PE, MZ, ZIP, AES, VBA). */
+const first = (a: string) => a.split(';')[0];
 const decoySpec = (d: Decoy, n: { b: string; s: string }, macroExt: string): Named & { rule: string } => ({
   finmacro: { file: `${n.b}.${macroExt}`, analysis: `${macroExt.toUpperCase()}, VBA macro signed with the company code-signing certificate`, subject: n.s, rule: RULE.finmacro },
   partnerzip: { file: `${n.b}.zip`, analysis: 'ZIP, AES encrypted, cannot be scanned; no password in the message', subject: n.s, rule: RULE.partnerzip },
@@ -85,10 +88,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const dec = M.filter((m) => fa.decoys.includes(m.kind as Decoy));
   const plainM = M.filter((m) => m.kind === 'plain');
 
-  tasks.push(multi({ ...tag, id: 'malicious', exhibitRefs: ['A', 'B', 'C'], concept: 'attachment-analysis', prompt: `Which attachments are malicious? Select ${bad.length}.`,
+  tasks.push(multi({ ...tag, id: 'malicious', exhibitRefs: ['A', 'B', 'C'], concept: 'attachment-analysis', prompt: `Which attachments should be treated as malicious? Select ${bad.length}.`,
     options: [
-      ...bad.map((m) => ({ id: `m-${m.kind}`, text: m.file, why: `Correct: ${m.analysis.split(';')[0].toLowerCase()}, from an unknown external sender.` })),
-      ...dec.map((m) => ({ id: `m-${m.kind}`, text: m.file, why: `${m.file} matches an approved exception in Exhibit C: ${DECOY[m.kind as Decoy].analysis.split(';')[0].toLowerCase()}.` })),
+      ...bad.map((m) => ({ id: `m-${m.kind}`, text: m.file, why: `Correct: ${first(m.analysis)}, from an external sender no exception covers.` })),
+      ...dec.map((m) => ({ id: `m-${m.kind}`, text: m.file, why: `${m.file} matches an approved exception in Exhibit C (sender and content): ${first(DECOY[m.kind as Decoy].analysis)}.` })),
       ...plainM.slice(0, Math.max(0, 4 - bad.length - dec.length)).map((m) => ({ id: `m-${m.file}`, text: m.file, why: `${m.file} is a plain ${m.file.split('.').pop()!.toUpperCase()} with nothing active inside.` })),
     ], correct: bad.map((m) => `m-${m.kind}`),
     reason: 'Each malicious attachment hides or delivers executable content: an executable behind a second extension, script that builds a file in the browser, an unscannable archive with its password in the body, a disk image with a shortcut, or an unsigned macro.',
@@ -97,25 +100,36 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('B', bL((m) => fa.techs.includes(m.kind as Tech)))], plausible: dec.slice(0, 1).map((m) => `m-${m.kind}`) }, o));
 
   tasks.push(rowsTask('dropdown', { ...tag, id: 'technique', exhibitRefs: ['B'], concept: 'attachment-analysis', prompt: 'Name the technique used by each malicious attachment.', choices: (Object.keys(TECH_TEXT) as Tech[]).map((t) => ({ id: `t-${t}`, text: TECH_TEXT[t] })),
-    rows: bad.map((m) => ({ id: `r-${m.kind}`, label: m.file, correct: `t-${m.kind}`, why: `${m.file}: ${TECH_TEXT[m.kind as Tech].toLowerCase()} (${m.analysis.split(';')[0].toLowerCase()}).` })),
-    reason: 'Each technique gets past a different control: double extensions fool users, smuggling builds the file past the gateway, encrypted archives cannot be scanned, disk images drop the internet mark, and macros abuse a trusted application.',
+    rows: bad.map((m) => ({ id: `r-${m.kind}`, label: m.file, correct: `t-${m.kind}`, why: `${m.file}: ${TECH_TEXT[m.kind as Tech].toLowerCase()} (${first(m.analysis)}).` })),
+    reason: 'Each technique gets past a different control: double extensions fool users, smuggling builds the file in the browser after the gateway, encrypted archives cannot be scanned, disk images were used to keep the Mark-of-the-Web off the files inside (unpatched Windows), and macros abuse a trusted application.',
     takeaway: 'Know the common attachment delivery tricks.',
     hints: ['What does the analysis say is inside?', 'Which trick explains why the gateway delivered it?'],
     evidence: [ev('B', bL((m) => fa.techs.includes(m.kind as Tech)))], plausible: ['t-zip'] }, o));
 
-  const allD: Decoy[] = ['finmacro', 'partnerzip', 'eticket'];
+  // Distractors are malicious messages that a gateway rule would flag the same way; every one is in Exhibit A, so each
+  // must be checked against Exhibit C (sender AND conditions), not dismissed because it is missing.
+  const flagLabel: Record<Tech, string> = { zip: 'encrypted attachment', macro: 'macro in attachment', smuggle: 'HTML attachment', double: 'executable attachment', iso: 'disk image attachment' };
+  const notCovered: Record<Tech, string> = {
+    zip: 'The sender is not the approved partner and the password is in the body, which the exception explicitly excludes.',
+    macro: 'The macro is unsigned and the sender is not finance.ops, so no exception applies.',
+    smuggle: 'This HTML contains script and does not come from the travel agency, unlike the approved e-tickets.',
+    double: 'Exhibit C has no exception for executables, and the sender is not on it.',
+    iso: 'Exhibit C has no exception for disk images, and the sender is not on it.',
+  };
+  const badOrder = (['zip', 'macro', 'smuggle', 'double', 'iso'] as Tech[]).filter((x) => fa.techs.includes(x));
+  const benignBad = badOrder.slice(0, Math.max(1, 4 - fa.decoys.length));
   tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['A', 'B', 'C'], concept: 'false-positive-triage', prompt: `Gateway rules also flagged other messages. Which are covered by an exception? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: `${DECOY[d].file} (${DECOY[d].rule.toLowerCase()})`, why: `Correct: the sender and the content both match the exception in Exhibit C for ${DECOY[d].file}.` })),
-      ...(fa.techs.includes('zip') ? [{ id: 'b-zip', text: `${BAD.zip.file} (encrypted attachment)`, why: 'The sender is unknown and the password is in the body, which the exception explicitly excludes.' }] : fa.techs.includes('macro') ? [{ id: 'b-macro', text: `${BAD.macro.file} (macro in attachment)`, why: 'The macro is unsigned and the sender is not finance.ops, so no exception applies.' }] : [{ id: 'b-smuggle', text: `${BAD.smuggle.file} (HTML attachment)`, why: 'This HTML contains script and comes from an unknown sender, unlike the approved e-tickets.' }]),
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: `${DECOY[d].file} (${DECOY[d].rule.toLowerCase()})`, why: `No message with ${DECOY[d].file} appears in Exhibit A.` })),
+      ...benignBad.map((x) => ({ id: `b-${x}`, text: `${BAD[x].file} (${flagLabel[x]})`, why: notCovered[x] })),
+      ...plainM.slice(0, Math.max(0, 4 - fa.decoys.length - benignBad.length)).map((m) => ({ id: `b-${m.file}`, text: `${m.file} (${m.file.endsWith('.png') ? 'image' : 'PDF'} attachment)`, why: `${m.file} is a plain file from the office mailbox; no exception in Exhibit C names that sender or content.` })),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'An exception covers a specific sender and a specific kind of content. A look-alike from another sender, or one that breaks the exception’s conditions, is not covered.',
     takeaway: 'Exceptions are narrow: right sender and right content.',
-    hints: ['Check both the sender and the conditions in Exhibit C.', 'Is the message really in Exhibit A?'],
-    evidence: [ev('A', aL((m) => fa.decoys.includes(m.kind as Decoy)))], plausible: [fa.techs.includes('zip') ? 'b-zip' : fa.techs.includes('macro') ? 'b-macro' : 'b-smuggle'] }, o));
+    hints: ['Check both the sender and the conditions in Exhibit C.', 'Does Exhibit B show the content meets the exception’s conditions?'],
+    evidence: [ev('A', aL((m) => fa.decoys.includes(m.kind as Decoy))), ev('B', bL((m) => fa.decoys.includes(m.kind as Decoy)))], plausible: [`b-${benignBad[0]}`] }, o));
 
-  tasks.push(single({ ...tag, id: 'evade', exhibitRefs: ['B'], concept: 'attachment-analysis', prompt: 'Why do attackers send encrypted archives with the password in the message body?',
+  tasks.push(single({ ...tag, id: 'evade', exhibitRefs: ['B', 'C'], concept: 'attachment-analysis', prompt: 'Why do attackers send encrypted archives with the password in the message body?',
     options: [
       { id: 'e-scan', text: 'The gateway cannot scan an encrypted archive', why: 'Correct: without the password the scanner sees only ciphertext, while the user can still open it.' },
       { id: 'e-size', text: 'Encryption makes the attachment smaller to send', why: 'Encryption does not shrink files; compression does, and both are allowed anyway.' },
@@ -130,15 +144,16 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['B'], concept: 'attachment-analysis', prompt: 'Which gateway control would have stopped the most of these attachments?',
     options: [
       { id: 'c-types', text: 'Block risky file types, even inside containers', why: 'Correct: executables, disk images, shortcuts and unsigned macro documents are rarely needed and can be blocked by true file type.' },
-      { id: 'c-spf', text: 'Reject mail that fails SPF', why: 'Attackers send from their own domains, which pass SPF.' },
+      { id: 'c-spf', text: 'Reject mail that fails SPF', why: 'These senders use their own domains, which can publish SPF records and pass.' },
       { id: 'c-size', text: 'Lower the maximum attachment size to 1 MB for everyone', why: 'Most of these payloads are small and would still pass.' },
       { id: 'c-banner', text: 'Add an external-sender banner to subjects', why: 'A banner helps users but blocks nothing.' },
     ], correct: 'c-types',
     reason: 'Blocking dangerous types by real content (not extension), including inside archives and disk images, removes most attachment attacks before a user sees them.',
     takeaway: 'Block risky types by true file type, even inside containers.',
-    hints: ['What do most malicious attachments here have in common?', 'Do attackers fail SPF for their own domains?'],
+    hints: ['What do most malicious attachments here have in common?', 'Would an attacker’s own domain fail SPF?'],
     evidence: [ev('B', bL((m) => fa.techs.includes(m.kind as Tech)))], plausible: ['c-banner'] }, o));
 
+  const htmlRows = bL((m) => m.file.endsWith('.html'));
   tasks.push(single({ ...tag, id: 'inspect', exhibitRefs: ['B'], concept: 'attachment-analysis', prompt: 'How should an analyst inspect a suspicious HTML attachment?',
     options: [
       { id: 'i-source', text: 'View its source as text in an isolated VM', why: 'Correct: reading the source shows any script without running it, and isolation contains mistakes.' },
@@ -149,7 +164,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Static inspection in an isolated environment reveals smuggling scripts and encoded blobs without executing them.',
     takeaway: 'Inspect active content as text, in isolation.',
     hints: ['Which option avoids running the script?', 'Which option keeps the analyst’s own machine safe?'],
-    evidence: [ev('B', [3])], plausible: ['i-preview'] }, o));
+    evidence: [htmlRows.length ? ev('B', htmlRows) : ev('C', [5])], plausible: ['i-preview'] }, o));
 
   const ph = r.phrase;
   return {
@@ -168,7 +183,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const [A, B, C] = seg.artifacts;
   const msgs = A.lines.slice(2).map(cells).map((c) => ({ from: c[1], file: c[4] }));
   const an = new Map(B.lines.slice(2).map(cells).map((c) => [c[0], c[1]]));
@@ -186,16 +201,20 @@ function solve(seg: PbqSegment): SolverResult {
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const ma = t('malicious'); if (ma) keys.malicious = { ids: ma.options.filter((op) => bad.some((m) => m.file === op.text)).map((op) => op.id) };
-  const te = t('technique'); if (te) keys.technique = { rows: Object.fromEntries((te.rows ?? []).map((row) => [row.id, `t-${techOf(an.get(row.label)!)}`])) };
+  const te = t('technique');
+  if (te) keys.technique = { rows: Object.fromEntries((te.rows ?? []).map((row) => { const k = techOf(an.get(row.label) ?? ''); return [row.id, (k && choiceByLabel(te, TECH_TEXT[k])) ?? '?']; })) };
   const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((op) => { const file = op.text.split(' (')[0]; const m = msgs.find((x) => x.file === file); return !!m && covered(m); }).map((op) => op.id) };
-  const ev2 = t('evade'); if (ev2) keys.evade = { ids: [ev2.options.find((op) => /cannot scan/.test(op.text))!.id] };
-  const co = t('control'); if (co) keys.control = { ids: [co.options.find((op) => /risky file types/.test(op.text))!.id] };
-  const ins = t('inspect'); if (ins) keys.inspect = { ids: [ins.options.find((op) => /isolated VM/.test(op.text))!.id] };
+  // Knowledge tasks: the option that states the principle (content inspection is blind to encryption; block by true
+  // file type; inspect active content as text in isolation).
+  const pick = (id: string, re: RegExp) => { const x = t(id); if (x) keys[id] = { ids: x.options.filter((op) => re.test(op.text)).map((op) => op.id) }; };
+  pick('evade', /cannot scan an encrypted/);
+  pick('control', /^Block risky file types/);
+  pick('inspect', /source as text in an isolated/);
   return { keys, problems: [] };
 }
 
 export const attachments: PbqTemplate<Facts> = {
-  id: 'phish-attach', version: 4, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
+  id: 'phish-attach', version: 5, topic: 'phishing', domain: 'Incident Response and Management', name: 'Attachment-based phishing techniques',
   concepts: ['attachment-analysis', 'false-positive-triage'],
   variants: ['tech-<two or three of double, smuggle, zip, iso, macro>'], provides: [], accepts: [],
   drawFacts, build, solve,

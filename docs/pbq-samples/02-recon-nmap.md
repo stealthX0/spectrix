@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: Server subnet service review
 
-Code: `recon-nmap@3/20251/2` · template recon-nmap@3 · variant with-mail · self-check: passed
+Code: `recon-nmap@4/20251/2` · template recon-nmap@4 · variant with-mail · self-check: passed
 
 After a merger, the inherited server subnet was scanned for the first time. Pinecrest University had an incident last year that started from an unmanaged remote-access tool.
 
@@ -34,7 +34,7 @@ After a merger, the inherited server subnet was scanned for the first time. Pine
 25  23/tcp    open      telnet         Linux telnetd
 26  80/tcp    open      http           HP-ChaiSOE 1.0
 27  5900/tcp  open      vnc            VNC (protocol 3.8)
-28  161/udp   open      snmp           SNMPv1 server; net-snmp SNMPv3 server (public)
+28  161/udp   open      snmp           SNMPv1 server (public)
 29  
 30  Nmap done: 256 IP addresses (3 hosts up) scanned in 659.63 seconds
 ```
@@ -70,45 +70,45 @@ Based on the scan output alone, which host is the database server?
 
 **Takeaway:** Identify roles from open ports and version banners.
 
-Evidence: A:18
+Evidence: A:13,18
 
 ## Task 2 (multi, 1 pt, Insecure protocols)
 
 Which services use insecure protocols that should be replaced or disabled? Select 3.
 
 - 172.20.4.182 69/udp (tftp)
-- 172.20.4.182 443/tcp (https)
+- 172.20.4.40 1433/tcp (ms-sql-s)
 - 172.20.4.101 23/tcp (telnet)
-- 172.20.4.182 25/tcp (smtp)
+- 172.20.4.182 443/tcp (https)
 - 172.20.4.101 161/udp (snmp)
-- 172.20.4.40 135/tcp (msrpc)
+- 172.20.4.182 22/tcp (ssh)
 
 **Key:** 172.20.4.182 69/udp (tftp), 172.20.4.101 23/tcp (telnet), 172.20.4.101 161/udp (snmp)
 
-**Why:** TFTP on 172.20.4.182, TELNET on 172.20.4.101 and SNMP on 172.20.4.101 send credentials or data without protection or rely on deprecated protocol versions. SSH, HTTPS, SQL with TLS and RDP are not clear-text by design.
+**Why:** TFTP on 172.20.4.182, TELNET on 172.20.4.101 and SNMP on 172.20.4.101 send credentials or data without protection or rely on deprecated protocol versions. SSH, HTTPS, SQL Server logins and RDP are encrypted by design.
 
 **Per option / row:**
 - 172.20.4.182 69/udp (tftp): Correct: TFTP has no authentication at all.
-- 172.20.4.182 443/tcp (https): https on 443/tcp at 172.20.4.182 is encrypted or not inherently clear-text.
+- 172.20.4.40 1433/tcp (ms-sql-s): ms-sql-s on 1433/tcp at 172.20.4.40 is not a clear-text protocol: SQL Server encrypts the login exchange and supports TLS for the whole session.
 - 172.20.4.101 23/tcp (telnet): Correct: Telnet sends credentials and sessions in clear text.
-- 172.20.4.182 25/tcp (smtp): smtp on 25/tcp at 172.20.4.182 is encrypted or not inherently clear-text.
+- 172.20.4.182 443/tcp (https): https on 443/tcp at 172.20.4.182 is not a clear-text protocol: HTTPS wraps the traffic in TLS.
 - 172.20.4.101 161/udp (snmp): Correct: SNMP v1/v2c uses clear-text community strings.
-- 172.20.4.40 135/tcp (msrpc): msrpc on 135/tcp at 172.20.4.40 is encrypted or not inherently clear-text.
+- 172.20.4.182 22/tcp (ssh): ssh on 22/tcp at 172.20.4.182 is not a clear-text protocol: SSH encrypts the session and the credentials.
 
-**Hints:** 1) Look for well-known clear-text services in the PORT column. 2) Read the smb-protocols script output for the dialects offered.
+**Hints:** 1) Look for well-known clear-text services in the PORT column. 2) Read the smb-protocols output under "Host script results" for the dialects offered.
 
 **Takeaway:** Telnet, FTP, TFTP, SNMP v1/v2c and SMBv1 are the classic insecure protocols.
 
-Evidence: A:11 · A:25 · A:28
+Evidence: A:2,11 · A:21,25 · A:21,28
 
 ## Task 3 (dropdown, 1 pt, Insecure protocols)
 
 Choose the secure replacement for each insecure service.
 
 Rows:
-- 172.20.4.101 161/udp (snmp)
-- 172.20.4.182 69/udp (tftp)
 - 172.20.4.101 23/tcp (telnet)
+- 172.20.4.182 69/udp (tftp)
+- 172.20.4.101 161/udp (snmp)
 
 Choices:
 - SSH
@@ -116,41 +116,41 @@ Choices:
 - SNMPv3 with authPriv
 - SMBv3 only (disable SMBv1)
 
-**Key:** 172.20.4.101 161/udp (snmp) -> SNMPv3 with authPriv; 172.20.4.182 69/udp (tftp) -> SFTP or FTPS; 172.20.4.101 23/tcp (telnet) -> SSH
+**Key:** 172.20.4.101 23/tcp (telnet) -> SSH; 172.20.4.182 69/udp (tftp) -> SFTP or FTPS; 172.20.4.101 161/udp (snmp) -> SNMPv3 with authPriv
 
 **Why:** Each clear-text protocol has an encrypted, authenticated successor: SSH for Telnet, SFTP/FTPS for FTP and TFTP, SNMPv3 with authentication and privacy, and SMBv3 instead of SMBv1.
 
 **Per option / row:**
-- 172.20.4.101 161/udp (snmp): snmp → SNMPv3 with authPriv: SNMP v1/v2c uses clear-text community strings.
-- 172.20.4.182 69/udp (tftp): tftp → SFTP or FTPS: TFTP has no authentication at all.
 - 172.20.4.101 23/tcp (telnet): telnet → SSH: Telnet sends credentials and sessions in clear text.
+- 172.20.4.182 69/udp (tftp): tftp → SFTP or FTPS: TFTP has no authentication at all.
+- 172.20.4.101 161/udp (snmp): snmp → SNMPv3 with authPriv: SNMP v1/v2c uses clear-text community strings.
 
 **Hints:** 1) Think about which protocol encrypts the same job. 2) SNMP has a version with authentication and privacy.
 
 **Takeaway:** Replace, do not just filter, clear-text management protocols.
 
-Evidence: A:11 · A:25 · A:28
+Evidence: A:2,11 · A:21,25 · A:21,28
 
 ## Task 4 (single, 1 pt, Scanner false positives)
 
-The server team says 172.20.4.182 is fully patched through vendor backports, despite the version banners in the scan. What is the best way to confirm?
+The server team says 172.20.4.182 is fully patched, although the version strings in the scan look old. What is the best way to confirm?
 
-- Search public DNS and certificate logs for the host instead
-- Repeat the same scan faster with -T5 to reduce noise
 - Run a credentialed scan of the installed packages
 - Trust the banner, since services always report patch levels
+- Search public DNS and certificate logs for the host instead
+- Repeat the same scan faster with -T5 to reduce noise
 
 **Key:** Run a credentialed scan of the installed packages
 
-**Why:** Version banners are inferred evidence; distributions often backport fixes without changing the version string. A credentialed (authenticated) scan reads the installed packages and settles it.
+**Why:** Version banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.
 
 **Per option / row:**
+- Run a credentialed scan of the installed packages: Correct: a credentialed scan checks the software actually installed, so fixes that did not change the banner are recognized.
+- Trust the banner, since services always report patch levels: Banners often keep the upstream version number even after a backported fix.
 - Search public DNS and certificate logs for the host instead: Passive sources do not show installed package versions on an internal server.
 - Repeat the same scan faster with -T5 to reduce noise: Timing changes speed, not what the banner says; the result would be the same.
-- Run a credentialed scan of the installed packages: Correct: a credentialed scan checks the actual installed packages, so backported fixes are recognized.
-- Trust the banner, since services always report patch levels: Banners often keep the upstream version number even after a backported fix.
 
-**Hints:** 1) What can an authenticated scan see that a network scan cannot? 2) Do banners change when a distribution backports a fix?
+**Hints:** 1) What can an authenticated scan see that a network scan cannot? 2) Does a service banner always change when a fix is installed?
 
 **Takeaway:** Banner says old, admin says patched: run a credentialed scan.
 

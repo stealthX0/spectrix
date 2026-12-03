@@ -112,15 +112,28 @@ Every endpoint except `/api/session` and `/api/health` needs a page token in the
 ## CySA+ PBQ Lab
 
 `/pbq` (Library → **CySA+ PBQ Lab**) generates performance-based practice questions in the browser from templates and a
-seed: 10 topics (30 templates, three per topic), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
+seed: 10 topics (31 templates: three per topic, four for Vulnerability), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
 tell one story across topics, a simulated terminal question type (a small grep/awk-style command subset over the
 exhibits), a Practice-only quick reference, an analyst debrief with evidence highlighting, and local-only progress. No AI, no API, no network calls;
 each topic's templates load as their own small chunk. Unofficial practice material, not affiliated with or endorsed by
 CompTIA. See [docs/pbq-architecture.md](docs/pbq-architecture.md), [docs/pbq-rules.md](docs/pbq-rules.md),
 [docs/pbq-maintenance.md](docs/pbq-maintenance.md) and [docs/pbq-samples/](docs/pbq-samples/README.md).
 
+**Limits.** The lab is unofficial practice for performance-based style tasks only: it does not cover the Reporting and
+Communication domain or multiple-choice recall, its scores do not predict a real exam result, and its content was
+reviewed without access to official sources, so facts listed in [docs/pbq-content-review.md](docs/pbq-content-review.md)
+should be verified against the official CompTIA objectives and primary sources. The page's "How to use this lab" dialog
+says the same to users.
+
 - `npm run test:pbq` runs the PBQ suites (`PBQ_SEEDS=50` for a quick run; default 300 seeds per template and level).
+- `npm run audit:pbq` runs the reliability audit (independent solvers on a redacted view, cross-exhibit consistency,
+  data realism) over every template and regenerates `docs/pbq-audit-*.md`; it fails on any finding.
+- `npm run pbq:golden` regenerates golden snapshots after an intended change (bump the template version first).
 - `npm run pbq:sample` writes one sample PBQ per topic, with key and walkthrough, to `docs/pbq-samples/`.
+- Audit reports: [ambiguity](docs/pbq-audit-ambiguity.md), [consistency](docs/pbq-audit-consistency.md),
+  [realism](docs/pbq-audit-realism.md), [mutation](docs/pbq-audit-mutation.md),
+  [objective coverage](docs/pbq-coverage-matrix.md), [difficulty](docs/pbq-difficulty-report.md),
+  [content mix](docs/pbq-content-mix.md).
 
 ## Investigation Graph
 

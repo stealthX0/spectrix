@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Process tree review
 
-Code: `win-proc@4/20251/2` · template win-proc@4 · variant webshell · self-check: passed
+Code: `win-proc@5/20251/2` · template win-proc@5 · variant webshell · self-check: passed
 
 The vendor asked for a crash dump from SRV-APP-04 this week, and alerts followed. Northwind Health lets admins run Sysinternals tools under change control.
 
@@ -49,7 +49,7 @@ Which process is malicious?
 
 **Key:** PID 6542 cmd.exe
 
-**Why:** An IIS worker process has no reason to start a shell. cmd.exe under w3wp.exe running whoami and group lookups is a web shell executing an attacker’s commands.
+**Why:** An IIS worker process rarely has a legitimate reason to start a shell. cmd.exe under w3wp.exe running whoami and group lookups is a web shell executing an attacker’s commands.
 
 **Per option / row:**
 - PID 896 lsass.exe: This is the genuine lsass.exe: System32, parent wininit.exe.
@@ -92,8 +92,8 @@ Evidence: A:14
 
 EDR also flagged other processes. Which are documented tooling? Select 1.
 
-- PID 2057 powershell.exe
-- PID 2658 cmd.exe
+- PID 3881 svchost.exe
+- PID 896 lsass.exe
 - PID 2070 procdump64.exe
 - PID 6542 cmd.exe
 
@@ -102,8 +102,8 @@ EDR also flagged other processes. Which are documented tooling? Select 1.
 **Why:** Dump tools, PowerShell with -ExecutionPolicy Bypass and cmd.exe children all trigger EDR rules. When the parent, child and target match documented tooling, the alert is a false positive.
 
 **Per option / row:**
-- PID 2057 powershell.exe: There is no PID 2057 in Exhibit A.
-- PID 2658 cmd.exe: There is no PID 2658 in Exhibit A.
+- PID 3881 svchost.exe: PID 3881 svchost.exe is a genuine Windows service host (System32, parent services.exe), not administrative tooling from Exhibit B.
+- PID 896 lsass.exe: PID 896 lsass.exe is the genuine lsass.exe (System32, parent wininit.exe), not administrative tooling from Exhibit B.
 - PID 2070 procdump64.exe: Correct: PID 2070 procdump64.exe and its parent match a documented entry in Exhibit B. It dumps the app pool, not LSASS.
 - PID 6542 cmd.exe: Nothing in Exhibit B explains this process; it is the malicious one.
 
@@ -129,7 +129,7 @@ What should happen first?
 **Per option / row:**
 - Isolate SRV-APP-04 with the EDR agent: Correct: cuts the attacker off and keeps memory for analysis (IR-1, IR-3).
 - Keep watching SRV-APP-04 until the weekend: Violates IR-4: the attacker is active on the host now.
-- Power off SRV-APP-04 at once: Violates IR-3: memory, including the malicious process, is lost.
+- Power off SRV-APP-04 at once: Violates IR-3: memory, including the malicious process and its network connections, is lost.
 - Rebuild SRV-APP-04 from the gold image now: Violates IR-3: evidence is wiped before scoping.
 
 **Hints:** 1) Which option keeps volatile evidence? 2) Is the attacker still active?
@@ -141,6 +141,6 @@ Evidence: A:14 · rules IR-1, IR-3, IR-4
 ## Walkthrough
 
 1. For each flagged process, find the parent by PPID and compare path and parent with the normal instances.
-2. Rule out documented tooling with Exhibit B (procdump).
-3. PID 6542 cmd.exe is the anomaly: webshell.
+2. Rule out documented tooling with Exhibit B (procdump of the app pool).
+3. PID 6542 cmd.exe is the anomaly: a web shell under w3wp.exe.
 4. Candidates lose points by treating procdump of the app pool as an LSASS dump.

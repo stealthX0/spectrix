@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Egress filtering review
 
-Code: `fw-egress@3/20251/2` · template fw-egress@3 · variant viol-smtp-smb-irc · self-check: passed
+Code: `fw-egress@4/20251/2` · template fw-egress@4 · variant viol-smtp-smb-irc · self-check: passed
 
 The SOC saw workstations talking to the internet on unusual ports. Brightwater Credit Union backs up nightly to a cloud provider over HTTPS.
 
@@ -22,22 +22,22 @@ The SOC saw workstations talking to the internet on unusual ports. Brightwater C
 ```text
  1  start                 fw     src          dst             dport  proto  bytes   rule
  2  --------------------  -----  -----------  --------------  -----  -----  ------  ----
- 3  2025-03-07T15:35:10Z  fw-hq  10.60.5.98   192.0.2.76      80     TCP    864105  30
- 4  2025-03-07T15:36:31Z  fw-hq  10.60.5.191  198.51.100.48   443    TCP    855686  30
+ 3  2025-03-07T15:33:02Z  fw-hq  10.60.5.93   198.51.100.48   443    TCP    46365   30
+ 4  2025-03-07T15:36:04Z  fw-hq  10.60.5.93   198.51.100.215  80     TCP    428749  30
  5  2025-03-07T15:39:26Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    5547    40
  6  2025-03-07T15:39:26Z  fw-hq  10.60.5.70   198.51.100.215  6667   TCP    8017    40
  7  2025-03-07T15:43:05Z  fw-dc  172.16.8.25  198.51.100.192  123    UDP    76      25
- 8  2025-03-07T15:46:51Z  fw-hq  10.60.5.70   203.0.113.116   443    TCP    761094  30
+ 8  2025-03-07T15:43:42Z  fw-hq  10.60.5.48   192.0.2.76      80     TCP    49113   30
  9  2025-03-07T15:49:21Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    4552    40
 10  2025-03-07T15:51:03Z  fw-hq  10.60.5.180  198.51.100.48   445    TCP    437     40
-11  2025-03-07T15:59:08Z  fw-hq  10.60.5.70   198.51.100.215  6667   TCP    1096    40
-12  2025-03-07T16:00:33Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    7640    40
-13  2025-03-07T16:01:02Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    715     40
-14  2025-03-07T16:01:47Z  fw-hq  10.60.5.180  198.51.100.48   445    TCP    6669    40
-15  2025-03-07T16:19:43Z  fw-hq  10.60.5.93   198.51.100.48   443    TCP    96286   30
-16  2025-03-07T16:19:49Z  fw-hq  10.60.5.48   198.51.100.48   443    TCP    33245   30
-17  2025-03-07T16:22:38Z  fw-hq  10.60.5.70   192.0.2.76      443    TCP    266114  30
-18  2025-03-07T16:25:49Z  fw-hq  10.60.5.48   198.51.100.48   80     TCP    562134  30
+11  2025-03-07T15:57:02Z  fw-hq  10.60.5.93   198.51.100.215  80     TCP    472505  30
+12  2025-03-07T15:59:08Z  fw-hq  10.60.5.70   198.51.100.215  6667   TCP    1096    40
+13  2025-03-07T16:00:33Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    7640    40
+14  2025-03-07T16:01:02Z  fw-hq  10.60.5.48   192.0.2.76      25     TCP    715     40
+15  2025-03-07T16:01:47Z  fw-hq  10.60.5.180  198.51.100.48   445    TCP    6669    40
+16  2025-03-07T16:19:22Z  fw-hq  10.60.5.98   198.51.100.215  443    TCP    269329  30
+17  2025-03-07T16:19:43Z  fw-hq  10.60.5.191  198.51.100.192  443    TCP    485711  30
+18  2025-03-07T16:24:55Z  fw-hq  10.60.5.48   198.51.100.48   443    TCP    478404  30
 ```
 
 ## Exhibit C: Egress policy: only these outbound services are permitted
@@ -60,24 +60,24 @@ Which sessions break the egress policy? Select 3.
 - 10.60.5.180 → 198.51.100.48:445/TCP
 - 10.60.5.70 → 198.51.100.215:6667/TCP
 - 172.16.8.25 → 198.51.100.192:123/UDP
-- 10.60.5.98 → 192.0.2.76:80/TCP
+- 10.60.5.93 → 198.51.100.48:443/TCP
 
 **Key:** 10.60.5.48 → 192.0.2.76:25/TCP, 10.60.5.180 → 198.51.100.48:445/TCP, 10.60.5.70 → 198.51.100.215:6667/TCP
 
-**Why:** Egress policy is an allow list: anything not listed is a violation. Workstations should never send mail, SMB, IRC or DNS directly to the internet; those flows suggest malware or misuse.
+**Why:** Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send mail, SMB, IRC or DNS directly to the internet, so those flows suggest malware or misuse.
 
 **Per option / row:**
 - 10.60.5.48 → 192.0.2.76:25/TCP: Correct: a workstation sending SMTP straight to the internet; only the services in Exhibit C may leave.
 - 10.60.5.180 → 198.51.100.48:445/TCP: Correct: a workstation sending SMB to the internet; only the services in Exhibit C may leave.
 - 10.60.5.70 → 198.51.100.215:6667/TCP: Correct: a workstation sending IRC to the internet; only the services in Exhibit C may leave.
 - 172.16.8.25 → 198.51.100.192:123/UDP: Exhibit C permits this: the time server syncs with public NTP.
-- 10.60.5.98 → 192.0.2.76:80/TCP: Staff web browsing on 80/443 is permitted.
+- 10.60.5.93 → 198.51.100.48:443/TCP: Staff web browsing on 80/443 is permitted.
 
 **Hints:** 1) Check each session’s source and service against Exhibit C. 2) A server sending its own listed service is permitted; a workstation doing it is not.
 
 **Takeaway:** Outbound traffic needs an allow list too.
 
-Evidence: B:5,6,9,10,11,12,13,14
+Evidence: B:5,6,9,10,12,13,14,15
 
 ## Task 2 (single, 1 pt, First-match rule processing)
 
@@ -102,7 +102,7 @@ Which rule lets the violating sessions out?
 
 **Takeaway:** A forgotten allow-all at the bottom defeats the allow list above it.
 
-Evidence: A:8 · B:5,6,9,10,11,12,13,14
+Evidence: A:8 · B:5,6,9,10,12,13,14,15
 
 ## Task 3 (single, 1 pt, Egress filtering)
 
@@ -127,11 +127,11 @@ Which host is most likely infected with a spam bot?
 
 **Takeaway:** Workstation SMTP to the internet usually means a spam bot.
 
-Evidence: B:5,9,12,13
+Evidence: B:5,9,13,14
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 
-An outbound anomaly rule also flagged server traffic. Which flagged items are permitted? Select 1.
+Before tuning an outbound anomaly rule, you review the items below. Which both appear in Exhibit B and are permitted by Exhibit C? Select 1.
 
 - 172.16.8.39 uploading several GB to 192.0.2.53
 - 172.16.8.25 sending on UDP 123
@@ -143,9 +143,9 @@ An outbound anomaly rule also flagged server traffic. Which flagged items are pe
 **Why:** Servers with a documented purpose use ports that would be suspicious from a workstation, and backups move large volumes. Exhibit C explains them.
 
 **Per option / row:**
-- 172.16.8.39 uploading several GB to 192.0.2.53: Exhibit B has no such session from 172.16.8.39.
+- 172.16.8.39 uploading several GB to 192.0.2.53: Exhibit C would permit it, but Exhibit B has no such session from 172.16.8.39.
 - 172.16.8.25 sending on UDP 123: Correct: Exhibit C lists 172.16.8.25 with this service, and Exhibit B shows it.
-- 172.16.8.44 sending on TCP 25: Exhibit B has no such session from 172.16.8.44.
+- 172.16.8.44 sending on TCP 25: Exhibit C would permit it, but Exhibit B has no such session from 172.16.8.44.
 - 10.60.5.48 sending on TCP 25: Only the relay may send mail; this is a workstation.
 
 **Hints:** 1) Find each source in Exhibit C. 2) Make sure the session appears in Exhibit B.

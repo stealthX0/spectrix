@@ -51,9 +51,29 @@ describe('debrief text', () => {
     const plain = debriefMarkdown([SAMPLE_PBQ], [score], [answers], false);
     assert.ok(!plain.includes('# '));
     assert.equal(answerText(SAMPLE_PBQ.tasks[2], undefined), '(not answered)');
-    assert.match(flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: '' }]), /x@1\/1\/1 \/ t1/);
-    const quoted = flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: 'line one\n# not a heading' }]);
+    assert.match(flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: '', category: 'bad-question', content: 'x v1' }]), /x@1\/1\/1 \/ t1/);
+    const inacc = flagsMarkdown([{ id: 'g', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: '', category: 'inaccuracy', content: 'x v1' }]);
+    assert.match(inacc, /- Category: Inaccuracy/);
+    assert.match(inacc, /- Content version: x v1/);
+    const quoted = flagsMarkdown([{ id: 'f', at: 1, code: 'x@1/1/1', taskId: 't1', taskText: 'q', answer: 'a', key: 'k', note: 'line one\n# not a heading', category: 'bad-question', content: '' }]);
     assert.match(quoted, /^> # not a heading$/m);
     assert.doesNotMatch(quoted, /^# not a heading$/m);
+  });
+});
+
+describe('How to use this lab (honest limits)', async () => {
+  const { HOW_TO } = await import('../shared/pbq/howTo');
+  const text = HOW_TO.flatMap((s) => [s.heading, ...s.items]).join(' ');
+  it('states the limits: unofficial, PBQ-style only, no Reporting and Communication, scores do not predict, verify content', () => {
+    assert.match(text, /unofficial/i);
+    assert.match(text, /not affiliated with or endorsed by CompTIA/);
+    assert.match(text, /performance-based style tasks only/);
+    assert.match(text, /multiple-choice/);
+    assert.match(text, /Reporting and Communication domain is not covered/);
+    assert.match(text, /does not predict a real exam result/);
+    assert.match(text, /official CompTIA exam objectives/);
+  });
+  it('makes no marketing claims about passing', () => {
+    assert.doesNotMatch(text, /\b(guarantee|pass the exam|pass your exam|ace|certified in|100%)\b/i);
   });
 });

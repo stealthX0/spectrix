@@ -116,6 +116,16 @@ export interface CoreFacts {
 
 export interface Facts { [k: string]: unknown }
 
+/** The redacted segment a solver reads (built by solverView()): exhibits and public tasks with opaque option ids. */
+export interface SolverView {
+  templateId: string;
+  title: string;
+  intro: string;
+  context: string;
+  artifacts: Artifact[];
+  tasks: PublicTask[];
+}
+
 export interface SolverResult {
   keys: Record<string, AnswerKey>;
   /** Extra problems the solver found (e.g. evidence line lacks the signal). */
@@ -134,8 +144,11 @@ export interface PbqTemplate<F = any> {
   accepts: string[];
   drawFacts(rng: Streams, level: Level, core?: CoreFacts): F;
   build(facts: F, rng: Streams, level: Level): PbqSegment;
-  /** Independent solver: re-derives keys from the generated artifact TEXT, not from facts. */
-  solve(seg: PbqSegment, level: Level): SolverResult;
+  /**
+   * Independent solver: re-derives keys from the rendered exhibit TEXT and public task text only (see solverView.ts):
+   * no facts, keys, explanations, hints, evidence or meaningful option ids.
+   */
+  solve(seg: SolverView, level: Level): SolverResult;
 }
 
 export interface GeneratedPbq {

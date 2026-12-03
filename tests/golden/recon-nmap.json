@@ -1,0 +1,216 @@
+{
+ "id": "recon-nmap",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "94b16617f933b3969ccbae5bd4dab918e2704289e8c08928bf75561584f71e11",
+   "title": "Server subnet service review",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "filtered:single"
+   ],
+   "firstLine": "Host is up (0.0079s latency)."
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "9e23aa157f0bd13efb9514b95a84f6ef34f4a826be732f71d5ff774faa9250e9",
+   "title": "Server subnet service review",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single"
+   ],
+   "firstLine": "Host is up (0.0079s latency)."
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "cb2cdc15fb6a86b550dad17e7953f6cb305239f3c3b3d25adbb8383f4982d43e",
+   "title": "Server subnet service review",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0079s latency)."
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "25362028e2df1cb1d265f399ba15b4c440daeee9ce0f8c6b2efe648f84635339",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown"
+   ],
+   "firstLine": "Host is up (0.0012s latency)."
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "01b8c485697273c86678db3fa1fd9cbed05eca7983afb30e8a3b580cbb28ba56",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single"
+   ],
+   "firstLine": "Host is up (0.0012s latency)."
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "cfc99fdaeb295d7e5f7a68607ab121931de672a6b3af5a05efa22b7bd000da76",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0012s latency)."
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "fc5192c77cb58e57abb939b877cd437fda50af7f2d98fac15309929a23d8218e",
+   "title": "Nmap results versus the baseline",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0021s latency)."
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "36f0ba9598c1795d3c7dee3a182fd5a17605b3ce10669f55960cb4aa53cceda0",
+   "title": "Nmap results versus the baseline",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0021s latency)."
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "2ab4c87154deb757db0f40c940e9728d1ae65a70ffff28a4589e10c47b565064",
+   "title": "Nmap results versus the baseline",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0021s latency)."
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "1fd014efbeaaf73a0eea8d0ead5207a442e537dc028eba74382358d0262cc151",
+   "title": "Unexpected services on the server VLAN",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown"
+   ],
+   "firstLine": "Host is up (0.0024s latency)."
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "af2ffbbfb37f0480d291cc41080a0669d6fa8f53c7e70523899e41615b81038f",
+   "title": "Unexpected services on the server VLAN",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single"
+   ],
+   "firstLine": "Host is up (0.0024s latency)."
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "76f3fc287bee097d75ddb2da982f3ef489158a25cd9f9b1dc1809630fe5af1dc",
+   "title": "Unexpected services on the server VLAN",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0024s latency)."
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "76f1279c01b9f8a6e5e1401e557885ae6609338c3b6c17fad7e5c515970dcb57",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "replace:dropdown",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0057s latency)."
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "3c59285ffe7ce4d52e7b1363514c79a64657bd1f35d0cc716f011e1bcc467596",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0057s latency)."
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "59d679fe47379d76b13a23e527214d0b2608b42ac6c66b454036b057c81dc8dc",
+   "title": "Quarterly exposure scan",
+   "tasks": [
+    "db:single",
+    "insecure:multi",
+    "rogue:single",
+    "replace:dropdown",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "Host is up (0.0057s latency)."
+  }
+ ]
+}

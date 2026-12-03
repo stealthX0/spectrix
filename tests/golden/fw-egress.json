@@ -1,0 +1,216 @@
+{
+ "id": "fw-egress",
+ "version": 4,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "6cd1f6eecb11f47efe5fd5e73db00de1f2cde082c65ed1e03ea79ecbd41e8e90",
+   "title": "Egress filtering review",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "dns:single"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.34/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "94beb35b61ba52fd8c410c528cf8dc68ac42b123082023790b3035e7cb25c2ea",
+   "title": "Egress filtering review",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.34/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "f7b51ccad9a17b801fe86fd1e009bc2bd264e5dbd337004cd0db91252b71cb90",
+   "title": "Egress filtering review",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.34/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "4cf9c40b2d9fed4e97a230fdd788d0c34910a0b75feb2a24c375428cf451f6d6",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.12/32  ANY            25      TCP    Mail relay"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "273f192ee494d57ad0f25b1a1a68855471dc6a4b1f002c8adf060d9a2e81c3f0",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.12/32  ANY            25      TCP    Mail relay"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "2f0ae73f3563fbfb5a1fe567289b12ebaa6d6f16295a58a3733dacbf9f630c01",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.12/32  ANY            25      TCP    Mail relay"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "4008fb7cb417707c1d83a43113fa6241a8025886e6deca690bd5b6f7c36c8917",
+   "title": "Outbound traffic out of policy",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.60.5.49/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "0e6dfb486793abcd9ce8b2946ccf73227106ca07c9d559f51faed2d3378bac08",
+   "title": "Outbound traffic out of policy",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.60.5.49/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "18d29fc6bfdac52ec5ef7c26b36b499431d3152d06e1f2b5a929c90715abdb56",
+   "title": "Outbound traffic out of policy",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.60.5.49/32  ANY             25      TCP    Mail relay"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "bce93670321eedbdceb4771cf58aa56d3a62305085c8e1982050e7001a627d1a",
+   "title": "Temporary rule audit",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.11/32   ANY               25      TCP    Mail relay"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "810e4ec62199ae946c191e2f79dd7abb6467c1ac1efbb65c42ec11026e8fe91c",
+   "title": "Temporary rule audit",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.11/32   ANY               25      TCP    Mail relay"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "12ddfc63a901f8844bd528b21749c2a6512b54dad5c191ca51fdeb972b3905fe",
+   "title": "Temporary rule audit",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   172.16.8.11/32   ANY               25      TCP    Mail relay"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "0f2e202de56edeaa14fde11d6399ceef72d4ee9db814b9b8fa5d1bf9290cea96",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "spam:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.29/32  ANY              25      TCP    Mail relay"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "c43f9108bc550f8c76101910db4f11c897d1a13ccd113975bf44217d7c50321a",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.29/32  ANY              25      TCP    Mail relay"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "230979fa864284354715926be01018eb5b81c36f6cdc8af76c9fcc8434ae9f53",
+   "title": "What is leaving the network?",
+   "tasks": [
+    "violations:multi",
+    "culprit:single",
+    "fix:single",
+    "spam:single",
+    "dns:single",
+    "benign:multi"
+   ],
+   "firstLine": "10  ALLOW   10.20.30.29/32  ANY              25      TCP    Mail relay"
+  }
+ ]
+}

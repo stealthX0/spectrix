@@ -14,6 +14,8 @@
     "test:fast": "tsx --test --experimental-test-isolation=none tests/*.test.ts",
     "test:pbq": "tsx --test tests/pbq-*.test.ts",
     "pbq:sample": "tsx scripts/pbq-sample.ts",
+    "audit:pbq": "tsx scripts/pbq-audit.ts",
+    "pbq:golden": "tsx scripts/pbq-golden.ts",
     "test:qr-browser": "tsx scripts/qr-browser-smoke.ts",
     "data:extract": "node scripts/extract-data.mjs",
     "data:favicons": "tsx scripts/favicon-hashes.ts",

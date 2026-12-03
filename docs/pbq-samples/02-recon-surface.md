@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: External attack surface review
 
-Code: `recon-surface@3/20251/2` · template recon-surface@3 · variant takeover-pages · self-check: passed
+Code: `recon-surface@4/20251/2` · template recon-surface@4 · variant takeover-pages · self-check: passed
 
 Management asked for a list of internet-facing names nobody owns. Meridian Retail Group keeps external names in a CMDB that is updated by change requests.
 
@@ -13,12 +13,12 @@ Management asked for a list of internet-facing names nobody owns. Meridian Retai
  4  demo.meridianretail.example         A      198.51.100.51                          resolves  CT log       2024-07-17
  5  jenkins-old.meridianretail.example  A      198.51.100.152                         resolves  CT log       2024-10-04
  6  www.meridianretail.example          A      198.51.100.38                          resolves  Passive DNS  2024-10-08
- 7  help.meridianretail.example         CNAME  desk.helpdesk-saas.test                resolves  Passive DNS  2025-02-12
+ 7  help.meridianretail.example         CNAME  desk.helpdesk-saas.test                resolves  CT log       2024-12-25
  8  mail.meridianretail.example         A      198.51.100.153                         resolves  CT log       2025-03-01
- 9  backup-gw.meridianretail.example    A      198.51.100.246                         resolves  CT log       2024-02-22
-10  staging2.meridianretail.example     A      198.51.100.13                          resolves  CT log       2025-03-06
-11  status.meridianretail.example       CNAME  meridianretail-status.pages-host.test  NXDOMAIN  Passive DNS  2024-07-13
-12  shop.meridianretail.example         CNAME  stores.commerce-saas.test              resolves  Passive DNS  2024-05-26
+ 9  backup-gw.meridianretail.example    A      198.51.100.246                         resolves  Passive DNS  2025-03-06
+10  staging2.meridianretail.example     A      198.51.100.13                          resolves  Passive DNS  2024-06-01
+11  status.meridianretail.example       CNAME  meridianretail-status.pages-host.test  NXDOMAIN  Passive DNS  2024-05-26
+12  shop.meridianretail.example         CNAME  stores.commerce-saas.test              resolves  Passive DNS  2025-02-12
 ```
 
 ## Exhibit B: Asset inventory (external names)
@@ -52,7 +52,7 @@ Which hostname is at risk of subdomain takeover?
 **Per option / row:**
 - demo.meridianretail.example: This production A record resolves and is in the inventory.
 - status.meridianretail.example: Correct: its CNAME points to meridianretail-status.pages-host.test, which no longer exists, and the inventory says the site was decommissioned.
-- backup-gw.meridianretail.example: This is an undocumented A record that resolves to our own range: shadow IT, not a takeover.
+- backup-gw.meridianretail.example: This A record is missing from the inventory (shadow IT), but it resolves to a live address instead of pointing at an unclaimed third-party resource.
 - shop.meridianretail.example: Its CNAME target resolves and the vendor is documented, so the name is still claimed.
 
 **Hints:** 1) Which CNAME target does not resolve? 2) Check what the inventory says about that hostname.
@@ -79,8 +79,8 @@ Which discovered hostnames are missing from the asset inventory? Select 2.
 **Per option / row:**
 - demo.meridianretail.example: demo.meridianretail.example is listed as production in the inventory.
 - dev-test.meridianretail.example: dev-test.meridianretail.example is listed as production in the inventory.
-- staging2.meridianretail.example: Correct: staging2.meridianretail.example has a certificate and resolves, but no inventory entry: shadow IT that nobody patches or monitors.
-- backup-gw.meridianretail.example: Correct: backup-gw.meridianretail.example has a certificate and resolves, but no inventory entry: shadow IT that nobody patches or monitors.
+- staging2.meridianretail.example: Correct: staging2.meridianretail.example is publicly visible and resolves, but has no inventory entry: shadow IT that nobody may be patching or monitoring.
+- backup-gw.meridianretail.example: Correct: backup-gw.meridianretail.example is publicly visible and resolves, but has no inventory entry: shadow IT that nobody may be patching or monitoring.
 - shop.meridianretail.example: This vendor-hosted name is listed in the inventory.
 - status.meridianretail.example: It is in the inventory (as decommissioned); its problem is the leftover CNAME.
 
@@ -95,7 +95,7 @@ Evidence: A:9,10
 A review flagged every CNAME to a third party. Which flagged names in Exhibit A are expected? Select 2.
 
 - help.meridianretail.example
-- uptime.meridianretail.example
+- backup-gw.meridianretail.example
 - shop.meridianretail.example
 - status.meridianretail.example
 
@@ -105,7 +105,7 @@ A review flagged every CNAME to a third party. Which flagged names in Exhibit A 
 
 **Per option / row:**
 - help.meridianretail.example: Correct: the inventory documents it (customer help center (saas)) and its CNAME resolves.
-- uptime.meridianretail.example: uptime.meridianretail.example does not appear in Exhibit A.
+- backup-gw.meridianretail.example: backup-gw.meridianretail.example is an A record to our own address range, not a CNAME to a third party, so the review did not flag it (it is shadow IT, a different finding).
 - shop.meridianretail.example: Correct: the inventory documents it (online store run by our e-commerce provider) and its CNAME resolves.
 - status.meridianretail.example: Its target does not resolve and the site was decommissioned, so it is not expected.
 

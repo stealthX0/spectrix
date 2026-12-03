@@ -1,0 +1,216 @@
+{
+ "id": "vuln-controls",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "a663e02b338eac94887450a7ee188a9b78a3b9f43bfc9ecbed3af9c5e2d7aad7",
+   "title": "Control types after an incident",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "gap:single"
+   ],
+   "firstLine": "C-1  SOC analysts review VPN logs every morning           Added after review"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "64b5a01dc7f9457da74be2bf7db9df6b1d857a56ce9a5eae49525f447f627825",
+   "title": "Control types after an incident",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single"
+   ],
+   "firstLine": "C-1  Unpatchable legacy server moved to an isolated VLAN              Interim"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "f64c3ac69e6100e6bf942ab6bf0d53502b337763b79f6f5c4827d0316f11418e",
+   "title": "Control types after an incident",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  Annual risk assessment of third-party vendors        Added after review"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "c3e3439b5e3307cffb990de7d42e40a044f8cce35eeda80998659374c728ea89",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single"
+   ],
+   "firstLine": "C-1  SOC analysts review VPN logs every morning             In place"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "59e758850f90eb943e05030b6d6b39c196581c89e0054a8a752262d27dfc3fe2",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single"
+   ],
+   "firstLine": "C-1  Encrypted servers restored from offline backups        In place"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "db12807df888b9498f43ba41ed8da86c2fa43c66635b4ec71e3817de5b6f8801",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  SOC analysts review VPN logs every morning       In place"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "5b1f2b3fab2eb32faf22a46b9b478cdca5dcec156f2ef101e140d312c1ae62f4",
+   "title": "Post-incident control review",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  Annual risk assessment of third-party vendors                    In place"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "1a8d57755249dc226e101b1fb3be93496d959101598e34078ba5eef408266b14",
+   "title": "Post-incident control review",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  SIEM alert on ten failed sign-ins within five minutes            In place"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "765083b4d16c17146a0605cdce92498c41ca092f99d97126e6fa0ded904d6016",
+   "title": "Post-incident control review",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  File integrity monitoring on the web servers           In place"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "006bfce090fad3ad4047f5dc18798520fa61ff5ec901cc678cb7e3364fa9a944",
+   "title": "Classifying controls and risk responses",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single"
+   ],
+   "firstLine": "C-1  Quarterly phishing awareness training for all staff              In place"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "19f328c269d7a8bc2f069b0feeb24498606d3dcf89975267852b3ba021dfb51f",
+   "title": "Classifying controls and risk responses",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single"
+   ],
+   "firstLine": "C-1  Quarterly phishing awareness training for all staff              In place"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "745d9062716c68219fac9b51b0297617522ddf81b0189a8f7fa5429f348aa45a",
+   "title": "Classifying controls and risk responses",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  File integrity monitoring on the web servers                     In place"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "3345b8188eafa115d4a6d2b9f62921569ebadecd95dd7daf4853a39113cf9ae8",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "interim:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  DLP blocks uploads that contain card numbers           In place"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "3eb3fe8352e38fd68a211018828221c25dc0bf8c4110d433a509067cf20a59a5",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  SIEM alert on ten failed sign-ins within five minutes  In place"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "bee8e03aa14bed4a4fe2cb4a51ef73b5a686580e81d2a0359acd34f79c45ea03",
+   "title": "Controls and risk decisions",
+   "tasks": [
+    "function:dropdown",
+    "type:dropdown",
+    "risk:dropdown",
+    "interim:single",
+    "gap:single",
+    "interimfn:single"
+   ],
+   "firstLine": "C-1  Quarterly phishing awareness training for all staff  In place"
+  }
+ ]
+}

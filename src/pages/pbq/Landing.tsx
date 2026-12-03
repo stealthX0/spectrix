@@ -9,6 +9,7 @@ import type { Draft } from '../../../shared/pbq/run';
 import { DISCLAIMER, TOPICS } from '../../../shared/pbq/topics';
 import type { Level, Mode, TopicId } from '../../../shared/pbq/types';
 import { Link } from '../../lib/router';
+import { HowToDialog } from './HowTo';
 import { Btn, MODE_LABEL } from './ui';
 import type { StartSpec } from './useLab';
 
@@ -22,6 +23,7 @@ const age = (ms: number) => (ms < 3600_000 ? `${Math.max(1, Math.round(ms / 60_0
 export function Landing(p: Props) {
   const [code, setCode] = useState('');
   const [codeErr, setCodeErr] = useState('');
+  const [howTo, setHowTo] = useState(false);
   const available = availableTopics();
   const chains = useMemo(() => validChains(), []);
   const mode = p.settings.mode;
@@ -37,7 +39,9 @@ export function Landing(p: Props) {
   return (
     <div>
       <h1 tabIndex={-1} className="text-2xl font-semibold outline-none">CySA+ PBQ Lab</h1>
-      <p className="mt-1 max-w-3xl text-muted">Performance-based practice questions generated in your browser from templates. Every PBQ is built from a seed, so a code reproduces it exactly.</p>
+      <p className="mt-1 max-w-3xl text-muted">Performance-based practice questions generated in your browser from templates. Every PBQ is built from a seed, so a code reproduces it exactly. Unofficial practice: scores do not predict the real exam.</p>
+      <Btn kind="ghost" className="mt-1" onClick={() => setHowTo(true)}>How to use this lab</Btn>
+      {howTo && <HowToDialog onClose={() => setHowTo(false)} />}
       {!p.settings.introSeen && (
         <div className="mt-3 rounded-2xl border border-teal/40 bg-teal/5 p-3 text-sm">
           <p><b>How this works:</b> there are no timers; nothing leaves your browser (no AI, no network calls); progress is stored on this device only.

@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Authentication anomaly on SRV-RDS-05
 
-Code: `siem-auth@3/20251/2` · template siem-auth@3 · variant bruteforce-windows · self-check: passed
+Code: `siem-auth@4/20251/2` · template siem-auth@4 · variant bruteforce-windows · self-check: passed
 
 Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Meridian Retail Group has a change freeze this week, so any new privileged activity is unexpected.
 
@@ -9,10 +9,10 @@ Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Me
 ```text
  1  _time                host        EventCode  Account_Name   Source_Network_Address  Logon_Type
  2  -------------------  ----------  ---------  -------------  ----------------------  ----------
- 3  2025-02-20 09:59:14  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            10
- 4  2025-02-20 10:04:18  SRV-RDS-05  4624       priya.mensah   10.20.30.202            10
- 5  2025-02-20 10:05:53  SRV-RDS-05  4624       uma.castillo   10.20.30.44             3
- 6  2025-02-20 10:17:51  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            2
+ 3  2025-02-20 09:45:29  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            10
+ 4  2025-02-20 09:51:04  SRV-RDS-05  4624       uma.castillo   10.20.30.44             3
+ 5  2025-02-20 10:16:09  SRV-RDS-05  4624       quinn.tanaka   203.0.113.66            10
+ 6  2025-02-20 10:24:16  SRV-RDS-05  4624       uma.castillo   10.20.30.44             10
  7  2025-02-20 10:24:55  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
  8  2025-02-20 10:24:58  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
  9  2025-02-20 10:25:00  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
@@ -21,10 +21,10 @@ Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Me
 12  2025-02-20 10:25:10  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
 13  2025-02-20 10:25:12  SRV-RDS-05  4625       ines.petrov    198.51.100.62           10
 14  2025-02-20 10:25:14  SRV-RDS-05  4624       ines.petrov    198.51.100.62           10
-15  2025-02-20 10:30:56  SRV-RDS-05  4624       uma.castillo   10.20.30.44             2
-16  2025-02-20 10:32:21  SRV-RDS-05  4625       viktor.nguyen  10.20.30.217            10
-17  2025-02-20 10:32:39  SRV-RDS-05  4624       viktor.nguyen  10.20.30.217            10
-18  2025-02-20 10:34:35  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
+15  2025-02-20 10:32:21  SRV-RDS-05  4625       viktor.nguyen  10.20.30.217            10
+16  2025-02-20 10:32:39  SRV-RDS-05  4624       viktor.nguyen  10.20.30.217            10
+17  2025-02-20 10:44:27  SRV-RDS-05  4624       priya.mensah   10.20.30.202            3
+18  2025-02-20 10:56:07  SRV-RDS-05  4624       quinn.tanaka   10.20.30.104            3
 ```
 
 ## Exhibit B: EDR process timeline for SRV-RDS-05 (times UTC)
@@ -32,13 +32,13 @@ Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Me
 ```text
  1  time                 host        user          activity
  2  -------------------  ----------  ------------  ---------------------------------
- 3  2025-02-20 09:02:00  SRV-RDS-05  ines.petrov   chrome.exe
- 4  2025-02-20 09:57:56  SRV-RDS-05  quinn.tanaka  WINWORD.EXE
- 5  2025-02-20 10:00:58  SRV-RDS-05  uma.castillo  Teams.exe
- 6  2025-02-20 10:26:00  SRV-RDS-05  ines.petrov   net user /domain
- 7  2025-02-20 10:27:30  SRV-RDS-05  ines.petrov   whoami /all
- 8  2025-02-20 10:28:41  SRV-RDS-05  ines.petrov   net group "Domain Admins" /domain
- 9  2025-02-20 11:01:26  SRV-RDS-05  priya.mensah  EXCEL.EXE Q3-forecast.xlsx
+ 3  2025-02-20 09:30:46  SRV-RDS-05  ines.petrov   Teams.exe
+ 4  2025-02-20 10:12:56  SRV-RDS-05  quinn.tanaka  OUTLOOK.EXE
+ 5  2025-02-20 10:26:09  SRV-RDS-05  ines.petrov   whoami /all
+ 6  2025-02-20 10:26:31  SRV-RDS-05  ines.petrov   nltest /dclist:
+ 7  2025-02-20 10:28:01  SRV-RDS-05  ines.petrov   net group "Domain Admins" /domain
+ 8  2025-02-20 10:38:58  SRV-RDS-05  uma.castillo  OUTLOOK.EXE
+ 9  2025-02-20 11:03:49  SRV-RDS-05  priya.mensah  whoami
 ```
 
 ## Task 1 (single, 1 pt, Brute force followed by success)
@@ -58,7 +58,7 @@ Based on Exhibit A, which source IP address is responsible for the attack agains
 - 198.51.100.62: Correct: 198.51.100.62 produced the burst of failures and then the successful logon for ines.petrov.
 - 10.20.30.217: 10.20.30.217 is internal and shows only viktor.nguyen mistyping a password before signing in, a false positive.
 - 10.20.30.44: 10.20.30.44 is the internal workstation of uma.castillo with clean successful logons.
-- 203.0.113.66: 203.0.113.66 never appears in Exhibit A, so nothing links it to the logon activity.
+- 203.0.113.66: 203.0.113.66 is external, but it shows one successful logon by quinn.tanaka with no failures: ordinary remote access, not an attack.
 
 **Hints:** 1) Group the failures in Exhibit A by source address. 2) Which source has both failures and a later success?
 
@@ -96,8 +96,8 @@ Evidence: A:7,8,9,10,11,12,13,14
 At what time (UTC) did the attacker first gain access?
 
 - 10:24:55 UTC
-- 09:25:14 UTC
-- 10:26:00 UTC
+- 10:25:12 UTC
+- 10:26:09 UTC
 - 10:25:14 UTC
 
 **Key:** 10:25:14 UTC
@@ -106,8 +106,8 @@ At what time (UTC) did the attacker first gain access?
 
 **Per option / row:**
 - 10:24:55 UTC: 10:24:55 is the first failed attempt; the attacker had no access yet.
-- 09:25:14 UTC: 09:25:14 UTC has no event in either exhibit.
-- 10:26:00 UTC: 10:26:00 UTC is the first post-logon command, after access had already begun.
+- 10:25:12 UTC: 10:25:12 UTC is the attacker’s last failed attempt; that logon was refused.
+- 10:26:09 UTC: 10:26:09 UTC is the first post-logon command, after access had already begun.
 - 10:25:14 UTC: Correct: the successful logon from 198.51.100.62 at 10:25:14 UTC is when unauthorized access began.
 
 **Hints:** 1) Check the time zone in each exhibit title. 2) Access starts at a success, not at the first attempt.
@@ -120,32 +120,32 @@ Evidence: A:14
 
 Which entries in Exhibit B are the attacker’s activity after gaining access? Select 3.
 
-- 2025-02-20 10:26:00 ines.petrov: net user /domain
-- 2025-02-20 10:27:30 ines.petrov: whoami /all
-- 2025-02-20 09:02:00 ines.petrov: chrome.exe
-- 2025-02-20 11:01:26 priya.mensah: EXCEL.EXE Q3-forecast.xlsx
-- 2025-02-20 09:57:56 quinn.tanaka: WINWORD.EXE
-- 2025-02-20 10:00:58 uma.castillo: Teams.exe
-- 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain
+- 2025-02-20 10:26:31 ines.petrov: nltest /dclist:
+- 2025-02-20 10:28:01 ines.petrov: net group "Domain Admins" /domain
+- 2025-02-20 09:30:46 ines.petrov: Teams.exe
+- 2025-02-20 11:03:49 priya.mensah: whoami
+- 2025-02-20 10:12:56 quinn.tanaka: OUTLOOK.EXE
+- 2025-02-20 10:26:09 ines.petrov: whoami /all
+- 2025-02-20 10:38:58 uma.castillo: OUTLOOK.EXE
 
-**Key:** 2025-02-20 10:26:00 ines.petrov: net user /domain, 2025-02-20 10:27:30 ines.petrov: whoami /all, 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain
+**Key:** 2025-02-20 10:26:09 ines.petrov: whoami /all, 2025-02-20 10:26:31 ines.petrov: nltest /dclist:, 2025-02-20 10:28:01 ines.petrov: net group "Domain Admins" /domain
 
 **Why:** The attacker controls ines.petrov from 10:25:14 UTC onward, so ines.petrov’s commands after that time are the attacker’s. ines.petrov’s earlier activity is the real user. Other users’ entries are unrelated.
 
 **Per option / row:**
-- 2025-02-20 10:26:00 ines.petrov: net user /domain: Correct: ines.petrov ran “net user /domain” at 2025-02-20 10:26:00, after the attacker’s logon at 10:25:14 UTC.
-- 2025-02-20 10:27:30 ines.petrov: whoami /all: Correct: ines.petrov ran “whoami /all” at 2025-02-20 10:27:30, after the attacker’s logon at 10:25:14 UTC.
-- 2025-02-20 09:02:00 ines.petrov: chrome.exe: 2025-02-20 09:02:00 is before the compromise, so “chrome.exe” was the legitimate user.
-- 2025-02-20 11:01:26 priya.mensah: EXCEL.EXE Q3-forecast.xlsx: priya.mensah is not the compromised account; “EXCEL.EXE Q3-forecast.xlsx” is routine activity.
-- 2025-02-20 09:57:56 quinn.tanaka: WINWORD.EXE: quinn.tanaka is not the compromised account; “WINWORD.EXE” is routine activity.
-- 2025-02-20 10:00:58 uma.castillo: Teams.exe: uma.castillo is not the compromised account; “Teams.exe” is routine activity.
-- 2025-02-20 10:28:41 ines.petrov: net group "Domain Admins" /domain: Correct: ines.petrov ran “net group "Domain Admins" /domain” at 2025-02-20 10:28:41, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 10:26:31 ines.petrov: nltest /dclist:: Correct: ines.petrov ran “nltest /dclist:” at 2025-02-20 10:26:31, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 10:28:01 ines.petrov: net group "Domain Admins" /domain: Correct: ines.petrov ran “net group "Domain Admins" /domain” at 2025-02-20 10:28:01, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 09:30:46 ines.petrov: Teams.exe: 2025-02-20 09:30:46 is before the compromise, so “Teams.exe” was the legitimate user.
+- 2025-02-20 11:03:49 priya.mensah: whoami: priya.mensah is not the compromised account and has no logon from the attacking source, so “whoami” is that user’s own activity.
+- 2025-02-20 10:12:56 quinn.tanaka: OUTLOOK.EXE: quinn.tanaka is not the compromised account and has no logon from the attacking source, so “OUTLOOK.EXE” is that user’s own activity.
+- 2025-02-20 10:26:09 ines.petrov: whoami /all: Correct: ines.petrov ran “whoami /all” at 2025-02-20 10:26:09, after the attacker’s logon at 10:25:14 UTC.
+- 2025-02-20 10:38:58 uma.castillo: OUTLOOK.EXE: uma.castillo is not the compromised account and has no logon from the attacking source, so “OUTLOOK.EXE” is that user’s own activity.
 
 **Hints:** 1) Find the compromised account’s rows in Exhibit B. 2) Compare each row’s time with the successful logon time.
 
 **Takeaway:** Follow the compromised account forward in time from the first success.
 
-Evidence: B:6,7,8
+Evidence: B:5,6,7
 
 ## Walkthrough
 

@@ -6,23 +6,25 @@ import { DIFFICULTY } from '../../difficulty';
 import { baseScore, parseVector, vectorString, type CvssVector } from '../../engines/cvss';
 import { distinct } from '../../engines/pools';
 import { cells } from '../../engines/log';
-import { interimVerdict, priorityScore, type Criticality, type Exposure, type FindingRisk, type InterimAction } from '../../rules/vuln';
+import { classifyInterim, interimVerdict, priorityScore, type Criticality, type Exposure, type FindingRisk, type InterimAction } from '../../rules/vuln';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult } from '../../types';
+import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
+import { optionByText } from '../../solverView';
 import { ev, multi, ordering, rowsTask, single, type Opt } from '../helpers';
 
-interface Kind { title: string; v: string; banner?: boolean }
+/** det: how the scanner detected it when not from a version banner (a local kernel flaw needs an agent or credentials). */
+interface Kind { title: string; v: string; banner?: boolean; det?: string }
 const KINDS: Kind[] = [
   { title: 'Remote code execution in web framework', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H' },
   { title: 'SQL injection in admin portal', v: 'AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N' },
   { title: 'Weak TLS protocol versions enabled', v: 'AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N' },
-  { title: 'Local privilege escalation in kernel', v: 'AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H' },
-  { title: 'Stored cross-site scripting in help desk app', v: 'AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N' },
+  { title: 'Local privilege escalation in kernel', v: 'AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H', det: 'Agent check' },
+  { title: 'Stored cross-site scripting in web application', v: 'AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N' },
   { title: 'SMB signing not required', v: 'AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N' },
-  { title: 'Unauthenticated file read in VPN appliance', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N' },
-  { title: 'Denial of service in DNS service', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H' },
-  { title: 'Insecure deserialization in app server', v: 'AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H' },
+  { title: 'Unauthenticated arbitrary file read', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N' },
+  { title: 'Remote denial of service in network service', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H' },
+  { title: 'Insecure deserialization in application server', v: 'AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H' },
   { title: 'Outdated OpenSSL library (version banner)', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N', banner: true },
   { title: 'Outdated OpenSSH server (version banner)', v: 'AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H', banner: true },
   { title: 'Outdated Apache httpd (version banner)', v: 'AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L', banner: true },
@@ -36,6 +38,10 @@ const ROLES: readonly (readonly [string, string, readonly Exposure[]])[] = [
 ];
 const EXPOSURE_TEXT: Record<Exposure, string> = { internet: 'Internet-facing', internal: 'Internal only', isolated: 'Isolated lab' };
 const CRIT_TEXT: Record<Criticality, string> = { critical: 'Critical', high: 'High', low: 'Low' };
+/** The ranking policy (VM-1..VM-5), stated in the prompts so the key never rests on an unstated assumption. */
+const POLICY = 'Team policy: false positives are not remediated; rank exploited-in-the-wild findings on internet-facing hosts first, then by exposure (internet-facing, internal, isolated), then exploited in the wild, then asset criticality, then CVSS base score.';
+const PLAN = { patch: 'Remediate now (patch or fix the configuration)', comp: 'Compensating control until it can be fixed', fp: 'False positive: document and suppress' };
+const detection = (k: Kind) => (k.banner ? 'Version banner' : k.det ?? 'Remote check');
 
 interface Finding { id: string; host: string; kind: Kind; vector: CvssVector; score: number; exploited: boolean; exposure: Exposure; criticality: Criticality; role: string; fp: boolean; checked: boolean; freeze: boolean; source: 'Nessus' | 'OpenVAS' }
 interface Facts { findings: Finding[]; org: string; hidden: string; level: Level }
@@ -89,10 +95,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const head = level === 3 ? ['ID', 'Host', 'Finding', 'Source', 'CVSS vector', 'Score', 'Detection', 'Exploited in wild'] : ['ID', 'Host', 'Finding', 'CVSS v3.1 vector', 'Score', 'Detection', 'Exploited in wild'];
   const rowA = (x: Finding) => {
     const vec = x.source === 'OpenVAS' ? vectorString(x.vector).replace('CVSS:3.1/', '') : vectorString(x.vector);
-    const base = [x.id, x.host, x.kind.title, ...(level === 3 ? [x.source] : []), vec, x.id === fa.hidden ? '?' : x.score.toFixed(1), x.checked ? 'Version banner' : 'Remote check', x.exploited ? 'Yes' : 'No'];
+    const base = [x.id, x.host, x.kind.title, ...(level === 3 ? [x.source] : []), vec, x.id === fa.hidden ? '?' : x.score.toFixed(1), detection(x.kind), x.exploited ? 'Yes' : 'No'];
     return base;
   };
-  const A = { id: 'A', kind: 'table' as const, title: 'Scanner findings (unauthenticated scan)', source: level === 3 ? 'Nessus and OpenVAS exports' : 'Nessus-style export', lines: table(head, rowsOrder.map(rowA)) };
+  const A = { id: 'A', kind: 'table' as const, title: 'Scanner findings (network scan, plus endpoint agents where installed)', source: level === 3 ? 'Nessus and OpenVAS exports' : 'Nessus-style export', lines: table(head, rowsOrder.map(rowA)) };
   const hostsSorted = [...fa.findings].sort((a, b) => (a.host < b.host ? -1 : 1));
   const B = { id: 'B', kind: 'table' as const, title: 'Asset inventory', source: 'CMDB export', lines: table(['Host', 'Role', 'Exposure', 'Criticality', 'Patch window'], hostsSorted.map((x) => [x.host, x.role, EXPOSURE_TEXT[x.exposure], CRIT_TEXT[x.criticality], x.freeze ? 'Change freeze (2 weeks)' : 'Available now'])) };
   const checked = fa.findings.filter((x) => x.checked);
@@ -107,7 +113,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const top = real[0];
   const label = (x: Finding) => `${x.id} ${x.kind.title.replace(/ \(version banner\)$/, '')} on ${x.host}`;
   const tag = { topic: 'vuln' as const };
-  const why = (x: Finding) => `${x.id}: ${EXPOSURE_TEXT[x.exposure].toLowerCase()}, ${CRIT_TEXT[x.criticality].toLowerCase()} criticality, CVSS ${x.score.toFixed(1)}${x.exploited ? ', exploited in the wild' : ''}`;
+  const why = (x: Finding) => `${x.id}: ${EXPOSURE_TEXT[x.exposure].toLowerCase()}, asset criticality ${CRIT_TEXT[x.criticality]}, CVSS ${x.score.toFixed(1)}${x.exploited ? ', exploited in the wild' : ''}`;
   const tasks = [];
 
   // 1. first to remediate
@@ -116,15 +122,15 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const pool = [top, highestCvss, ...real.slice(1).filter((x) => x !== highestCvss)].slice(0, 3);
   const firstOpts: Opt[] = [...pool.map((x, i) => ({ id: `first-${x.id}`, text: label(x), why: i === 0 ? `Correct (VM-2 to VM-5): ${why(x)}.` : `${why(x)}; it ranks below ${top.id} under the priority rules.` })),
     { id: `first-${fpX.id}`, text: label(fpX), why: `${fpX.id} is a false positive: the credentialed re-check in Exhibit C shows the backported fix (VM-1).` }];
-  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: 'Using Exhibits A, B and C, which finding should be remediated first?', options: firstOpts, correct: `first-${top.id}`, rules: ['VM-1', 'VM-2', 'VM-3', 'VM-4', 'VM-5'],
-    reason: `${why(top)}. Exploitation in the wild on an exposed asset, then exposure, known exploitation and criticality, outrank a higher base score on a less exposed system.`,
+  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: `${POLICY} Using Exhibits A, B and C, which finding should be remediated first?`, options: firstOpts, correct: `first-${top.id}`, rules: ['VM-1', 'VM-2', 'VM-3', 'VM-4', 'VM-5'],
+    reason: `${why(top)}. Under the stated policy, exploitation in the wild on an internet-facing asset, then exposure, known exploitation and criticality, outrank a higher base score on a less exposed system.`,
     takeaway: 'Priority = severity + exploitability + exposure + asset criticality, not CVSS alone.',
     hints: ['Look up each finding’s host in Exhibit B.', 'Known exploitation on an internet-facing asset comes before raw score.'],
     evidence: [ev('A', [aLine(top.id)]), ev('B', [bLine(top.id)])], plausible: highestCvss.score > top.score ? [`first-${highestCvss.id}`] : undefined }, o));
 
   // 2. rank four real findings
   const rankSet = real.slice(0, 4);
-  tasks.push(ordering({ ...tag, id: 'rank', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: 'Put these findings in remediation order, highest priority first.',
+  tasks.push(ordering({ ...tag, id: 'rank', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: `${POLICY} Put these findings in remediation order, highest priority first.`,
     items: rankSet.map((x, i) => ({ id: `rk-${x.id}`, text: label(x), why: `Position ${i + 1}: ${why(x)}.` })), correctOrder: rankSet.map((x) => `rk-${x.id}`), rules: ['VM-2', 'VM-3', 'VM-4', 'VM-5'],
     reason: `Apply the rules in order: exploited and internet-facing first, then exposure, then known exploitation, then asset criticality, then CVSS. That gives ${joinList(rankSet.map((x) => x.id))}.`,
     takeaway: 'Rank with an explicit, repeatable rule order so the list is defensible.',
@@ -136,7 +142,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const confirmed = checked.find((x) => !x.fp);
   const fpOpts: Opt[] = fa.findings.slice(0, Math.min(fa.findings.length, 6)).concat(fa.findings.slice(6).filter((x) => x.fp || x.checked)).filter((x, i, arr) => arr.indexOf(x) === i).map((x) => ({
     id: `fp-${x.id}`, text: label(x),
-    why: x.fp ? `Correct: Exhibit C shows ${x.id} has the vendor backported fix, so the banner-based detection is wrong.` : x.checked ? `${x.id} was re-checked and confirmed VULNERABLE, so it is a true positive.` : `${x.id} came from a remote check, not a banner, and nothing contradicts it.`,
+    why: x.fp ? `Correct: Exhibit C shows ${x.id} has the vendor backported fix, so the banner-based detection is wrong.` : x.checked ? `${x.id} was re-checked and confirmed VULNERABLE, so it is a true positive.` : `${x.id} came from ${x.kind.det ? 'an agent check on the host' : 'a remote check'}, not a version banner, and nothing contradicts it.`,
   }));
   tasks.push(multi({ ...tag, id: 'fp', exhibitRefs: ['A', 'C'], concept: 'vuln-false-positive', prompt: `Which ${fps.length === 1 ? 'finding is a false positive' : 'findings are false positives'}? Select ${fps.length}.`, options: fpOpts, correct: fps.map((x) => `fp-${x.id}`), rules: ['VM-1'],
     reason: `The unauthenticated scan inferred ${joinList(fps.map((x) => x.id))} from version banners. The credentialed re-check reads installed packages and shows the backported fix, so these are false positives to document and suppress.`,
@@ -163,7 +169,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const acts: InterimAction[] = ['compensate', 'rescore', 'wait', 'accept-silent'];
   const verdict = interimVerdict(acts);
   const actText: Record<InterimAction, string> = {
-    compensate: `Restrict network access to ${frozen.host} until it is patched`,
+    compensate: `Restrict network access to ${frozen.host} until the fix is applied`,
     rescore: `Lower ${frozen.id}’s score in the scanner to match the freeze`,
     wait: `Leave ${frozen.id} open and check it again in the next monthly scan`,
     'accept-silent': `Mark ${frozen.id} as accepted and close it without an exception record`,
@@ -176,21 +182,21 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
   tasks.push(single({ ...tag, id: 'interim', exhibitRefs: ['B'], concept: 'compensating-control', prompt: `${frozen.host} (${frozen.id}) is in a change freeze according to Exhibit B. What should the team do now?`,
     options: acts.map((a) => ({ id: `ia-${a}`, text: actText[a], why: actWhy[a] })), correct: `ia-${verdict.best}`, rules: ['VM-6', 'VM-7', 'VM-8'],
-    reason: `The patch cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to ${frozen.host}) and tracks it. That reduces exposure without breaking the freeze. A change freeze is one of the usual inhibitors to remediation, along with business process interruption, degraded functionality, legacy or proprietary systems, and MOUs or SLAs that limit maintenance windows.`,
+    reason: `The fix cannot be applied for two weeks, so the team applies a compensating control (restricting access and filtering traffic to ${frozen.host}) and tracks it. That reduces exposure without breaking the freeze. A change freeze is one of the usual inhibitors to remediation, along with business process interruption, degraded functionality, legacy or proprietary systems, and MOUs or SLAs that limit maintenance windows.`,
     takeaway: 'Cannot patch yet? Compensate and track; never hide or ignore the finding.',
-    hints: [`Find ${frozen.host}’s patch window in Exhibit B.`, 'Which option reduces risk without changing the system during the freeze?'],
+    hints: [`Find ${frozen.host}’s patch window in Exhibit B.`, 'Which option reduces risk without changing the frozen system itself?'],
     evidence: [ev('B', [bLine(frozen.id)])], plausible: ['ia-wait'] }, o));
 
   // 6. classify three findings
   const patchable = real.find((x) => !x.freeze && x !== frozen)!;
-  const choices = [{ id: 'cl-patch', text: 'Patch now' }, { id: 'cl-comp', text: 'Compensating control until the patch' }, { id: 'cl-fp', text: 'False positive: document and suppress' }];
+  const choices = [{ id: 'cl-patch', text: PLAN.patch }, { id: 'cl-comp', text: PLAN.comp }, { id: 'cl-fp', text: PLAN.fp }];
   tasks.push(rowsTask('dropdown', { ...tag, id: 'plan', exhibitRefs: ['A', 'B', 'C'], concept: 'compensating-control', prompt: 'Choose the right treatment for each finding.', choices,
     rows: [
-      { id: 'pl-a', label: label(patchable), correct: 'cl-patch', why: `${patchable.id} is real and its host can be patched now (Exhibit B), so remediate it.` },
-      { id: 'pl-b', label: label(frozen), correct: 'cl-comp', why: `${frozen.id} is real but ${frozen.host} is frozen for two weeks, so compensate until the patch (VM-6).` },
+      { id: 'pl-a', label: label(patchable), correct: 'cl-patch', why: `${patchable.id} is real and its host’s patch window is open now (Exhibit B), so remediate it.` },
+      { id: 'pl-b', label: label(frozen), correct: 'cl-comp', why: `${frozen.id} is real but ${frozen.host} is frozen for two weeks, so compensate until it can be fixed (VM-6).` },
       { id: 'pl-c', label: label(fpX), correct: 'cl-fp', why: `${fpX.id} is not vulnerable per the credentialed re-check, so document and suppress it (VM-1).` },
     ],
-    reason: `Treatment follows the evidence: real and patchable means patch, real but frozen means a compensating control, and a disproved banner finding is a false positive to document.`,
+    reason: `Treatment follows the evidence: real with an open patch window means remediate, real but frozen means a compensating control, and a disproved banner finding is a false positive to document.`,
     takeaway: 'Remediate, compensate or suppress, each with evidence.',
     hints: ['Check Exhibit C first for findings that are not real.', 'Then use the patch window column in Exhibit B.'],
     evidence: [ev('B', [bLine(patchable.id), bLine(frozen.id)]), ev('C', [cLine(fpX.id)])], plausible: ['cl-patch'] }, o));
@@ -202,7 +208,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: 'Read Exhibit C first: it removes the false positives before you rank anything.', evidenceRefs: [ev('C', fps.map((x) => cLine(x.id)))] },
-      { text: `Join each remaining finding to its host in Exhibit B for exposure and criticality. ${top.id} is ${why(top)}.`, evidenceRefs: [ev('B', [bLine(top.id)])] },
+      { text: `Join each remaining finding to its host in Exhibit B for exposure and criticality. Top priority: ${why(top)}.`, evidenceRefs: [ev('B', [bLine(top.id)])] },
       { text: 'Apply the rule order: exploited and internet-facing, then exposure, then known exploitation, then criticality, then CVSS.', evidenceRefs: [ev('A', rankSet.map((x) => aLine(x.id)))] },
       { text: `Candidates often pick the highest CVSS first (${highestCvss.id}, ${highestCvss.score.toFixed(1)}) and lose the ranking points.` },
       { text: `${frozen.host} is frozen: compensate and track rather than wait or rescore.`, evidenceRefs: [ev('B', [bLine(frozen.id)])] },
@@ -212,7 +218,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   };
 }
 
-function solve(seg: PbqSegment): SolverResult {
+function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B, C] = seg.artifacts;
   const aHead = cells(A.lines[0]);
@@ -243,19 +249,29 @@ function solve(seg: PbqSegment): SolverResult {
     const o = cv.options.find((x) => x.text === hidden.score.toFixed(1));
     if (o) keys.cvss = { ids: [o.id] }; else problems.push('cvss: no option matches the computed score');
   }
-  const ia = t('interim')!;
-  const v = interimVerdict(ia.options.map((o) => o.id.replace(/^ia-/, '') as InterimAction));
-  if (v.best) keys.interim = { ids: [`ia-${v.best}`] };
-  const plan = t('plan')!;
-  keys.plan = { rows: Object.fromEntries((plan.rows ?? []).map((row) => {
-    const x = f.find((y) => row.label.startsWith(`${y.id} `))!;
-    return [row.id, x.fp ? 'cl-fp' : x.freeze ? 'cl-comp' : 'cl-patch'];
-  })) };
+  const ia = t('interim');
+  if (ia) {
+    // Read each interim option's wording as an action and apply VM-6..VM-8 to it.
+    const acts = ia.options.map((o) => ({ id: o.id, a: classifyInterim(o.text) }));
+    if (acts.some((x) => !x.a)) problems.push('interim: an option does not read as a known action');
+    const v = interimVerdict(acts.flatMap((x) => (x.a ? [x.a as InterimAction] : [])));
+    const hit = acts.filter((x) => x.a === v.best);
+    if (hit.length === 1) keys.interim = { ids: [hit[0].id] };
+  }
+  const plan = t('plan');
+  if (plan) {
+    const choice = (text: string) => optionByText(plan, text)!;
+    const fix = choice(PLAN.patch); const comp = choice(PLAN.comp); const sup = choice(PLAN.fp);
+    keys.plan = { rows: Object.fromEntries((plan.rows ?? []).map((row) => {
+      const x = f.find((y) => row.label.startsWith(`${y.id} `))!;
+      return [row.id, x.fp ? sup : x.freeze ? comp : fix];
+    })) };
+  }
   return { keys, problems };
 }
 
 export const triage: PbqTemplate<Facts> = {
-  id: 'vuln-triage', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
+  id: 'vuln-triage', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
   concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'],
   variants: ['kev-exposed', 'no-kev', 'mixed-scanners'], provides: ['vuln-host'], accepts: [],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: App tier lost database access
 
-Code: `fw-rules@2/20251/2` · template fw-rules@2 · variant outage · self-check: passed
+Code: `fw-rules@3/20251/2` · template fw-rules@3 · variant outage · self-check: passed
 
 An auditor wants proof the policy matches the design. Hollis Manufacturing runs production and staff networks behind the same firewall pair.
 
@@ -38,7 +38,7 @@ An auditor wants proof the policy matches the design. Hollis Manufacturing runs 
 13  MUST BLOCK  10.144.70.188 -> 10.144.80.19 TCP/1433  (staff to SQL)
 14  MUST BLOCK  203.0.113.23 -> 10.144.70.73 TCP/3389  (internet RDP to staff)
 15  
-16  Incident ticket: 10.144.70.199 is beaconing to 198.51.100.91; isolate it completely.
+16  Incident ticket: 10.144.70.199 is beaconing to 198.51.100.91; at the firewall, block every connection it starts.
 17  MUST BLOCK  10.144.70.199 -> 198.51.100.91 TCP/443  (containment: C2)
 18  MUST BLOCK  10.144.70.199 -> 10.144.40.17 TCP/443  (containment: no internal access)
 19  MUST ALLOW  10.144.70.188 -> 10.144.40.17 TCP/443  (containment: other staff keep intranet)
@@ -79,7 +79,7 @@ After last night’s change, the app servers cannot reach SQL (10.144.10.16 → 
 - Rule 25: DENY ANY → 10.144.80.0/24 port 1433: Correct: walking the table top-down, rule 25 is the first rule whose source, destination, port and protocol all match 10.144.10.16 → 10.144.80.19:1433.
 - Rule 30: ALLOW 10.144.10.0/24 → 10.144.80.19 port 1433: Rule 30 would allow this flow, but it sits below rule 25 and is never reached.
 - Rule 90: DENY ANY → ANY port ANY: The default deny only applies when nothing above it matches; rule 25 matches first.
-- Rule 60: DENY 10.144.70.0/24 → 10.144.80.0/24 port ANY: Rule 60 does not match this flow’s source zone.
+- Rule 60: DENY 10.144.70.0/24 → 10.144.80.0/24 port ANY: Rule 60 only matches sources in the staff zone; this flow comes from the app tier.
 
 **Hints:** 1) Walk Exhibit A from the top for this exact flow. 2) Check source, destination, port and protocol for each rule in order.
 
@@ -114,7 +114,7 @@ Evidence: A:5
 
 ## Task 3 (single, 1 pt, Network segmentation)
 
-Exhibit B’s incident ticket asks to isolate 10.144.70.199. Which change does that without disrupting other staff?
+Exhibit B’s incident ticket asks the firewall to block every connection 10.144.70.199 starts. Which change meets the containment MUST lines without disrupting other staff?
 
 - Insert at the top: DENY ANY → 198.51.100.91 port ANY ANY
 - Add after the last rule: DENY 10.144.70.199 → ANY port ANY ANY
@@ -123,12 +123,12 @@ Exhibit B’s incident ticket asks to isolate 10.144.70.199. Which change does t
 
 **Key:** Insert at the top: DENY 10.144.70.199 → ANY port ANY ANY
 
-**Why:** A host-specific deny at the top of the table matches before the staff allow rules, so 10.144.70.199 is cut off while other staff keep their access. A rule at the bottom never matches, and blocking only the C2 address leaves lateral movement open.
+**Why:** A host-specific deny at the top of the table matches before the staff allow rules, so 10.144.70.199 is cut off while other staff keep their access. A rule at the bottom never matches, and blocking only the C2 address leaves lateral movement open. The firewall only sees traffic that crosses it, so peers on the same staff subnet still need host-level isolation (for example EDR network containment).
 
 **Per option / row:**
 - Insert at the top: DENY ANY → 198.51.100.91 port ANY ANY: It fails "containment: no internal access": the host can still connect.
 - Add after the last rule: DENY 10.144.70.199 → ANY port ANY ANY: It fails "containment: C2": the host can still connect.
-- Insert at the top: DENY 10.144.70.199 → ANY port ANY ANY: Correct: placed first, it blocks every flow from the host and nothing else.
+- Insert at the top: DENY 10.144.70.199 → ANY port ANY ANY: Correct: placed first, it blocks every connection the host starts and nothing else.
 - Insert at the top: DENY 10.144.70.0/24 → ANY port ANY ANY: It fails "containment: other staff keep intranet": it blocks traffic that must keep working.
 
 **Hints:** 1) Where must a deny rule sit to beat an allow rule? 2) Check the containment MUST lines in Exhibit B.

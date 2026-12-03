@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Suspicious link analysis
 
-Code: `phish-url@4/20251/2` · template phish-url@4 · variant tech-subdomain-short-redirect · self-check: passed
+Code: `phish-url@5/20251/2` · template phish-url@5 · variant tech-subdomain-short-redirect · self-check: passed
 
 A user entered a password on a page that looked like the company sign-in. Meridian Retail Group hosts web images on a content delivery network.
 
@@ -13,7 +13,7 @@ A user entered a password on a page that looked like the company sign-in. Meridi
  4  L-2   https://sso.meridianretail.example/login  https://s.shortlink.test/x2555
  5  L-3   View the shared file                      https://www.example.com/out?url=https://statics-docs.test/login
  6  L-4   Read our newsletter                       https://click.mailvendor.test/r/c55527
- 7  L-5   Company news                              https://www.meridianretail.example/news
+ 7  L-5   https://www.meridianretail.example/news   https://www.meridianretail.example/news
 ```
 
 ## Exhibit B: Approved domains
@@ -44,7 +44,7 @@ Which links lead somewhere other than an approved domain? Select 3.
 **Per option / row:**
 - L-1: Correct: L-1 really goes to assets-hub.test, which is not approved (brand used as a subdomain of another domain).
 - L-4: L-4 goes to mailvendor.test, which Exhibit B approves.
-- L-2: Correct: L-2 really goes to shortlink.test, which is not approved (url shortener hiding the target).
+- L-2: Correct: L-2 really goes to shortlink.test, which is not approved (uRL shortener hiding the target).
 - L-5: L-5 goes to meridianretail.example, which Exhibit B approves.
 - L-3: Correct: L-3 really goes to statics-docs.test, which is not approved (open redirect on a trusted site).
 
@@ -78,7 +78,7 @@ Choices:
 **Per option / row:**
 - L-1: L-1 (assets-hub.test): brand used as a subdomain of another domain.
 - L-3: L-3 (statics-docs.test): open redirect on a trusted site.
-- L-2: L-2 (shortlink.test): url shortener hiding the target.
+- L-2: L-2 (shortlink.test): uRL shortener hiding the target.
 
 **Hints:** 1) Compare each host with the real company domain character by character. 2) Look for xn--, url= and very short paths.
 
@@ -90,22 +90,22 @@ Evidence: A:3,4,5
 
 Which link shows one address in its text but goes to another?
 
-- L-3
 - L-1
+- L-5
 - L-2
-- L-4
+- L-3
 
 **Key:** L-2
 
 **Why:** Display text can say anything. When it shows a URL, compare it with the real target; a mismatch is a strong phishing sign.
 
 **Per option / row:**
-- L-3: L-3’s display text is a phrase, not an address, so there is nothing to contradict.
 - L-1: L-1’s display text is a phrase, not an address, so there is nothing to contradict.
+- L-5: L-5’s display text is a URL, but it is the same address as the target, so nothing is hidden.
 - L-2: Correct: the text shows the company SSO address, but the target is shortlink.test.
-- L-4: L-4’s display text is a phrase, not an address, so there is nothing to contradict.
+- L-3: L-3’s display text is a phrase, not an address, so there is nothing to contradict.
 
-**Hints:** 1) Which display text is itself a URL? 2) Does it match the target?
+**Hints:** 1) Which display texts are themselves URLs? 2) Does each one match its target?
 
 **Takeaway:** Hover: the display text is not the destination.
 
@@ -141,4 +141,4 @@ Evidence: A:3,4,5
 1. Find each link’s registered domain by reading the host right to left (and the url= parameter for redirects).
 2. Compare it with the allow list in Exhibit B.
 3. L-1 is assets-hub.test, not meridianretail.example.
-4. Candidates lose points by blocking the CDN or tracker links, or trusting a brand name in a subdomain.
+4. Candidates lose points by blocking approved vendor links that carry the company name, or by trusting a brand name in a subdomain.

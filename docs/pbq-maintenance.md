@@ -1,22 +1,104 @@
-# Maintaining PBQ templates with flagged-question exports
+# Maintaining PBQ templates
 
-1. In the debrief, **Report a bad question** saves `{code, task id, note}` locally (note capped at 500 characters).
-2. In **History → Your data**, **Download flagged (JSON)** or **(Markdown)** exports every report with the code, the task
-   text, the candidate's answer, the key and the note.
+## Reports from users (flagged-question exports)
+
+1. On the results screen each task has **Report a bad question** (unclear, unfair, more than one defensible answer, wrong
+   key) and **Report inaccuracy** (a technical or factual error: an event ID, port, ATT&CK mapping, tool format or
+   explanation that is wrong). Both save `{code, task id, category, content version, note}` locally (note capped at 500
+   characters). The results screen also shows the **content version** (template ids and versions) of the PBQ.
+2. In **History → Your data**, **Download flagged (JSON)** or **(Markdown)** exports every report with the category, the
+   content version, the code, the task text, the candidate's answer, the key and the note. Reports saved before
+   categories existed read as "bad question".
 3. Hand the file to a maintainer or coding assistant. Each code (`templateId@version/seed/level`) regenerates the PBQ
-   exactly: paste it into the lab's "Have a code?" box, or reproduce it in a script:
+   exactly: paste it into the lab's "Have a code?" box, or print it with
+   `npx tsx scripts/pbq-review.ts <templateId> --show <seed>/<level>` (exhibits, tasks, keys, explanations, walkthrough).
+   If the report's version is older than the current template version, the PBQ may already have changed.
+4. Treat **inaccuracy** reports as content review items: check the claim against a primary source (Microsoft docs,
+   MITRE ATT&CK, the FIRST CVSS v3.1 specification, RFCs, tool documentation, the CompTIA objectives), fix it, and update
+   `docs/pbq-content-review.md`. Never "fix" content from memory alone; if unsure, neutralize it (remove the specific
+   claim or switch to a clearly labelled generic format) and add it to the "to verify" list.
+5. Fix the template, add a regression assertion, **bump the template `version`** in both the template and
+   `shared/pbq/manifest.ts` when output for existing seeds changes, and regenerate the golden snapshot (below).
+6. Run the gates (below), then `npm run pbq:sample` and review the changed sample in `docs/pbq-samples/`.
 
-   ```ts
-   import { parseCode } from '../shared/pbq/code';
-   import { generate } from '../shared/pbq/generate';
-   import { TOPIC_LOADERS } from '../shared/pbq/registry';
-   ```
+Self-check failures seen by users (`spectrix.pbq.selfcheck.v1`) indicate a template whose output failed the runtime
+guard for some seed; reproduce with the recorded code (`selfCheck([template], seed, level).problems` lists the reasons).
 
-   (load the topic with `TOPIC_LOADERS[topic]()`, then `generate([template], seed, level)`).
-4. Fix the template, add a regression assertion (for example a seed-specific check in a new test), and **bump the
-   template `version`** in both the template and `shared/pbq/manifest.ts` when output for existing seeds changes. Stored
-   drafts with the old version are discarded with an explanation, and History marks old attempts "a replay may differ".
-5. Run `npm run test:pbq` and `npm run pbq:sample`, then review the changed sample in `docs/pbq-samples/`.
+## Gates and tools
 
-Self-check failures seen by users (`spectrix.pbq.selfcheck.v1`) indicate a template whose solver disagreed with its key
-for some seed; reproduce with the recorded code and fix the construction or the solver.
+| Command | What it does |
+|---|---|
+| `npm run test:pbq` | All PBQ suites (`PBQ_SEEDS=50` quick mode; default 300 seeds per template and level; realism property tests use 1,000 seeds per template at the default). |
+| `npm run audit:pbq` | Full self-check over every template × level × 50 seeds; regenerates `docs/pbq-audit-consistency.md`, `docs/pbq-audit-realism.md` and the automated block of `docs/pbq-audit-ambiguity.md`; exits 1 on any finding. `-- --template id --no-write` for one template. |
+| `npx tsx scripts/pbq-review.ts <id>` | Every distinct prompt / option / key wording of a template over 50 seeds × 3 levels, with explanations: the input for an ambiguity review. `--show seed/level` prints one full PBQ. |
+| `npx tsx scripts/pbq-mutation-report.ts` | Mutation catch rate (corrupted keys, IPs, timestamps, status codes, rule ids, names, lines); writes `docs/pbq-audit-mutation.md`. |
+| `npx tsx scripts/pbq-reports.ts` | Difficulty proxies per template and level (`docs/pbq-difficulty-report.md`) and content mix (`docs/pbq-content-mix.md`). |
+| `npm run pbq:golden` | Regenerates `tests/golden/*.json` (only after an intended change and a version bump). |
+
+The runtime guard (`shared/pbq/guard.ts`) runs exactly the checks the tests run on each PBQ: schema validation
+(`validate.ts`), the shared audit checks (`audit/`: time order, cross-exhibit consistency, evidence support, giveaway
+distractors, data realism) and the template's independent solver on the redacted view (`solverView.ts`), for every task
+the template built.
+
+## Golden snapshots
+
+`tests/pbq-golden.test.ts` regenerates fixed seeds (1, 2, 3, 1000, 424242 at every level) for every template and
+compares a SHA-256 of the whole generated PBQ with `tests/golden/<id>.json`.
+
+- **Unintended change** (the test says "output changed without a version bump"): a refactor, engine or pool change
+  altered existing PBQs. Undo it or make it intended.
+- **Intended change**: bump `version` in the template and in `shared/pbq/manifest.ts` (old codes and drafts then say
+  "a replay may differ" instead of silently showing different content), then run
+  `npm run pbq:golden -- --template <id>` and commit the new snapshot with the change. The snapshot's readable excerpt
+  (title, task ids, first exhibit line) shows reviewers what moved.
+- A shared change (engine, pool, helpers) that alters several templates needs a version bump for each of them.
+
+## Template review checklist
+
+Every new template, and every change to an existing one, must pass all of these before it is registered.
+
+**Answer key**
+- [ ] Each task has exactly one defensible best answer (or a clearly defined correct set), answerable from the exhibits
+      alone. Where two answers are deliberately plausible, the prompt or a rule table (`docs/pbq-rules.md`) states the
+      rule that picks one, and the explanation cites it.
+- [ ] Ran `scripts/pbq-review.ts <id>` and judged every distinct option as a skeptical expert: no wrong option is
+      defensible; the key does not depend on an unstated assumption.
+- [ ] Judgment tasks (containment, ordering, priority, interim actions) take their key from a rule table; every
+      distractor violates a named rule; option wording reads unambiguously as the intended action
+      (`classifyAction` / `classifyInterim` agree — tested).
+- [ ] The independent solver derives every answer from the redacted view only (exhibit text, public task text, opaque
+      option ids, rule tables). It never reads facts, keys or meaningful ids.
+
+**Evidence and consistency**
+- [ ] Every fact quoted in a prompt, hint, explanation or walkthrough (host, user, IP, domain, time, port, record id)
+      appears in an exhibit; hints and walkthroughs mention decoys only when they are present at that level.
+- [ ] Evidence refs point at the lines that prove the answer, including mapping lines (e.g. the inventory row that
+      turns an IP into a hostname).
+- [ ] Every value-type option (IP, host, user, domain) appears in the exhibits, so no distractor can be eliminated
+      without analysis; option length and position do not leak the answer (answer-leak tests).
+- [ ] Timestamps are consistent and in order; time zones are labelled; L3 mixing is deliberate and labelled.
+
+**Content accuracy**
+- [ ] Every constant (event IDs, Sysmon IDs, logon types, ports, ATT&CK ids/names/tactics, Kill Chain phases, Diamond
+      Model terms, CVSS metrics, header fields) comes from `shared/pbq/constants/` or is listed in
+      `docs/pbq-content-review.md` with a confidence level and the source to check it against. Anything not certain is
+      removed, neutralized or marked "to verify".
+- [ ] Tool output imitates a real format only where the format is known exactly; otherwise it is a clearly labelled
+      generic table.
+- [ ] Explanations, takeaways, hints, walkthroughs and concept cards avoid "always / never / only" where real practice
+      varies, and use CompTIA-style terms (IR phases; true/false positive; credentialed vs non-credentialed; active vs
+      passive; preventative / detective / corrective / compensating controls).
+
+**Exam style**
+- [ ] Concise scenario; tasks ask for the best / first / most likely answer; distractors test real distinctions.
+- [ ] No giveaways in names (neutral hosts, users, files), prompt echoes or option specificity.
+- [ ] Includes "benign / no action needed" outcomes where they fit (the content-mix report tracks the share).
+- [ ] L2 is not trivially easy (difficulty report flags) and needs no knowledge the exhibits and objectives do not imply.
+
+**Engineering**
+- [ ] Determinism rules (no `Math.random`, `Date.now`, argument-less `new Date()`, `Intl`, `toLocale*`); facts from the
+      facts stream only; safe data ranges only; inert payloads.
+- [ ] `npm run audit:pbq` reports 0 findings; `npm run test:pbq` passes (including golden, mutation and audit suites);
+      `npm run typecheck` passes.
+- [ ] Version bumped and golden snapshot regenerated if output changed; manifest entry matches; sample regenerated.
+- [ ] Concept cards for new concepts in `shared/pbq/concepts.ts`, listed in `docs/pbq-content-review.md`.

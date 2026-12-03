@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Suspicious Windows service
 
-Code: `win-service@4/20251/2` · template win-service@4 · variant dir-1 · self-check: passed
+Code: `win-service@5/20251/2` · template win-service@5 · variant dir-1 · self-check: passed
 
 Threat hunting for service-based persistence started with SRV-FS-04. Calder Freight lets service desk staff use RDP to reach servers.
 
@@ -25,14 +25,14 @@ Threat hunting for service-based persistence started with SRV-FS-04. Calder Frei
 ```text
  1  time                 EventID  detail
  2  -------------------  -------  ---------------------------------------------------------------------------------------------------
- 3  2025-05-18 23:31:36  4624     Logon type 3 | Account: svc_web
- 4  2025-05-19 00:23:58  7036     The Windows Update service entered the stopped state
- 5  2025-05-19 01:02:14  7036     The Windows Update service entered the running state
- 6  2025-05-19 02:00:09  4697     Service installed: MonAgent | File: C:\Program Files\MonVendor\monagent.exe | Subject: grace.duarte
- 7  2025-05-19 03:42:00  7036     The Print Spooler service entered the stopped state
- 8  2025-05-19 06:14:47  4697     Service installed: BkAgent | File: C:\ProgramData\BackupCo\bkagent.exe | Subject: grace.duarte
- 9  2025-05-19 06:15:20  4624     Logon type 3 | Account: svc_backup
-10  2025-05-19 08:01:15  7036     The Print Spooler service entered the stopped state
+ 3  2025-05-18 22:25:13  4624     Logon type 3 | Account: svc_web
+ 4  2025-05-18 23:01:41  4624     Logon type 3 | Account: svc_sql
+ 5  2025-05-18 23:03:05  4624     Logon type 3 | Account: svc_sql
+ 6  2025-05-19 01:05:02  4624     Logon type 3 | Account: svc_web
+ 7  2025-05-19 02:00:09  4697     Service installed: MonAgent | File: C:\Program Files\MonVendor\monagent.exe | Subject: grace.duarte
+ 8  2025-05-19 04:32:09  4624     Logon type 3 | Account: svc_sql
+ 9  2025-05-19 06:14:47  4697     Service installed: BkAgent | File: C:\ProgramData\BackupCo\bkagent.exe | Subject: grace.duarte
+10  2025-05-19 07:43:09  4624     Logon type 3 | Account: svc_sql
 11  2025-05-19 08:22:37  4624     Logon type 10 (RDP) | Account: omar.nguyen
 12  2025-05-19 08:30:34  4697     Service installed: MonitorSvc | File: C:\Windows\Temp\monitorsvc.exe | Subject: omar.nguyen
 13  2025-05-19 08:32:39  7036     The Monitoring Service service entered the running state
@@ -62,7 +62,7 @@ Which service on SRV-FS-04 is unauthorized persistence?
 **Why:** MonitorSvc borrows a Windows-sounding name but runs an unsigned binary from a user-writable folder, and Exhibit B shows omar.nguyen installing it minutes after an RDP logon. No change in Exhibit C covers it.
 
 **Per option / row:**
-- MSSQLSERVER: A standard Windows service, signed by Microsoft, running from System32.
+- MSSQLSERVER: MSSQLSERVER is signed by Microsoft Corporation and runs from Program Files: a standard installed service.
 - MonitorSvc: Correct: an unsigned binary in C:\Windows\Temp, auto-start as LocalSystem, installed by omar.nguyen right after an RDP logon, with no change record.
 - AcmeSync: AcmeSync is a signed vendor agent; its unquoted path is a weakness, not an intrusion.
 - MonAgent: MonAgent was installed by grace.duarte under an approved change in Exhibit C.
@@ -86,15 +86,15 @@ Which observations make that service suspicious? Select 3.
 
 **Key:** Its binary sits in a user-writable folder, Its binary is unsigned, No approved change covers its install
 
-**Why:** Start mode and account are shared with legitimate services. The writable location, missing signature and missing change record are what set it apart.
+**Why:** Start mode and account are shared with legitimate services. A writable location or a missing signature can each have an innocent explanation (some vendors install under ProgramData, in-house tools are often unsigned); together, and with no change record, they set it apart.
 
 **Per option / row:**
 - No approved change covers its install: Correct: every other recent service install has a change record.
-- Its binary is unsigned: Correct: vendor and Windows binaries are signed; an unsigned service binary needs a reason.
+- Its binary is unsigned: Correct: Windows and vendor service binaries are normally signed; an unsigned one needs a documented reason.
 - Its name is a single word: Service names are often single words; this says nothing.
-- It starts automatically: Most of the legitimate services on the host also start automatically.
-- Its binary sits in a user-writable folder: Correct: legitimate services install under Program Files or System32, which normal users cannot write to.
-- It runs as LocalSystem: Many legitimate services, including the backup and print services, run as LocalSystem.
+- It starts automatically: 7 other services in Exhibit A also start automatically.
+- Its binary sits in a user-writable folder: Correct: service binaries normally sit in folders only administrators can change, such as Program Files or System32; C:\Windows\Temp lets ordinary users create files.
+- It runs as LocalSystem: Legitimate services in Exhibit A also run as LocalSystem (MonAgent, Spooler, AcmeSync).
 
 **Hints:** 1) Which properties does it share with Windows services? 2) Which properties does only this service have?
 
@@ -113,7 +113,7 @@ Which service has an unquoted service path that a local user could abuse to esca
 
 **Key:** AcmeSync
 
-**Why:** When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here).
+**Why:** When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here); whether a standard user can depends on the folder permissions, which by default protect the drive root and Program Files.
 
 **Per option / row:**
 - MonitorSvc: Its path has no spaces; its problem is that it should not exist.

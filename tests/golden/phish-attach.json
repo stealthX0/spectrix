@@ -1,0 +1,216 @@
+{
+ "id": "phish-attach",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "fb27f16db6ddf7bffb8c65aa9bb87e4481ec805e64109d8b71979c33e5d1f4c3",
+   "title": "Malicious attachments review",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "control:single"
+   ],
+   "firstLine": "2025-11-19T12:23:09Z  finance.ops@meridianretail.example  wen.castillo@meridianretail.example  You have a secure message  Secure_Message.xlsm"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "bb0e8d6992988dcc4c65933fa999fb8ceae8a61c03cc524c9b414e233e4b5a5d",
+   "title": "Malicious attachments review",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single"
+   ],
+   "firstLine": "2025-11-19T12:23:09Z  notice@docs-drive.test              yusuf.keller@meridianretail.example  Your e-ticket (protected)  E-Ticket.zip"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "a3ec093c211da8162da932d26a3e329fae2b6edbef1217b90e9f808d8870d096",
+   "title": "Malicious attachments review",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-11-19T12:23:09Z       notice@docs-drive.test              yusuf.keller@meridianretail.example  Your e-ticket (protected)  E-Ticket.zip"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "49444b6aebe474b26ee923dd85553814e8257bd39da3233630bee7dd65cb7868",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single"
+   ],
+   "firstLine": "2025-07-22T15:05:52Z  accounts@mail-share.example         viktor.silva@meridianretail.example  Updated travel itinerary  Travel_Itinerary.iso"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "c39fb2dc477318deae8939a92aa65b4171dea135e3a663bed738ef7e7b20a049",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single"
+   ],
+   "firstLine": "2025-07-22T15:05:52Z  accounts@mail-share.example         viktor.silva@meridianretail.example  Updated travel itinerary          Travel_Itinerary.iso"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "516cd4ff6d756290c359f7cf0ae092122b80f242fb82737b8238a20f60bcfcc6",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-07-22T15:05:52Z       accounts@mail-share.example         viktor.silva@meridianretail.example  Updated travel itinerary          Travel_Itinerary.iso"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "8bb03abf0ca3c1fd4970233a066648bcb77847c065084189593c37cdf49f52f0",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-05-07T09:56:01Z  logistics@auth-share.invalid          hiro.castillo@northwind-health.example  Updated travel itinerary  Travel_Itinerary.iso"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "8921a4a4f6d7bd35cd92f539d73cb1b1caaeaf8266d097509b34ca76f43c6a0b",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-05-07T09:32:48Z  finance.ops@northwind-health.example  ines.rahman@northwind-health.example    Quarterly statement              Statement_Q3.xlsm"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "25ebb4c691e2237be37ae07c47b6c9b0dbbc1e82887a663e79899866fa15396f",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-05-07T09:18:47Z       claims@mail-center.example            quinn.brennan@northwind-health.example  Policy update for review         Policy_Update.zip"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "9e8fe50d090d3b848964b63f83643abf7f68147d05381cf2717f93acb302aa20",
+   "title": "Gateway trace triage",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single"
+   ],
+   "firstLine": "2025-07-07T11:39:39Z  tickets@update-store.test      quinn.brennan@brightwater-cu.example  Shipment documents   Shipment_Docs.html"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "fbe3b5a304dacd151ea80e2d30293f2eb7ca00a770d4e53689ebc351c7f247cf",
+   "title": "Gateway trace triage",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single"
+   ],
+   "firstLine": "2025-07-07T11:34:43Z  office@brightwater-cu.example  rosa.petrov@brightwater-cu.example    New office floor plan      Floorplan.png"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "0294a73f639d451d7488828ecdd096828c2c23cb89d2ab6d717caeb9e43798c3",
+   "title": "Gateway trace triage",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-07-07T11:39:39Z       billing@media-host.invalid     kofi.kowalski@brightwater-cu.example  You have a secure message  Secure_Message.pdf.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "2f7965d2d085c300deff9ba851ccf234e557ffaad33b3d80b8d299e2da68ce43",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "evade:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-04-21T15:21:27Z  office@larkspur-county.example       mateo.rahman@larkspur-county.example  Meeting minutes                 Minutes_0912.pdf"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "b4f68f530567e901e4c1831cc10a7ba414f2fa89ec6a30c89d77c69a667bf151",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-04-21T14:59:03Z  office@larkspur-county.example       tariq.petrov@larkspur-county.example  Meeting minutes                 Minutes_0912.pdf"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "cf2e83e06945081153bf9bde9bc18cce9b5c41f97e72effae12c07817411f3fb",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "malicious:multi",
+    "technique:dropdown",
+    "benign:multi",
+    "evade:single",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-04-21T11:25:54-05:00  office@larkspur-county.example       ines.haddad@larkspur-county.example    Meeting minutes                 Minutes_0912.pdf"
+  }
+ ]
+}

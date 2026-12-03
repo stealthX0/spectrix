@@ -1,0 +1,216 @@
+{
+ "id": "ir-metrics",
+ "version": 5,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "5977997a33cf08c7c6d2ed02b57c37445dc5b96edbec06b13b293aa53ab5b435",
+   "title": "Incident metrics review",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "comms:dropdown"
+   ],
+   "firstLine": "INC-2404  High      Resolved                2025-12-18T16:42:00Z      2025-12-18T17:29:00Z  2025-12-19T00:01:00Z  2025-12-20T20:14:00Z"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "bee9d2aa9355ed0b7993b864a2eb9d77d98f729fbb4a61b63cd721fe1c7a3371",
+   "title": "Incident metrics review",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown"
+   ],
+   "firstLine": "INC-2403  High      Resolved                2025-12-18T16:42:00Z      2025-12-18T17:29:00Z  2025-12-19T00:01:00Z  2025-12-20T20:14:00Z"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "456f3bd250c30402f6da73a99b4e066675b504d7c955a6d58bba760e19be11d5",
+   "title": "Incident metrics review",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2401  High      Resolved                2025-12-18T16:42:00Z      2025-12-18T12:29:00-05:00  2025-12-18T19:01:00-05:00  2025-12-20T15:14:00-05:00"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "44a9907d2b749c71e23dd762f48dc325c3e5ce13ace0fa23eb425e568474b7be",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single"
+   ],
+   "firstLine": "INC-2404  Critical  Resolved                2025-05-15T22:48:00Z      2025-05-16T00:50:00Z  2025-05-16T02:31:00Z  2025-05-16T10:44:00Z"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "5dd00129e041ea0d3a2a92325db61215c4d7403f4ee66c378ee87972b54f2636",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown"
+   ],
+   "firstLine": "INC-2401  Critical  Resolved                2025-05-15T22:48:00Z      2025-05-16T00:50:00Z  2025-05-16T02:31:00Z  2025-05-16T10:44:00Z"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "73d4e4e55418a0551961a5c58f22d838b3ffce085fff32f47c2892ded5e24a87",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2402  Critical  Resolved                2025-05-15T22:48:00Z      2025-05-15T19:50:00-05:00  2025-05-15T21:31:00-05:00  2025-05-16T05:44:00-05:00"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "a8bf5d1d50377f615709f640aa5933a3504638415f6cbe6bbe3b24f2465ad809",
+   "title": "Quarterly IR reporting",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2403  Medium    Resolved                2025-03-24T15:54:00Z      2025-03-24T17:09:00Z  2025-03-25T05:32:00Z  2025-03-26T04:06:00Z"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "477d8651b7256aa0a02e2bc6ffa3b0d7812852c87bb28a0d77d0bee20784b8a1",
+   "title": "Quarterly IR reporting",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2403  High      Closed: false positive  -                         2025-03-24T16:08:00Z  2025-03-24T16:58:00Z  -"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "d2d9c718f0a393e25594d1007110c7f6949614623b1a167e7e9007d057d75245",
+   "title": "Quarterly IR reporting",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2401  High      Closed: false positive  -                         2025-03-24T17:08:00+01:00  2025-03-24T17:58:00+01:00  -"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "501bc267d3e6fe53d47b71df94e1c6b36b15338b769aa2d0b20be7b84308a944",
+   "title": "IR performance against targets",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single"
+   ],
+   "firstLine": "INC-2402  High      Resolved                2025-12-09T12:43:00Z      2025-12-09T17:36:00Z  2025-12-10T01:15:00Z  2025-12-10T08:35:00Z"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "91150317ae70b12dc775b737253dd454d353f7ca433f534a01477fc756aa7edc",
+   "title": "IR performance against targets",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown"
+   ],
+   "firstLine": "INC-2403  High      Resolved                2025-12-09T12:43:00Z      2025-12-09T17:36:00Z  2025-12-10T01:15:00Z  2025-12-10T08:35:00Z"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "6946f7b9a9cf00755bdb3936aa8db162465c65ed1de1b035a942ec6a065eaa8c",
+   "title": "IR performance against targets",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2402  High      Resolved                2025-12-09T12:43:00Z      2025-12-09T18:36:00+01:00  2025-12-10T02:15:00+01:00  2025-12-10T09:35:00+01:00"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "4559e3d75ab2c2643aa8f528c2cd43e3b57bc7bc62fe154404da7da445aa5508",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "sla:single",
+    "report:multi"
+   ],
+   "firstLine": "INC-2403  Medium    Resolved                2025-12-15T14:06:00Z      2025-12-15T21:15:00Z  2025-12-16T11:11:00Z  2025-12-17T21:54:00Z"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "aa04626f8827091d6e9b2c0e808d8506c922153316a9c69ff23ae700d3c9c2d5",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2404  Medium    Resolved                2025-12-15T14:06:00Z      2025-12-15T21:15:00Z  2025-12-16T11:11:00Z  2025-12-17T21:54:00Z"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "8f0b8fd23e645ee385a27c9da8695a5dc9cfecf9736e714f9e5e81268c3077ad",
+   "title": "Time to detect and contain",
+   "tasks": [
+    "ttd:single",
+    "dwell:single",
+    "mttc:single",
+    "sla:single",
+    "comms:dropdown",
+    "report:multi"
+   ],
+   "firstLine": "INC-2402  Medium    Resolved                2025-12-15T14:06:00Z      2025-12-15T23:15:00+02:00  2025-12-16T13:11:00+02:00  2025-12-17T23:54:00+02:00"
+  }
+ ]
+}
