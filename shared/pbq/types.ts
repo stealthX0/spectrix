@@ -18,6 +18,11 @@ export interface Artifact {
   lines: string[];
   /** Log/table timestamps are checked to be in time order unless this is false (e.g. Received headers, newest first). */
   ordered?: boolean;
+  /**
+   * 'reference': documented context the analyst correlates against (asset inventory, approved tooling, allow-lists,
+   * change calendar). Evidence exhibits leave it unset.
+   */
+  role?: 'reference';
 }
 
 export interface Option { id: string; text: string }
