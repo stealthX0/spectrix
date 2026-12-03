@@ -2,7 +2,7 @@
 
 Source for the objective list: `docs/cs0-003-objectives.pdf` (CompTIA CySA+ CS0-003 Exam Objectives, version 3.0). The
 objective numbers and bullet names below are taken from that document and used only for mapping; descriptions are not
-copied. Mapping by the PBQ lab maintainers (audit, December 2026) from every task each template can build
+copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates) from every task each template can build
 (`npx tsx scripts/pbq-review.ts <id>` lists them). Domain 4.0 (Reporting and Communication) is out of scope by design.
 
 Legend: **C** covered (a task needs the skill), **P** partial (appears in exhibits, explanations or one distractor, or
@@ -115,11 +115,11 @@ recall questions (N), or partly (~).
 | 2.4 | Remote code execution | P | vuln-triage (RCE finding), win-proc (web shell) | Y |
 | 2.4 | Privilege escalation | C | win-service unquoted | Y |
 | 2.4 | LFI / RFI | — | | Y |
-| 2.5 | Compensating control | C | vuln-triage interim/plan, web-remed interim | Y |
-| 2.5 | Control types (managerial, operational, technical, preventative, detective, responsive, corrective) | — | | Y |
+| 2.5 | Compensating control | C | vuln-triage interim/plan, web-remed interim, vuln-controls interim/interimfn | Y |
+| 2.5 | Control types (managerial, operational, technical, preventative, detective, responsive, corrective) | C (responsive: —) | vuln-controls function/type/gap (new) | Y |
 | 2.5 | Patching and configuration management (testing, implementation, rollback, validation) | P | web-remed verify (retest) | Y |
-| 2.5 | Maintenance windows, exceptions | C | vuln-triage interim (freeze, exception record) | Y |
-| 2.5 | Risk management principles (accept, transfer, avoid, mitigate) | P | vuln-triage plan (treatment per finding) | Y |
+| 2.5 | Maintenance windows, exceptions | C | vuln-triage interim (freeze, exception record), vuln-controls risk (exception) | Y |
+| 2.5 | Risk management principles (accept, transfer, avoid, mitigate) | C | vuln-controls risk (new), vuln-triage plan | Y |
 | 2.5 | Policies, governance, SLOs; prioritization and escalation | P | ir-metrics sla (containment target) | Y |
 | 2.5 | Attack surface management (edge/passive discovery, controls testing, pentest, bug bounty, reduction) | C | recon-surface | Y |
 | 2.5 | Secure coding best practices (input validation, output encoding, session management, parameterized queries) | C | web-remed fixes, web-attacks fix/xss | Y |
@@ -156,12 +156,12 @@ data) and whether an exhibit-based task can test it.
 
 | Rank | Gap | Why it matters | PBQ idea | Status |
 |---|---|---|---|---|
-| 1 | 2.5 Control types (preventative, detective, corrective, compensating, managerial / operational / technical) | Frequent classification question; the brief names it | Dropdown: classify each control from an incident's remediation list | See build log (added if done in this audit) |
+| 1 | 2.5 Control types (preventative, detective, corrective, compensating, managerial / operational / technical) | Frequent classification question; the brief names it | Dropdown: classify each control from an incident's remediation list | **Filled**: new template vuln-controls |
 | 2 | 1.2 Host resource consumption (CPU, memory, disk) | Common indicator scenario | EDR / performance table: pick the host whose spike matches a cryptominer or a ransomware burst | Open |
 | 3 | 2.4 LFI / RFI and overflow indicators in logs | Web-log PBQs often mix LFI/RFI with traversal | Extend web-attacks with an `include=` / `?page=http://` request class | Open |
 | 4 | 2.2 Cloud assessment output (Prowler / Scout Suite style) | Cloud misconfiguration scenarios | Generic cloud posture findings table: prioritize, spot false positives | Open |
 | 5 | 2.1 OT / ICS / SCADA scanning considerations | Special-considerations questions | Choose a safe scanning approach for an OT segment (passive, scheduled, agentless) | Open |
-| 6 | 2.5 Risk responses (accept, transfer, avoid, mitigate) | Classic classification | Dropdown per finding with a stated business constraint | Partial (vuln-triage plan) |
+| 6 | 2.5 Risk responses (accept, transfer, avoid, mitigate) | Classic classification | Dropdown per finding with a stated business constraint | **Filled**: vuln-controls risk |
 | 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | Open |
 | 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | Open |
 | 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | Open (low) |
