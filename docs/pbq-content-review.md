@@ -1,8 +1,259 @@
 # PBQ content review
 
-The content was first written without browsing. It was checked against sources on 2 December 2026, and the results are below: what was confirmed, what changed, and what still rests on secondary sources. Templates use only these constants.
+Every constant, mapping, format and concept card the PBQ lab uses, with a confidence level and the source to check it
+against. **Nothing in this document has been verified against official sources in this audit** (no browsing was
+available). Anything not certain was removed or neutralized (for example a clearly labelled generic table instead of an
+imitated product format, or a contested ATT&CK name kept out of every task); what remains uncertain is on the
+"To verify" list. Confidence: **certain** = standard, stable fact (or the spec's starter set); **likely** = believed
+correct, written from memory; **unsure** = plausible but not reliable without a source.
 
-## Source check (2 December 2026)
+## Review table (audit, December 2026)
+
+Per-topic rows come from the topic reviews in `docs/audit/`; shared rows cover `shared/pbq/constants/`, `rules/`,
+`engines/` and `concepts.ts`.
+
+| Scope | Item | Where used | Confidence | Check against | Action |
+|---|---|---|---|---|---|
+| shared | Output formats imitated: auth.log sshd lines, Apache/nginx combined log, iptables LOG lines (some fields trimmed, labelled), Nmap normal and grepable output, tcpdump one-line output, RFC 5322 headers with Received chain and Authentication-Results; everything else is a labelled generic table | engines/log.ts, net.ts, email.ts and templates | likely (formats written from memory; plausibility checked by the realism checks) | tool documentation and real samples | keep; uncertain details on the per-topic to-verify lists |
+| shared | NIST SP 800-61 Rev. 2 phase names; Rev. 3 (2025) maps onto CSF 2.0 | concepts.ts ir-lifecycle, ir-p0 | certain for Rev. 2 phase names; likely for the Rev. 3 note | NIST CSRC | keep |
+| shared | TLP 2.0 definitions (RED, AMBER+STRICT, AMBER, GREEN, CLEAR) | concepts.ts tlp, intel-feed | likely | first.org/tlp | keep; to verify |
+| shared | Concept cards (68 cards, title plus up to about 65 words) | concepts.ts, debrief, History | likely; see the card corrections in this audit | Topic sources listed per card in the table below | reviewed for accuracy and absolutes; corrected: vuln-false-positive, sqli, threat-actors, ransomware, nmap-reading, ir-metrics, beaconing, least-privilege, brute-force-success, received-chain, compensating-control, ir-reporting, intel-types, persistence, risk-prioritization |
+| shared | Control rule table CT-1..CT-3 and RR-1..RR-2; control pool classifications (function and type) and risk-register decisions | rules/controls.ts, vuln-controls (new) | likely; unsure for awareness training function (left out) and for "responsive" (not offered) | CompTIA CS0-003 objective 2.5 and CompTIA study material | new; each control is used only in the dimension it is unambiguous in |
+| shared | VM rule table VM-1..VM-8 (priority order, compensating controls, no silent acceptance) | rules/vuln.ts | likely (a documented policy, not a universal standard) | CompTIA objectives 2.3/2.5, CISA KEV guidance | keep; policy stated in prompts (VULN-A1) |
+| shared | IR rule table IR-1..IR-8 (contain before eradicate, preserve volatile evidence, least disruptive containment, RFC 3227 tiers, chain of custody) | rules/ir.ts | likely (consensus practice; the ordering of isolation vs memory capture varies by organization) | NIST SP 800-61, RFC 3227, CISA #StopRansomware guide | keep; stated in prompts where it decides a key |
+| shared | CVSS v3.1 base equations, weights, Roundup, rating bands; temporal group holds Exploit Code Maturity | engines/cvss.ts, vuln-cvss, vuln-triage, quick reference | certain (tested against published vectors) | FIRST CVSS v3.1 specification | keep |
+| shared | Cyber Kill Chain phases (7) and Diamond Model vertices (4) | constants/attack.ts, intel-attack | certain | Lockheed Martin Cyber Kill Chain paper; Caltagirone et al. 2013 | keep |
+| shared | ATT&CK techniques T1595, T1566.001/.002, T1190, T1059.001, T1204.002, T1053.005, T1543.003, T1547.001, T1136, T1027, T1110.001/.003, T1003.001, T1046, T1021.001/.002, T1071.001, T1105, T1041, T1567, T1486 | constants/attack.ts, intel-attack | likely (well-known ids; names can change between releases) | attack.mitre.org | keep; listed to verify |
+| shared | ATT&CK tactic order and names (TA0043 … TA0040), TA0005 shown as Defense Evasion | constants/attack.ts, quick reference, intel-attack | certain for names as of ATT&CK v15-era material; unsure for current release | attack.mitre.org (current release) | neutralized: TA0112 removed, T1685.005 context-only, quick-reference note says names may change |
+| shared | Ports and Nmap service names (21 ftp … 8080 http-proxy) and insecure-protocol replacements | constants/ports.ts, recon-nmap | certain for port numbers; likely for Nmap service names | Nmap nmap-services file, IANA registry | keep; TFTP replacement aligned to "SFTP or FTPS" |
+| shared | Windows event IDs and titles: Security 4624, 4625, 4648, 4672, 4688, 4697, 4698, 4720, 4732, 4740, 4768, 4769, 4776, 1102; System 7045, 7036; PowerShell 4104; Sysmon 1, 3, 11, 13, 22; logon types 2, 3, 10 | constants/windows.ts, quick reference, win-*, siem-auth | certain for the spec starter set; likely for 4697 and 7036 | Microsoft Learn event pages, Sysmon documentation | keep; 4697/7036 on the to-verify list |
+| siem | Windows Security 4624 / 4625 | siem-auth Exhibit A | certain | Microsoft docs | keep |
+| siem | Logon types 2, 3, 10 | siem-auth | certain (meanings) | Microsoft docs | keep; type 2 removed from remote-source rows |
+| siem | 4625 Logon_Type for failed RDP when NLA is on (often 3, not 10) | siem-auth Windows attacker rows show 10 | unsure | Microsoft docs, RDP/NLA logging | To verify; no task depends on it |
+| siem | 4769 as the Kerberoasting signal | siem-auth tech explanation | certain | Microsoft docs, MITRE T1558.003 | keep |
+| siem | Pass-the-hash shows as successful network logons without failures | siem-auth tech explanation | likely | MITRE T1550.002 | keep |
+| siem | sshd `Accepted/Failed password|publickey for [invalid user] X from IP port N ssh2` | siem-auth | certain | OpenSSH logs | keep |
+| siem | Discovery commands (whoami /all, net group "Domain Admins" /domain, nltest /dclist:, net user /domain, quser) | siem-auth Exhibit B | likely (nltest with an empty domain) | Microsoft docs | keep |
+| siem | Spray vs brute force definitions | siem-auth | certain | MITRE T1110.003 / T1110.001 | keep; softened the lockout claim |
+| siem | NTP UDP 123, 76-byte packets (48-byte payload + UDP + IPv4 headers), poll 1024 s | siem-beacon | likely | RFC 5905, ntpd docs | keep |
+| siem | Backup agent on TCP 9102 (Bacula file daemon port) | siem-beacon, recon-scan | likely | Bacula docs | keep; the label is generic |
+| siem | Beacon jitter, exfiltration direction (bytes_out) | siem-beacon | certain (concepts) | CompTIA 1.2 | keep; "Many implants add jitter" |
+| siem | Tunneling record types TXT, NULL, CNAME | siem-dns | likely | iodine / dnscat2 docs | keep; wording softened |
+| siem | Browser start-up probes of random single labels returning NXDOMAIN | siem-dns Exhibit B | likely | Chromium docs (intranet redirect detector) | keep |
+| siem | AV file reputation via DNS lookups of hashes | siem-dns | likely | vendor docs | keep; labelled as a generic service |
+| siem | Sinkhole plus egress DNS only from the resolvers | siem-dns control | certain | NIST / CISA guidance | keep |
+| siem | IR rule ids IR-1, 3, 4, 5 (contain before eradicate, keep volatile evidence) | siem-* respond/next | certain (rule table) | docs/pbq-rules.md, NIST SP 800-61 | keep |
+| recon | Nmap service names (ftp, ssh, telnet, smtp, tftp, http, msrpc, netbios-ssn, snmp, https, microsoft-ds, ms-sql-s, ms-wbt-server, vnc, http-proxy, postgresql, mysql) | recon-nmap | certain | nmap-services | keep |
+| recon | 4444/tcp = krb524, 8888/tcp = sun-answerbook in nmap-services | recon-nmap rogue | likely | nmap-services | To verify |
+| recon | "Not shown: N closed tcp ports (reset)" line | recon-nmap | likely | Nmap ≥ 7.92 output | To verify |
+| recon | smb-protocols is a host script; dialect formatting ("2.0.2", "3.1.1") | recon-nmap | likely / unsure (format) | NSE docs, smb-protocols.nse | To verify |
+| recon | Grepable `Ports: p/state/proto//service//version/` and `Ignored State: closed (N)` | recon-nmap L3 | likely | Nmap -oG docs | keep |
+| recon | Version banners (OpenSSH 8.9p1 Ubuntu 3ubuntu0.6, nginx 1.24.0, vsftpd 3.0.5, SQL Server 2019 15.00.2000, HP-ChaiSOE 1.0) | recon-nmap | likely | vendor / Nmap probes | keep |
+| recon | Nmap "filtered" definition | recon-nmap | certain | Nmap reference guide | keep |
+| recon | SNMPv1/v2c clear-text community strings; SNMPv3 authPriv | recon-nmap | certain | RFC 3414 | keep |
+| recon | SMBv1 deprecated; SMB 3 encryption | recon-nmap | certain | Microsoft docs | keep |
+| recon | SQL Server encrypts the login packet even without forced encryption | recon-nmap insecure explanation | likely | Microsoft docs | To verify |
+| recon | RDP encrypted with TLS / NLA | recon-nmap | certain | Microsoft docs | keep |
+| recon | TFTP has no authentication; SFTP/FTPS as replacement | recon-nmap | certain / likely | RFC 1350 | keep |
+| recon | Credentialed scans and backported fixes | recon-nmap cred | certain (concept) | CompTIA 2.1 | keep |
+| recon | iptables LOG line fields | recon-scan | likely (trimmed) | netfilter docs | relabelled as trimmed |
+| recon | SYN scan: SYN, SYN-ACK, RST; connect scan: ACK then RST-ACK; window 1024 on SYN probes | recon-scan pcap | certain / likely / likely | Nmap reference guide | To verify (window, RST-ACK) |
+| recon | tcpdump flag notation [S] [S.] [.] [P.] [R] [R.] | recon-scan | certain | tcpdump man page | keep |
+| recon | TTL 64 / 128 defaults | recon-scan exhibit only | likely | OS defaults | keep (no task uses it) |
+| recon | Active vs passive (WHOIS, CT logs, search engine cache, job postings passive; banner grab, ICMP sweep active) | recon-scan, recon-surface | certain | CompTIA 2.1 | keep |
+| recon | Vertical vs horizontal scan | recon-scan | certain | common usage | keep |
+| recon | Dangling CNAME and subdomain takeover; fix by removing the record | recon-surface | certain | OWASP / vendor guidance | keep |
+| recon | CT logs, WHOIS, passive DNS and search engines as passive sources | recon-surface | certain | CompTIA 1.3 / 2.1 | keep |
+| windows | Security 4624 logon success; logon types 2 (interactive), 3 (network), 10 (RemoteInteractive/RDP) | win-ps, win-service | certain (spec starter set) | Microsoft docs | keep |
+| windows | Security 4672 special privileges assigned to new logon | win-ps | certain (starter set) | Microsoft docs | keep |
+| windows | Security 4688 process creation, with Parent/Cmd fields in a generic SIEM table | win-ps | certain (starter set); field layout is a generic SIEM rendering | Microsoft docs | keep, labelled "SIEM table" |
+| windows | Security 4698 scheduled task created | win-ps | certain (starter set) | Microsoft docs | keep |
+| windows | Security 4720 user created; 4732 member added to security-enabled local group | win-ps | certain (starter set) | Microsoft docs | keep |
+| windows | PowerShell 4104 script block logging | win-ps | certain (starter set) | Microsoft docs | keep |
+| windows | Sysmon 13 registry value set; Sysmon 22 DNS query | win-ps | certain (starter set) | Sysmon docs | keep (22 newly used) |
+| windows | System 7045 service installed (demand start) | win-ps | certain (starter set) | Microsoft docs | keep |
+| windows | **Security 4697 "A service was installed in the system"** (Subject = installing account; needs the "Audit Security System Extension" subcategory) | win-service | likely (high): title and Security log placement well known; not in the spec's trusted list | Microsoft Learn event 4697 | keep; listed under To verify |
+| windows | **System 7036 "The <service> service entered the <running/stopped> state"** (Service Control Manager) | win-service | likely (high): the message text is widely quoted; not in the trusted list | Microsoft docs / Event Viewer | keep; listed under To verify |
+| windows | Normal parents: wininit → services.exe, lsass.exe; services → svchost.exe; svchost (Schedule) → taskhostw.exe; wininit/winlogon from exited smss instances; explorer from exited userinit | win-proc | likely (SANS Hunt Evil) | SANS Hunt Evil poster | keep; taskhostw detail to verify (WIN-A18) |
+| windows | `rundll32 comsvcs.dll, MiniDump <pid> <file> full` as LSASS dumping | win-proc | certain | MITRE ATT&CK T1003.001 | keep |
+| windows | `procdump64.exe -ma <pid> <file>` full dump | win-proc | certain | Sysinternals docs | keep |
+| windows | IIS: w3wp.exe under the WAS svchost (`-k iissvcs`), user `IIS APPPOOL\<pool>` | win-proc | likely | Microsoft IIS docs | keep |
+| windows | Techniques: Masquerading, OS Credential Dumping (LSASS), Server Software Component: Web Shell (names only, no ids shown) | win-proc | certain | MITRE ATT&CK T1036, T1003.001, T1505.003 | keep |
+| windows | Unquoted service path search order (C:\Program.exe, then C:\Program Files\<word>.exe …) | win-service | certain | Microsoft CreateProcess docs, ATT&CK T1574.009 | keep |
+| windows | ProgramData, Windows\Temp, Users\Public as user-writable | win-service | likely (default ACLs allow users to create files) | Microsoft default ACL docs | wording softened to "lets ordinary users create files" |
+| windows | Encoded PowerShell flags `-nop -w hidden -enc`, `IEX (New-Object Net.WebClient).DownloadString` | win-ps | certain | Microsoft PowerShell docs | inert, truncated base64 |
+| windows | IR phase terms, IR-1..IR-6 rules | all respond/order tasks | certain (project rule table) | CompTIA objectives 3.2 | keep |
+| vuln | CVSS v3.1 base formula, weights and Roundup | engines/cvss.ts (shared), all vuln templates | certain (spec test vectors pass) | FIRST CVSS v3.1 spec | keep |
+| vuln | Qualitative bands None 0.0, Low 0.1-3.9, Medium 4.0-6.9, High 7.0-8.9, Critical 9.0-10.0 | vuln-cvss bands | certain | FIRST CVSS v3.1 spec section 5 | keep |
+| vuln | Metric names/values (AV N/A/L/P, AC L/H, PR N/L/H, UI N/R, S U/C, C/I/A H/L/N) | vuln-cvss metrics | certain | FIRST CVSS v3.1 spec | keep |
+| vuln | Advisory sentences per metric (e.g. AC:H "race condition the attacker does not control", S:C "affect the host it runs on") | vuln-cvss | likely (paraphrases of the spec's definitions) | FIRST CVSS v3.1 spec section 2 | AV:L reworded (VULN-A9) |
+| vuln | Temporal group = Exploit Code Maturity, Remediation Level, Report Confidence; Environmental = requirements + modified base | vuln-cvss group | certain (v3.1) | FIRST CVSS v3.1 spec | prompt names v3.1 |
+| vuln | KINDS vectors (e.g. weak TLS AV:N/AC:H/…/C:L = 3.7, SMB signing 4.8, kernel LPE 7.8) | vuln-triage | likely (typical, not tied to real CVEs) | NVD examples | keep; generic titles |
+| vuln | Debian/Ubuntu backporting: upstream version in banner unchanged, fix in package revision | vuln-cred, vuln-triage | certain (concept) | Ubuntu security docs | keep |
+| vuln | Banners: `SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0`, `Server: Apache/2.4.52 (Ubuntu)`, `Server: nginx/1.18.0 (Ubuntu)` | vuln-cred | likely (Ubuntu 22.04 defaults; the real SSH banner also carries the .N suffix) | Ubuntu 22.04 packages | keep; SSH suffix to verify |
+| vuln | `220 ESMTP Exim 4.95 Ubuntu` (real banners also carry the hostname and date) | vuln-cred | likely | Exim docs | keep (simplified); to verify |
+| vuln | Package names/base versions (openssh-server 1:8.9p1-3ubuntu0, apache2 2.4.52-1ubuntu4, libssl3 3.0.2-0ubuntu1, nginx-core 1.18.0-6ubuntu14, exim4-daemon-light 4.95-4ubuntu2, sudo 1.9.9-1ubuntu2, policykit-1 0.105-33, libc6 2.35-0ubuntu3, vim 2:8.2.3995-1ubuntu2) | vuln-cred | likely (jammy) | Ubuntu package archive | keep; to verify |
+| vuln | Removed: Postfix banner as a versioned banner; PHP X-Powered-By | vuln-cred | – | – | removed (VULN-A6) |
+| vuln | Credentialed vs non-credentialed; agent-based scanning for roaming laptops; scan-account hygiene | vuln-cred | certain | CompTIA objectives 2.1 | keep |
+| vuln | Remediation inhibitors list (change freeze, business process interruption, degraded functionality, legacy/proprietary systems, MOUs/SLAs) | vuln-triage interim reason | likely (CS0-002 wording; CS0-003 2.5 lists maintenance windows, exceptions) | CompTIA objectives 2.5 | keep; to verify |
+| vuln | Nessus / OpenVAS vector formats (with and without the `CVSS:3.1/` prefix) | vuln-triage L3 | likely | tool docs | keep; labelled "-style" at L1/L2 |
+| intel | T1595 Active Scanning (Reconnaissance) | intel-attack | certain | MITRE ATT&CK | kept |
+| intel | T1566.001 Phishing: Spearphishing Attachment (Initial Access) | intel-attack | certain | MITRE ATT&CK | kept; behaviour reworded to delivery |
+| intel | T1059.001 Command and Scripting Interpreter: PowerShell (Execution) | intel-attack | certain | MITRE ATT&CK | kept |
+| intel | T1053.005 Scheduled Task/Job: Scheduled Task (Execution, Persistence, Privilege Escalation) | intel-attack | certain | MITRE ATT&CK | kept; explanation names all three |
+| intel | T1003.001 OS Credential Dumping: LSASS Memory (Credential Access) | intel-attack | certain | MITRE ATT&CK | kept |
+| intel | T1021.001 Remote Services: Remote Desktop Protocol (Lateral Movement) | intel-attack | certain | MITRE ATT&CK | kept |
+| intel | T1071.001 Application Layer Protocol: Web Protocols (Command and Control) | intel-attack | certain | MITRE ATT&CK | kept |
+| intel | T1567 Exfiltration Over Web Service (Exfiltration) | intel-attack | certain | MITRE ATT&CK | kept (parent technique; T1567.002 to cloud storage would be more specific but is not in the table) |
+| intel | T1486 Data Encrypted for Impact (Impact) | intel-attack | certain | MITRE ATT&CK | kept; wording now says "encrypted" |
+| intel | Distractor techniques T1566.002, T1190, T1543.003, T1547.001, T1136, T1027, T1110.001, T1110.003, T1021.002, T1041 (names as in constants/attack.ts) | intel-attack | likely | MITRE ATT&CK | kept |
+| intel | TA0005 "Stealth", TA0112 "Defense Impairment", T1685.005 "Disable or Modify Tools: Clear Windows Event Logs", T1070.001 revoked (ATT&CK v20 claims in constants/attack.ts) | intel-attack | unsure | MITRE ATT&CK release notes v18–v20 | neutralized: not asked or offered (INTEL-A5) |
+| intel | Event 1102 = Security audit log cleared | intel-attack Exhibit A | certain | Microsoft docs | kept (context only) |
+| intel | Cyber Kill Chain phases and order | intel-attack | certain | Lockheed Martin Cyber Kill Chain | kept |
+| intel | Macro/PowerShell step = Exploitation | intel-attack | likely | Lockheed Martin paper | kept; order unaffected (INTEL-A22) |
+| intel | Diamond Model vertices: Adversary, Capability, Infrastructure, Victim | intel-attack | certain | Caltagirone, Pendergast, Betz (2013) | kept |
+| intel | Pyramid of Pain order: hash, IP, domain, network/host artifacts, tools, TTPs | intel-feed, intel-actor | certain | David Bianco, "The Pyramid of Pain" | kept |
+| intel | TLP 2.0 audiences (RED, AMBER+STRICT, AMBER, GREEN, CLEAR) | intel-feed | likely | FIRST TLP 2.0 standard | kept; TLP 2.0 named in prompt |
+| intel | Strategic / operational / tactical intelligence | intel-feed | likely (definitions vary between models) | vendor and government intel-type models; not in CS0-003 objectives | operational row reworded (INTEL-A18) |
+| intel | Source types: open source covers government bulletins and CERT advisories; closed source covers paid feeds, ISACs and internal | intel-feed | certain | CS0-003 objectives 1.4 | kept |
+| intel | Actor types: APT, hacktivists, organized crime, nation-state, script kiddie, insider (intentional/unintentional), supply chain | intel-actor | certain | CS0-003 objectives 1.4 | "Unskilled attacker" renamed to "Script kiddie" |
+| intel | Typical capability ranking | intel-actor | likely | CompTIA study material | kept, softened (INTEL-A15) |
+| intel | Insider-risk indicators (out-of-role access, collection before departure, disabling DLP, personal webmail, USB) | intel-actor | certain | CERT insider threat guidance | kept |
+| intel | Proxy log line `… client=<host> CONNECT <dest>:443 status=200` and DNS line `… dns01 query <name> A from client=<host>` | intel-feed Exhibit B | likely (generic, not a specific product's format) | proxy and DNS server docs | kept as generic "Web proxy" / "Proxy and DNS servers" |
+| ir | IR lifecycle phase names: Preparation; Detection and analysis; Containment, eradication, and recovery; Post-incident activity | ir-p0 phases | certain | NIST SP 800-61r2; CS0-003 3.2/3.3 | kept |
+| ir | Order of volatility tiers (registers/cache; memory with routing/ARP/process table; temporary files; disk; remote logs/monitoring; archival media) | ir-p0 volatility, rules/ir.ts | certain | RFC 3227 §2.1 | kept (the "physical configuration, network topology" tier is not used) |
+| ir | Chain-of-custody elements (who, when, signature, matching hash) | ir-p0 custody | certain | NIST SP 800-86; CS0-003 3.2 | kept |
+| ir | Windows "Type 3" logon = network logon | ir-p0 Exhibit A | certain | Microsoft docs (event 4624 logon types) | kept |
+| ir | Isolate first when the threat is active and isolation preserves memory | ir-p0, ir-cloud (rules IR-3/IR-4) | likely (practice varies; CISA ransomware guide says isolate first) | CISA #StopRansomware guide; NIST SP 800-61 | kept; deciding facts now stated in the prompts |
+| ir | Impossible-travel distances (haversine over city coordinates) | ir-cloud | certain (rounded to 100 km) | geographic coordinates | kept |
+| ir | MFA fatigue beaten by phishing-resistant MFA (FIDO2) or number matching | ir-cloud control | certain | CISA phishing-resistant MFA fact sheet | kept |
+| ir | Persistence after account takeover (inbox forwarding rule, new MFA device, API key, OAuth consent) | ir-cloud eradicate | certain | Microsoft and CISA cloud-compromise guidance | kept |
+| ir | Time to detect = dwell time; time to contain = detection to containment | ir-metrics Exhibit B | likely (organizations define dwell time differently; the exhibit defines it) | CS0-003 4.2 metrics | kept, defined in the exhibit |
+| ir | Stakeholder communication (executives, technical staff, PR/media, regulators, legal) | ir-metrics comms | certain | CS0-003 4.2 | media row reworded (IR-A5) |
+| ir | Lessons-learned report contents (root cause, timeline, recommendations; blameless) | ir-metrics report | certain | CS0-003 3.3/4.2; NIST SP 800-61 | kept |
+| firewall | First-match, top-down rule evaluation; implicit deny after the last rule | fw-rules, fw-egress | certain (as the convention for ACL-style firewalls; some products differ) | Vendor docs (e.g. Cisco ACL, pfSense, iptables) | Exhibit titles state the convention explicitly |
+| firewall | TCP 25 SMTP, UDP 53 DNS, TCP 445 SMB, TCP 6667 IRC, UDP 123 NTP | fw-egress | certain | IANA service registry | none |
+| firewall | TCP 1433 MS SQL, TCP 3389 RDP, TCP 22 SSH, UDP 161 SNMP, TCP 8443 alt-HTTPS (app API) | fw-rules, fw-segment | certain (8443 is a convention, not an assignment) | IANA service registry | none |
+| firewall | Forcing DNS through internal resolvers, for logging and sinkholing and against tunnelling | fw-egress / dns | certain | CompTIA objectives 1.2/1.3; common guidance | none |
+| firewall | Workstation SMTP to the internet as a spam-bot indicator | fw-egress / spam | likely | Common practice (port 25 egress blocking) | The prompt already says "most likely" |
+| firewall | Micro-segmentation, host rules or a private VLAN for east-west traffic inside one zone | fw-segment / eastwest | certain | CompTIA 1.1 network segmentation, zero trust | none |
+| firewall | Jump host in a management zone, with MFA, as the admin path | fw-segment / admin | certain | CompTIA 1.1 (PAM, MFA) | none |
+| firewall | DMZ for internet-facing services; DB tier reachable only from the app tier | fw-segment / place | certain (design principle) | Three-tier architecture references | none |
+| firewall | A firewall only filters traffic that crosses it (same-subnet traffic bypasses it) | fw-rules / contain, fw-segment / eastwest | certain | Networking fundamentals | Added to the contain reason |
+| firewall | Session-log and syslog line formats (`fw-edge ALLOW TCP a:p -> b:p`) | fw-rules Exhibit C, fw-egress Exhibit B | likely (generic, not a named product) | n/a: labelled "Firewall syslog" / "Firewall session log", no vendor named | Kept generic |
+| malware | `vssadmin delete shadows /all /quiet` as ransomware pre-encryption step | mal-ransom B, sandbox A | certain | MITRE ATT&CK T1490 Inhibit System Recovery | none |
+| malware | `bcdedit /set {default} recoveryenabled no` | mal-ransom B | certain | MITRE ATT&CK T1490 | none |
+| malware | Shadow copies are deleted to stop local restore | mal-ransom / vss | certain | T1490 description | none |
+| malware | "CISA: isolate impacted systems immediately" | mal-ransom / order reason | likely | CISA #StopRansomware Guide | To verify |
+| malware | Memory may hold encryption keys / decrypted payloads; isolation keeps it, power-off loses it | mal-ransom / order, sandbox / respond | likely ("can hold") | NIST SP 800-86, RFC 3227 | Wording already hedged ("can hold") |
+| malware | Chrome credential store `%LOCALAPPDATA%\Google\Chrome\User Data\Default\Login Data` | sandbox infostealer | certain | Chromium docs / ATT&CK T1555.003 | none |
+| malware | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value as logon persistence | sandbox / persist | certain | ATT&CK T1547.001 | none |
+| malware | Mutex as a host IOC; mutex does not survive reboot | sandbox / ioc, persist | certain | Malware-analysis references | none |
+| malware | NTP exchange of 48 bytes each way | sandbox Exhibit A | certain | RFC 5905 (48-byte header without extensions) | none |
+| malware | Sandbox report layout and the "(connectivity check)" annotation | sandbox Exhibit A | likely (generic, not a named product) | Cuckoo / Joe Sandbox report samples | Kept generic ("Sandbox / multi-engine report") |
+| malware | Magic bytes: `%PDF-1.7`, `PK 03 04 14 00 06 00` (OOXML), `FF D8 FF E0 00 10 4A 46` (JFIF), `4D 5A 90 00 03 00 00 00` (MZ) | mal-static A | certain | File-signature references, PE/COFF spec | none |
+| malware | base64 of `MZ\x90` starts "TVq" | mal-static reason | certain | RFC 4648 | none |
+| malware | "This program cannot be run in DOS mode." DOS stub string | mal-static strings | certain | PE/COFF spec (default MS linker stub) | none |
+| malware | UPX section names UPX0 (raw size 0) / UPX1 | mal-static B | certain | UPX documentation | none |
+| malware | UPX stub imports (LoadLibraryA, GetProcAddress, VirtualProtect, ExitProcess) | mal-static B | likely | UPX source / a packed sample | To verify; the option text no longer depends on the exact count |
+| malware | Entropy ≥ ~7.5 suggests compression or encryption; code sections ~6–6.5 | mal-static B, solver | likely | Malware-analysis texts (e.g. Practical Malware Analysis) | Wording hedged ("usually", "strongly suggests") |
+| malware | API → capability map: SetWindowsHookExA/GetAsyncKeyState (keylogging), VirtualAllocEx/WriteProcessMemory/CreateRemoteThread (injection), InternetOpenUrlA/HttpSendRequestA (HTTP), IsDebuggerPresent/CheckRemoteDebuggerPresent (anti-debug) | mal-static caps | certain | Microsoft API docs, ATT&CK T1056.001 / T1055 / T1622 | none |
+| malware | BitBlt/GetDC → screen capture | mal-static caps | likely (also used by ordinary GUI code) | ATT&CK T1113 | To verify; acceptable as "indicate" |
+| malware | RegSetValueExA/RegOpenKeyExA → registry modification | mal-static caps | certain | Microsoft API docs | Relabelled from "Run key persistence" |
+| malware | Hash is the right identifier to hunt copies of a file | mal-static / hunt | certain | CompTIA 1.3 Hashing | none |
+| malware | Public multi-scanner upload can tip off the attacker | mal-static / dynamic | likely | Common SOC guidance | none |
+| malware | Malware type definitions (ransomware, RAT, downloader/loader, infostealer) | sandbox / type | certain | CompTIA / ATT&CK software descriptions | none |
+| malware | IR phase order: containment → evidence → eradication → recovery → post-incident (IR rules) | mal-ransom / order, sandbox / respond | certain (as stated by the repo's IR rule table) | NIST SP 800-61, CompTIA 3.2/3.3 | none |
+| malware | SMB audit log layout (time, client, user, op, path) | mal-ransom A | likely (generic table, not a Windows event display) | n/a: labelled "File server audit log" | Kept generic |
+| phishing | Received headers are prepended, newest first; the first hop your own MX recorded is the trustworthy origin | phish-headers origin | certain | RFC 5321 §4.4, RFC 5322 | kept |
+| phishing | Received line syntax `from X (Y [ip]) by Z with ESMTPS id …; date` | phish-headers A | likely | RFC 5321 §4.4 | kept |
+| phishing | ESMTPSA for authenticated submission | phish-headers A | likely | RFC 3848 | kept |
+| phishing | DMARC passes when SPF or DKIM passes with an identifier aligned (relaxed: same organizational domain) with header From | phish-headers dmarc, solver | certain | RFC 7489 §3.1, §4.2 | kept |
+| phishing | Authentication-Results field format (`spf=… smtp.mailfrom=…; dkim=… header.d=…; dmarc=… header.from=…`) | phish-headers A | likely | RFC 8601; Microsoft 365 and Gmail header samples | to verify the comment wording |
+| phishing | DKIM-Signature tags v, a, c, d, s, h, bh, b | phish-headers A | certain | RFC 6376 §3.5 | added |
+| phishing | p=quarantine published but delivered (phased enforcement) | phish-headers B title | likely | RFC 7489 (pct, local policy) | kept, explained in the exhibit title |
+| phishing | Link scanners prefetch URLs (false clicks) | phish-headers clicked | certain | vendor docs (Safe Links, URL Defense) | kept |
+| phishing | POST to the form means credentials submitted | phish-headers reset | likely (inference) | n/a | kept |
+| phishing | Disabling breached accounts is eradication | phish-headers order | likely | NIST SP 800-61r2 §3.3.4 | stated in the explanations |
+| phishing | Double extension, HTML smuggling, encrypted archive, ISO with LNK, macro documents | phish-attach | certain | MITRE ATT&CK T1566.001, T1027.006 (HTML Smuggling), T1553.005 (MOTW bypass) | kept; no ATT&CK ids are shown |
+| phishing | ISO contents and Mark-of-the-Web | phish-attach reason | likely | Microsoft Nov 2022 update (CVE-2022-41091) | reworded |
+| phishing | Word AutoOpen; Excel Workbook_Open / Auto_Open | phish-attach B | likely | Microsoft VBA docs | fixed |
+| phishing | PE files begin with MZ | phish-attach B | certain | Microsoft PE format | kept |
+| phishing | Punycode `xn--` prefix | phish-url | certain | RFC 3492, RFC 5890 | kept; suffixes are illustrative, not real encodings |
+| phishing | Registered domain = last two labels | phish-url, solver | likely (simplification) | Public Suffix List | true for the reserved suffixes used; to verify wording |
+| phishing | Defanging hxxps / [.] | phish-url | certain | common practice | kept |
+| webapp | Apache/nginx combined log format (`ip - - [dd/Mon/yyyy:hh:mm:ss +zzzz] "GET path HTTP/1.1" status size "referer" "ua"`) | web-attacks, web-idor | certain | Apache mod_log_config, nginx log_format combined | kept |
+| webapp | sqlmap user agent `sqlmap/1.7.2` | web-attacks | likely | sqlmap docs (default UA is `sqlmap/<ver> (https://sqlmap.org)`) | to verify; the exact default UA string is longer |
+| webapp | Status vs size reasoning (WAF 403 block page, 500 on quote, large 200 = UNION data) | web-attacks | certain (as scenario logic) | n/a | kept |
+| webapp | Parameterized queries fix SQLi; output encoding fixes XSS; CSP, WAF and length limits are compensating | web-attacks, web-remed | certain | OWASP Cheat Sheets (SQLi Prevention, XSS Prevention) | kept |
+| webapp | IDOR = missing object-level authorization; fix = server-side ownership check | web-idor | certain | OWASP API1:2023 BOLA, OWASP Top 10 A01 | kept |
+| webapp | OWASP Top 10 2021: XSS under A03 Injection; IDOR, CSRF (CWE-352) and path traversal (CWE-22) under A01; SSRF under A10; missing cookie flags (CWE-614/1004) under A05 | web-remed owasp | likely | OWASP Top 10 2021 category CWE lists | to verify CWE-352, CWE-22, CWE-614 and CWE-1004 placement |
+| webapp | Clickjacking CWE-1021 under A04 Insecure Design | web-remed (no longer asked) | likely | OWASP Top 10 2021 A04 list | neutralized (WEB-A2) |
+| webapp | CVSS scores 9.8 / 6.1 / 6.5 / 6.5 / 4.3 / 8.6 / 7.5 / 4.3 | web-remed A | likely (typical, no vectors shown) | FIRST CVSS v3.1 calculator | kept; the exhibit shows no vectors, so no claim is checkable |
+| webapp | Anti-CSRF tokens and SameSite cookies; Secure and HttpOnly flags; frame-ancestors or X-Frame-Options; outbound allow-list for SSRF; canonicalize paths for traversal | web-remed fixes | certain | OWASP Cheat Sheets | kept |
+| webapp | JSON-only endpoint without X-Frame-Options is not clickjackable | web-remed fp-frame | likely | OWASP Clickjacking Defense Cheat Sheet | kept |
+| webapp | A WAF cannot enforce object ownership or CSRF tokens | web-remed interim | likely | general practice | stated in an explanation |
+| webapp | VM-1, VM-5, VM-6, VM-7, VM-8 | web-remed | n/a (project rule table) | docs/pbq-rules.md | cited |
+
+## To verify (exact items)
+
+Check each against the named primary source (Microsoft docs, MITRE ATT&CK, FIRST, RFCs, tool documentation, CompTIA
+objectives). Report results by editing this list and the template, then bump the template version.
+
+1. **shared**: Control classifications in rules/controls.ts: MFA, account lockout and DLP blocking as preventative/technical; SIEM alert, FIM and IDS as detective/technical; daily SOC log review as detective/operational; restore from backup and reimaging as corrective; WAF rule and VLAN isolation for an unpatchable system as compensating (CT-1); password policy, vendor risk assessment and AUP as managerial; awareness training as operational.
+2. **shared**: Risk responses: an insurance policy or a provider contract as transfer; shutting down a service as avoid; a documented, time-limited exception as accept; closing a finding with no recorded decision as "not a valid response" (RR-2).
+3. **shared**: Whether CompTIA material uses "Responsive" as a control function distinct from corrective (vuln-controls does not offer it).
+4. **shared**: Security 4697 and System 7036 titles and logs (also in docs/audit/windows.md).
+5. **siem**: Logon_Type recorded in 4625 events for failed RDP logons with Network Level Authentication enabled (3 or 10).
+6. **siem**: `nltest /dclist:` with an empty domain name works as shown.
+7. **siem**: NTP default maximum poll interval of 1024 s and the 76-byte IPv4 packet size.
+8. **siem**: Bacula File Daemon default port 9102.
+9. **siem**: iodine's default record type (NULL) and the record types dnscat2 supports.
+10. **siem**: Chromium's random-hostname start-up probes (length 7–15, NXDOMAIN expected).
+11. **recon**: The nmap-services names for 4444/tcp (krb524) and 8888/tcp (sun-answerbook).
+12. **recon**: The current Nmap normal-output line "Not shown: N closed tcp ports (reset)".
+13. **recon**: smb-protocols output: printed under "Host script results:", and the dialect formatting (2.0.2 / 2.02 / 2:0:2).
+14. **recon**: That SQL Server always encrypts the login packet, even when encryption is not forced.
+15. **recon**: The Nmap -sT teardown: a client ACK followed by RST-ACK. Also whether Nmap SYN-scan probes use window 1024.
+16. **recon**: The nmap -sV version string for SQL Server 2019 RTM. The exhibit shows "15.00.2000"; Nmap may print "15.00.2000.00; RTM".
+17. **windows**: Security event 4697: exact title "A service was installed in the system", logged in Security, and the subcategory that must be enabled (Audit Security System Extension).
+18. **windows**: System event 7036 message format "The %1 service entered the %2 state." (source Service Control Manager).
+19. **windows**: On current Windows 10/11 and Server 2019+, is taskhostw.exe's parent the Schedule service's svchost.exe (`-k netsvcs -p -s Schedule`)? The exhibit shows it under the generic netsvcs instance (WIN-A18).
+20. **windows**: wininit.exe and winlogon.exe show non-existent PPIDs (the exited smss child instances), and explorer.exe has an exited userinit.exe parent.
+21. **windows**: Default ACLs on C:\ProgramData subfolders, C:\Windows\Temp and C:\Users\Public\Libraries let standard users create files.
+22. **vuln**: CVSS v3.1 AV:A definition: does "same network segment" fairly paraphrase "bound to the network stack but limited at the protocol level to a logically adjacent topology"?
+23. **vuln**: Ubuntu 22.04 default banners: `SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.N`, `nginx/1.18.0 (Ubuntu)`, and Exim's `220 <host> ESMTP Exim 4.95 Ubuntu <date>`.
+24. **vuln**: Ubuntu 22.04 package base versions listed in the content table.
+25. **vuln**: Whether Ubuntu's php8.1 X-Powered-By header includes the Debian revision. If it does not, PHP could come back as a banner finding.
+26. **vuln**: Whether the CS0-003 objectives' "inhibitors to remediation" list matches the interim reason's list (it may be CS0-002 wording).
+27. **vuln**: Policy question (VULN-A1): should known exploitation (KEV) on an internal asset outrank an unexploited internet-facing one?
+28. **intel**: ATT&CK tactic TA0005: current name ("Defense Evasion" vs "Stealth").
+29. **intel**: ATT&CK tactic TA0112: does it exist, and is it named "Defense Impairment"?
+30. **intel**: ATT&CK technique T1685.005: does it exist, with the name "Disable or Modify Tools: Clear Windows Event Logs"?
+31. **intel**: ATT&CK technique T1070.001 (Indicator Removal: Clear Windows Event Logs): revoked or still current?
+32. **intel**: Names and tactics of the distractor techniques in constants/attack.ts (T1027, T1110.001, T1110.003, T1136, T1543.003, T1547.001, T1021.002, T1041, T1190, T1566.002) against the current ATT&CK Enterprise matrix.
+33. **intel**: TLP 2.0 wording for RED ("individual recipients only, no further disclosure") and AMBER ("organization and its clients, need-to-know") against first.org/tlp.
+34. **ir**: CS0-003 4.2 metric names: whether exam items use "mean time to respond" for the interval this template calls "time to contain" (both are defined in Exhibit B, so no key depends on it).
+35. **ir**: RFC 3227 §2.1 tier list as worded in `VOLATILITY` (rules/ir.ts): memory, process table and network state share one tier.
+36. **firewall**: That the CS0-003 exam treats "first match wins + implicit deny" as the default model for firewall PBQs (check CompTIA sample PBQs).
+37. **firewall**: That 8443 as the app-tier API port is acceptable: it is a convention, so confirm nothing in the objectives expects a different port.
+38. **malware**: CISA #StopRansomware Guide wording for "isolate impacted systems immediately", cited in the mal-ransom order reason.
+39. **malware**: UPX stub import list for 32-bit PE (LoadLibraryA, GetProcAddress, VirtualProtect, ExitProcess, sometimes VirtualAlloc/VirtualFree).
+40. **malware**: The entropy threshold (~7.5) used to call a section compressed or encrypted.
+41. **malware**: BitBlt/GetDC as a screen-capture indicator: acceptable, but it is also common in benign GUI code.
+42. **malware**: Whether CompTIA expects memory capture before or after network isolation when the threat is active. The repo's rule table (IR-3 note, CISA guidance) puts non-destructive isolation first.
+43. **phishing**: Authentication-Results comment wording: Microsoft 365 writes `spf=pass (sender IP is x.x.x.x)`; check whether `dmarc=fail (p=quarantine)` matches any real MTA, or use `action=quarantine` (Microsoft) or `(p=QUARANTINE sp=… dis=…)` (Google).
+44. **phishing**: NIST SP 800-61r2 §3.3.4: eradication includes "disabling breached user accounts" (used to order the password reset after containment).
+45. **phishing**: MOTW: confirm the Nov 2022 Windows update stopped ISO/IMG contents from losing Mark-of-the-Web.
+46. **phishing**: Excel macro auto-run names: Workbook_Open (ThisWorkbook) and Auto_Open.
+47. **phishing**: RFC 7489 relaxed alignment uses the organizational domain (the Public Suffix List). The templates approximate it with the last two labels, which is correct for `.example`, `.test`, `.invalid` and `example.com`.
+48. **webapp**: OWASP Top 10 2021 CWE mappings: CWE-352 (CSRF) and CWE-22 (path traversal) in A01; CWE-614 and CWE-1004 (cookie flags) in A05; CWE-1021 in A04.
+49. **webapp**: sqlmap's default User-Agent string (the exhibit shows `sqlmap/1.7.2`; the real default may include ` (https://sqlmap.org)`). Consider showing the full form.
+50. **webapp**: Typical CVSS v3.1 base scores used for each finding class (no vectors are shown, so this is realism only).
+
+## Earlier source-check notes (2 December 2026, not re-verified in this audit)
+
+An earlier session recorded the checks below. This audit (3 December 2026) could not browse and did not repeat them; where they conflict with CS0-003 material (ATT&CK v20 naming) the content was neutralized instead of relying on them. Treat every "Confirmed" here as a claim to re-check, not as verification.
 
 | Area | Source | Result |
 |---|---|---|
