@@ -166,11 +166,14 @@ function PbqApp() {
           </div>
         </div>
       )}
+      {lab.storageWarning && (
+        <p role="status" className="mb-3 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">This browser is not letting the page save (private mode, blocked or full storage). PBQs still work, but drafts and results are not kept after this tab closes.</p>
+      )}
       {body}
       {showSettings && <SettingsDialog settings={settings} set={setSettings} onClose={() => setShowSettings(false)} />}
       {leave && (
         <ConfirmDialog title="Leave this exam?" confirmLabel="Leave" cancelLabel="Stay" onConfirm={confirmLeave} onCancel={() => setLeave(null)}>
-          Your answers are saved on this device and you can resume from PBQ home within 24 hours.
+          {lab.storageWarning ? 'This browser is not letting the page save, so leaving now loses your answers.' : 'Your answers are saved on this device and you can resume from PBQ home within 24 hours.'}
         </ConfirmDialog>
       )}
       {run && <p className="mt-6 text-xs text-faint">{DISCLAIMER}</p>}

@@ -1,12 +1,14 @@
 /**
- * Vulnerability 1: triage scanner findings with asset context. Ranking is computed by the VM rule table
- * (rules/vuln.ts), CVSS by the v3.1 calculator, false positives come from a credentialed re-check.
+ * Vulnerability 1: triage scanner findings with asset context. The ranking policy varies by seed (exposure-first,
+ * criticality-first or known-exploited-first) and is stated in Exhibit C; ranking is computed by the policy table in
+ * rules/vuln.ts, CVSS by the v3.1 calculator, false positives come from a credentialed re-check. A local-only finding
+ * never outranks a remote finding with a higher base score unless it is itself exploited in the wild.
  */
 import { DIFFICULTY } from '../../difficulty';
 import { baseScore, parseVector, vectorString, type CvssVector } from '../../engines/cvss';
 import { distinct } from '../../engines/pools';
 import { cells } from '../../engines/log';
-import { classifyInterim, interimVerdict, priorityScore, type Criticality, type Exposure, type FindingRisk, type InterimAction } from '../../rules/vuln';
+import { RANK_POLICIES, classifyInterim, interimVerdict, priorityScore, type Criticality, type Exposure, type FindingRisk, type InterimAction, type RankPolicy } from '../../rules/vuln';
 import type { Streams } from '../../rng';
 import { joinList, table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
@@ -38,20 +40,43 @@ const ROLES: readonly (readonly [string, string, readonly Exposure[]])[] = [
 ];
 const EXPOSURE_TEXT: Record<Exposure, string> = { internet: 'Internet-facing', internal: 'Internal only', isolated: 'Isolated lab' };
 const CRIT_TEXT: Record<Criticality, string> = { critical: 'Critical', high: 'High', low: 'Low' };
-/** The ranking policy (VM-1..VM-5), stated in the prompts so the key never rests on an unstated assumption. */
-const POLICY = 'Team policy: false positives are not remediated; rank exploited-in-the-wild findings on internet-facing hosts first, then by exposure (internet-facing, internal, isolated), then exploited in the wild, then asset criticality, then CVSS base score.';
+/** The ranking policy is stated in Exhibit C, so the key never rests on an unstated assumption. */
+const POLICY = 'Apply the remediation policy in Exhibit C.';
+const POLICY_REASON: Record<RankPolicy, string> = {
+  exposure: 'Under the stated policy, exposure comes first: an internet-facing finding outranks any internal or isolated one, whatever the base score.',
+  criticality: 'Under the stated policy, asset criticality comes first: a finding on a Critical asset outranks findings on High or Low assets, whatever the base score.',
+  kev: 'Under the stated policy, known exploitation comes first: a finding exploited in the wild outranks any that is not, whatever the base score.',
+};
+const POLICY_HEAD: Record<RankPolicy, string> = { exposure: 'Rank by exposure', criticality: 'Rank by asset criticality', kev: 'Rank by known exploitation' };
 const PLAN = { patch: 'Remediate now (patch or fix the configuration)', comp: 'Compensating control until it can be fixed', fp: 'False positive: document and suppress' };
+/**
+ * Rankings a senior analyst would reject whatever the stated policy, so no draw may produce them: a local-only (AV:L)
+ * finding not exploited in the wild above a remote finding with a higher base score; an isolated-lab finding above an
+ * internet-facing one with a higher score; a low-severity finding (below 4.0) above a critical one (9.0 or more).
+ */
+interface RankItem { id: string; av: string; exploited: boolean; exposure: Exposure; score: number }
+function rankingConflict(sorted: readonly RankItem[]): string | undefined {
+  for (let i = 0; i < sorted.length; i++) for (const y of sorted.slice(i + 1)) {
+    const x = sorted[i];
+    if (x.av === 'L' && !x.exploited && y.av === 'N' && y.score > x.score) return `${x.id} (local only) outranks ${y.id} (remote, higher score)`;
+    if (x.exposure === 'isolated' && y.exposure === 'internet' && y.score > x.score) return `${x.id} (isolated lab) outranks ${y.id} (internet-facing, higher score)`;
+    if (x.score < 4 && y.score >= 9) return `${x.id} (low severity) outranks ${y.id} (critical score)`;
+  }
+  return undefined;
+}
 const detection = (k: Kind) => (k.banner ? 'Version banner' : k.det ?? 'Remote check');
 
 interface Finding { id: string; host: string; kind: Kind; vector: CvssVector; score: number; exploited: boolean; exposure: Exposure; criticality: Criticality; role: string; fp: boolean; checked: boolean; freeze: boolean; source: 'Nessus' | 'OpenVAS' }
-interface Facts { findings: Finding[]; org: string; hidden: string; level: Level }
+interface Facts { findings: Finding[]; org: string; hidden: string; policy: RankPolicy; level: Level }
 
 const risk = (f: Finding): FindingRisk => ({ cvss: f.score, exploited: f.exploited, exposure: f.exposure, criticality: f.criticality, falsePositive: f.fp });
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
+  const policy = f.pick<RankPolicy>(['exposure', 'criticality', 'kev']);
   for (let attempt = 0; ; attempt++) {
+    if (attempt > 2000) throw new Error('vuln-triage: no valid draw');
     const n = 4 + level;
     const nonBanner = f.sample(KINDS.filter((x) => !x.banner), n - 3);
     const banners = f.sample(KINDS.filter((x) => x.banner), 3);
@@ -71,9 +96,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
       };
     });
     const real = findings.filter((x) => !x.fp);
-    const scores = real.map((x) => priorityScore(risk(x)));
+    const scores = real.map((x) => priorityScore(risk(x), policy));
     const unique = new Set(scores).size === scores.length;
-    const sorted = [...real].sort((a, b) => priorityScore(risk(b)) - priorityScore(risk(a)));
+    const sorted = [...real].sort((a, b) => priorityScore(risk(b), policy) - priorityScore(risk(a), policy));
+    if (rankingConflict(sorted.map((x) => ({ id: x.id, av: x.vector.AV, exploited: x.exploited, exposure: x.exposure, score: x.score })))) continue;
     // One finding (not the top) is in a change freeze; the top must be patchable now so "first" is unambiguous.
     if (unique && sorted.length >= 4 && (attempt > 30 || sorted[0].score < Math.max(...real.map((x) => x.score)) || level === 1)) {
       sorted[0].freeze = false;
@@ -81,7 +107,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
       freezeCand.freeze = true;
       // The hidden-score finding: a real finding that is not the top.
       const hidden = sorted[f.int(1, sorted.length - 1)].id;
-      return { findings, org: core?.org ?? f.pick(['Calder Freight', 'Brightwater Credit Union', 'Northwind Health', 'Arcadia Software']), hidden, level };
+      return { findings, org: core?.org ?? f.pick(['Calder Freight', 'Brightwater Credit Union', 'Northwind Health', 'Arcadia Software']), hidden, policy, level };
     }
   }
 }
@@ -102,14 +128,25 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const hostsSorted = [...fa.findings].sort((a, b) => (a.host < b.host ? -1 : 1));
   const B = { id: 'B', kind: 'table' as const, title: 'Asset inventory', source: 'CMDB export', lines: table(['Host', 'Role', 'Exposure', 'Criticality', 'Patch window'], hostsSorted.map((x) => [x.host, x.role, EXPOSURE_TEXT[x.exposure], CRIT_TEXT[x.criticality], x.freeze ? 'Change freeze (2 weeks)' : 'Available now'])) };
   const checked = fa.findings.filter((x) => x.checked);
-  const C = { id: 'C', kind: 'report' as const, title: 'Credentialed re-check of banner-based findings', source: 'Authenticated scan', lines: [
+  const pol = RANK_POLICIES[fa.policy];
+  const policyLines = [
+    '1. False positives (a credentialed check shows the fix) are not remediated: document and suppress them.',
+    ...pol.lines.map((l, i) => `${i + 2}. ${l}`),
+    '5. Then the CVSS base score, highest first.',
+  ];
+  const C = { id: 'C', kind: 'report' as const, title: 'Credentialed re-check of banner-based findings, and the remediation policy', source: 'Authenticated scan; vulnerability management standard', lines: [
     `Authenticated scan of ${checked.length} hosts; package versions read locally.`,
     ...checked.map((x) => `${x.id} ${x.host}: ${x.fp ? 'installed package includes the vendor backported fix. Result: NOT VULNERABLE' : 'installed version is affected and unpatched. Result: VULNERABLE'}`),
+    '',
+    'Remediation priority policy (vulnerability management standard):',
+    ...policyLines,
   ] };
+  /** Line numbers of policy rules 1..5 in Exhibit C. */
+  const pLine = (n: number) => checked.length + 3 + n;
   const aLine = (id: string) => fa.findings.findIndex((x) => x.id === id) + 3;
   const bLine = (id: string) => hostsSorted.findIndex((x) => x.id === id) + 3;
   const cLine = (id: string) => checked.findIndex((x) => x.id === id) + 2;
-  const real = fa.findings.filter((x) => !x.fp).sort((a, b) => priorityScore(risk(b)) - priorityScore(risk(a)));
+  const real = fa.findings.filter((x) => !x.fp).sort((a, b) => priorityScore(risk(b), fa.policy) - priorityScore(risk(a), fa.policy));
   const top = real[0];
   const label = (x: Finding) => `${x.id} ${x.kind.title.replace(/ \(version banner\)$/, '')} on ${x.host}`;
   const tag = { topic: 'vuln' as const };
@@ -120,22 +157,22 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const fpX = fa.findings.find((x) => x.fp)!;
   const highestCvss = real.slice(1).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))[0];
   const pool = [top, highestCvss, ...real.slice(1).filter((x) => x !== highestCvss)].slice(0, 3);
-  const firstOpts: Opt[] = [...pool.map((x, i) => ({ id: `first-${x.id}`, text: label(x), why: i === 0 ? `Correct (VM-2 to VM-5): ${why(x)}.` : `${why(x)}; it ranks below ${top.id} under the priority rules.` })),
+  const firstOpts: Opt[] = [...pool.map((x, i) => ({ id: `first-${x.id}`, text: label(x), why: i === 0 ? `Correct (the policy in Exhibit C): ${why(x)}.` : `${why(x)}; it ranks below ${top.id} under the priority rules.` })),
     { id: `first-${fpX.id}`, text: label(fpX), why: `${fpX.id} is a false positive: the credentialed re-check in Exhibit C shows the backported fix (VM-1).` }];
-  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: `${POLICY} Using Exhibits A, B and C, which finding should be remediated first?`, options: firstOpts, correct: `first-${top.id}`, rules: ['VM-1', 'VM-2', 'VM-3', 'VM-4', 'VM-5'],
-    reason: `${why(top)}. Under the stated policy, exploitation in the wild on an internet-facing asset, then exposure, known exploitation and criticality, outrank a higher base score on a less exposed system.`,
-    takeaway: 'Priority = severity + exploitability + exposure + asset criticality, not CVSS alone.',
-    hints: ['Look up each finding’s host in Exhibit B.', 'Known exploitation on an internet-facing asset comes before raw score.'],
-    evidence: [ev('A', [aLine(top.id)]), ev('B', [bLine(top.id)])], plausible: highestCvss.score > top.score ? [`first-${highestCvss.id}`] : undefined }, o));
+  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: `${POLICY} Using Exhibits A, B and C, which finding should be remediated first?`, options: firstOpts, correct: `first-${top.id}`, rules: ['VM-1'],
+    reason: `${why(top)}. ${POLICY_REASON[fa.policy]} The base score only breaks ties at the end.`,
+    takeaway: 'Priority = severity + exploitability + exposure + asset criticality, in the order your policy states, not CVSS alone.',
+    hints: ['Look up each finding’s host in Exhibit B.', `The policy in Exhibit C ranks by ${pol.lead} first.`],
+    evidence: [ev('A', [aLine(top.id)]), ev('B', [bLine(top.id)]), ev('C', [pLine(2)])], plausible: highestCvss.score > top.score ? [`first-${highestCvss.id}`] : undefined }, o));
 
   // 2. rank four real findings
   const rankSet = real.slice(0, 4);
-  tasks.push(ordering({ ...tag, id: 'rank', exhibitRefs: ['A', 'B'], concept: 'risk-prioritization', prompt: `${POLICY} Put these findings in remediation order, highest priority first.`,
-    items: rankSet.map((x, i) => ({ id: `rk-${x.id}`, text: label(x), why: `Position ${i + 1}: ${why(x)}.` })), correctOrder: rankSet.map((x) => `rk-${x.id}`), rules: ['VM-2', 'VM-3', 'VM-4', 'VM-5'],
-    reason: `Apply the rules in order: exploited and internet-facing first, then exposure, then known exploitation, then asset criticality, then CVSS. That gives ${joinList(rankSet.map((x) => x.id))}.`,
+  tasks.push(ordering({ ...tag, id: 'rank', exhibitRefs: ['A', 'B', 'C'], concept: 'risk-prioritization', prompt: `${POLICY} Put these findings in remediation order, highest priority first.`,
+    items: rankSet.map((x, i) => ({ id: `rk-${x.id}`, text: label(x), why: `Position ${i + 1}: ${why(x)}.` })), correctOrder: rankSet.map((x) => `rk-${x.id}`),
+    reason: `Apply the policy’s rules in order: ${pol.lines.map((l) => l.replace(/\.$/, '').toLowerCase()).join('; ')}; then the CVSS base score. That gives ${joinList(rankSet.map((x) => x.id))}.`,
     takeaway: 'Rank with an explicit, repeatable rule order so the list is defensible.',
-    hints: ['Start with anything exploited in the wild on an internet-facing host.', 'Break ties with exposure, then known exploitation, then criticality, then score.'],
-    evidence: [ev('A', rankSet.map((x) => aLine(x.id))), ev('B', rankSet.map((x) => bLine(x.id)))] }, o));
+    hints: [`Start with the policy’s first ranking rule in Exhibit C: ${pol.lead}.`, 'Break ties with the next rules in order, and the score last.'],
+    evidence: [ev('A', rankSet.map((x) => aLine(x.id))), ev('B', rankSet.map((x) => bLine(x.id))), ev('C', [2, 3, 4, 5].map(pLine))] }, o));
 
   // 3. false positives
   const fps = fa.findings.filter((x) => x.fp);
@@ -204,23 +241,26 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const ph = r.phrase;
   return {
     templateId: 'vuln-triage', title: ph.pick(['Scanner findings triage', 'Remediation priority review', 'Vulnerability queue for this week', 'Disputed scan results']),
-    intro: ph.pick(INTROS), context: ph.pick(CONTEXTS).replace('%ORG%', fa.org), variant: level === 3 ? 'mixed-scanners' : fa.findings.some((x) => x.exploited && x.exposure === 'internet') ? 'kev-exposed' : 'no-kev',
+    intro: ph.pick(INTROS), context: ph.pick(CONTEXTS).replace('%ORG%', fa.org), variant: `${fa.policy}-first${level === 3 ? '-mixed' : ''}`,
     artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: 'Read Exhibit C first: it removes the false positives before you rank anything.', evidenceRefs: [ev('C', fps.map((x) => cLine(x.id)))] },
       { text: `Join each remaining finding to its host in Exhibit B for exposure and criticality. Top priority: ${why(top)}.`, evidenceRefs: [ev('B', [bLine(top.id)])] },
-      { text: 'Apply the rule order: exploited and internet-facing, then exposure, then known exploitation, then criticality, then CVSS.', evidenceRefs: [ev('A', rankSet.map((x) => aLine(x.id)))] },
+      { text: `Apply the policy in Exhibit C: ${pol.lead} first, then the next rules, then CVSS.`, evidenceRefs: [ev('C', [2, 3, 4, 5].map(pLine))] },
       { text: `Candidates often pick the highest CVSS first (${highestCvss.id}, ${highestCvss.score.toFixed(1)}) and lose the ranking points.` },
       { text: `${frozen.host} is frozen: compensate and track rather than wait or rescore.`, evidenceRefs: [ev('B', [bLine(frozen.id)])] },
     ],
     meta: { falsePositives: fps.length, mixedFormat: level === 3 },
-    fingerprint: ['vuln-triage', ...fa.findings.slice(0, 3).map((x) => x.host), top.kind.title],
+    fingerprint: ['vuln-triage', fa.policy, ...fa.findings.slice(0, 3).map((x) => x.host), top.kind.title],
   };
 }
 
 function solve(seg: SolverView): SolverResult {
   const problems: string[] = [];
   const [A, B, C] = seg.artifacts;
+  const cText = C.lines.join('\n');
+  const policy = (Object.keys(POLICY_HEAD) as RankPolicy[]).find((p) => cText.includes(POLICY_HEAD[p]));
+  if (!policy) problems.push('no ranking policy in Exhibit C');
   const aHead = cells(A.lines[0]);
   const col = (name: string) => aHead.findIndex((h) => h.startsWith(name));
   const rows = A.lines.slice(2).map(cells);
@@ -232,7 +272,11 @@ function solve(seg: SolverView): SolverResult {
     return { id: c[0], host: c[1], score: baseScore(vec), shown: c[col('Score')], exploited: c[col('Exploited')] === 'Yes', ...h, fp: notVuln.has(c[0]) };
   });
   for (const x of f) if (x.shown !== '?' && Number(x.shown) !== x.score) problems.push(`${x.id} shown score ${x.shown} != ${x.score}`);
-  const real = f.filter((x) => !x.fp).sort((a, b) => priorityScore({ cvss: b.score, exploited: b.exploited, exposure: b.exposure, criticality: b.criticality, falsePositive: false }) - priorityScore({ cvss: a.score, exploited: a.exploited, exposure: a.exposure, criticality: a.criticality, falsePositive: false }));
+  const ps = (x: (typeof f)[number]) => priorityScore({ cvss: x.score, exploited: x.exploited, exposure: x.exposure, criticality: x.criticality, falsePositive: false }, policy ?? 'exposure');
+  const real = f.filter((x) => !x.fp).sort((a, b) => ps(b) - ps(a));
+  const av = new Map(rows.map((c) => [c[0], parseVector(c[col('CVSS')])!.AV]));
+  const conflict = rankingConflict(real.map((x) => ({ id: x.id, av: av.get(x.id)!, exploited: x.exploited, exposure: x.exposure, score: x.score })));
+  if (conflict) problems.push(`ranking: ${conflict}`);
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const optFor = (taskId: string, fid: string) => t(taskId)?.options.find((o) => o.text.startsWith(`${fid} `))?.id;
@@ -271,8 +315,8 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const triage: PbqTemplate<Facts> = {
-  id: 'vuln-triage', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
+  id: 'vuln-triage', version: 5, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
   concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'],
-  variants: ['kev-exposed', 'no-kev', 'mixed-scanners'], provides: ['vuln-host'], accepts: [],
+  variants: ['exposure-first', 'criticality-first', 'kev-first', 'exposure-first-mixed', 'criticality-first-mixed', 'kev-first-mixed'], provides: ['vuln-host'], accepts: [],
   drawFacts, build, solve,
 };

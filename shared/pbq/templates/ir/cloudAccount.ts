@@ -24,7 +24,10 @@ export function km(a: string, b: string): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 const HOMES = ['London, GB', 'Chicago, US', 'Toronto, CA', 'Madrid, ES'];
-const FAR = ['Sydney, AU', 'Singapore, SG', 'Sao Paulo, BR', 'Lagos, NG', 'Mumbai, IN'];
+/** Cities used only in unexplained distractor alerts: never a home, egress, travel or attacker location. */
+const PHANTOM_CITY: Record<'vpn' | 'proxy' | 'travel', string> = { vpn: 'Nairobi, KE', proxy: 'Lima, PE', travel: 'Jakarta, ID' };
+// Not Singapore: Exhibit C always lists the cloud proxy egress there (second audit E-2).
+const FAR = ['Sydney, AU', 'Sao Paulo, BR', 'Lagos, NG', 'Mumbai, IN'];
 
 type Decoy = 'vpn' | 'proxy' | 'travel';
 type Persist = 'rule' | 'mfa' | 'key' | 'oauth';
@@ -148,7 +151,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dText[d], why: `Correct: ${d === 'vpn' ? 'the address is the corporate VPN egress' : d === 'proxy' ? 'the address is the cloud security proxy egress' : 'the user is on approved travel and the home sign-in is the desktop sync client'} (Exhibit C).` })),
       { id: 'b-victim', text: `${victim}: sign-in from ${fa.far}`, why: 'Nothing in Exhibit C explains this address or location.' },
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dText[d], why: `Exhibit A has no such sign-in for ${dText[d].split(":")[0]}, so this alert never fired and there is nothing to explain.` })),
+      // Unused decoy users get an alert that nothing explains (second audit E: the old "Tokyo and home office" text was
+      // explained by Exhibit C's travel note, so it was wrong only because the alert never fired: a technicality).
+      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: `${fa.users[dUser[d]]}: sign-in from ${PHANTOM_CITY[d]}`, why: `Nothing in Exhibit C explains ${PHANTOM_CITY[d]} for ${fa.users[dUser[d]]}, and Exhibit A shows no such sign-in.` })),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'VPN and proxy egress points move a user’s apparent location, and sync clients keep signing in from home while the user travels. Documented egress and travel explain those alerts.',
     takeaway: 'Check egress points and travel before calling impossible travel.',
@@ -231,8 +236,8 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 7, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 8, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
-  variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
+  variants: ['far-sydney', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,
 };

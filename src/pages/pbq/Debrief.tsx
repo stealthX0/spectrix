@@ -71,6 +71,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
         <p className="text-3xl font-semibold">{pctText(total)}</p>
         <p className="text-sm text-muted">Practice score{run.items.some((i) => i.isReplay) ? ' (replay: not counted in your scoreboard)' : ''}. This does not predict a real exam result.</p>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{breakdown.map(([k, v]) => <li key={k}>{k}: <b>{pctText(v.p ? v.e / v.p : 0)}</b></li>)}</ul>
+        {res.saveFailed && <p className="mt-2 text-sm text-amber">This browser did not let the page save this attempt, so it is not in your history or scoreboard.</p>}
         {res.trimmed && <p className="mt-2 text-sm text-amber">Storage was full, so your oldest attempts were removed to save this one.</p>}
         {suggestion && <SuggestionBox s={suggestion} onTry={(l) => onAction('next', l)} />}
         {(buckets.confidentWrong.length > 0 || buckets.unsureRight.length > 0) && (

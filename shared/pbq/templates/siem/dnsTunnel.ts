@@ -95,6 +95,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     if (d === 'rep') return `${h.ip} sends long hashed names, but only to the documented reputation service ${fa.rep}.`;
     if (d === 'tele') return `${h.ip}’s hashed subdomains go to the approved telemetry domain.`;
     if (d === 'probe') return `${h.ip}’s random names are the browser start-up check: three quick NXDOMAIN lookups.`;
+    if (!Qs.some((q) => q.ip === h.ip)) return `${h.ip} has no queries at all in Exhibit A.`;
     return `${h.ip} makes no lookups with long encoded labels; its queries are ordinary short web names.`;
   };
   tasks.push(single({ ...tag, id: 'host', exhibitRefs: ['A', 'B'], concept: 'dns-tunneling', prompt: 'Which host is most likely tunneling data over DNS?',
@@ -278,7 +279,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 5, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  id: 'siem-dns', version: 6, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
   concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,

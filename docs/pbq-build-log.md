@@ -574,3 +574,198 @@ release and the training-as-operational convention are the least certain), the 1
 FIRST (CVSS 3.1, TLP 2.0), Microsoft event documentation, RFCs or tool documentation. No browsing was available. Every
 factual claim in the templates is as reliable as the memory of whoever wrote it and of this reviewer; the human review
 packet lists where to look first.
+
+## Second audit (with browser access) (3 December 2026)
+
+Brief: `docs/pbq-audit2-spec.md` (verbatim). The first copy was cut off mid-sentence in Phase D2 because the prompt
+arrived truncated; the user then sent the complete prompt, and the file was completed from it once (the only edit). Role: independent reviewer with web and browser access. Progress files: `docs/pbq-sources.md` (verification
+ledger, one row per checked claim) and `docs/pbq-ui-verification.md` (real-browser checks).
+
+**Git.** The brief names branch `feature/pbq-lab`; CLAUDE.md says push to main; the cloud harness names
+`claude/amazing-mccarthy-0kj25j` and requires pushing there. Same resolution as the two earlier audits: work and push on
+the harness branch only (the container is ephemeral), open a PR, never push to main.
+
+**Baseline.** Node v22.23.5, `npm ci` OK. `npm run build` OK (topic chunks 16.2-21.7 KB gzip, PbqPage 66.1 KB gzip).
+`npm test`: 2659 tests, 2655 pass, 0 fail, 4 todo (107 s). Nothing to fix before auditing.
+
+**Web access.** Outbound HTTPS works from the container (attack.mitre.org, first.org, learn.microsoft.com,
+rfc-editor.org, nmap.org, csrc.nist.gov, comptia.org all answered 200). Pages were fetched with `curl` and read as text;
+nothing was logged into, downloaded and run, or copied at length.
+
+**Blocked or refused hosts.** Not reachable through the environment's network allowlist: sans.org, httpd.apache.org,
+nginx.org, apps.dtic.mil, netfilter.org, tcpdump.org, man7.org, wireshark.org. Reachable but refusing automated requests
+(HTTP 403 from the site): cisa.gov, nvd.nist.gov. No workaround was used (no user-agent spoofing, no mirrors); items
+that depend on them are "unverified (source unavailable)" unless another primary source settled them.
+
+### Changes (second audit)
+
+| # | Template / file | Problem | Severity | Fix | Ledger |
+|---|---|---|---|---|---|
+| S1 | constants/attack.ts, quickRef.ts | Tactic table and quick reference showed TA0005 as Defense Evasion with no TA0112 and called T1685.005 "unverified"; ATT&CK v20.1 confirms the earlier pass's names (the first audit had reverted them). No task offers these, so no key changed. | medium (misleading reference content) | v20.1 names, TA0112 added, note on the CS0-003-era name | A-1..A-4 |
+| S2 | ir-p0 6→7, rules/ir.ts, order-of-volatility card | Third volatility tier said "Temporary files and swap"; RFC 3227 says temporary file systems and names no swap | low (wording of an ordered item; the order did not change) | RFC wording; golden regenerated | A-5 |
+| S3 | ir-lifecycle card | Card did not say Rev. 2 is withdrawn | low | "NIST withdrew Rev. 2 in April 2025" | A-9 |
+| U1 | src/pages/pbq/Questions.tsx (DiagramView) | Hotspot boxes 67x29 px at 412 px wide (below 44 px) | medium (UI defect) | SVG min width 560 px inside its own scroll box; boxes 107x46 px | browser measurement, docs/pbq-ui-verification.md |
+| U2 | ui.tsx, ExhibitViewer.tsx, SettingsDialog.tsx, RunView.tsx | "?" button 35 px wide; axe label-content-name-mismatch on A−/A+/← Prev | low | `min-w-11` on Btn; names contain the visible label | axe-core 4.14.1 |
+| U3 | useLab.ts, PbqPage.tsx, Debrief.tsx | Storage refused: drafts and attempts silently lost; Leave dialog promised they were saved | medium (UI defect that misleads) | Visible role=status notice, honest Leave text, debrief says the attempt was not saved | browser check with throwing localStorage |
+
+**Phase C tooling (exact).** Playwright 1.63.0 (preinstalled) with its bundled headless Chromium at /opt/pw-browsers;
+axe-core 4.14.1 installed in the session scratchpad (not in package.json or the lockfile); Python Pillow 13.0.0 to shrink
+screenshots. The built `dist/` was served from inside each test process on 127.0.0.1 with a random port and closed at
+the end of each run, so no preview server or other background process was left. Results: `docs/pbq-ui-verification.md`
+(111 checks, 0 open failures after fixes U1–U3; zero external requests; no console errors).
+
+**Phase E changes (second audit).**
+
+| # | Template / file | Problem | Severity | Fix | Ledger / test |
+|---|---|---|---|---|---|
+| E-1 | ir-cloud 7→8 (benign task) | An unkeyed option "user: Tokyo and home office within an hour" was explained by Exhibit C's approved-travel note and was wrong only because that alert never fired: a technicality that makes two answer sets defensible | high (key defensible only on a technicality) | Unused decoy users now get an alert from a city nothing documents (Nairobi, Lima, Jakarta), wrong on both counts | tests/pbq-audit2.test.ts |
+| E-2 | ir-cloud 7→8 (attacker city) | The attacker's far city could be Singapore, which Exhibit C always lists as the proxy egress location, so "nothing in Exhibit C explains this location" was false and the location (not just the IP) matched a benign explanation | medium (misleading explanation, avoidable ambiguity) | Singapore removed from the attacker cities; variant far-singapore retired | tests/pbq-audit2.test.ts |
+| E-3 | recon-nmap 5→6 (db task) | The explanation for a web-server distractor listed its first three ports and hid its open 5432/postgresql, the one fact that makes the option tempting | medium (misleading explanation; key unchanged) | Explanation names the database port and why the SQL Server host is still the database server | tests/pbq-audit2.test.ts |
+| E-4 | fw-segment 5→6 (placement task) | The correct option's explanation said the database tier is "reachable only from the app tier", but Exhibit B also lets Management in on 22/3389 | medium (explanation contradicts exhibit; key unchanged) | Explanation states the database tier accepts only the app tier on TCP 1433 and admin access from Management | tests/pbq-audit2.test.ts (internal consistency) |
+| E-5 | vuln-controls 2→3, rules/controls.ts (gap task) | The keyed "control that would have noticed it sooner" was whichever detective control was drawn, whatever the incident: a web-plugin compromise that changed site files keyed a failed-sign-in SIEM alert, while file integrity monitoring was in Exhibit A but not offered (vuln-controls@2 L3 seed 6006) | high (indefensible key) | Each incident names the activity that went unnoticed; the keyed control comes from that incident's detectors (`GAP_DETECTORS`: VPN → failed-sign-in alert or VPN log review; web → FIM or IDS; ransomware → a new EDR mass-encryption alert); the solver checks the fit | tests/pbq-audit2.test.ts (internal consistency) |
+| E-6 | phish-attach 5→6 (exceptions) | Attachments were keyed as covered by an exception their name did not fit: "Statement_Q3.html" under the travel agency's HTML e-ticket exception, "Budget_Template.zip" under the encrypted claims-archive exception | medium (cross-exhibit inconsistency) | Approved attachments take names that fit their exception (claims archives, e-tickets or boarding passes); names never repeat; the solver requires the fit | tests/pbq-audit2.test.ts (internal consistency) |
+| E-7 | mal-ransom 5→6 (timeline) | Exhibit B showed drive-letter enumeration a minute after renaming had begun; the archive job renamed a file to a different file's name; a "nightly" job ran at 14:51 UTC and the explanation called it nightly | medium (cross-exhibit inconsistency) | Enumeration and bcdedit come before the first rename; archive renames keep the file name; the job "runs every few hours" | tests/pbq-audit2.test.ts (internal consistency) |
+| E-8 | siem-beacon 5→6 (host task) | A host with no sessions in Exhibit A was explained as "only shows irregular CDN downloads" | medium (explanation contradicts exhibit) | Such hosts are explained as having no sessions in Exhibit A | tests/pbq-audit2.test.ts |
+| E-9 | siem-dns 5→6 (host task) | A host with no queries in Exhibit A was explained as making "ordinary short web names" lookups | medium (explanation contradicts exhibit) | Such hosts are explained as having no queries in Exhibit A | tests/pbq-audit2.test.ts |
+| L-E1 | intel-feed 6→7 | "1 days" in indicator ages | low | Singular "1 day" | golden |
+| L-E2 | phish-url 6→7 | Technique name lower-cased to "uRL shortener" | low | Acronyms kept ("URL shortener") | golden |
+| L-E3 | recon-surface 5→6 (source mapping) | "Passive DNS history answer this" (number agreement) | low | Reasons read "Use passive DNS history: …" | golden |
+| L-E4 | web-attacks 4→5 (sources task) | Reason said scanner probes were false positives when no scanner request was in Exhibit A | low | Scanner sentence only when the scanner appears | golden |
+
+Low items seen and left in the backlog: ir-p0 L1 hint 2 and walkthrough step 1 mention "alerts documented as
+approved" when the L1 exhibit has none, and the Patient Zero takeaway mentions normalizing time zones when all times are
+UTC (ir-p0@7 L1 seed 4004). fw-rules overpermissive variant reuses the takeaway "never fix an outage by opening access
+wider" although the scenario is not an outage (fw-rules@4 L1 seed 4004). siem-auth L3 bruteforce-linux: the sshd-exploit distractor reason says "dozens of password failures" where the
+exhibit has eight (siem-auth@5 L3 seed 6006).
+
+### Final report (second audit, 3 December 2026)
+
+**Verified, corrected, removed (by topic and severity).** Ledger `docs/pbq-sources.md` has 74 rows. Results: 62
+verified (including convention-consistent, trimmed or paraphrase notes), 4 corrected, 1 removed, 3 unverified (not in
+official wording), 4 unverified (source unavailable).
+- Threat intelligence / ATT&CK: TA0005 Stealth, TA0112 Defense Impairment and T1685.005 restored to the v20.1 names
+  (S1, medium; A-1..A-3). No key changed.
+- Incident response: RFC 3227 tier wording (S2, low; A-5; ir-p0 6→7); ir-lifecycle card notes Rev. 2 withdrawn (S3,
+  low; A-9); ir-cloud 7→8 benign-alert distractor (E-1, high) and attacker city colliding with the documented proxy
+  egress city (E-2, medium).
+- Recon: recon-nmap 5→6, the database-host distractor explanation (E-3, medium); recon-surface 5→6 wording (L-E3, low).
+- Firewall: fw-segment 5→6, correct-option explanation contradicted Exhibit B (E-4, medium).
+- Vulnerability management: vuln-controls 2→3, detection-gap key unrelated to the incident (E-5, high).
+- Phishing: phish-attach 5→6, exception-covered names (E-6, medium); phish-url 6→7 "uRL" (L-E2, low).
+- Threat intelligence: intel-feed 6→7 "1 days" (L-E1, low).
+- Malware: mal-ransom 5→6, timeline and archive-job consistency (E-7, medium).
+- SIEM: siem-beacon 5→6 and siem-dns 5→6, explanations for hosts absent from Exhibit A (E-8, E-9, medium).
+- Web app: web-attacks 4→5, scanner sentence when no scanner is logged (L-E4, low).
+- Help page (exam facts): "scaled" claim removed and replaced with CompTIA's stated cut-score approach (D-3/D-4, low);
+  the content-checking note was updated.
+- Everything else in B1 verified: CVSS (28 FIRST examples, 10 scope-changed), event IDs, Sysmon, logon types, email RFCs,
+  ports, Nmap formats, OpenSSH, Apache/nginx, iptables/tcpdump, Kill Chain, Diamond Model, TLP 2.0, OWASP CWEs.
+
+**UI defects found and fixed.** U1 hotspot targets (medium), U2 button size and accessible names (low), U3 silent
+storage failure (medium). Each has a regression test.
+
+**Network-request result.** Zero requests to any external origin in every browser flow (C1 to C5). The build makes no
+runtime network calls; no change in this audit added any.
+
+**Accessibility result.** axe-core 4.14.1 (WCAG 2.0/2.1/2.2 A and AA): 0 violations on landing, PBQ (hotspot and exam),
+debrief, debrief with evidence, history, settings and quick reference, at 412 and 1280 px in dark and light. Three
+violations were found before fixes U2. Keyboard-only operation passes for every question type; dialogs trap and restore
+focus; the debrief focuses its heading and announces the score; reduced motion stops all animation. Remaining judgement
+call: 24 px log-line mark buttons.
+
+**Objectives coverage and gaps.** All 13 objectives of domains 1 to 3 are mapped in `docs/pbq-coverage-matrix.md`;
+domain 4 is out of scope by design. The open gaps are unchanged from the first audit (host resource consumption,
+LFI/RFI, cloud posture output, OT scanning, SOAR, honeypots). D3 compares the lab with CompTIA's public PBQ description
+and makes three proposals (not implemented).
+
+**Manual-review coverage.** 103 PBQs in this audit (11 in the first pass, 92 after it), covering every template at
+L1, L2 and L3 with the fixed seeds 4004, 5005 and 6006 (7007 where a fixed seed repeated a variant already seen). The
+list, with template version and level, is in `docs/pbq-audit-coverage.md`. Findings: 2 high (E-1, E-5), 7 medium (E-2 to E-4,
+E-6 to E-9) and 4 low (L-E1 to L-E4), all fixed; 3 low wording items are left in the backlog.
+
+**Mutation catch rates.** Re-run after the Phase E fixes: load-bearing 1999/2006 (99.7%): key, ip, timestamp, name
+and fact 100%; line 98.5%; evidence 98.0%. Raw 3963/5259 (75.4%). The 7 load-bearing misses are the same known cases as in the first audit:
+evidence references moved within an exhibit, where the moved-to line still shows the quoted value. They were not
+re-investigated.
+
+**Template versions changed.** ir-p0 6→7, ir-cloud 7→8, recon-nmap 5→6, fw-segment 5→6, vuln-controls 2→3, phish-attach
+5→6, phish-url 6→7, intel-feed 6→7, mal-ransom 5→6, siem-beacon 5→6, siem-dns 5→6, recon-surface 5→6, web-attacks 4→5.
+Golden snapshots were regenerated for each.
+
+**Tests.** `npm test` after the Phase E fixes: 2675 tests, 2671 pass, 0 fail, 4 todo (`tests/pbq-audit2.test.ts`
+has 8 suites, one per fix that a test can pin). `npm run typecheck` is clean. `npm run
+audit:pbq:deep` (re-run after the Phase E fixes): 137,400 PBQs, 0 finding patterns. `npm run build` succeeds (PbqPage 66.5 KB gzip; topic chunks
+16.2–21.7 KB gzip).
+
+**Still unverified (exact list).** A-8 partly (the smss-child-exits half), B-11 (intelligence levels), B-15 (actor
+capability order), B-16 (dwell-time definition; the exhibit states it), D-7 (help.comptia.org article; not needed).
+B-27 and B-34 were verified after all sites were allowed (see the update below). Not confirmed by official wording (B3): isolation before memory
+capture, training as an operational control, phishing response order, first-match firewall evaluation, plus B-11,
+B-15 and B-16.
+
+**Not verified.** No real screen reader, real phone, notch, Safari or Firefox engine, Windows high-contrast mode or
+200% text zoom. The sudo auth.log line was not checked (B4). Sites blocked by the network allowlist or refusing
+automated access (sans.org, httpd.apache.org, nginx.org, netfilter.org, tcpdump.org, man7.org, wireshark.org,
+debian.org, access.redhat.com, bacula.org, docs.python.org, apps.dtic.mil; cisa.gov and nvd.nist.gov returned 403) were
+not visited by any workaround; project source on raw.githubusercontent.com was used where it settled a format.
+Mixed chains were not part of the manual review. The content-review ledger column was assigned by
+keyword matching and spot-checked, not confirmed row by row. No background processes are left running: each browser
+run served `dist/` from inside its own process and closed it.
+
+### Update after all sites were allowed (3 December 2026)
+
+The previously blocked hosts were reachable. B-34 is verified (IANA lists 9102 as bacula-fd) and so is B-27 (a
+Microsoft Learn article shows SCM event 7036 "entered the stopped state"). A-8 is partly verified: Microsoft's Old New
+Thing confirms the orphaned-parent-PID mechanism, but the "smss child exits" half is only in a Microsoft Tech Community
+article that answers 403 to automated requests, and the SANS Hunt Evil poster sits behind a registration form (not
+used, per the brief). B-46 is also confirmed in the official Apache and nginx docs. cisa.gov, nvd.nist.gov,
+help.comptia.org and techcommunity.microsoft.com still refuse automated requests at the site itself; no workaround was
+used. Ledger now: 64 verified, 1 partly verified, 4 corrected, 1 removed, 3 unverified (not in official wording), 1
+unverified (source unavailable, D-7). No template output changed, so no version bumps.
+
+### Decisions on Phase E review items (3 December 2026)
+
+The reviewer decided the five Phase E judgement calls and the three D3 proposals. Each change below has a suite in
+`tests/pbq-audit2.test.ts`; goldens were regenerated with `npx tsx scripts/pbq-golden.ts --template <id>`.
+
+| Id | Template | Version | Severity | Change |
+|---|---|---|---|---|
+| E-10 | web-remed | 4→5 | high | A SQL injection whose probe drew the WAF block page was keyed as a false positive. It is now keyed "unconfirmed: retest with the scanner allow-listed" (a WAF is a compensating control, not a fix). The WAF row is drawn on about half the seeds, has its own anchored task, is offered but not keyed in the false-positive task, and is excluded from "fix first". |
+| E-11 | vuln-controls | 3→4 | high | The detection-gap task is now "select all that apply" with a defined correct set: every detective control that watches the incident's gap. Incident texts were sharpened so each gap is explicit (VPN: hundreds of failed sign-ins an hour; web: outdated plugin; ransomware: the user's own access over file shares), and options that could also be defended (account lockout for VPN, training for ransomware) are never offered. The solver keys the set independently and flags any excluded control. |
+| E-12 | vuln-triage | 4→5 | medium | Exhibit C states the remediation priority policy, varied across seeds: exposure-first, criticality-first or known-exploited-first (about a third each). Draws where the policy would rank a local-only, non-exploited finding above a higher-scoring remote one, an isolated finding above a higher-scoring internet-facing one, or a score below 4 above a 9+, are rejected, so a local vulnerability never beats a remote CVSS 10.0 without evidence. `priorityScore` takes the policy (`shared/pbq/rules/vuln.ts`); exposure-first keeps the old order. |
+| E-13 | win-service | 6→7 | medium | The signals task asks what sets the rogue service apart from the approved ones. Only distinguishing evidence is keyed (no approved change; installed minutes after an RDP logon); "unsigned" and "outside Program Files/System32" are keyed only when no approved service shares them. Nothing relies on ProgramData being user-writable, which no Microsoft documentation confirmed (ledger E-a). |
+| E-14 | intel-actor | 5→6 | medium | The capability task now orders the incidents shown by five tiers stated in Exhibit C, tagged as a team convention (the objectives do not rank actor types). The categories match CS0-003 1.4 (ledger E-b); APT, supply chain and unintentional insider are a coverage gap. |
+| D3-1 | UI | n/a | low | Whole-PBQ reset: a "Reset PBQ" button in the run bar opens a danger confirmation; it clears answers, confidence and flags, keeps hints, marks and scratch, and does nothing after submit (`reset-all` in `shared/pbq/state.ts`). Test in `tests/pbq-storage.test.ts`. |
+
+Test changed: the E-5 test in `tests/pbq-audit2.test.ts` asserted a single keyed detector. It was rewritten (not
+dropped) for the multi-select design: it finds the ransomware incident by its new text and requires every keyed option to
+watch the incident's gap. The old assertion no longer matched the decided task type.
+
+D3 decisions recorded:
+- Backlog: operate-the-tool tasks, such as filtering or grepping a log in a simulated terminal and answering from the
+  result, or editing one firewall rule row scored by the rule simulator.
+- Principle: never accept two defensible answers. Where a task could be read two ways, use a defined correct set
+  ("select all that apply") or state the governing policy in the exhibit, as E-11 and E-12 do.
+- Implemented: whole-PBQ reset with confirmation (D3-1).
+
+Backlog added with these decisions:
+- Operate-the-tool tasks (filter or grep a log in a simulated terminal; edit a firewall rule row scored by the
+  simulator). Medium, open.
+- Evidence references in web-remed's owasp and interim tasks are not tied to the cited row by any check, so a mutant
+  that moves them to another row of Exhibit A is missed (4 of the 10 load-bearing mutation misses below). Low, open.
+
+Results after these decisions (3 December 2026):
+- Template versions changed: web-remed 4→5, vuln-controls 3→4, vuln-triage 4→5, win-service 6→7, intel-actor 5→6.
+  Golden snapshots regenerated for each; `selfCheck` over seeds 1 to 300 at L1, L2 and L3 reports no problems for any of the five.
+- `npm run typecheck` clean. `npm test`: 2683 tests, 2679 pass, 0 fail, 4 todo (`tests/pbq-audit2.test.ts` now has
+  13 suites, E-10 to E-14 added; the reset test is in `tests/pbq-storage.test.ts`).
+- Mutation (`--seeds 10`): load-bearing 1994/2004 (99.5%), every kind at or above the 95% gate (evidence 96.8%, line
+  98.6%, the rest 100%); raw 3959/5275 (75.1%). Misses rose from 7 to 10, all references moved within one exhibit
+  (vuln-cvss, fw-rules, web-remed); see the backlog item above.
+- `npm run audit:pbq:deep`: 137,400 PBQs, 0 finding patterns.
+- `npm run build` succeeds (PbqPage 66.7 KB gzip).
+- Browser check of the whole-PBQ reset: `docs/pbq-ui-verification.md`.
+- Ledger: B-15 resolved (criteria stated in the exhibit); new rows E-a (ProgramData default ACL, unverified: only a
+  Microsoft Q&A community thread was found, consistent with the claim; no key depends on it) and E-b (CS0-003 1.4 actor
+  categories, verified; APT, supply chain and unintentional insider are a coverage gap).
+

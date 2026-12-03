@@ -1,11 +1,11 @@
 {
  "id": "web-attacks",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "7cb21c45b086a35d32870d1fd8abc070577e66c0b773680539f924116114d3dc",
+   "sha256": "007c059ed95b5f9682a72fb87e1e86527f95a930d2de3f0bd74c1afa6304c168",
    "title": "Attacks against shop.example.com",
    "tasks": [
     "sqli:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "e1b420802c8d654f0dc2cd0163fcc3028a87f17ef42a0352f502757ddec76722",
+   "sha256": "f7c2804d757c1448a722aea874706cac5721cdbf9a62fd9d193ad32879c78069",
    "title": "Attacks against shop.example.com",
    "tasks": [
     "sqli:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "8132b8d13ed11d78fe6a612df25101a2235ab2832f89db6d522decceaae9ac35",
+   "sha256": "93b3697fec5b5dad40a9b351f27b1f4a6e9c4205f81a99b29121084e9e3e266c",
    "title": "Attacks against portal.example.org",
    "tasks": [
     "sqli:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "16907d12e774ccb955027e8598df888a4eeaf7bbfca73f34e1b945008c7032a4",
+   "sha256": "61c30511b65e8215f4467c581a7eaeb994edc72d24dbbb432e972e1491a7d01d",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "1ca69a4fca9ddcaf309c2339125a291f24448d45444c335307223caad31289d5",
+   "sha256": "b1d6b73d0641c3166b32e7bb701c239e207f186f7f5bd5091fb3ddfe65b9c659",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "7f48fb288a800edb1c54bdd3f5feac4856a9fe48a79200686696193ea0e0d23c",
+   "sha256": "38b540185301cfc0c7436d235dbb3c6c4e6960244aeb2b46c1f91428e667a6d1",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "93fd7e797559a496adedc6a5678c3707dbcf6ca8afeb385ded38770771eeef1d",
+   "sha256": "cffdc83073f507fb598ab4214607b3ae170f2b6052676c7b4ebd3c3d0fe725f0",
    "title": "WAF alerts on the storefront",
    "tasks": [
     "sqli:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "d97529a43e6e360db4fff93c05680e22ef297fb3949620abe889f42d1dfc03ce",
+   "sha256": "af9a3de7e59f0b6e5e469afe002fa2ec66f36e047c0bb97bbafbaa8f473dad0f",
    "title": "WAF alerts on the storefront",
    "tasks": [
     "sqli:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "ad96dd2b2c21691fb0b9b3391c711559eb55e43021263ad9722ef3e0723b6ae8",
+   "sha256": "8e97bacbe10cf65c3a939264b2aa8a904aa8056b3c1f24e654dcdf223444fd3a",
    "title": "WAF alerts on the storefront",
    "tasks": [
     "sqli:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "61c2bc0f957c137704585f481bb83e9224aa65fbff80a57f75217228c0028997",
+   "sha256": "4c00fbfcedfeb45494aee8580e5ebd1fac16af0983e5c6e7ef35384bf93b9605",
    "title": "Injection attempts on the web app",
    "tasks": [
     "sqli:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "2fee433d402bac755fbc2b554ed4038d8c54c5a05da01ae5c8ec035d091b0913",
+   "sha256": "3e22fad33f7b8016592ae402b7179b91e7d6b43d4ee958cde48fb390a2940e3c",
    "title": "Injection attempts on the web app",
    "tasks": [
     "sqli:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "e605588c286ae6cbebaec2603da9e75bbec8dbe10462169f7ced2c58267d5875",
+   "sha256": "60487991bb3803b9b7c49911d291714fdf19b194bb4bdf2dba7367281ed913e1",
    "title": "Injection attempts on the web app",
    "tasks": [
     "sqli:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "ad7590ddf0390a338b8f3fd1d6fa31e1c194eecd4de081f01b693e508724359d",
+   "sha256": "71931371969b7954dba5350b40de2d6d8afb38f920761bab5c057e03b9d3dd7d",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "fd5a77ffdfb3711f17571a14da2fdea052bb74eb026f66d78a8317da69e05561",
+   "sha256": "7403f062476be8d3eae0ab10d25c2ba3aa294d876b6b0e1fc9a0b390af1389ba",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "9bd9878fd1b1861472c9e5789be8c900c0dfc0a0b8867fb3bfb9f2c4b18d7789",
+   "sha256": "6ed6dd3f89e1217a989ae15fac25a91d84182303f1ba6a3c6af342ee66ace92b",
    "title": "Suspicious requests in the access log",
    "tasks": [
     "sqli:single",

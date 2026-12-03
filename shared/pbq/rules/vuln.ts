@@ -33,11 +33,37 @@ export interface FindingRisk { cvss: number; exploited: boolean; exposure: Expos
 const EXPO: Record<Exposure, number> = { internet: 2, internal: 1, isolated: 0 };
 const CRIT: Record<Criticality, number> = { critical: 2, high: 1, low: 0 };
 
-/** Lexicographic priority score; higher first. False positives sort last. */
-export function priorityScore(f: FindingRisk): number {
+/**
+ * Ranking policies a PBQ can state (vuln-triage puts the chosen one in an exhibit). Each is a strict rule order over
+ * three criteria, then the CVSS base score. 'exposure' is VM-2..VM-5 (known exploitation on an internet-facing asset is
+ * already first, because exposure leads and exploitation breaks ties inside it).
+ */
+export type RankPolicy = 'exposure' | 'criticality' | 'kev';
+type Criterion = 'exposure' | 'exploited' | 'criticality';
+export const RANK_POLICIES: Record<RankPolicy, { order: readonly Criterion[]; lines: readonly string[]; lead: string }> = {
+  exposure: { order: ['exposure', 'exploited', 'criticality'], lead: 'exposure (internet-facing first)', lines: [
+    'Rank by exposure: internet-facing, then internal only, then isolated lab.',
+    'At the same exposure, findings exploited in the wild come first.',
+    'Then asset criticality: Critical, High, Low.',
+  ] },
+  criticality: { order: ['criticality', 'exploited', 'exposure'], lead: 'asset criticality (Critical first)', lines: [
+    'Rank by asset criticality: Critical, then High, then Low.',
+    'At the same criticality, findings exploited in the wild come first.',
+    'Then exposure: internet-facing, internal only, isolated lab.',
+  ] },
+  kev: { order: ['exploited', 'exposure', 'criticality'], lead: 'known exploitation in the wild', lines: [
+    'Rank by known exploitation: findings exploited in the wild come first.',
+    'Then exposure: internet-facing, internal only, isolated lab.',
+    'Then asset criticality: Critical, High, Low.',
+  ] },
+};
+
+/** Lexicographic priority score under a policy; higher first. False positives sort last. */
+export function priorityScore(f: FindingRisk, policy: RankPolicy = 'exposure'): number {
   if (f.falsePositive) return -1;
-  const kev = f.exploited && f.exposure === 'internet' ? 1 : 0;
-  return kev * 1e8 + EXPO[f.exposure] * 1e6 + (f.exploited ? 1 : 0) * 1e4 + CRIT[f.criticality] * 1e2 + Math.round(f.cvss * 10) / 10;
+  const v: Record<Criterion, number> = { exposure: EXPO[f.exposure], exploited: f.exploited ? 1 : 0, criticality: CRIT[f.criticality] };
+  const [a, b, c] = RANK_POLICIES[policy].order;
+  return v[a] * 1e6 + v[b] * 1e4 + v[c] * 1e2 + Math.round(f.cvss * 10) / 10;
 }
 
 /** Reads an interim-action option's wording as an InterimAction (see classifyAction in rules/ir.ts for the idea). */

@@ -145,7 +145,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(multi({ ...tag, id: 'sources', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', domain: 'Security Operations', prompt: 'Which source addresses should be treated as hostile? Select 2.',
     options: srcs.map((ip) => ({ id: `s-${ip}`, text: ip, why: ip === fa.attacker ? `Correct: ${ip} ran SQL injection with an automated tool and extracted data.` : ip === fa.attacker2 ? `Correct: ${ip} sent XSS and traversal payloads.` : ip === fa.scanner ? `${ip} is the approved internal vulnerability scanner listed in Exhibit B: expected, not hostile.` : ip === fa.users[0] ? `${ip} searched for a product name with an apostrophe; nothing hostile.` : `${ip} only requested normal pages with normal responses.` })),
     correct: [`s-${fa.attacker}`, `s-${fa.attacker2}`],
-    reason: `${fa.attacker} and ${fa.attacker2} sent attack payloads. Scanner probes from an approved, documented source and a customer’s apostrophe are false positives.`,
+    reason: `${fa.attacker} and ${fa.attacker2} sent attack payloads. ${fa.nScanner ? 'Scanner probes from an approved, documented source and a customer’s apostrophe are false positives.' : 'A customer’s apostrophe search is a false positive.'}`,
     takeaway: 'Check known-good sources (approved scanners) before escalating.',
     hints: ['Which addresses sent decoded payloads?', 'Is any source documented in Exhibit B?'],
     evidence: [ev('A', ln((q) => q.ip === fa.attacker || q.ip === fa.attacker2))], plausible: fa.nScanner ? [`s-${fa.scanner}`] : [`s-${fa.users[0]}`] }, o));
@@ -220,7 +220,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const accessLog: PbqTemplate<Facts> = {
-  id: 'web-attacks', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
+  id: 'web-attacks', version: 5, topic: 'webapp', domain: 'Vulnerability Management', name: 'Injection, XSS and traversal in access logs',
   concepts: ['web-status-size', 'sqli', 'traversal', 'xss', 'compensating-control', 'false-positive-triage'],
   variants: ['traversal-success', 'traversal-failed'], provides: ['attacker-ip'], accepts: [],
   drawFacts, build, solve,

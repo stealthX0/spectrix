@@ -93,7 +93,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const placeWhy: Record<string, string> = {
     dmz: fa.role === 'web' ? 'Correct: public services sit in the DMZ, the only zone Exhibit B lets the internet reach.' : `The DMZ is exposed to the internet; ${fa.role === 'app' ? 'an internal API' : 'a data store'} belongs deeper inside.`,
     app: fa.role === 'app' ? 'Correct: Exhibit B lets the DMZ call the app tier on TCP 8443, and the internet cannot reach the app tier.' : fa.role === 'web' ? 'The internet cannot reach the app tier, so a public website there would not work without opening a new path.' : 'The DMZ can reach the app tier, so data placed there loses the layer that separates it from the web servers.',
-    db: fa.role === 'db' ? 'Correct: the database tier is reachable only from the app tier on TCP 1433.' : `The database tier accepts only the app tier on TCP 1433 and admin access from Management; ${fa.role === 'web' ? 'the internet' : 'the web servers'} could not reach it there.`,
+    db: fa.role === 'db' ? 'Correct: the database tier accepts only the app tier on TCP 1433 and admin access from Management, so the data sits behind the app tier.' : `The database tier accepts only the app tier on TCP 1433 and admin access from Management; ${fa.role === 'web' ? 'the internet' : 'the web servers'} could not reach it there.`,
     users: 'Production servers do not belong on the user LAN with staff devices; any compromised PC could reach them.',
     mgmt: 'The management zone is for admin tools such as the jump host, not production services.',
   };
@@ -210,7 +210,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const segmentDesign: PbqTemplate<Facts> = {
-  id: 'fw-segment', version: 5, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
+  id: 'fw-segment', version: 6, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
   concepts: ['segmentation', 'false-positive-triage'],
   variants: ['place-web', 'place-app', 'place-db'], provides: [], accepts: [],
   drawFacts, build, solve,

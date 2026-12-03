@@ -1,11 +1,11 @@
 {
  "id": "siem-beacon",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "38ee1f9f9233483296ab47187df02ea898353a6a52032dbcb44dfa3f4487ffb5",
+   "sha256": "5dbd5ac8a75fca7355cc76d2f69d3205a5342c855c0daa490315b1013c8869c2",
    "title": "Suspected C2 beaconing",
    "tasks": [
     "host:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "7420470b4dec771081b10f54278c437602e19dc6d1206e3c5e5e9624f7fb8df1",
+   "sha256": "1ddefd41f24ba82934555b4d347352e6f8fce8a94285cc392abc3128693f3eb4",
    "title": "Suspected C2 beaconing",
    "tasks": [
     "host:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "1df1f2f914637676be29fa15fe8838d80ee67019274942b0c025056791334af3",
+   "sha256": "85ca5cac9b19746108901787fa26b1554f2eb804626eb63eaa3996f6b1933045",
    "title": "Suspected C2 beaconing",
    "tasks": [
     "host:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "db68d247347b0a26ef55a3bcea17ebb50a6a6839cdfa7f5810f931e29c1afe93",
+   "sha256": "0c11a3be8dd9d932e8f58097dcddc4646c94a59a7a0893520607f43e72015e6d",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "1cfc7476efa7cf2aff8b62c18d837862dea5287a8fd0b9c182a44b57863c760e",
+   "sha256": "43bae34d4126894ef6883e978849bd2ef11e5373487c9944088f573e398ff7b9",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "5d1c062867c59abfca6b337a9e6c88562c20ece352a7c20457a0ccd67635620e",
+   "sha256": "b6d08e72643bf6f8f73e7de6f779ae56547e147e6fbdad1ea4c84ae902ecc0b1",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "3dd67ba535c66a5113db16f715bd3b81a4eebb28c0c7863a9ec30153ae43cab0",
+   "sha256": "57e92bda9acdc8b21ed06df0575a0142020cd484b4d92803b9a976fc335ef204",
    "title": "Periodic outbound connections",
    "tasks": [
     "host:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "6b4fe1a569798968fd0ed42a799c9963e2b8d56b7e036407db576034a683d215",
+   "sha256": "df08b926251fef155d0453f5605085b0e4c8e88d4e9600d2008fbeb2e74fe6c7",
    "title": "Periodic outbound connections",
    "tasks": [
     "host:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "fac407d50a58481ba3d1ddc3dd145ed417c4b1e62c9c6282197be5470697aa78",
+   "sha256": "152b993984096adeb7a447ec43b35c2ff81d0dab2fea9d0d9b51ec0c25cb2980",
    "title": "Periodic outbound connections",
    "tasks": [
     "host:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "8f1a4d29235f9cd01bbe0aa3820a64f8798b57c214087359730c31bde70278ba",
+   "sha256": "24042ea9687d00777061594070689f7cc9432a12982a846a8e4a488c4047e1c0",
    "title": "Flow log anomaly review",
    "tasks": [
     "host:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "ece282ef7b0ac01c556ace6c9dced8b8a0d53793f0f7c0a1433ab342bc422705",
+   "sha256": "9b514bdeb6983c96bc5f2f97183f2925625a06f7774242dc288a4d42de24b55a",
    "title": "Flow log anomaly review",
    "tasks": [
     "host:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "e54803f5999747f0b56a4b2f8f1a09d0e3e6b248265b2b2c6d3aae47ec1cb270",
+   "sha256": "dd7eef505918ae32e9620feee4215255d346ccbb54b6778baaced434c9032a9a",
    "title": "Flow log anomaly review",
    "tasks": [
     "host:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "5d8f204f52b4b3df3736ff416d530ed04c74780159965d24633914e7ea03ebe9",
+   "sha256": "d769d1990f0d618494ddb5361b9ee97702df8908368a17b1bcff3516df88995d",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "b9a6a0ab6898eca29b7823355e8417016a9e6a743ffe7577bfae119c3517c8df",
+   "sha256": "8fc97ebbd61b677042e7039b16b38f12e69f0eb165a37bb8ecc2a940768ba091",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "dcd6acc42b3fdde1b2c20d5bf0d0672dee2829d32b491b1dcb9db8a5cc6efd62",
+   "sha256": "4632dc2a7fa61761124188a2b958ca3b569cd8e17c6662ead8e16229f6a7ee24",
    "title": "Threat hunt: regular check-ins",
    "tasks": [
     "host:single",

@@ -10,7 +10,7 @@ const BTN = {
 
 export function Btn({ kind = 'secondary', className = '', children, ...rest }: { kind?: keyof typeof BTN } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" {...rest} className={`inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${BTN[kind]} ${className}`}>
+    <button type="button" {...rest} className={`inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${BTN[kind]} ${className}`}>
       {children}
     </button>
   );

@@ -1,6 +1,6 @@
 /**
  * Windows 2: service persistence. A service list with paths, start modes and signers, service-install events (4697)
- * and change records. Find the unauthorized service (unsigned binary in a writable folder, no change record), its
+ * and change records. Find the unauthorized service (no change record, installed right after an RDP logon by an account with no approved change), its
  * installer, an unquoted service path weakness, documented look-alikes (false positives) and the eradication order.
  */
 import { DIFFICULTY } from '../../difficulty';
@@ -132,27 +132,37 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'v-unq', text: UNQUOTED.name, why: `${UNQUOTED.name} is a signed vendor agent; its unquoted path is a weakness, not an intrusion.` },
       { id: 'v-base', text: longBase.name, why: `${longBase.name} is signed by ${longBase.signer} and runs from ${/Program Files/.test(longBase.path) ? 'Program Files' : 'System32'}: a standard installed service.` },
     ], correct: 'v-bad',
-    reason: `${bad.name} borrows a Windows-sounding name but runs an unsigned binary from a user-writable folder, and Exhibit B shows ${fa.user} installing it minutes after an RDP logon. No change in Exhibit C covers it.`,
-    takeaway: 'Unsigned binary + writable folder + no change record = suspect service.',
+    reason: `${bad.name} borrows a Windows-sounding name and runs an unsigned binary from ${DIRS[fa.dir]}, but what sets it apart from the approved services is that Exhibit B shows ${fa.user} installing it minutes after an RDP logon and no change in Exhibit C covers it.`,
+    takeaway: 'A new service with no change record, installed by an unexpected account, is the suspect.',
     hints: ['Check each service’s signer and folder.', 'Which recent install has no matching change in Exhibit C?'],
     evidence: [ev('A', aL((s) => s.kind === 'bad')), ev('B', bL((e) => e.kind === 'bad'))], plausible: ['v-decoy'] }, o));
 
+  // Distinguishing evidence only: a signal is keyed when no approved service in Exhibit A shares it. The in-house
+  // decoy is unsigned and runs from D:\Apps; the vendor decoy runs from a ProgramData subfolder. So the signature and
+  // folder signals are keyed only when no approved service shares them; the answer never rests on folder permissions.
   const others = shown.filter((s) => s.kind !== 'bad');
   const autoN = others.filter((s) => s.start === 'Auto').length;
   const sysNames = others.filter((s) => s.acct === 'LocalSystem').map((s) => s.name);
-  tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A', 'B', 'C'], concept: 'persistence', prompt: 'Which observations make that service suspicious? Select 3.',
-    options: [
-      { id: 'g-path', text: 'Its binary sits in a user-writable folder', why: `Correct: service binaries normally sit in folders only administrators can change, such as Program Files or System32; ${DIRS[fa.dir]} lets ordinary users create files.` },
-      { id: 'g-sign', text: 'Its binary is unsigned', why: 'Correct: Windows and vendor service binaries are normally signed; an unsigned one needs a documented reason.' },
-      { id: 'g-chg', text: 'No approved change covers its install', why: 'Correct: every other recent service install has a change record.' },
-      { id: 'g-auto', text: 'It starts automatically', why: `${autoN} other services in Exhibit A also start automatically.` },
-      { id: 'g-sys', text: 'It runs as LocalSystem', why: `Legitimate services in Exhibit A also run as LocalSystem (${sysNames.slice(0, 3).join(', ')}).` },
-      { id: 'g-name', text: 'Its name is a single word', why: 'Service names are often single words; this says nothing.' },
-    ], correct: ['g-path', 'g-sign', 'g-chg'],
-    reason: 'Start mode and account are shared with legitimate services. A writable location or a missing signature can each have an innocent explanation (some vendors install under ProgramData, in-house tools are often unsigned); together, and with no change record, they set it apart.',
-    takeaway: 'Look at location, signature and change records, not start mode.',
-    hints: ['Which properties does it share with Windows services?', 'Which properties does only this service have?'],
-    evidence: [ev('A', aL((s) => s.kind === 'bad'))], plausible: ['g-sys'] }, o));
+  const unsignedOk = others.find((s) => s.signer === '(unsigned)');
+  const pdOk = others.find((s) => !/^"?C:\\(Program Files|Windows\\System32)\\/i.test(s.path));
+  const sigOpts = [
+    { id: 'g-chg', text: 'No approved change covers its install', ok: true, why: 'Correct: every approved service installed this month has a change record in Exhibit C; this one has none.' },
+    { id: 'g-inst', text: 'It was installed minutes after an RDP logon by an account with no approved change', ok: true, why: `Correct: ${fa.user} installed it right after an RDP logon, while every approved install was done by ${fa.admin} under a change.` },
+    unsignedOk
+      ? { id: 'g-sign', text: 'Its binary is unsigned', ok: false, why: `${unsignedOk.name} is unsigned too and is approved, so a missing signature does not set this service apart here.` }
+      : { id: 'g-sign', text: 'Its binary is unsigned', ok: true, why: 'Correct: every other service in Exhibit A is signed; this one is not.' },
+    pdOk
+      ? { id: 'g-path', text: 'Its binary sits outside Program Files and System32', ok: false, why: `${pdOk.name} also runs from outside Program Files and System32 and is approved, so the folder alone does not set this service apart here.` }
+      : { id: 'g-path', text: 'Its binary sits outside Program Files and System32', ok: true, why: `Correct: every other service in Exhibit A runs from Program Files or System32; this one runs from ${DIRS[fa.dir]}.` },
+    { id: 'g-auto', text: 'It starts automatically', ok: false, why: `${autoN} other services in Exhibit A also start automatically.` },
+    { id: 'g-sys', text: 'It runs as LocalSystem', ok: false, why: `Approved services in Exhibit A also run as LocalSystem (${sysNames.slice(0, 3).join(', ')}).` },
+  ];
+  tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A', 'B', 'C'], concept: 'persistence', prompt: `Which observations set ${bad.name} apart from the approved services on ${fa.host}? Select ${sigOpts.filter((x) => x.ok).length}.`,
+    options: sigOpts.map(({ id, text, why }) => ({ id, text, why })), correct: sigOpts.filter((x) => x.ok).map((x) => x.id),
+    reason: `Only evidence that the approved services do not share separates the rogue service from them. Start mode and account are shared${unsignedOk ? `; so is a missing signature (${unsignedOk.name})` : ''}${pdOk ? `; so is a folder outside Program Files (${pdOk.name})` : ''}. The install with no change record, by an account that made no approved change, right after an RDP logon, is what sets it apart.`,
+    takeaway: 'Key on what differs from the approved services: change record, installer, and whatever else only the suspect has.',
+    hints: ['Which properties does it share with the approved services?', 'Which properties does only this service have?'],
+    evidence: [ev('A', aL((s) => s.kind === 'bad')), ev('B', bL((e) => e.kind === 'bad' || e.kind === 'logon'))], plausible: ['g-sys'] }, o));
 
   tasks.push(single({ ...tag, id: 'installer', exhibitRefs: ['B'], concept: 'account-manipulation', prompt: 'Which account installed the unauthorized service, and so must be treated as compromised?',
     options: [
@@ -234,7 +244,13 @@ function solve(seg: SolverView): SolverResult {
   const keys: SolverResult['keys'] = {};
   const t = (id: string) => seg.tasks.find((x) => x.id === id);
   const sv = t('service'); if (sv) keys.service = { ids: [sv.options.find((op) => op.text === bad[0].name)!.id] };
-  const sg = t('signals'); if (sg) keys.signals = { ids: sg.options.filter((op) => /writable|unsigned|No approved change/.test(op.text)).map((op) => op.id) };
+  const sg = t('signals');
+  if (sg) {
+    // A signal counts only if no approved service (one an approved change covers) in Exhibit A shares it.
+    const approved = svcs.filter((s) => s !== bad[0] && changes.includes(` ${s.name} `));
+    const shared = (text: string) => /unsigned/.test(text) ? approved.some((s) => s.signer === '(unsigned)') : /outside Program Files/.test(text) ? approved.some((s) => !/^"?C:\\(Program Files|Windows\\System32)\\/i.test(s.path)) : true;
+    keys.signals = { ids: sg.options.filter((op) => /^(No approved change|It was installed minutes after an RDP logon)/.test(op.text) || ((/unsigned|outside Program Files/.test(op.text)) && !shared(op.text))).map((op) => op.id) };
+  }
   const ins = t('installer'); if (ins) keys.installer = { ids: [ins.options.find((op) => op.text === installer)!.id] };
   const uq = t('unquoted'); if (uq) keys.unquoted = { ids: uq.options.filter((op) => unq.some((s) => s.name === op.text)).map((op) => op.id) };
   const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((op) => svcs.some((s) => s.name === op.text) && changes.includes(` ${op.text} `)).map((op) => op.id) };
@@ -250,7 +266,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 6, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 7, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,

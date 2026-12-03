@@ -15,6 +15,29 @@ import type { Artifact, PublicTask } from '../shared/pbq/types';
 const ATTACKS = [`<script>alert(1)</script>`, `"><img src=x onerror=alert(1)>`, `' OR 1=1 --`, `../../../../etc/passwd`, `<svg onload=alert(1)>`, `javascript:alert(1)`];
 const noop = () => undefined;
 
+describe('hotspot touch targets (second audit, UI fix U1)', () => {
+  it('diagrams keep 44 px boxes on phones: the svg has a 560 px minimum width and no diagram is wider than 700 units', async () => {
+    const { TOPIC_LOADERS } = await import('../shared/pbq/registry');
+    const { selfCheck } = await import('../shared/pbq/guard');
+    const templates = (await TOPIC_LOADERS.firewall()).templates;
+    let seen = 0;
+    for (const t of templates) for (let seed = 1; seed <= 40; seed++) for (const lv of [1, 2, 3] as const) {
+      const { pbq } = selfCheck([t], seed, lv);
+      for (const task of pbq?.tasks ?? []) {
+        if (task.type !== 'hotspot' || !task.diagram) continue;
+        seen++;
+        // 560 px × 56 / width ≥ 44 px requires width ≤ 712 units.
+        assert.ok(task.diagram.width <= 700, `${t.id} diagram ${task.diagram.width} units wide`);
+        if (seen === 1) {
+          const html = renderToStaticMarkup(createElement(QuestionBody, { task: toPublicTask(task), onAnswer: noop, disabled: false }));
+          assert.ok(/<svg[^>]*min-w-\[560px\]/.test(html) && html.includes('overflow-x-auto'), 'svg keeps its minimum width inside a scroll box');
+        }
+      }
+    }
+    assert.ok(seen > 0, 'no hotspot task generated');
+  });
+});
+
 describe('render safety', () => {
   it('exhibit lines with attack strings render as escaped text', () => {
     const art: Artifact = { id: 'A', kind: 'log', title: `Access log <b>x</b>`, lines: ATTACKS.map((a, i) => `203.0.113.${i + 2} - - "GET /search?q=${a} HTTP/1.1" 200 512`) };
@@ -58,5 +81,22 @@ describe('source scans', () => {
       assert.ok(!/dangerouslySetInnerHTML|innerHTML|\beval\s*\(|new Function/.test(src), `${f} injects HTML or evals`);
       for (const m of src.matchAll(/className=\{`([^`]*)`\}/g)) assert.ok(!/[a-z0-9\]]-\$\{|\$\{[^}]*\}-[a-z]/.test(m[1]), `${f}: dynamic class in ${m[1].slice(0, 80)}`);
     }
+  });
+});
+
+describe('button targets and names (second audit, UI fix U2)', () => {
+  it('every PBQ button is at least 44 px in both directions', async () => {
+    const { readFileSync } = await import('node:fs');
+    const ui = readFileSync(new URL('../src/pages/pbq/ui.tsx', import.meta.url), 'utf8');
+    assert.match(ui, /inline-flex min-h-11 min-w-11 /);
+  });
+  it('accessible names contain the visible label (WCAG 2.5.3)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const read = (f: string) => readFileSync(new URL(`../src/pages/pbq/${f}`, import.meta.url), 'utf8');
+    for (const f of ['ExhibitViewer.tsx', 'SettingsDialog.tsx']) {
+      assert.match(read(f), /aria-label="A− smaller text"[^\n]*>A−<\/Btn>/);
+      assert.match(read(f), /aria-label="A\+ larger text"[^\n]*>A\+<\/Btn>/);
+    }
+    assert.match(read('RunView.tsx'), /aria-label="Prev task">←<span className="hidden sm:inline"> Prev</);
   });
 });

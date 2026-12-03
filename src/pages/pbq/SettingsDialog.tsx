@@ -13,8 +13,8 @@ export function SettingsDialog({ settings, set, onClose }: { settings: Settings;
       <div className="space-y-3 text-sm">
         <div className="flex items-center gap-2">
           <span className="mr-auto">Exhibit text size: step {settings.fontStep + 1} of {FONT_STEPS}</span>
-          <Btn aria-label="Smaller text" disabled={settings.fontStep <= 0} onClick={() => set({ fontStep: settings.fontStep - 1 })}>A−</Btn>
-          <Btn aria-label="Larger text" disabled={settings.fontStep >= FONT_STEPS - 1} onClick={() => set({ fontStep: settings.fontStep + 1 })}>A+</Btn>
+          <Btn aria-label="A− smaller text" disabled={settings.fontStep <= 0} onClick={() => set({ fontStep: settings.fontStep - 1 })}>A−</Btn>
+          <Btn aria-label="A+ larger text" disabled={settings.fontStep >= FONT_STEPS - 1} onClick={() => set({ fontStep: settings.fontStep + 1 })}>A+</Btn>
         </div>
         {toggle('wrap', 'Wrap long exhibit lines by default')}
         {toggle('lineNumbers', 'Show line numbers')}

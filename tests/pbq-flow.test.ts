@@ -77,3 +77,15 @@ describe('How to use this lab (honest limits)', async () => {
     assert.doesNotMatch(text, /\b(guarantee|pass the exam|pass your exam|ace|certified in|100%)\b/i);
   });
 });
+
+describe('How to use this lab: exam facts match official CompTIA material (second audit, D2)', async () => {
+  const { HOW_TO } = await import('../shared/pbq/howTo');
+  const text = HOW_TO.flatMap((s) => [s.heading, ...s.items]).join(' ');
+  it('names the three in-scope domains exactly as the CS0-003 objectives do', () => {
+    assert.match(text, /Security Operations, Vulnerability Management, and Incident Response and Management/);
+  });
+  it('does not claim scaled scoring (not confirmed on a page reachable by the audit); describes the cut score CompTIA states', () => {
+    assert.doesNotMatch(text, /\bscaled\b/);
+    assert.match(text, /cut score/);
+  });
+});

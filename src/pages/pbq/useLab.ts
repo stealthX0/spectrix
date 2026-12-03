@@ -8,7 +8,7 @@ import { clearDraft, loadDraft, newRun, runReducer, saveDraft, type RunAction, t
 import { SAMPLE_CODE, SAMPLE_ID, SAMPLE_VERSION } from '../../../shared/pbq/sample';
 import { scorePbq, type PbqScore } from '../../../shared/pbq/scoring';
 import { pickChain, pickMockTopics, pickTemplate, retryWeakTemplate } from '../../../shared/pbq/select';
-import { readSlot } from '../../../shared/pbq/storage';
+import { readSlot, type SetResult } from '../../../shared/pbq/storage';
 import { pushRecent } from '../../../shared/pbq/lists';
 import { createRng } from '../../../shared/pbq/rng';
 import { initTime, interact, pause, setHidden, settle, type TimeState } from '../../../shared/pbq/timeTracker';
@@ -24,7 +24,7 @@ export type StartSpec =
   | { kind: 'weak'; mode: Mode; level: Level; lastTemplate?: string }
   | { kind: 'sample' };
 
-export interface RunResult { scores: PbqScore[]; attempts: Attempt[]; trimmed: boolean; sessionCount: number }
+export interface RunResult { scores: PbqScore[]; attempts: Attempt[]; trimmed: boolean; saveFailed: boolean; sessionCount: number }
 
 export const versionOf = (id: string) => (id === SAMPLE_ID ? SAMPLE_VERSION : MANIFEST.find((m) => m.id === id)?.version);
 const versionsIn = (run: RunState) => {
@@ -75,13 +75,18 @@ export function useLab() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
+  // Storage refused (private mode, blocked, or full with nothing left to trim): the run still works in memory, but say so
+  // instead of letting drafts and attempts vanish silently (second audit, UI fix U3).
+  const [storageWarning, setStorageWarning] = useState(() => kv.degraded());
+  const noteSave = (r: SetResult) => { if (r !== 'ok' || kv.degraded()) setStorageWarning(true); };
+
   const withTimes = (r: RunState): RunState => ({
     ...r, times: r.times.map((t, i) => { const s = times.current[i]; if (!s) return t; const x = settle(s, now()); times.current[i] = x; return { total: x.total, perTask: x.perTask }; }),
   });
 
   // Closing or backgrounding the tab can beat the debounce: save immediately (with settled time) on pagehide.
   useEffect(() => {
-    const onHide = () => { const r = runRef.current; if (r && r.phase !== 'done') saveDraft(kv, withTimes(r), versionsIn(r), now()); };
+    const onHide = () => { const r = runRef.current; if (r && r.phase !== 'done') noteSave(saveDraft(kv, withTimes(r), versionsIn(r), now())); };
     window.addEventListener('pagehide', onHide);
     return () => window.removeEventListener('pagehide', onHide);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -90,7 +95,7 @@ export function useLab() {
   useEffect(() => {
     if (!run) return;
     if (run.phase === 'done') { clearDraft(kv); return; }
-    const h = window.setTimeout(() => saveDraft(kv, withTimes(run), versionsIn(run), now()), 400);
+    const h = window.setTimeout(() => noteSave(saveDraft(kv, withTimes(run), versionsIn(run), now())), 400);
     return () => window.clearTimeout(h);
   }, [run]);
 
@@ -193,23 +198,24 @@ export function useLab() {
         tasks: pbq.tasks.map((t, j) => ({ id: t.id, topic: t.topic, domain: t.domain, concept: t.concept, earned: sc.tasks[j].earned, points: t.points, correct: sc.tasks[j].correct, ...(r.states[i].confidence[t.id] ? { confidence: r.states[i].confidence[t.id] } : {}) })),
       };
     });
-    let trimmed = false;
-    for (const a of attempts) trimmed = saveAttempt(kv, a).trimmed > 0 || trimmed;
+    let trimmed = false, saveFailed = false;
+    for (const a of attempts) { const o = saveAttempt(kv, a); trimmed = o.trimmed > 0 || trimmed; saveFailed = o.failed || saveFailed; }
+    noteSave(saveFailed ? 'error' : 'ok');
     const counted = attempts.filter((a) => !a.isReplay);
     const sess = noteSubmitted(counted.flatMap((a) => a.tasks.map((t) => t.topic)), false);
     let s = sess;
     for (let k = 0; k < counted.length; k++) s = noteSubmitted([], true);
     clearDraft(kv);
     dispatchRaw({ type: 'set', run: { ...r, phase: 'done', states: r.states.map((st) => ({ ...st, submitted: true })) } });
-    setResult({ scores, attempts, trimmed, sessionCount: s.submitted });
+    setResult({ scores, attempts, trimmed, saveFailed, sessionCount: s.submitted });
   }, [pbqs]);
 
   const exit = useCallback(() => {
     const r = runRef.current;
-    if (r && r.phase !== 'done') saveDraft(kv, withTimes(r), versionsIn(r), now());
+    if (r && r.phase !== 'done') noteSave(saveDraft(kv, withTimes(r), versionsIn(r), now()));
     dispatchRaw({ type: 'set', run: null }); setPbqs([]); setResult(null); }, []);
   const discard = useCallback(() => { exit(); clearDraft(kv); }, [exit]);
 
-  return { run, pbqs, loading, error, notice, result, lastSpec, failedSpec, dispatch, start, resume, submit, exit, discard, touch, times, setError, setNotice };
+  return { storageWarning, run, pbqs, loading, error, notice, result, lastSpec, failedSpec, dispatch, start, resume, submit, exit, discard, touch, times, setError, setNotice };
 }
 export type Lab = ReturnType<typeof useLab>;

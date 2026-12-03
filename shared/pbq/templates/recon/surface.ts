@@ -132,7 +132,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const goals = fa.goals.map((i) => GOALS[i]).filter((g, i, a) => a.findIndex((x) => x.src === g.src) === i).slice(0, 4);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'sources', exhibitRefs: ['A'], concept: 'active-passive', prompt: 'Choose the passive source that best answers each question.', choices: GOAL_CHOICES,
-    rows: goals.map((g, i) => ({ id: `q-${i}`, label: g.label, correct: g.src, why: `${GOAL_CHOICES.find((c) => c.id === g.src)!.text} answer this: ${g.src === 'g-ct' ? 'every public certificate is logged with its hostnames' : g.src === 'g-whois' ? 'the registry holds registrant and name server data' : g.src === 'g-pdns' ? 'sensors record historical resolutions' : 'search engines index public documents and their metadata'}.` })),
+    rows: goals.map((g, i) => ({ id: `q-${i}`, label: g.label, correct: g.src, why: `Use ${GOAL_CHOICES.find((c) => c.id === g.src)!.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}: ${g.src === 'g-ct' ? 'every public certificate is logged with its hostnames' : g.src === 'g-whois' ? 'the registry holds registrant and name server data' : g.src === 'g-pdns' ? 'sensors record historical resolutions' : 'search engines index public documents and their metadata'}.` })),
     reason: 'Each passive source answers a different question without touching the target: CT logs for hostnames with certificates, WHOIS for registration, passive DNS for history, search engines for published content.',
     takeaway: 'Pick the passive source that holds the data you need.',
     hints: ['Which source logs every public certificate?', 'Which source records past DNS answers?'],
@@ -198,7 +198,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 6, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,

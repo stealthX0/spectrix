@@ -1,11 +1,11 @@
 {
  "id": "intel-feed",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "7c3752b7ef8a3cc655a9cda926c25e3fb576cac3f1029b8f6b65c0a88400f837",
+   "sha256": "2da30ffb857b23894115b2897827e804316c2aa69b3c9340bbba8186fed10263",
    "title": "IOC feed triage",
    "tasks": [
     "block:multi",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "ebc612939ffa0d43417edb26c0a753a96716c7e35b3a0feff5f28848760f5bef",
+   "sha256": "812adc324446a01d9b7f4c8c78f047ca6a79f3042503e717baadbb6ac5a2dee4",
    "title": "IOC feed triage",
    "tasks": [
     "block:multi",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "845e98ddc542e771c1753f2a71b77d3ca193580af318d223773fe3b777348a17",
+   "sha256": "cf47a1925da9f0dd68b1d0ba5493f5f3b15dbb3fd674ce61062a262771dfdb4c",
    "title": "IOC feed triage",
    "tasks": [
     "block:multi",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "9537c0d2d4ca4596c19bfb58a2f432bac47fb083c3e43cb2915e7444e30d1d6f",
+   "sha256": "2e43e6459c332ad8e2334e272adb06de2d16aabc4cbceaa9ec0412c1996664cd",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "f84d86eb11581ac03b82474704e4f8b4b1035609720c7a410cc6408e7bc8cf94",
+   "sha256": "545722de7bdb5a816b09147cc7f2b5e70452f78047a33f2bc3942fd51027c868",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "16bc36684d24ab1ac61b8037c5d7e0ca06efdc3c71bbb99736f811d6e9b8bad3",
+   "sha256": "91085683ab5fef59599759b05126d381c9176e1d545e047ca86cb3d2b7d5c5c2",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "ee5f9518530a5df13f6f9feab160dfd864633fcae59591668f2dca6105eb8ac6",
+   "sha256": "4de8b487a6dbf4ded562feeafc67f476504ead58cad2e9085603ffbab436dfda",
    "title": "What should we block?",
    "tasks": [
     "block:multi",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "4e02bf6ddf760559fe5911438f37543d2b65fbc35044531042fcf95e21377e1e",
+   "sha256": "14c30c6b63a78b65b026a1567f4d7589bd1c98fb296f5a277bde1828034aca68",
    "title": "What should we block?",
    "tasks": [
     "block:multi",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "33c51e69ce190bec2e94685f9e25376b93bf67798a44344a5bb14736100d6207",
+   "sha256": "f553c04ee9960da395946376287a1a703c640544f7ac56b6f215f5831807ed12",
    "title": "What should we block?",
    "tasks": [
     "block:multi",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "85a76118f16e0b5cc9a5b7424c480a16c87639c23833c8356a1afbdd375c903e",
+   "sha256": "150ffe0cc92ed70c672f257aa9b93de7f64d75e47a10b58539815c27f72945ed",
    "title": "Indicators to action",
    "tasks": [
     "block:multi",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "4824e07e712669a768fdafc047e3397398fd9cbcc783b1ca1a4104f75e3dab2a",
+   "sha256": "f94cd20e8c9bd0503ac17f4c12ed7f3d6d245916c18e2454443e690f08e54121",
    "title": "Indicators to action",
    "tasks": [
     "block:multi",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "78665b0339a5062dfadbae1136aff9cd326b9e021cf52fee92123d8fe5bf623c",
+   "sha256": "3719006bae156069c4cd98940517cec36a756f2581d600562d26169304ab59ed",
    "title": "Indicators to action",
    "tasks": [
     "block:multi",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "86c2c4413f33e7d42274ec25683994ae449e52b0b06b2227dfeda0e657cd7013",
+   "sha256": "e03a5e47d4848332e2381da0e43551eb1545865539e75d10109ac2b5dfca2888",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "15120d8131f7b001b47d7809c22633ded9492c3dbd04129c69dac96556f2e5a5",
+   "sha256": "be28b66b1c0dfc99c1ce9d02de65b47538d7f9c02e586d9ecaecbeea4c2d70ac",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "9224bdefcaeee9afe66939d419155f539a332c123ebfec6ecdbe2d8b2fd027c5",
+   "sha256": "c850d4c210787da7cd1919dffde487d06986aa5852eb5fb3596c41e8a9962cf2",
    "title": "Threat intel feed review",
    "tasks": [
     "block:multi",

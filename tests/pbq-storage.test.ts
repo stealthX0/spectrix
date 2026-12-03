@@ -249,3 +249,44 @@ describe('lists and settings', () => {
     assert.ok(!fingerprintCollides(recent, ['siem-auth:spray', 'app-02', '192.0.2.9', 'zoe.keller']));
   });
 });
+
+describe('storage refused: the UI is told (second audit, UI fix U3)', () => {
+  const full = { get: () => null, set: () => 'quota' as const, remove: () => {}, keys: () => [] as string[] };
+  it('saveAttempt reports failed when nothing can be trimmed to make room', () => {
+    const r = saveAttempt(withFallback(full), att());
+    assert.equal(r.saved, false);
+    assert.equal(r.failed, true);
+  });
+  it('saveDraft reports a non-ok result when storage is full', () => {
+    assert.equal(saveDraft(withFallback(full), newRun('run-q', 'practice', 2, [{ code: 'siem-auth@1/5/2', topic: 'siem', isReplay: false, fromEntered: false }], ['att-q']), {}, 1), 'quota');
+  });
+  it('the lab hook turns failed saves into a visible warning and the debrief names a lost attempt', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync(new URL('../src/pages/pbq/useLab.ts', import.meta.url), 'utf8');
+    assert.match(lab, /noteSave\(saveDraft\(/);
+    assert.match(lab, /saveFailed = o\.failed \|\| saveFailed/);
+    const page = readFileSync(new URL('../src/pages/PbqPage.tsx', import.meta.url), 'utf8');
+    assert.match(page, /lab\.storageWarning && \(\s*<p role="status"/);
+    const debrief = readFileSync(new URL('../src/pages/pbq/Debrief.tsx', import.meta.url), 'utf8');
+    assert.match(debrief, /res\.saveFailed && /);
+  });
+});
+
+describe('whole-PBQ reset (D3)', () => {
+  it('clears answers, confidence and flags and returns to task 1; keeps hints, marks and scratch; no-op after submit', async () => {
+    const { initPbqState, pbqReducer } = await import('../shared/pbq/state');
+    let s = initPbqState('X', 'practice', 'a1');
+    s = pbqReducer(s, { type: 'answer', taskId: 't1', answer: { ids: ['o1'] } as never });
+    s = pbqReducer(s, { type: 'flag', taskId: 't1' });
+    s = pbqReducer(s, { type: 'confidence', taskId: 't1', value: 'sure' });
+    s = pbqReducer(s, { type: 'hint', taskId: 't1', max: 2 });
+    s = pbqReducer(s, { type: 'mark', artifactId: 'A', line: 3 });
+    s = pbqReducer(s, { type: 'scratch', text: 'note' });
+    s = pbqReducer(s, { type: 'goto', index: 2, count: 4 });
+    const r = pbqReducer(s, { type: 'reset-all' });
+    assert.deepEqual(r.answers, {}); assert.deepEqual(r.confidence, {}); assert.deepEqual(r.flags, []); assert.equal(r.active, 0);
+    assert.deepEqual(r.hints, { t1: 1 }); assert.deepEqual(r.marks, { A: [3] }); assert.equal(r.scratch, 'note');
+    const done = pbqReducer(s, { type: 'submit' });
+    assert.deepEqual(pbqReducer(done, { type: 'reset-all' }).answers, done.answers);
+  });
+});

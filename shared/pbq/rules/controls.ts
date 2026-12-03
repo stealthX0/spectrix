@@ -26,6 +26,7 @@ export const CONTROLS: readonly ControlDef[] = [
   { key: 'fim', text: 'File integrity monitoring on the web servers', fn: 'detective', type: 'technical' },
   { key: 'ids', text: 'IDS alerts on known exploit signatures', fn: 'detective', type: 'technical' },
   { key: 'logreview', text: 'SOC analysts review VPN logs every morning', fn: 'detective', type: 'operational' },
+  { key: 'edr', text: 'EDR alert when one process encrypts many files quickly', fn: 'detective', type: 'technical' },
   { key: 'restore', text: 'Encrypted servers restored from offline backups', fn: 'corrective' },
   { key: 'reimage', text: 'Infected laptops reimaged from the gold image', fn: 'corrective' },
   { key: 'waf', text: 'WAF rule blocks the exploit until the legacy app can be patched', fn: 'compensating', type: 'technical' },
@@ -34,6 +35,17 @@ export const CONTROLS: readonly ControlDef[] = [
   { key: 'vendorrisk', text: 'Annual risk assessment of third-party vendors', type: 'managerial' },
   { key: 'aup', text: 'Acceptable use policy signed by every employee', type: 'managerial' },
 ];
+
+/**
+ * Which detective controls would have noticed each incident kind (used by the detection-gap task). A detective control
+ * only closes a "not noticed" gap if it watches the activity that went unnoticed: a failed-sign-in alert does not see a
+ * web-plugin exploit, and file integrity monitoring on web servers does not see VPN password guessing.
+ */
+export const GAP_DETECTORS: Record<'vpn' | 'web' | 'ransom', readonly string[]> = {
+  vpn: ['siem', 'logreview'],
+  web: ['fim', 'ids'],
+  ransom: ['edr'],
+};
 
 export const controlByText = (text: string): ControlDef | undefined => CONTROLS.find((c) => c.text === text);
 

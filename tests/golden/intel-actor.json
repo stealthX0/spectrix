@@ -1,11 +1,11 @@
 {
  "id": "intel-actor",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "86168eff87107b565b10be9aaafcb3c0f6a61cb3c5a9fbc40d65053ca275a2ea",
+   "sha256": "5e845ec98fd91216af8061380dd52de9b3ad86c5c7ecd2f50f8bc0e4a69aa5f6",
    "title": "Threat actor profiling",
    "tasks": [
     "actors:dropdown",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "ae50b9e9e027fe6dcf63c7a466279142cf28ca4b6d8fa02dcb9b586fb159b270",
+   "sha256": "ff7606353ae01247c4dcd1145544611f59c4e71db3e83a292f26cec355c67ad4",
    "title": "Threat actor profiling",
    "tasks": [
     "actors:dropdown",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f006d10711b9481fede68ef3063d2953a796e2a346eed60da1d388aa88b36eee",
+   "sha256": "7fcda54250feefc779740b2b99821cc9aa6d5efec2013e84576dd857fe4901eb",
    "title": "Threat actor profiling",
    "tasks": [
     "actors:dropdown",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "67012f4064e81fc1e95ba23c1b6c33cb012b412cef85f36ef50763dc925852ad",
+   "sha256": "3de25c3db2c7fa982d319aff685689187e433318bc1709b0878100fbaad2182d",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "bc59ea0dd3ecdf33971310ff439bdf084cc715fe482b422a9490a8c359abb6a1",
+   "sha256": "f27ea06315c56fa7a17ec56054e21d4d16d3a3056872e36a14e6021660b920fa",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "4cfc6ba0f701a4cc519e84e63b1132cec5eefbf8bb960393d65dc38f1809dc41",
+   "sha256": "ddb264f39a0538c878a7900ccbee7e8e1328615b1a74879be306ef860e1d9da2",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "e05f2f22df96b315df444e9364667d0bd1c7584cdc6535953a6e607548f99f50",
+   "sha256": "947c979086a2a1442be3ab47531d286701d7b9806484799e6a427d30b732cafc",
    "title": "Who is behind it?",
    "tasks": [
     "actors:dropdown",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "85380c6db8f3ad75e815ab2f39ec59316354443b8f9b8b35d5acbf6bede0022a",
+   "sha256": "f2c5ffd8600bdda88acf6dd92ff6515215b825ab7d84a3e8341eed42a29cdbbc",
    "title": "Who is behind it?",
    "tasks": [
     "actors:dropdown",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "b4514032f20f1d876072fdd3edb58130c4a384b4c82733bdd4155e3ea87a8866",
+   "sha256": "f8d46d5973d3508ed3975b123bd37c95acd777d7cf1098ac8f1fc583aa471bbf",
    "title": "Who is behind it?",
    "tasks": [
     "actors:dropdown",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "7b26f99f49fb79147f9121b96579bad6921d1bf64f9a84f4fa0d9d2ec268a97e",
+   "sha256": "933ce6187b4445045ea79ed76d4d56589f1a609cf049d295cc089d1ed8e3da7e",
    "title": "Sector threat briefing review",
    "tasks": [
     "actors:dropdown",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "39c6ca70af63992229e66ca8c2210e0e9659fe749e20a921650cd201df779628",
+   "sha256": "8fa4f4c5c44aa3f940188e75466e37a426b0b7f3d8d08ef9d4cd0e0825975641",
    "title": "Sector threat briefing review",
    "tasks": [
     "actors:dropdown",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "bdbd20b0281d62cd0a815d1bc7843c5448b6d779e038dbb98164ff40ba1bfd11",
+   "sha256": "492b9db8e6be83c1bb7841ac9cc9c594c08cedaad952981afe2b90d7665e6d06",
    "title": "Sector threat briefing review",
    "tasks": [
     "actors:dropdown",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "bb5a8016e9e57ba16e5e1cc5ebeb8d0b73d0898665d68e0c343213808ae1fe55",
+   "sha256": "38d8328f1f9719a337d96ea5981c04ffb8c96e19eee87e04408751328001fd8a",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "8987247578a9d4664b0054141d804ee6b80e868eae96c110730ba01808f9f3d0",
+   "sha256": "b713c12d27841dff8058b62d73e55b1714f96ad7728d42b4e2c6b6d9be1ee160",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "a9cc47abfa8ae49d5adb31ee80f6b5a217c05af0abdaf8bcb471f68623039950",
+   "sha256": "7b542e0528a212d085be876cc2b5bc1d3675aa19a35e8b08b8b50c7634cba22c",
    "title": "Actors, motives and insider risk",
    "tasks": [
     "actors:dropdown",

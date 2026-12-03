@@ -1,11 +1,11 @@
 {
  "id": "win-service",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "a42366a8fb6c4016b815b3432b484688a5714db39c4491d2a09cf58d99e5df27",
+   "sha256": "0ae3465fcb8d65bdffa5c525a03dd0764fcc690adf081761198c3432e0d1f9ac",
    "title": "Suspicious Windows service",
    "tasks": [
     "service:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "dbddf0ef1021b939df77e07cfcd551f358254915e150dc7008acd67d75538130",
+   "sha256": "c22b3a93c7747aab7371fc82ceed2db955a256f65838b4971d5a717c4a19fee3",
    "title": "Suspicious Windows service",
    "tasks": [
     "service:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "0eda2bf7bfb428a4341417edc5d396e8ed14de37e3f2aaa0b520955aa227f99a",
+   "sha256": "3fdf064e4669331e42a78ce4f186bdd8f9cf1e6015c294c49261d5407d0e17e5",
    "title": "Suspicious Windows service",
    "tasks": [
     "service:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "5d186de8a938bf707eb4cbaba5be923f2e1cc3c196bf8c4198e5e926966416f3",
+   "sha256": "ae82cdb42cca6bfd04ca6ad55e2d6709e82615bb25a09e1b6710c8bad96f7eba",
    "title": "New service alert review",
    "tasks": [
     "service:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "85fb6bcc8bb648dbfd650dd453db0593fb3764c57268716c5f9547ea69ff290a",
+   "sha256": "4222696dbd1d35a963a364bbe1e4338f722cdecf0dc7b30b8215f99410e4e3b9",
    "title": "New service alert review",
    "tasks": [
     "service:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "dbe14a943e36d642f31346d1d83884467c9ac1ded21902a22b16b84fcbdc0bdd",
+   "sha256": "8f8e21382cadacc3811707dadb0a93c883a62fc15e23ed8603ab5abfe9d11cf2",
    "title": "New service alert review",
    "tasks": [
     "service:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "39e496197a867b4fd98d46f279ec4ca1d7f2d076ffa7e83f54d07760cd9b1ad9",
+   "sha256": "71ccfe7a2a5bc088a49a4c229de63ed531bcfb03cd804a64e55d7d816c8dcedc",
    "title": "Service persistence hunt",
    "tasks": [
     "service:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "1e90f77d4939078ddbe28fb16267ac60fbd5a250d9772dd67aa278b6fd157bd1",
+   "sha256": "d6c26ce9d2268936a6db2ae2066808d2361464fb679766df218c2d1ea2a40ef9",
    "title": "Service persistence hunt",
    "tasks": [
     "service:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "be95f9d81247b93c177435c573d8452d248244b211f566e02c2568b87bd0d05f",
+   "sha256": "79195d0731ba98db8873c2f7b5406a8014304e84b9916bf9b8b75d6debbf32f2",
    "title": "Service persistence hunt",
    "tasks": [
     "service:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "5c4d034df3cd3f061741cee570c3cd2b6edff97188af3ade5713f963deec29d6",
+   "sha256": "5dfad89ab651084979d77fbc5d9064bce82e01237056eb8e21fac7ed0970a17f",
    "title": "Server autostart review",
    "tasks": [
     "service:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "cef289855a92130cba02148e8f440f4c33d948712077206e5473c1635b5b9a9f",
+   "sha256": "5260223957a8d5c865557af565ae36942e45193d43dfc970e8604caa7eb52004",
    "title": "Server autostart review",
    "tasks": [
     "service:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "9d4165fcf2bd1722713f0ab8aa5c7cb577f0c680162fb07255a25f836950f045",
+   "sha256": "b75f5cb6eb4c877f00437e2bec281ec175c40a3eb7f75e8243b8a1f0d6b5a5d7",
    "title": "Server autostart review",
    "tasks": [
     "service:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "09aa041686ebb129acbf80bef226195c30139213dd7cc40b96ac600894b69a50",
+   "sha256": "d2b8fc6b9b95124832effe0f558f9179a0a3bf3f71ab7844b8fda04c74289309",
    "title": "New service alert review",
    "tasks": [
     "service:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "20e9269a0e3de7c132207029e7c5fec174d8e3c33d80662a0e5c4311af69574a",
+   "sha256": "6cef8b1be1901e20bc69a127ae593f9e1887daf32ae5a32335ccc035e613ff77",
    "title": "New service alert review",
    "tasks": [
     "service:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "656f5f4bf25444ac5e487770147e427f690bc36ac7903dbd3785a744e21a3123",
+   "sha256": "aa4da5d93363ee536abd6668e77657f4e881be0071a1ac21d1f03d5e0cf9aa53",
    "title": "New service alert review",
    "tasks": [
     "service:single",

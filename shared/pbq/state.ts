@@ -19,6 +19,9 @@ export interface PbqState {
 export type PbqAction =
   | { type: 'answer'; taskId: string; answer: Answer }
   | { type: 'reset'; taskId: string }
+  /** Whole-PBQ reset: clears every answer, confidence rating and flag and returns to task 1. Hints used, line marks
+   * and the scratchpad are kept (hints are never refunded; marks and notes are the candidate's own aids). */
+  | { type: 'reset-all' }
   | { type: 'hint'; taskId: string; max: number }
   | { type: 'flag'; taskId: string }
   | { type: 'confidence'; taskId: string; value: 'sure' | 'unsure' | null }
@@ -49,6 +52,7 @@ export function pbqReducer(s: PbqState, a: PbqAction): PbqState {
   switch (a.type) {
     case 'answer': return { ...s, answers: { ...s.answers, [a.taskId]: a.answer } };
     case 'reset': { const { [a.taskId]: _, ...rest } = s.answers; return { ...s, answers: rest }; }
+    case 'reset-all': return { ...s, answers: {}, confidence: {}, flags: [], active: 0 };
     case 'hint': {
       if (s.mode !== 'practice') return s;
       const used = s.hints[a.taskId] ?? 0;
