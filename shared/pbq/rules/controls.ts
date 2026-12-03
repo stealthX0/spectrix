@@ -10,6 +10,7 @@ export const CONTROL_RULES = [
   { id: 'CT-3', text: 'Managerial controls are policies, plans and risk decisions; operational controls are carried out by people as routine work; technical controls are enforced by hardware or software.' },
   { id: 'RR-1', text: 'Accept: the risk owner documents a decision to live with the risk. Transfer: another party (insurer, provider) bears the loss. Avoid: stop the activity that creates the risk. Mitigate: add or improve controls to reduce likelihood or impact.' },
   { id: 'RR-2', text: 'Closing or ignoring a finding without a documented, approved decision is not risk acceptance; it is not a valid risk response.' },
+  { id: 'RR-3', text: 'An acceptance counts only while its exception record is approved and unexpired. An acceptance that cites a rejected, pending or expired exception, or none, is not a valid risk response (RR-2).' },
 ] as const;
 
 export type ControlFunction = 'preventative' | 'detective' | 'corrective' | 'compensating';

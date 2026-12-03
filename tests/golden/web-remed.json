@@ -5,7 +5,7 @@
   {
    "seed": 1,
    "level": 1,
-   "sha256": "b2e60a1480c39561f9c96ee973fadcaa280b4fa8fc43b71f4ce8b08dca99ca24",
+   "sha256": "ba96f6ea5e7380a845a0b31e2b76dfe43f75ac1f187bfb291bd2cfdcb1f9fdec",
    "title": "Web findings remediation plan",
    "tasks": [
     "fixes:dropdown",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "3130cb9a6ec0a17599bde5ef5118eba2f4004eabac472083294380ee3c9cfa02",
+   "sha256": "47d784b2011e023c79908f248dffaccc91bf6c3ef6a0c94169974a88c845d465",
    "title": "Web findings remediation plan",
    "tasks": [
     "fixes:dropdown",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "55b307a99b6d07f9997a08f4e83b9ee96047d5776f480a1d46e1143ac21d7384",
+   "sha256": "1a82054491115ae14982c9c1d0fe0ad79196a26e59404abd0d8675327c8ea045",
    "title": "Web findings remediation plan",
    "tasks": [
     "fixes:dropdown",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "6a42f517a1ccb9c69ea1d2bf057b6ff2118edd2c4806c6f5e8412c4d4903eda6",
+   "sha256": "b6820237c0bbd1ed5614d526823c8f6b48f7a2a009f20fecf2da228af9eeac1a",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "82b55e2edf2122e0c645d76b2b2b418961c2645020db276ed5df47b6e4a98111",
+   "sha256": "9c300bb43cb064406f8e006ea4f93cc5f522d690f3321c4c64edf3ce752c319d",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "da35081a41953d67b7508546d8211d1de6a29b4ed428ba479a17bd76d0a0fcd5",
+   "sha256": "d9dd5bab7387f6893a23d15d8f7fc87b78898de0e88e30320213dfcdce25b36e",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "d3201690e73955f6b45dd5c67e5ca8d06b59513586c166f9d7e883d8a5000421",
+   "sha256": "85e69b4359c5c414da9fc10b1951bb652396f1b989ae464e99421c1d3075087a",
    "title": "From DAST report to fixes",
    "tasks": [
     "fixes:dropdown",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "9633771e313d176dfb176d621c4d1232c3139259214f146d2f2801230b95cda1",
+   "sha256": "9c3f6df5af14aaf8fc7c43cc2111876cc257ef36cefc63a95325361bf8165b3a",
    "title": "From DAST report to fixes",
    "tasks": [
     "fixes:dropdown",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "94c546469a7413e9885ff9a2df90227d9a96e1c5c481b398d06d26c928a82677",
+   "sha256": "c3561135e3d619946120b34d54be3d7fadf6956226c2abdc21d195bec684ce99",
    "title": "From DAST report to fixes",
    "tasks": [
     "fixes:dropdown",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "c7d3ed4d9cca47fe1b23094180f487591b0ffb1439b60c876318ab9a5a251125",
+   "sha256": "6c886e1b6b5c5618518477545343478f41ea5eb6a1d457abc60592dff32df607",
    "title": "Web application scan review",
    "tasks": [
     "fixes:dropdown",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "8956b6e526b2aa9489434a89f8d6a5e311584133c91644567c307d96543edd20",
+   "sha256": "ec97ae1a6664268f785d614444656efbc737826977da7ad885b3dbff2abe7e9a",
    "title": "Web application scan review",
    "tasks": [
     "fixes:dropdown",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "c38520aea21c20916ae34211d8b09c9cdd2ab8a3c41b8f32968310f83e8a3914",
+   "sha256": "27f4f5f8f76dd0819bd6212157d14c25aa0909998798f090056346fda155dac3",
    "title": "Web application scan review",
    "tasks": [
     "fixes:dropdown",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "2779b48b1787317ef867c19fd36445aa6a80e58934690f3aa702e79555e5d0a1",
+   "sha256": "5417b7a597e884ce27a7d6a788e8d8efc3d5d1652f7feab6c0aaa88fc1a8bcff",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "cb94f52077ff3cd898d5b78c2e96109e34607670677388331eec819734e4a987",
+   "sha256": "99240fa0d034c8d092dd97de3136d736dd64a024345cfcb218462070780cc547",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "647fbc3b4e8b63ad74daea0c968ed5bb9e41c0340eb9c18e7a9a2cb1fd01a078",
+   "sha256": "37415505839e6b36b52ba2852d5c337b472fe9f63843000e2f930c2bdd774300",
    "title": "Which fix for which flaw?",
    "tasks": [
     "fixes:dropdown",

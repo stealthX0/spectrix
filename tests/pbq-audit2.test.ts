@@ -81,12 +81,13 @@ describe('vuln-controls gap task: every keyed detective control watches the unno
     [/encrypted two file servers/, /encrypts many files quickly/],
   ];
   // Since vuln-controls@4 (E-11) the task keys a defined set; every keyed control must still watch the incident.
+  // Since vuln-controls@5 the detection-gap task is 'detect' (L1); 'gap' is now the archived-exception (collection-gap) task.
   it('every keyed control fits the incident in the scenario', () => {
     const kinds = new Set<number>();
     for (let seed = 1; seed <= 90; seed++) for (const level of [1, 2, 3] as const) {
       const { pbq, problems } = selfCheck([tpl], seed, level);
       assert.deepEqual(problems, []);
-      const t = pbq!.tasks.find((x) => x.id.endsWith('gap'));
+      const t = pbq!.tasks.find((x) => x.id === 'detect');
       if (!t) continue;
       const i = watches.findIndex(([inc]) => inc.test(pbq!.intro));
       assert.ok(i >= 0, `seed ${seed} L${level}: incident not recognised`);
@@ -235,7 +236,7 @@ describe('vuln-controls gap task: a defined correct set of detectors that watch 
   const WATCH: Record<string, RegExp> = { vpn: /SIEM alert on ten failed sign-ins|review VPN logs/, web: /File integrity monitoring|IDS alerts/, ransom: /EDR alert when one process encrypts/ };
   const EXCLUDE: Record<string, RegExp> = { vpn: /Accounts lock after/, web: /^$/, ransom: /phishing awareness training/ };
   it('keys exactly the options that watch the incident, offers every other detective control, never the excluded ones', across('vuln-controls', 'vuln', 60, (pbq) => {
-    const t = pbq.tasks.find((x) => x.id === 'gap');
+    const t = pbq.tasks.find((x) => x.id === 'detect'); // renamed from 'gap' in vuln-controls@5
     if (!t) return;
     assert.equal(t.type, 'multi');
     assert.equal(t.selectCount, undefined, 'select all that apply');
@@ -250,7 +251,8 @@ describe('vuln-controls gap task: a defined correct set of detectors that watch 
 describe('vuln-triage: the ranking policy is stated, varies, and never ranks indefensibly (E-12)', () => {
   const seen = new Set<string>();
   it('Exhibit C states the policy and the key never puts a local-only, isolated or low finding over a stronger one', across('vuln-triage', 'vuln', 60, (pbq) => {
-    const C = pbq.artifacts[2].lines.join('\n');
+    // vuln-triage@6 added a reference exhibit, so the policy exhibit is found by content, not by position.
+    const C = (pbq.artifacts.find((a) => a.lines.some((l) => /Rank by /.test(l)))?.lines ?? []).join('\n');
     const head = /Rank by (exposure|asset criticality|known exploitation)/.exec(C);
     assert.ok(head, 'policy stated in Exhibit C');
     seen.add(head![1]);

@@ -24,17 +24,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 24% | 33% | 52% | 2.7 | 10 | 11.6 | 39% | 1.4 | 1.2 | 4.3 | 0% | 0% | 0 | 9 |
-| L2 | 0% | 0% | 22% | 30% | 48% | 2.7 | 10 | 19.6 | 40% | 1.6 | 1.4 | 4.8 | 4% | 4% | 9 | 9 |
-| L3 | 0% | 0% | 22% | 28% | 47% | 2.7 | 10 | 28.5 | 39% | 1.9 | 1.6 | 4.9 | 5% | 13% | 9 | 9 |
+| L1 | 0% | 0% | 24% | 33% | 52% | 2.8 | 8 | 13.4 | 34% | 1.5 | 1.3 | 4.3 | 0% | 0% | 0 | 13 |
+| L2 | 0% | 0% | 22% | 29% | 48% | 2.8 | 8 | 24.2 | 33% | 1.9 | 1.6 | 4.9 | 6% | 6% | 13 | 13 |
+| L3 | 0% | 0% | 21% | 27% | 46% | 2.8 | 8 | 36.1 | 32% | 2.3 | 2.0 | 5.1 | 7% | 18% | 13 | 13 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 24% | 29% | 24% | 17% | 23% | 21% | 24% | 22% | 24% |
-| L2 | 22% | 26% | 22% | 17% | 22% | 21% | 22% | 21% | 23% |
-| L3 | 22% | 24% | 22% | 17% | 22% | 20% | 21% | 21% | 22% |
+| L1 | 24% | 29% | 24% | 17% | 23% | 21% | 24% | 22% | 25% |
+| L2 | 22% | 25% | 22% | 16% | 22% | 20% | 21% | 21% | 22% |
+| L3 | 21% | 24% | 21% | 16% | 22% | 19% | 21% | 20% | 22% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -59,10 +59,10 @@ What each template still misses against the review-3 targets (`structureProblems
 - **win-ps**: none
 - **win-service**: none
 - **win-proc**: none
-- **vuln-triage**: too few options on a single-answer task; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **vuln-cvss**: fewer exhibits than the target; too few options on a single-answer task; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **vuln-cred**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **vuln-controls**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
+- **vuln-triage**: none
+- **vuln-cvss**: none
+- **vuln-cred**: none
+- **vuln-controls**: none
 - **intel-attack**: no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal; too few options on a single-answer task; fewer exhibits than the target; too few near-miss distractors
 - **intel-feed**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **intel-actor**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
@@ -113,18 +113,18 @@ What each template still misses against the review-3 targets (`structureProblems
 | win-proc | L1 | 0% | 0% | 23% | 24% (present) | 50% | 3.0 | 100% | 21.1 | 19% | 3.3 | 2.0 | 4.3 | 3 | 1 | 0% | - (0%) | met |
 | win-proc | L2 | 0% | 0% | 17% | 23% (exhibit-order) | 43% | 3.0 | 100% | 41.6 | 17% | 3.9 | 2.4 | 5.9 | 5 | 2 | 15% | benign (15%) | met |
 | win-proc | L3 | 0% | 0% | 17% | 19% (odd-format) | 39% | 3.0 | 100% | 65.3 | 12% | 4.8 | 2.9 | 5.8 | 7 | 4 | 18% | benign, gap (38%) | met |
-| vuln-triage | L1 | 0% | 0% | 25% | 36% (frequency) | 60% | 3.0 | 100% | 5.0 | 86% | 2.8 | 3.3 | 4.0 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-triage | L2 | 0% | 0% | 24% | 40% (frequency) | 59% | 3.0 | 100% | 6.0 | 78% | 3.3 | 4.1 | 4.2 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-triage | L3 | 0% | 0% | 24% | 43% (frequency) | 64% | 3.0 | 100% | 7.0 | 76% | 3.9 | 4.8 | 4.2 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-cvss | L1 | 0% | 0% | 19% | 19% (cross-task) | 35% | 2.0 | 0% | 4.5 | 78% | 0.0 | 0.0 | 5.8 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-cvss | L2 | 0% | 0% | 19% | 19% (label-overlap) | 31% | 2.0 | 0% | 6.0 | 78% | 0.0 | 0.0 | 5.7 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-cvss | L3 | 0% | 0% | 20% | 19% (label-overlap) | 31% | 2.0 | 0% | 7.0 | 74% | 0.0 | 0.0 | 5.6 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-cred | L1 | 0% | 0% | 24% | 29% (exhibit-order) | 57% | 2.0 | 0% | 6.6 | 31% | 1.0 | 0.0 | 4.1 | 2 | 3 | 0% | - (0%) | 0% of PBQs |
-| vuln-cred | L2 | 0% | 0% | 24% | 26% (prompt-overlap) | 53% | 2.0 | 0% | 6.5 | 37% | 1.0 | 0.0 | 4.1 | 4 | 3 | 0% | - (0%) | 0% of PBQs |
-| vuln-cred | L3 | 0% | 0% | 22% | 25% (prompt-overlap) | 49% | 2.0 | 0% | 7.5 | 40% | 1.0 | 0.0 | 4.3 | 4 | 3 | 0% | - (0%) | 0% of PBQs |
-| vuln-controls | L1 | 0% | 0% | 24% | 24% (cross-task) | 31% | 3.0 | 0% | 8.0 | 59% | 0.0 | 0.0 | 4.1 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-controls | L2 | 0% | 0% | 23% | 23% (label-overlap) | 30% | 3.0 | 0% | 9.0 | 72% | 0.0 | 0.0 | 4.3 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| vuln-controls | L3 | 0% | 0% | 22% | 23% (cross-task) | 32% | 3.0 | 0% | 12.0 | 69% | 0.0 | 0.0 | 4.3 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
+| vuln-triage | L1 | 0% | 0% | 25% | 26% (frequency) | 55% | 3.0 | 100% | 21.2 | 20% | 3.4 | 3.4 | 4.0 | 3 | 1 | 0% | - (0%) | met |
+| vuln-triage | L2 | 0% | 0% | 21% | 23% (exhibit-order) | 44% | 3.0 | 100% | 42.5 | 12% | 4.1 | 4.1 | 4.8 | 6 | 1 | 15% | benign (15%) | met |
+| vuln-triage | L3 | 0% | 0% | 18% | 21% (frequency) | 40% | 3.0 | 100% | 66.8 | 9% | 4.9 | 4.9 | 5.5 | 9 | 2 | 18% | benign, gap (57%) | met |
+| vuln-cvss | L1 | 0% | 0% | 21% | 22% (frequency) | 41% | 3.0 | 100% | 20.0 | 30% | 1.3 | 1.0 | 5.1 | 1 | 1 | 0% | - (0%) | met |
+| vuln-cvss | L2 | 0% | 0% | 18% | 20% (exhibit-order) | 40% | 3.0 | 100% | 44.0 | 17% | 2.8 | 1.8 | 5.5 | 2 | 1 | 15% | benign (15%) | met |
+| vuln-cvss | L3 | 0% | 0% | 16% | 17% (frequency) | 29% | 3.0 | 100% | 65.4 | 10% | 3.8 | 2.9 | 6.6 | 3 | 2 | 18% | benign, gap (38%) | met |
+| vuln-cred | L1 | 0% | 0% | 25% | 26% (prompt-overlap) | 53% | 3.0 | 100% | 20.3 | 16% | 3.0 | 2.6 | 4.0 | 2 | 3 | 0% | - (0%) | met |
+| vuln-cred | L2 | 0% | 0% | 18% | 19% (cross-task) | 47% | 3.0 | 100% | 41.6 | 12% | 3.8 | 3.1 | 4.9 | 4 | 3 | 15% | benign (15%) | met |
+| vuln-cred | L3 | 0% | 0% | 16% | 16% (frequency) | 38% | 3.0 | 100% | 69.0 | 9% | 4.3 | 3.5 | 6.0 | 6 | 6 | 18% | benign, gap (38%) | met |
+| vuln-controls | L1 | 0% | 0% | 21% | 22% (label-overlap) | 33% | 4.0 | 100% | 20.3 | 25% | 2.0 | 2.0 | 4.4 | 3 | 1 | 0% | - (0%) | met |
+| vuln-controls | L2 | 0% | 0% | 21% | 21% (label-overlap) | 34% | 4.0 | 100% | 41.4 | 19% | 2.9 | 2.9 | 5.0 | 5 | 1 | 15% | benign (15%) | met |
+| vuln-controls | L3 | 0% | 0% | 19% | 20% (cross-task) | 36% | 4.0 | 100% | 67.7 | 13% | 4.0 | 4.0 | 5.5 | 9 | 2 | 18% | benign, gap (38%) | met |
 | intel-attack | L1 | 0% | 0% | 18% | 35% (exhibit-order) | 53% | 3.0 | 0% | 4.5 | 28% | 1.0 | 0.0 | 5.7 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | intel-attack | L2 | 0% | 0% | 18% | 41% (exhibit-order) | 56% | 3.0 | 0% | 5.5 | 33% | 1.4 | 0.0 | 5.5 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | intel-attack | L3 | 0% | 0% | 18% | 41% (exhibit-order) | 57% | 3.0 | 0% | 6.5 | 32% | 1.9 | 0.0 | 5.5 | 2 | 1 | 0% | - (0%) | 0% of PBQs |

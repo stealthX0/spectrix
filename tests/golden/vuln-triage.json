@@ -1,216 +1,216 @@
 {
  "id": "vuln-triage",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "c5f317ef738553377e98c17ad642a0042d240e7b7b534c7935385d2f566f8503",
+   "sha256": "3bbb2cc49b05d1317823b761e085d76a3a3079bcbeca099d0a4a5a7fbd888545",
    "title": "Scanner findings triage",
    "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
-    "fp:multi",
     "interim:single"
    ],
-   "firstLine": "F-01  SRV-STG-20  Unauthenticated arbitrary file read        CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N  7.5    Remote check    No"
+   "firstLine": "F-001  SRV-WEB-01   Outdated Apache httpd (version banner)       CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    High      Version banner  Yes"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "d941296639ce47432be264d29f42ac42c8905e284b49194855a653dcf8803b1b",
+   "sha256": "dd097ac39f38a79e1ee5260b76a53b421761eaa4f2bcf4e07feec998d73dd7b7",
    "title": "Scanner findings triage",
    "tasks": [
+    "verdict:single",
+    "first:single",
+    "rank:order",
+    "fp:multi",
+    "interim:single"
+   ],
+   "firstLine": "F-001  SRV-WEB-07   SSH algorithms and languages supported          -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "4ae2742ec027eab705a4704f42fa5a92491a88d8bc8babd1e923f4ada573dce1",
+   "title": "Scanner findings triage",
+   "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
     "fp:multi",
     "cvss:single",
     "interim:single"
    ],
-   "firstLine": "F-01  SRV-VPN-14   Outdated Apache httpd (version banner)          CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  Yes"
-  },
-  {
-   "seed": 1,
-   "level": 3,
-   "sha256": "7d77de0e403d1c0bb1e4af81dc7401b1d48a553c87e5327bcebfc29ec6beabe8",
-   "title": "Scanner findings triage",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "cvss:single",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-MAIL-20  Outdated Apache httpd (version banner)          OpenVAS  AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L           7.3    Version banner  Yes"
+   "firstLine": "F-001  SRV-API-03   SSH algorithms and languages supported     Nessus   -                                             0.0    Info      Remote check    No"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "00269c35d954b10c23a8bade9c64dcd08887d66b39f8eaf35ac2882b6080d4b3",
-   "title": "Vulnerability queue for this week",
+   "sha256": "b27224b824c57a016da064e5285aabc6a212b6331dca0f35c20a972805aa5718",
+   "title": "Remediation priority review",
    "tasks": [
+    "verdict:single",
+    "first:single",
+    "rank:order",
+    "cvss:single"
+   ],
+   "firstLine": "F-001  SRV-VPN-01   SSL certificate expires within 60 days          -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "a4091416b94807829a7496d5b97dc78db4407a6c420202d745c6612b71f5a282",
+   "title": "Remediation priority review",
+   "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
     "fp:multi",
     "cvss:single"
    ],
-   "firstLine": "F-01  SRV-STG-12   Outdated OpenSSH server (version banner)        CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  ?      Version banner  No"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "f036343ef16a1e935cb87983ec1246b824f197a952af2785d2ce5a6a63906426",
-   "title": "Vulnerability queue for this week",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "cvss:single",
-    "interim:single"
-   ],
-   "firstLine": "F-01  SRV-PRN-11   Remote denial of service in network service  CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H  7.5    Remote check    No"
+   "firstLine": "F-001  SRV-API-12   Outdated Apache httpd (version banner)     CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    High      Version banner  No"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "f5a9225bb94aa11f20f4ed3ced7a65f3c028dc42fdbfc69fd671c00d0caeec36",
-   "title": "Vulnerability queue for this week",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "cvss:single",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-STG-06   Outdated OpenSSH server (version banner)        Nessus   CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  8.1    Version banner  Yes"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "21d3cfe5a3a78aa7b43ccf33025df50d99af2abe2afe694b184e3f0cd04aea45",
+   "sha256": "2691852563d76b60588d8e67a067140420fce00cc4b9cc87fc2d04ceae0205a9",
    "title": "Remediation priority review",
    "tasks": [
-    "first:single",
-    "rank:order",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-PRN-11   Default credentials on management web UI   CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N  6.5    Remote check    Yes"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "bb1e36c3d9d110ae1551304fbc522a39901b3911d474e33aa4c4e46985cd84fa",
-   "title": "Remediation priority review",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-WEB-13   Outdated Apache httpd (version banner)       CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  No"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "48efaf6675825ddab6838d98b57eae795bdb3aa3ced24d2178427ba3db9e80c0",
-   "title": "Remediation priority review",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "cvss:single",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-VPN-20   SMB signing not required                        OpenVAS  AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N           4.8    Remote check    No"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "11e670d1ecc6b08ae8bc34b206d807ed98157936330f671d056d7453f0f2e400",
-   "title": "Disputed scan results",
-   "tasks": [
+    "verdict:single",
+    "gap:single",
     "first:single",
     "rank:order",
     "fp:multi",
     "cvss:single"
    ],
-   "firstLine": "F-01  SRV-DB-19    Outdated Apache httpd (version banner)          CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  No"
+   "firstLine": "F-001  SRV-DB-17    SSL certificate expires within 60 days       Nessus   -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "705eda36ea1cc6c2daf9f487afddf9e4fb4ae0afc58cc5356422454ff7e99724",
+   "title": "Remediation priority review",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "fp:multi",
+    "interim:single"
+   ],
+   "firstLine": "F-001  SRV-WEB-02  Service detection                               -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "830460ea2abfc9e78ec7cdefa103ef1ba58118107d7c8690583b849c5c12da8f",
+   "title": "Remediation priority review",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "fp:multi",
+    "interim:single",
+    "plan:dropdown"
+   ],
+   "firstLine": "F-001  SRV-VPN-10   Service detection                               -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "f54fb5fcc5ae225c3201752f5fdf9abd2d65c0deae83f43731a9f6e194255cad",
+   "title": "Remediation priority review",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "rank:order",
+    "cvss:single",
+    "interim:single",
+    "plan:dropdown"
+   ],
+   "firstLine": "F-001  SRV-WIKI-03  Service detection                            OpenVAS  -                                             0.0    Info      Version banner  No"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "16e8e98b6f4713512d9b0ab499687675ad9e1389a0248dfc393c60b221e4d31c",
+   "title": "Vulnerability queue for this week",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "rank:order",
+    "fp:multi"
+   ],
+   "firstLine": "F-001  SRV-DB-15    Remote denial of service in network service  CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H  ?      ?         Remote check    Yes"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "0ad39585fe11da3fff31fc9eb8cebba85ef836b579873860575f0d3bc1b69a14",
-   "title": "Disputed scan results",
+   "sha256": "5fc1238481e243deaef7a8b4fdd508bb9fdeb799db01985494912d2122444d92",
+   "title": "Vulnerability queue for this week",
    "tasks": [
+    "verdict:single",
+    "first:single",
+    "rank:order",
+    "fp:multi",
+    "cvss:single"
+   ],
+   "firstLine": "F-001  SRV-MAIL-09  OS identification                               -                                             0.0    Info      Remote check    No"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "df76cd4eb39ba95e9e58de6be36897ffb92567fab7851179d823183848446730",
+   "title": "Vulnerability queue for this week",
+   "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
     "fp:multi",
     "cvss:single",
     "interim:single"
    ],
-   "firstLine": "F-01  SRV-SFTP-11  Stored cross-site scripting in web application  CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N  5.4    Remote check    No"
-  },
-  {
-   "seed": 1000,
-   "level": 3,
-   "sha256": "d1f0436ad4bd9bac1877db256a56abd09237cc788fb45213b8567afd2c9a82e2",
-   "title": "Disputed scan results",
-   "tasks": [
-    "first:single",
-    "rank:order",
-    "fp:multi",
-    "cvss:single",
-    "interim:single",
-    "plan:dropdown"
-   ],
-   "firstLine": "F-01  SRV-STG-20   Stored cross-site scripting in web application  Nessus   CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N  5.4    Remote check    No"
+   "firstLine": "F-001  SRV-PRN-14   OS identification                            Nessus   -                                             0.0    Info      Remote check    No"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "444914a589fa6f056a347929a5c3298f6e5eb2cf69f638beaa35fd37105677a1",
+   "sha256": "0df73c23ff92140f5b12e23d0e05f9ac2c2a051fa3e557485c3bc5d94439fc7c",
    "title": "Vulnerability queue for this week",
    "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
-    "cvss:single",
-    "plan:dropdown"
+    "interim:single"
    ],
-   "firstLine": "F-01  SRV-API-05   Outdated OpenSSH server (version banner)        CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  8.1    Version banner  No"
+   "firstLine": "F-001  SRV-WIKI-16  NTP server detection                            -                                             0.0    Info      Remote check    No"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "47ec9713f0fb9e743ecf48254c7862c24f61bcf53d9d375b0e44130fc0444d5b",
+   "sha256": "ec556b212cbeae812d36e6891b29b964d19d46866dd35fd64d96bb1bef67458c",
    "title": "Vulnerability queue for this week",
    "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
-    "cvss:single",
     "interim:single",
     "plan:dropdown"
    ],
-   "firstLine": "F-01  SRV-STG-17   Outdated OpenSSH server (version banner)        CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H  8.1    Version banner  No"
+   "firstLine": "F-001  SRV-VPN-19   NTP server detection                            -                                             0.0    Info      Remote check    No"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "f402fbe1d2fd64fa2ee9fede89c2f3480a7d6be9333f4897757f454c12864d02",
+   "sha256": "e4c253f2c6f8c349897ae1976be89bee53544402dd8aa8d779df15494af87ae1",
    "title": "Vulnerability queue for this week",
    "tasks": [
+    "verdict:single",
     "first:single",
     "rank:order",
-    "fp:multi",
     "cvss:single",
     "interim:single",
     "plan:dropdown"
    ],
-   "firstLine": "F-01  SRV-WEB-14   SMB signing not required                        Nessus   CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N  4.8    Remote check    Yes"
+   "firstLine": "F-001  SRV-FS-11    SQL injection in admin portal                   OpenVAS  AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N           8.1    High      Remote check    No"
   }
  ]
 }

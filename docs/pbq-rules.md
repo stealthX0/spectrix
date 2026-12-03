@@ -46,6 +46,7 @@ specification weights and Roundup), tested against published vectors.
 | CT-3 | Managerial = policies, plans and risk decisions; operational = carried out by people as routine work; technical = enforced by hardware or software. |
 | RR-1 | Accept (documented owner decision), transfer (another party bears the loss), avoid (stop the activity), mitigate (add or improve controls). |
 | RR-2 | Closing or ignoring a finding without a documented, approved decision is not risk acceptance. |
+| RR-3 | An acceptance counts only while its exception record is approved and unexpired; one that cites a rejected, pending or expired exception, or none, is not a valid risk response. |
 
 The control pool lists only controls whose function and/or type is unambiguous under these rules; a control is used
 only in the dimension it is unambiguous in (for example awareness training is used for type, not function). The

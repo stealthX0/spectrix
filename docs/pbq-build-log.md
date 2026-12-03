@@ -963,3 +963,55 @@ Tests rewritten (not loosened):
 Checks after windows: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; every valid chain containing
 win-ps checked over seeds 1-80 at all levels, clean; mutation (`--seeds 10`) load-bearing 1984/1994 (99.5%; misses in
 vuln-cvss, fw-rules and web-remed predate this work); `npm run audit:pbq` 4650 PBQs, 0 findings.
+
+## Review 3, Step B: vuln
+
+- **vuln-triage** (v6): Exhibit A is the scanner export with Info rows and a Severity column (59-71 rows at L3);
+  Exhibit C is the credentialed re-check (VULNERABLE, NOT VULNERABLE, NOT CHECKED) followed by the remediation policy;
+  the reference is the CMDB (decommissioned hosts and hosts that are not in the scan as decoys). The alert headline is
+  a banner finding, exploited and internet-facing, and is never the top of the queue. Kinds: plain (confirmed:
+  emergency change); benign (the headline is a false positive, BN-1); L3 gap (the re-check could not log in to the
+  headline host, so the stated policy says to treat it as vulnerable, AN-3). Tasks: verdict, gap, first, rank, fp
+  (excluding the headline), cvss, interim (six options with distinct reasons) and a four-row plan dropdown.
+- **vuln-cred** (v8): unauthenticated scan with info rows and per-host OS identification, the installed packages
+  (with a login-failed row in the gap kind), and the Ubuntu notices as the reference (22.04 rows, 20.04 decoys at
+  L2+, notices for packages that are not installed). Kinds: plain (one real finding on the disputed host); benign
+  (both are backports); L3 gap (a fourth host whose credentialed login failed). Every task has six options at L3.
+- **vuln-cvss** (v5): Exhibit A is the advisory; Exhibit B a scanner export with a Host column (filler rows are never
+  remote-unauthenticated, scope changed or local, and the advisory's product appears in two or three rows); the
+  reference is the scoring policy (v3.1 bands Low to Critical, a None row "Not tracked", and legacy v2 rows as
+  decoys). Kinds: plain (the headline is AV:N/PR:N/UI:N); benign (one metric differs, so the alert is wrong); L3 gap
+  (the vector was not exported and the score fits vectors with and without that access, AN-1).
+- **vuln-controls** (v5): Exhibit A is now a report (the controls list), Exhibit B the risk register (73 rows at L3),
+  the reference the exception register from the GRC tool (with OPS-register decoys and an export note that
+  exceptions approved before the cutoff are archived), Exhibit D the open finding. Audit flags one acceptance. Kinds:
+  plain (its exception expired, was rejected or is pending: the flag holds, RR-3); benign (approved and current: the
+  flag is a false positive); L3 gap (decided before the export's cutoff, so the exception is archived and the answer
+  is to request it, AN-1). New tasks: `verdict`, `gap`, a `risk` dropdown whose acceptances are judged against the
+  reference, `accepts` (valid acceptances with near-misses that cite lapsed exceptions) and `renew` (the one approved
+  exception that lapses before the next review). The L1 detection-gap task is now `detect`.
+- New rule **RR-3** (`shared/pbq/rules/controls.ts`, `docs/pbq-rules.md`): an acceptance counts only while its
+  exception is approved and unexpired.
+- Vuln segments in a Mixed chain are always plain (a benign or gap segment cannot hand on a compromised host).
+- `shared/pbq/audit/evidence.ts`: short function words ("to", "is", "of", "in", …) no longer count as a shared
+  token between a cited line and its task (stricter; the mutation report showed moved evidence lines passing on
+  "to"). This exposed one weak citation in web-remed (the reason said "WAF", the cited line "web application
+  firewall"); the reason now uses the cited wording.
+
+Tests rewritten (not loosened):
+- `tests/pbq-audit2.test.ts` E-5 and E-11 looked up the detection task by id `gap`; that id is now the
+  archived-exception task, so both look up `detect`. The assertions are unchanged.
+- `tests/pbq-audit2.test.ts` E-12 read the policy from `artifacts[2]`; vuln-triage now has a reference exhibit, so the
+  test finds the exhibit that states "Rank by …". The assertions are unchanged.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| vuln-triage | 38% | 32% | 28% | 42.5 | 66.8 | 9% | 21/150 |
+| vuln-cred | 39% | 30% | 24% | 41.7 | 69.1 | 9% | 20/150 |
+| vuln-cvss | 34% | 30% | 25% | 44.6 | 66.2 | 10% | 20/150 |
+| vuln-controls | 29% | 27% | 27% | 41.7 | 67.7 | 12% | 20/150 |
+
+Checks after vuln: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-300 (vuln-triage,
+vuln-cred, vuln-cvss) and 1-500 (vuln-controls) clean; mutation (`--seeds 10`) load-bearing 1960/1967 (99.6%; the
+remaining misses are evidence moves in vuln-cvss (`group`, `advdead`: the moved-to line shares "fixed"), fw-rules and
+web-remed); `npm run audit:pbq` 4650 PBQs, 0 findings.

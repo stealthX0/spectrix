@@ -19,31 +19,31 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 1984/1994 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (39/39); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (26/26); line 98.3% (117/119); evidence 97.0% (262/270); fact 100.0% (584/584).
+**Load-bearing: 1960/1967 caught (99.6%).** By kind: key 100.0% (930/930); ip 100.0% (39/39); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (125/125); evidence 97.2% (247/254); fact 100.0% (568/568).
 
-**Raw (all mutants): 3927/5267 caught (74.6%).** By kind: key 100.0% (930/930); ip 50.4% (282/559); timestamp 75.8% (453/598); status 26.7% (24/90); rule 83.3% (75/90); name 49.7% (303/610); line 85.8% (756/881); evidence 56.4% (518/919); fact 99.3% (586/590).
+**Raw (all mutants): 3988/5280 caught (75.5%).** By kind: key 100.0% (930/930); ip 50.4% (282/559); timestamp 75.8% (453/598); status 26.7% (24/90); rule 83.3% (75/90); name 52.9% (338/639); line 88.8% (782/881); evidence 58.1% (534/919); fact 99.3% (570/574).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
 | Template | key | ip | timestamp | status | rule | name | line | evidence | fact |
 |---|---|---|---|---|---|---|---|---|---|
-| siem-auth | 30/30 (30/30) | 22/30 (6/6) | 30/30 (16/16) | – | – | 15/30 | 28/30 (14/14) | 17/30 (10/10) | 30/30 (30/30) |
+| siem-auth | 30/30 (30/30) | 22/30 (6/6) | 30/30 (16/16) | – | – | 15/30 | 30/30 (14/14) | 18/30 (10/10) | 30/30 (30/30) |
 | siem-beacon | 30/30 (30/30) | 14/30 | 27/30 (1/1) | – | – | 18/25 | 29/30 (6/6) | 21/30 (15/15) | 29/30 (29/29) |
-| siem-dns | 30/30 (30/30) | 18/30 | 29/30 | – | – | 23/30 (2/2) | 27/30 (7/7) | 24/30 (13/13) | 29/30 (29/29) |
-| recon-nmap | 30/30 (30/30) | 30/30 | – | – | – | 7/30 | 29/30 (3/3) | 16/30 (9/9) | 29/30 (28/28) |
+| siem-dns | 30/30 (30/30) | 18/30 | 29/30 | – | – | 25/30 (2/2) | 27/30 (7/7) | 24/30 (13/13) | 29/30 (29/29) |
+| recon-nmap | 30/30 (30/30) | 30/30 | – | – | – | 7/30 | 29/30 (3/3) | 18/30 (9/9) | 29/30 (28/28) |
 | recon-scan | 30/30 (30/30) | 22/30 (5/5) | 30/30 | – | 19/30 | – | 27/30 | 20/30 (14/14) | 30/30 (30/30) |
-| recon-surface | 30/30 (30/30) | 0/30 | – | – | – | 23/30 | 24/30 (1/1) | 17/30 (11/11) | – |
-| win-ps | 30/30 (30/30) | 10/30 | 6/30 | – | – | 22/30 | 26/30 (1/1) | 16/30 (6/6) | 30/30 (30/30) |
+| recon-surface | 30/30 (30/30) | 0/30 | – | – | – | 23/30 | 26/30 (1/1) | 18/30 (11/11) | – |
+| win-ps | 30/30 (30/30) | 10/30 | 6/30 | – | – | 22/30 | 27/30 (1/1) | 17/30 (6/6) | 30/30 (30/30) |
 | win-service | 30/30 (30/30) | – | 0/30 | – | – | 9/30 (3/3) | 18/30 | 14/30 (6/6) | 30/30 (30/30) |
-| win-proc | 30/30 (30/30) | 7/7 (7/7) | 10/30 | – | – | 14/30 | 27/30 (1/1) | 12/30 (1/1) | 7/7 (7/7) |
-| vuln-triage | 30/30 (30/30) | – | – | – | – | 20/30 | 22/30 (1/1) | 17/30 (10/10) | 30/30 (30/30) |
-| vuln-cvss | 30/30 (30/30) | – | – | – | – | – | 25/30 (8/10) | 22/30 (22/25) | – |
-| vuln-cred | 30/30 (30/30) | – | – | – | – | 0/30 | 22/30 | 16/30 | – |
-| vuln-controls | 30/30 (30/30) | – | – | – | – | 21/21 (21/21) | 25/30 (23/23) | 24/30 (24/24) | 18/18 (18/18) |
-| intel-attack | 30/30 (30/30) | 24/24 | – | – | – | 14/30 | 27/28 | 5/28 (2/2) | 24/24 (24/24) |
+| win-proc | 30/30 (30/30) | 7/7 (7/7) | 10/30 | – | – | 14/30 | 27/30 (1/1) | 13/30 (1/1) | 7/7 (7/7) |
+| vuln-triage | 30/30 (30/30) | – | – | – | – | 25/30 | 26/30 (6/6) | 10/30 (8/8) | 30/30 (30/30) |
+| vuln-cvss | 30/30 (30/30) | – | – | – | – | 6/30 | 30/30 (19/19) | 22/30 (21/23) | – |
+| vuln-cred | 30/30 (30/30) | – | – | – | – | 23/30 | 27/30 | 17/30 | – |
+| vuln-controls | 30/30 (30/30) | – | – | – | – | 20/20 (20/20) | 25/30 (15/15) | 18/30 (12/12) | 2/2 (2/2) |
+| intel-attack | 30/30 (30/30) | 24/24 | – | – | – | 14/30 | 27/28 | 7/28 (2/2) | 24/24 (24/24) |
 | intel-feed | 30/30 (30/30) | 21/30 (16/16) | 30/30 | – | – | 30/30 | 30/30 (4/4) | 22/30 (10/10) | 30/30 (30/30) |
-| intel-actor | 30/30 (30/30) | – | 12/20 | – | – | 0/20 | 28/28 | 4/21 | – |
-| ir-p0 | 30/30 (30/30) | – | 15/30 | – | – | 5/30 | 20/30 | 22/30 | 30/30 (30/30) |
+| intel-actor | 30/30 (30/30) | – | 12/20 | – | – | 0/20 | 28/28 | 5/21 | – |
+| ir-p0 | 30/30 (30/30) | – | 15/30 | – | – | 5/30 | 22/30 | 23/30 | 30/30 (30/30) |
 | ir-cloud | 30/30 (30/30) | 10/30 | 30/30 (6/6) | – | – | 14/30 | 30/30 (5/5) | 14/30 (8/8) | 29/30 (29/29) |
 | ir-metrics | 30/30 (30/30) | – | 11/30 | – | – | – | 23/30 (16/16) | 23/30 (12/12) | – |
 | fw-rules | 30/30 (30/30) | 13/30 | 29/30 | – | 26/30 | – | 27/30 | 12/30 (6/7) | 30/30 (30/30) |
@@ -51,23 +51,20 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | fw-segment | 30/30 (30/30) | 14/27 (5/5) | 9/24 | – | – | – | 21/27 (7/7) | 19/30 (4/4) | – |
 | malware-sandbox | 30/30 (30/30) | 17/30 | 24/24 | – | – | 11/30 | 24/30 | 17/30 (6/6) | 30/30 (30/30) |
 | mal-ransom | 30/30 (30/30) | 15/30 | 30/30 (3/3) | – | – | 25/30 | 29/30 (2/2) | 16/30 (8/8) | 30/30 (30/30) |
-| mal-static | 30/30 (30/30) | – | – | – | – | 3/3 | 23/30 (4/4) | 12/30 (1/1) | – |
-| phish-headers | 30/30 (30/30) | 8/30 | 29/30 | 0/30 | – | 15/30 | 26/30 | 22/30 (20/20) | 30/30 (30/30) |
+| mal-static | 30/30 (30/30) | – | – | – | – | 3/3 | 27/30 (4/4) | 17/30 (1/1) | – |
+| phish-headers | 30/30 (30/30) | 8/30 | 29/30 | 0/30 | – | 15/30 | 26/30 | 23/30 (20/20) | 30/30 (30/30) |
 | phish-attach | 30/30 (30/30) | – | 17/20 | – | – | 14/30 | 26/30 | 19/30 | – |
 | phish-url | 30/30 (30/30) | – | – | – | – | 0/11 | – | 30/30 (24/24) | – |
 | web-attacks | 30/30 (30/30) | 6/30 | 29/30 | 7/30 | – | 0/20 | 27/30 | 14/30 (5/5) | 22/22 (22/22) |
-| web-remed | 30/30 (30/30) | 10/21 | – | – | – | – | 13/18 (13/13) | 15/30 (14/18) | 10/10 (10/10) |
-| web-idor | 30/30 (30/30) | 15/30 | 28/30 | 17/30 | – | – | 25/30 | 7/30 | 30/30 (30/30) |
+| web-remed | 30/30 (30/30) | 10/21 | – | – | – | – | 13/18 (13/13) | 24/30 (14/18) | 10/10 (10/10) |
+| web-idor | 30/30 (30/30) | 15/30 | 28/30 | 17/30 | – | – | 26/30 | 10/30 | 30/30 (30/30) |
 
 ## Load-bearing misses (every one)
 
 | Template | Kind | Code | Mutation |
 |---|---|---|---|
-| vuln-cvss | line | `vuln-cvss@4/8/1` | A:1 replaced by a copy of A:11 |
-| vuln-cvss | line | `vuln-cvss@4/10/2` | A:1 replaced by a copy of A:11 |
-| vuln-cvss | evidence | `vuln-cvss@4/4/1` | task group: evidence A:1 moved to A:11 |
-| vuln-cvss | evidence | `vuln-cvss@4/9/1` | task group: evidence A:1 moved to A:11 |
-| vuln-cvss | evidence | `vuln-cvss@4/9/3` | task group: evidence A:1 moved to A:2 |
+| vuln-cvss | evidence | `vuln-cvss@5/5/1` | task group: evidence A:1 moved to A:3 |
+| vuln-cvss | evidence | `vuln-cvss@5/5/2` | task advdead: evidence A:1 moved to A:11 |
 | fw-rules | evidence | `fw-rules@5/4/2` | task culprit: evidence C:3 moved to C:13 |
 | web-remed | evidence | `web-remed@6/3/1` | task interim: evidence A:5 moved to A:4 |
 | web-remed | evidence | `web-remed@6/4/1` | task owasp: evidence A:4 moved to A:3 |
@@ -82,10 +79,8 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-auth | ip | `siem-auth@7/2/1` | A:10: 2025-08-11 13:52:00  mateo.silva     192.0.2.161     FAIL    bad password => 2025-08-11 13:52:00  mateo.silva     192.0.2.200     FAIL    bad password |
 | siem-auth | name | `siem-auth@7/1/2` | A:22: 2025-07-07 15:28:18  chen.nguyen      198.51.100.117  FAIL    bad password => 2025-07-07 15:28:18  chen.nguyenx      198.51.100.117  FAIL    bad password |
 | siem-auth | name | `siem-auth@7/1/3` | A:37: 2025-07-07 15:28:18  chen.nguyen     198.51.100.129  FAIL    bad password => 2025-07-07 15:28:18  chen.nguyenx     198.51.100.129  FAIL    bad password |
-| siem-auth | line | `siem-auth@7/9/1` | C:3 replaced by a copy of C:9 |
-| siem-auth | line | `siem-auth@7/9/3` | C:3 replaced by a copy of C:9 |
-| siem-auth | evidence | `siem-auth@7/2/1` | task scope: evidence C:3 moved to C:4 |
 | siem-auth | evidence | `siem-auth@7/2/2` | task acct: evidence A:28 moved to A:4 |
+| siem-auth | evidence | `siem-auth@7/3/1` | task scope: evidence A:16 moved to A:24 |
 | siem-beacon | ip | `siem-beacon@8/1/1` | C:5: Software update service                                              secure-verify.invalid  172.18.22.10-172.18.22.250   443/TCP   every 3600 s => Software update service                          |
 | siem-beacon | ip | `siem-beacon@8/1/2` | A:39: 2025-11-12 15:32:47  192.168.50.97   198.51.100.45  443    TCP    1363       473 => 2025-11-12 15:32:47  192.168.50.136   198.51.100.45  443    TCP    1363       473 |
 | siem-beacon | timestamp | `siem-beacon@8/2/1` | B:10: 2025-03-14 16:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 => 2025-03-14 21:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 |
@@ -99,8 +94,8 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-dns | ip | `siem-dns@9/1/3` | B:4: 2025-09-22T11:43:41+01:00  192.168.50.97   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h => 2025-09-22T11:43:41+01:00  192.168.50.136   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h |
 | siem-dns | ip | `siem-dns@9/2/1` | C:4: hashcheck.av-intel.invalid       Endpoint protection file reputation: file hashes as labels              10.40.12.76-10.40.12.180  A => hashcheck.av-intel.invalid       Endpoint protection file r |
 | siem-dns | timestamp | `siem-dns@9/5/1` | A:20: 2025-04-17 12:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvvbfv5kr.acct-box.invalid          TXT   NOERROR => 2025-04-17 18:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvv |
-| siem-dns | name | `siem-dns@9/1/2` | C:4: hashcheck.av-intel.invalid  Endpoint protection file reputation: file hashes as labels              192.168.50.74-192.168.50.170  A => hashcheck.av-intel.invalidx  Endpoint protection file reputa |
 | siem-dns | name | `siem-dns@9/3/2` | A:4: 2025-10-17 11:13:14  172.18.22.121  j4itgc7ewybrvgbjmylh6lkdjcicjdvk.assets-hub.test                                A     NOERROR => 2025-10-17 11:13:14  172.18.22.121  j4itgc7ewybrvgbjmylh6lkdjc |
+| siem-dns | name | `siem-dns@9/4/1` | B:5: 2025-10-20 08:33:23  10.10.20.128  00-1a-2b-ac-5e-35  WS-ENG-052  ASSIGN   lease 2h => 2025-10-20 08:33:23  10.10.20.128  00-1a-2b-ac-5e-35  WS-ENG-059  ASSIGN   lease 2h |
 | siem-dns | line | `siem-dns@9/1/1` | B:5 replaced by a copy of B:4 |
 | siem-dns | line | `siem-dns@9/1/3` | A:29 replaced by a copy of A:28 |
 | siem-dns | evidence | `siem-dns@9/1/2` | task verdict: evidence A:21 moved to A:38 |
@@ -134,8 +129,8 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | win-ps | timestamp | `win-ps@5/1/2` | A:23: 2025-01-13 13:37:26  SRV-FS-04   Security    4624     svc_backup    Logon type 3 \| Source: SRV-BKP-01 => 2025-01-13 21:37:26  SRV-FS-04   Security    4624     svc_backup    Logon type 3 \| Sour |
 | win-ps | name | `win-ps@5/2/1` | B:6: 2025-08-14T12:05:39Z client=172.20.4.44 user=jonas.novak GET http://media-center.invalid/s.ps1 status=200 bytes=3869 ua="Mozilla/5.0 (Windows NT; Windows NT 10.0) WindowsPowerShell/5.1" => 2025-0 |
 | win-ps | name | `win-ps@5/5/1` | B:5: 2025-10-24T08:13:15Z client=172.18.22.68 user=ben.mensah GET http://sync-desk.invalid/s.ps1 status=200 bytes=3417 ua="Mozilla/5.0 (Windows NT; Windows NT 10.0) WindowsPowerShell/5.1" => 2025-10-2 |
-| win-ps | line | `win-ps@5/2/2` | A:22 replaced by a copy of A:28 |
 | win-ps | line | `win-ps@5/6/2` | A:26 replaced by a copy of A:10 |
+| win-ps | line | `win-ps@5/7/3` | A:42 replaced by a copy of A:24 |
 | win-ps | evidence | `win-ps@5/1/1` | task ioc: evidence B:6 moved to B:1 |
 | win-ps | evidence | `win-ps@5/1/3` | task account: evidence A:49 moved to A:28 |
 | win-service | timestamp | `win-service@9/1/1` | B:17: 2025-06-23 08:30:22  4697     Service installed: DataBridge \| File: C:\ProgramData\SyncCache\databridge.exe \| Subject: priya.ibrahim => 2025-06-23 14:30:22  4697     Service installed: DataBri |
@@ -154,26 +149,26 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | win-proc | line | `win-proc@6/3/2` | B:6 replaced by a copy of B:5 |
 | win-proc | evidence | `win-proc@6/1/2` | task verdict: evidence A:43 moved to A:36 |
 | win-proc | evidence | `win-proc@6/1/3` | task next: evidence A:52 moved to A:33 |
-| vuln-triage | name | `vuln-triage@5/1/1` | A:6: F-04  SRV-API-12  Outdated Apache httpd (version banner)     CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L  7.3    Version banner  Yes => F-04  SRV-API-19  Outdated Apache httpd (version banner)   |
-| vuln-triage | name | `vuln-triage@5/2/3` | A:8: F-06  SRV-BLD-18   Weak TLS protocol versions enabled              Nessus   CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N  3.7    Remote check    Yes => F-06  SRV-BLD-25   Weak TLS protocol versio |
-| vuln-triage | line | `vuln-triage@5/2/1` | C:10 replaced by a copy of C:6 |
-| vuln-triage | line | `vuln-triage@5/2/2` | C:10 replaced by a copy of C:3 |
-| vuln-triage | evidence | `vuln-triage@5/1/1` | task rank: evidence C:11 moved to C:1 |
-| vuln-triage | evidence | `vuln-triage@5/2/1` | task rank: evidence C:8 moved to C:6 |
-| vuln-cvss | line | `vuln-cvss@4/4/1` | A:5 replaced by a copy of A:11 |
-| vuln-cvss | line | `vuln-cvss@4/7/2` | A:3 replaced by a copy of A:11 |
-| vuln-cvss | evidence | `vuln-cvss@4/1/2` | task metrics: evidence A:10 moved to A:11 |
-| vuln-cvss | evidence | `vuln-cvss@4/4/2` | task metrics: evidence A:8 moved to A:11 |
-| vuln-cred | name | `vuln-cred@7/1/1` | A:3: web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu => web01.corp.examplex   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu |
-| vuln-cred | name | `vuln-cred@7/1/2` | A:3: web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu => web01.corp.examplex   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu |
-| vuln-cred | line | `vuln-cred@7/1/2` | A:3 replaced by a copy of A:4 |
-| vuln-cred | line | `vuln-cred@7/2/1` | A:4 replaced by a copy of A:3 |
-| vuln-cred | evidence | `vuln-cred@7/1/2` | task falsepos: evidence B:3 moved to B:8 |
-| vuln-cred | evidence | `vuln-cred@7/2/3` | task localonly: evidence B:9 moved to B:5 |
-| vuln-controls | line | `vuln-controls@4/3/3` | C:3 replaced by a copy of C:4 |
-| vuln-controls | line | `vuln-controls@4/8/1` | C:3 replaced by a copy of C:4 |
-| vuln-controls | evidence | `vuln-controls@4/2/2` | task interim: evidence C:2 moved to C:4 |
-| vuln-controls | evidence | `vuln-controls@4/4/1` | task interimfn: evidence C:3 moved to C:4 |
+| vuln-triage | name | `vuln-triage@6/3/1` | B:3: F-014 SRV-WEB-08: installed version is affected and unpatched. Result: VULNERABLE => F-014 SRV-WEB-15: installed version is affected and unpatched. Result: VULNERABLE |
+| vuln-triage | name | `vuln-triage@6/6/2` | B:5: F-031 SRV-WEB-01: installed package includes the vendor backported fix. Result: NOT VULNERABLE => F-031 SRV-WEB-08: installed package includes the vendor backported fix. Result: NOT VULNERABLE |
+| vuln-triage | line | `vuln-triage@6/2/3` | B:11 replaced by a copy of B:8 |
+| vuln-triage | line | `vuln-triage@6/8/1` | B:9 replaced by a copy of B:3 |
+| vuln-triage | evidence | `vuln-triage@6/1/2` | task verdict: evidence A:37 moved to A:39 |
+| vuln-triage | evidence | `vuln-triage@6/2/1` | task first: evidence B:8 moved to B:7 |
+| vuln-cvss | name | `vuln-cvss@5/1/1` | B:3: F-001  SRV-MAIL-01  Mail relay 3.8        CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N  5.4 => F-001  SRV-MAIL-08  Mail relay 3.8        CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N  5.4 |
+| vuln-cvss | name | `vuln-cvss@5/1/2` | B:4: F-002  WS-HR-022    VPN appliance 9.1          CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L  4.3 => F-002  WS-HR-029    VPN appliance 9.1          CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L  4. |
+| vuln-cvss | evidence | `vuln-cvss@5/1/3` | task metrics: evidence A:9 moved to A:2 |
+| vuln-cvss | evidence | `vuln-cvss@5/2/1` | task bands: evidence C:4 moved to C:8 |
+| vuln-cred | name | `vuln-cred@8/3/1` | A:19: mail01.corp.example   445/tcp  Samba outdated            Medium    SMB: Samba 4.15.13-Ubuntu => mail01.corp.examplex   445/tcp  Samba outdated            Medium    SMB: Samba 4.15.13-Ubuntu |
+| vuln-cred | name | `vuln-cred@8/6/2` | A:3: api01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint) => api01.corp.examplex    -        OS identification            Info      Linux kernel  |
+| vuln-cred | line | `vuln-cred@8/1/2` | A:20 replaced by a copy of A:29 |
+| vuln-cred | line | `vuln-cred@8/8/3` | A:3 replaced by a copy of A:29 |
+| vuln-cred | evidence | `vuln-cred@8/1/1` | task why-fp: evidence A:15 moved to A:22 |
+| vuln-cred | evidence | `vuln-cred@8/2/1` | task falsepos: evidence C:4 moved to C:7 |
+| vuln-controls | line | `vuln-controls@5/2/1` | C:7 replaced by a copy of C:4 |
+| vuln-controls | line | `vuln-controls@5/5/1` | C:3 replaced by a copy of C:6 |
+| vuln-controls | evidence | `vuln-controls@5/2/1` | task risk: evidence C:5 moved to C:4 |
+| vuln-controls | evidence | `vuln-controls@5/2/3` | task risk: evidence C:4 moved to C:7 |
 | intel-attack | name | `intel-attack@7/1/1` | A:3: 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example => 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share. |
 | intel-attack | name | `intel-attack@7/1/2` | A:6: 2025-04-21 18:19  An unsigned process read the memory of lsass.exe on the workstation => 2025-04-21 18:19  An unsigned process read the memory of lsass.exex on the workstation |
 | intel-attack | line | `intel-attack@7/7/2` | A:4 replaced by a copy of A:6 |
@@ -251,7 +246,7 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | mal-ransom | evidence | `mal-ransom@7/1/2` | task source: evidence A:18 moved to A:20 |
 | mal-ransom | evidence | `mal-ransom@7/2/1` | task account: evidence B:3 moved to B:5 |
 | mal-static | line | `mal-static@5/2/3` | B:5 replaced by a copy of B:15 |
-| mal-static | line | `mal-static@5/4/2` | B:3 replaced by a copy of B:8 |
+| mal-static | line | `mal-static@5/8/1` | B:1 replaced by a copy of B:9 |
 | mal-static | evidence | `mal-static@5/1/2` | task disguised: evidence A:4 moved to A:6 |
 | mal-static | evidence | `mal-static@5/2/2` | task iocs: evidence B:13 moved to B:9 |
 | phish-headers | ip | `phish-headers@8/1/1` | C:1: 2025-03-03 14:17:00 172.18.22.212 rosa.ibrahim GET https://share-center.invalid/reset?u=rosa.ibrahim 200 4526 "Mozilla/5.0" => 2025-03-03 14:17:00 172.18.22.251 rosa.ibrahim GET https://share-cen |
@@ -290,8 +285,8 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | web-remed | ip | `web-remed@6/5/1` | A:5: W-3  Server-side request forgery       /fetch                        8.6   url=http://10.0.0.1/admin returns the internal admin page => W-3  Server-side request forgery       /fetch               |
 | web-remed | line | `web-remed@6/5/2` | B:4 replaced by a copy of B:3 |
 | web-remed | line | `web-remed@6/9/1` | B:4 replaced by a copy of B:3 |
-| web-remed | evidence | `web-remed@6/1/1` | task interim: evidence B:4 moved to B:1 |
-| web-remed | evidence | `web-remed@6/2/1` | task interim: evidence B:2 moved to B:1 |
+| web-remed | evidence | `web-remed@6/9/3` | task verify: evidence A:5 moved to A:2 |
+| web-remed | evidence | `web-remed@6/10/3` | task waf: evidence B:4 moved to B:2 |
 | web-idor | ip | `web-idor@5/1/3` | A:18: 198.51.100.241 - - [18/Feb/2025:07:09:55 -0500] "GET /api/invoices/11138 HTTP/1.1" 404 112 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" => 198.51.100.30 - - [18/Feb/2025:07:09:55 -0500] "GET  |
 | web-idor | ip | `web-idor@5/2/2` | A:9: 198.51.100.93 - - [17/Jan/2025:09:41:58 +0000] "GET /api/invoices/13036 HTTP/1.1" 404 112 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" => 198.51.100.132 - - [17/Jan/2025:09:41:58 +0000] "GET / |
 | web-idor | timestamp | `web-idor@5/7/1` | A:15: 172.16.8.33 - - [24/Mar/2025:10:17:46 +0000] "GET /health HTTP/1.1" 200 17 "-" "monitor-probe/1.0" => 172.16.8.33 - - [24/Mar/2025:17:17:46 +0000] "GET /health HTTP/1.1" 200 17 "-" "monitor-prob |
