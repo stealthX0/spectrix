@@ -574,3 +574,20 @@ release and the training-as-operational convention are the least certain), the 1
 FIRST (CVSS 3.1, TLP 2.0), Microsoft event documentation, RFCs or tool documentation. No browsing was available. Every
 factual claim in the templates is as reliable as the memory of whoever wrote it and of this reviewer; the human review
 packet lists where to look first.
+
+## Second audit (with browser access) (3 December 2026)
+
+Brief: `docs/pbq-audit2-spec.md` (verbatim; the prompt as received ends mid-sentence in Phase D2, so the saved copy does
+too). Role: independent reviewer with web and browser access. Progress files: `docs/pbq-sources.md` (verification
+ledger, one row per checked claim) and `docs/pbq-ui-verification.md` (real-browser checks).
+
+**Git.** The brief names branch `feature/pbq-lab`; CLAUDE.md says push to main; the cloud harness names
+`claude/amazing-mccarthy-0kj25j` and requires pushing there. Same resolution as the two earlier audits: work and push on
+the harness branch only (the container is ephemeral), open a PR, never push to main.
+
+**Baseline.** Node v22.23.5, `npm ci` OK. `npm run build` OK (topic chunks 16.2-21.7 KB gzip, PbqPage 66.1 KB gzip).
+`npm test`: 2659 tests, 2655 pass, 0 fail, 4 todo (107 s). Nothing to fix before auditing.
+
+**Web access.** Outbound HTTPS works from the container (attack.mitre.org, first.org, learn.microsoft.com,
+rfc-editor.org, nmap.org, csrc.nist.gov, comptia.org all answered 200). Pages were fetched with `curl` and read as text;
+nothing was logged into, downloaded and run, or copied at length.
