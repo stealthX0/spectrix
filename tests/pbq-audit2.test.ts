@@ -1,6 +1,7 @@
 /** Regression tests for key-defensibility fixes from the second audit's manual review (Phase E). */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { buildSegments } from '../shared/pbq/generate';
 import { selfCheck } from '../shared/pbq/guard';
 import { TOPIC_LOADERS } from '../shared/pbq/registry';
 
@@ -31,17 +32,21 @@ describe('ir-cloud benign task: no wrong option is explained by Exhibit C (E-1)'
 describe('recon-nmap db task: a distractor host with a database port says so (E-3)', async () => {
   const { templates } = await TOPIC_LOADERS.recon();
   const tpl = templates.find((t) => t.id === 'recon-nmap')!;
+  // Review 3: the db task is built at L1 and L2 (not at L3) and is not always among the shown tasks, and the scan may be
+  // a CSV export, so the test reads the built task and finds the host's database port in either format.
   it('every wrong host that has 5432 or 3306 open is explained with that port', () => {
     let hits = 0;
-    for (let seed = 1; seed <= 80; seed++) for (const level of [1, 2, 3] as const) {
-      const { pbq, problems } = selfCheck([tpl], seed, level);
-      assert.deepEqual(problems, []);
-      const t = pbq!.tasks.find((x) => x.id.endsWith('db'))!;
-      const scan = pbq!.artifacts.map((a) => a.lines.join('\n')).join('\n');
+    for (let seed = 1; seed <= 80; seed++) for (const level of [1, 2] as const) {
+      assert.deepEqual(selfCheck([tpl], seed, level).problems, []);
+      const seg = buildSegments([tpl], seed, level)[0].segment;
+      const t = seg.tasks.find((x) => x.id === 'db');
+      if (!t) continue;
+      const scan = seg.artifacts.map((a) => a.lines.join('\n')).join('\n');
       for (const o of t.options) {
         if (t.key.ids!.includes(o.id)) continue;
         const block = scan.split('Nmap scan report').find((b) => b.includes(`(${o.text})`)) ?? '';
-        const dbPort = /^(5432|3306)\/tcp\s+open/m.exec(block);
+        const csvRow = scan.split('\n').find((l) => new RegExp(`\\s${o.text.replace(/\./g, '\\.')}\\s+(5432|3306)/tcp\\s+open`).test(l));
+        const dbPort = /^(5432|3306)\/tcp\s+open/m.exec(block) ?? (csvRow ? /(5432|3306)\/tcp/.exec(csvRow) : null);
         if (dbPort) { hits++; assert.match(t.explanations[o.id] ?? '', new RegExp(`${dbPort[1]}/tcp`), `seed ${seed} L${level} ${o.text}`); }
       }
     }

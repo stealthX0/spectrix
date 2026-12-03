@@ -878,3 +878,44 @@ load-bearing 1987/1997 (99.5%), every kind at or above 95%; `npm run audit:pbq` 
 `npm test` 2717 tests, 2713 pass, 0 fail, 4 todo (a siem-auth L3 seed with too few account distractors, found at the
 default 300 seeds, was fixed by widening the account pool). `npm run build` OK: PbqPage 69.6 KB gzip (66.7 KB after
 phase 1; the triage rules, tells audit and debrief outcome line add about 3 KB; the templates load per topic).
+
+## Difficulty review 3, phases 2 and 3: the recon topic and the L2/L3 log terminal (3 December 2026)
+
+UI (after SIEM): the exhibit viewer was checked with Playwright at 412x915 and 1280x800 with a 71-row table and an
+8-exhibit mixed chain (`docs/pbq-ui-verification.md`, review 3 section). At L2 and L3 the run view now offers a
+collapsed "Terminal over the log exhibits" panel: the existing simulated, read-only terminal over every log, table and
+terminal exhibit (no new command, nothing runs on a real system). PbqPage 69.8 KB gzip.
+
+All three recon templates opt in to review 3 (`review3: true`):
+
+- **recon-nmap** (v8): an Nmap scan (normal output or CSV; at L3 a second grepable run as a terminal exhibit) against a
+  CMDB baseline (reference, with a retired host) and change records (only an Implemented change dated on or before the
+  scan approves a service; rejected, scheduled, late and other-host changes are near-misses). Benign twin (every open
+  service approved); L3 gap: a host in the baseline that the scan did not reach.
+- **recon-scan** (v7): the scan rule is stated in the intro (one source, 6 or 8 distinct destination and port pairs in
+  60 s). Exhibits: firewall kernel log (with IDS lines at L3), a capture of the accepted probe, and the register of
+  approved scanning and monitoring sources (with a retired scanner and an external vendor as decoys). Kinds: an
+  undocumented scanner; the listed scanner outside its window or targets (BN-5); benign, the listed scanner inside both
+  (BN-1); L3 gap, rsyslog lost messages during the scan (AN-1). Near-misses: the backup server one agent short of the
+  rule, a busy workstation with more lines than the scanner but few distinct pairs. The `source`, `benign` (multi) and
+  `respond` tasks were replaced by `scope`, `next` and a `class` dropdown; `src` and `shape` are L1/L2 only, so every
+  L3 draw keeps three correlation and two reference tasks.
+- **recon-surface** (v8): Exhibit A is a chronological CT and passive DNS history (several rows per name), Exhibit C a
+  current DNS check, and the asset inventory is the reference (with internal-only decoy names). Kinds: a live CNAME
+  to a missing provider resource plus a shadow name that is an inventoried name with a suffix; benign, the only dead
+  CNAME was removed under a change record and every live name is listed (BN-1); L3 gap, the check timed out for one
+  vendor CNAME (AN-1, AN-2). The `shadow` and `thirdparty` multi tasks became single tasks with a "None of these names"
+  option and a five-way `class` dropdown; `fix` became `next` (delete the record, or close on the change record).
+
+Test rewritten (not loosened): `tests/pbq-audit2.test.ts` E-3 (recon-nmap db task) now builds the segment and checks
+its db task at L1 and L2, where the task exists; it still asserts that every distractor host with a database port
+says so in its explanation and that at least one such case is checked.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| recon-nmap | 36% | 27% | 26% | 47.0 | 66.2 | 11% | 20/150 |
+| recon-scan | 35% | 26% | 26% | 42.6 | 64.8 | 10% | 20/150 |
+| recon-surface | 37% | 28% | 28% | 41.6 | 62.8 | 10% | 31/200 |
+
+Checks after recon: typecheck clean; `PBQ_SEEDS=60 npm run test:pbq` 713 pass, 0 fail; mutation (`--seeds 10`)
+load-bearing 1982/1992 (99.5%), every kind at or above 95%; `npm run audit:pbq` 4650 PBQs, 0 findings.
