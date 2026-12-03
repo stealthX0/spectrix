@@ -56,7 +56,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   if (decoys.includes('stale')) inds.push({ value: doms[1], type: 'domain', conf: 'High', age: f.int(200, 400), tag: 'C2', role: 'stale' });
   if (decoys.includes('shared')) inds.push({ value: ips[1], type: 'ipv4', conf: 'Medium', age: f.int(1, 15), tag: 'shared hosting / CDN', role: 'shared' });
   if (decoys.includes('lowconf')) inds.push({ value: doms[2], type: 'domain', conf: 'Low', age: f.int(1, 15), tag: 'phishing', role: 'lowconf' });
-  inds.push({ value: ips[2], type: 'ipv4', conf: 'Medium', age: f.int(45, 120), tag: 'scanner', role: 'stale' });
+  // The always-present stale indicator is an old hash half the time, so the hash type alone never marks an answer.
+  inds.push(f.chance(0.5)
+    ? { value: fakeHash(f, 64), type: 'sha256', conf: 'High', age: f.int(45, 120), tag: 'loader', role: 'stale' }
+    : { value: ips[2], type: 'ipv4', conf: 'Medium', age: f.int(45, 120), tag: 'scanner', role: 'stale' });
   const hosts = distinct(5, () => `WS-${f.pick(['FIN', 'HR', 'OPS', 'ENG', 'SAL', 'MKT'])}-${String(f.int(1, 150)).padStart(3, '0')}`);
   return {
     inds: f.shuffle(inds), hosts, hit: f.int(0, 4), sharedHosts: f.sample([0, 1, 2, 3, 4], 3), tlp: f.pick<Tlp>(['RED', 'AMBER+STRICT', 'AMBER', 'GREEN', 'CLEAR']),
@@ -105,7 +108,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const decoyInds = fa.inds.filter((x) => x.role !== 'action');
 
   tasks.push(multi({ ...tag, id: 'block', exhibitRefs: ['A', 'C'], concept: 'ioc-matching', prompt: `Under the policy in Exhibit C, which indicators should be blocked? Select ${act.length}.`,
-    options: fa.inds.map((x) => ({ id: `i-${x.value.slice(0, 16)}`, text: x.type === 'sha256' ? `${x.value.slice(0, 16)}… (sha256)` : x.value, why: x.role === 'action' ? `Correct: ${x.type === 'sha256' ? 'the hash' : x.value} has ${x.conf} confidence, was last seen ${x.age} days before the report and not shared infrastructure.` : x.role === 'shared' ? 'Tagged shared hosting / CDN: blocking it would cut off legitimate sites, so monitor it instead.' : x.conf === 'Low' ? 'Low confidence: the policy does not allow blocking it.' : `Last seen ${x.age} days before the report, outside the 30-day window: the indicator has likely moved on.` })),
+    options: fa.inds.map((x) => ({ id: `i-${x.value.slice(0, 16)}`, text: x.type === 'sha256' ? `${x.value.slice(0, 16)}… (sha256)` : x.value, why: x.role === 'action' ? `Correct: ${x.type === 'sha256' ? 'the hash' : x.value} has ${x.conf} confidence, was last seen ${x.age} days before the report and is not shared infrastructure.` : x.role === 'shared' ? 'Tagged shared hosting / CDN: blocking it would cut off legitimate sites, so monitor it instead.' : x.conf === 'Low' ? 'Low confidence: the policy does not allow blocking it.' : `Last seen ${x.age} days before the report, outside the 30-day window: the indicator has likely moved on.` })),
     correct: act.map((x) => `i-${x.value.slice(0, 16)}`),
     reason: 'Indicators decay: addresses and domains get reused, and shared infrastructure hosts many innocent sites. A policy on confidence, age and sharing keeps the block list from breaking business traffic.',
     takeaway: 'Block fresh, confident, specific indicators; monitor the rest.',
@@ -151,7 +154,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const srcs = fa.srcs.map((i) => SOURCES[i]);
   tasks.push(rowsTask('dropdown', { ...tag, id: 'sources', exhibitRefs: ['A'], concept: 'intel-types', prompt: 'Classify each intelligence source.',
     choices: [{ id: 'src-osint', text: 'Open source' }, { id: 'src-isac', text: 'Information-sharing community (ISAC)' }, { id: 'src-comm', text: 'Commercial' }, { id: 'src-int', text: 'Internal' }],
-    rows: srcs.map((x, i) => ({ id: `so-${i}`, label: x.label, correct: x.kind, why: x.kind === 'src-osint' ? `Publicly available to anyone, so “${x.label.toLowerCase()}” is open source.` : x.kind === 'src-isac' ? 'Shared among members of a sector community: ISAC.' : x.kind === 'src-comm' ? 'Bought from a vendor: commercial.' : 'Produced from your own environment: internal.' })),
+    rows: srcs.map((x, i) => ({ id: `so-${i}`, label: x.label, correct: x.kind, why: x.kind === 'src-osint' ? `Publicly available to anyone, so “${x.label}” is open source.` : x.kind === 'src-isac' ? 'Shared among members of a sector community: ISAC.' : x.kind === 'src-comm' ? 'Bought from a vendor: commercial.' : 'Produced from your own environment: internal.' })),
     reason: 'Open-source intelligence is public; ISACs share within a trusted sector; commercial feeds are paid; internal intelligence comes from your own incidents and telemetry and is often the most relevant.',
     takeaway: 'Know the source type: it affects trust, cost and sharing rules.',
     hints: ['Is it public, paid, shared among members or your own?', 'A government website is public.'],
@@ -165,7 +168,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     variant: `tlp-${fa.tlp.toLowerCase()}`, artifacts: [A, B, C], tasks,
     walkthrough: [
       { text: 'Apply the three policy tests in Exhibit C to every indicator in Exhibit A.', evidenceRefs: [ev('C', [2, 3, 4])] },
-      { text: `Actionable: ${act.map((x) => x.type === 'sha256' ? 'the sha256 hash' : x.value).join(', ')}.`, evidenceRefs: [ev('A', aL((x) => x.role === 'action'))] },
+      { text: `Actionable: ${act.map((x) => x.type === 'sha256' ? `the hash ${x.value.slice(0, 16)}…` : x.value).join(', ')}.`, evidenceRefs: [ev('A', aL((x) => x.role === 'action'))] },
       { text: `${fa.hosts[fa.hit]} contacted ${hitInd.value}.`, evidenceRefs: [ev('B', bL((e) => e.kind === 'hit'))] },
       { text: 'Candidates lose points by blocking stale or shared indicators or by over-sharing a TLP-marked report.' },
     ],
@@ -199,7 +202,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const feedTriage: PbqTemplate<Facts> = {
-  id: 'intel-feed', version: 5, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
+  id: 'intel-feed', version: 6, topic: 'intel', domain: 'Security Operations', name: 'IOC feed policy, Pyramid of Pain, TLP and intel types',
   concepts: ['ioc-matching', 'pyramid-of-pain', 'tlp', 'intel-types'],
   variants: ['tlp-red', 'tlp-amber+strict', 'tlp-amber', 'tlp-green', 'tlp-clear'], provides: [], accepts: [],
   drawFacts, build, solve,

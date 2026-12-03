@@ -480,6 +480,11 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | 4 | phish-headers 6→7 | classify (dropdown) | evidence covered quarantined rows only; "delivered, no click" rows had no supporting line | medium | cite every classified recipient's trace row | no |
 | 5 | siem-auth 4→5 | class (dropdown) | sources answered "not flagged" had no evidence lines | medium | cite every classified source's lines | no |
 | 6 | vuln-triage 3→4 | plan (dropdown) | row labels name findings (F-03…) but no Exhibit A line was cited | medium | cite the three findings' Exhibit A rows | no |
+| 7 | ir-cloud 6→7 | control (single) | "which control would have stopped this" left both MFA and blocking the attacker's country defensible; Exhibit C's documented travel and egress were not referenced | medium | prompt now asks for the control that stops the sign-in without blocking the travel and egress in Exhibit C, and cites Exhibits A and C | no |
+| 8 | ir-cloud 6→7 | benign (explanation) | phantom-alert explanation was generic | low | names the missing sign-in from Exhibit A | no |
+| 9 | intel-attack 5→6 | tactic (hint 2) | the hint named persistence by describing a scheduled task even when no such row was shown | medium | that hint only appears when a T1053.005 row is shown; otherwise a generic hint | no |
+| 10 | intel-feed 5→6 | block (multi) | the one sha256 hash was always a keyed answer (giveaway: "pick the hash") | medium | the always-present stale indicator is an old hash half the time, so a hash can be a wrong answer; the walkthrough names each hash by prefix | no |
+| 11 | intel-feed 5→6 | block, sources (explanations) | "was last seen N days before the report and not shared infrastructure"; "a government cert advisory" (acronym lower-cased) | low | "and is not shared infrastructure"; label quoted as written | no |
 
 ### Backlog (medium and low)
 
