@@ -31,7 +31,6 @@ export const CONTEXT_EVIDENCE: Record<string, readonly string[]> = {
   'vuln-cvss': ['metrics'],
   'web-remed': ['verify'],
   'win-proc': ['parents'],
-  'win-service': ['order'],
 };
 const contextTask = (pbq: GeneratedPbq, t: Task) => pbq.templateIds.some((tpl) => (CONTEXT_EVIDENCE[tpl] ?? []).some((id) => t.id === id || /^s\d+-/.test(t.id) && t.id.replace(/^s\d+-/, '') === id));
 

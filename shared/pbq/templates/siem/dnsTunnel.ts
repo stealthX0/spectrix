@@ -145,7 +145,10 @@ function exhibits(fa: Facts, n: Rng): Built {
   let L: Artifact;
   if (fa.family === 'sysmon') {
     // Sysmon event 22 (DnsQuery) from the workstations: the first queries of each process to each parent domain.
-    const procOf = (q: Q) => q.tag === 'fire' ? (benign ? PROC.rep : PROC.tunnel) : q.tag === 'rep' ? PROC.rep : q.tag === 'tele' ? PROC.tele : q.tag === 'slow' ? PROC.slow : q.tag === 'mdm' ? PROC.mdm : n.pick([PROC.browser, PROC.browser, PROC.mail]);
+    // Ordinary queries: the first comes from Outlook and the second from the browser, so both are always in the log and
+    // the process task can show six options at L3 (benign PBQs have no tunnel process).
+    let oth = 0;
+    const procOf = (q: Q) => q.tag === 'fire' ? (benign ? PROC.rep : PROC.tunnel) : q.tag === 'rep' ? PROC.rep : q.tag === 'tele' ? PROC.tele : q.tag === 'slow' ? PROC.slow : q.tag === 'mdm' ? PROC.mdm : ++oth === 1 ? PROC.mail : oth === 2 ? PROC.browser : n.pick([PROC.browser, PROC.browser, PROC.mail]);
     const nameOf = (ip: string) => fa.hosts.find((h) => h.ip === ip)!.name;
     const seen = new Map<string, number>();
     let web = 0;
@@ -560,7 +563,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 8, topic: 'siem', domain: 'Security Operations', name: 'DNS alerts: tunneling, lookalike or approved reputation lookups',
+  id: 'siem-dns', version: 9, topic: 'siem', domain: 'Security Operations', name: 'DNS alerts: tunneling, lookalike or approved reputation lookups',
   concepts: ['dns-tunneling', 'regex-filtering', 'log-correlation', 'false-positive-triage', 'alert-tuning', 'collection-gap', 'containment-vs-eradication'],
   variants: ['sysmon-tunnel', 'sysmon-lookalike', 'sysmon-benign', 'dhcp-tunnel', 'dhcp-lookalike', 'dhcp-benign', 'dhcp-gap'], provides: [], accepts: [],
   review3: true,

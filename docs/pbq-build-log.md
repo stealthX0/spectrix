@@ -919,3 +919,47 @@ says so in its explanation and that at least one such case is checked.
 
 Checks after recon: typecheck clean; `PBQ_SEEDS=60 npm run test:pbq` 713 pass, 0 fail; mutation (`--seeds 10`)
 load-bearing 1982/1992 (99.5%), every kind at or above 95%; `npm run audit:pbq` 4650 PBQs, 0 findings.
+
+## Review 3, Step B: windows (and fixes from the deep audit)
+
+- **win-proc** (v6): Exhibit A is an EDR process snapshot padded with svchost groups, WmiPrvSE and admin tools;
+  Exhibit C the EDR alert and event log; the reference is the process-launch runbook (procdump only for w3wp inside a
+  change window; SCCM, backup and Defender standing entries; PsExec retired as a decoy; at L2+ a sqlservr row for
+  another server). Kinds: masquerade, credential dump or web shell; scope (procdump against lsass, outside the runbook's
+  target, BN-5); benign, only documented tools (BN-1); L3 gap, the sensor dropped events so a process has a dead PPID
+  and no ProcessCreate (AN-1). Tasks: verdict and technique (with "None of them"), gap, parents (not in the gap kind),
+  a five-way class dropdown (including the retired entry), next, impact.
+- **win-service** (v9): service inventory, a Windows events table (4697, 7036, 4624, 4672; the user's own late type 3
+  logon in every kind) and the change register as the reference (a rejected change and an approved change for another
+  server as near-misses). L3 gap: the Security log rolled over between the install and the start, so the installer
+  is unknown from Exhibit B alone. New services are those with a 4697, or non-Microsoft-signed services whose display
+  name is in a 7036 running event.
+- **win-ps** (v5): Exhibit A is a SIEM table of Windows events, Exhibit C the web proxy log, and the reference the
+  register of approved admin activity (the Intune script that runs encoded PowerShell as SYSTEM from the approved
+  repository and creates a documented task, SCCM, backups, the service desk's ticketed new starter, a retired remote
+  support tool). Kinds: plain (Word starts hidden encoded PowerShell, persistence, an unticketed admin account, a
+  service on a server); benign, the only encoded PowerShell is the Intune script (BN-1); L3 gap, script block and
+  Sysmon DNS logging are servers-only, so only the proxy log shows the download (AN-2). The `persist` (multi), `order`
+  and `respond` tasks were replaced by `account`, a `class` dropdown and `next`; every task now has a "None" or
+  "No lateral movement" option so benign and malicious PBQs have the same shape. In a Mixed chain the segment is plain
+  and leaves out the proxy log, so three-segment chains stay within 8 exhibits; the 4104 and Sysmon DNS events carry
+  the IOC there. Time normalization is no longer a win-ps concept (siem-auth and ir-p0 still cover it).
+- Deep audit fixes: siem-auth's solver matched addresses as substrings (192.0.2.1 inside 192.0.2.199), which broke
+  the scope key in some Mixed chains; it now matches whole addresses. siem-dns (v9) could draw two ordinary queries
+  from the same process and lose an option; recon-nmap (v9) could draw the same change ID twice.
+
+Tests rewritten (not loosened):
+- `tests/pbq-audit2.test.ts` E-13 checked the old win-service order task. It now checks the class task: a row keyed
+  covered must have an approved change for that host, a row keyed as a finding must have none, and "names another
+  server" requires a change for a different server.
+- `shared/pbq/audit/evidence.ts`: the `'win-service': ['order']` context-evidence allowance was removed (stricter).
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| win-proc | 37% | 30% | 29% | 41.7 | 65.3 | 11% | 20/150 |
+| win-service | 38% | 27% | 28% | 41.7 | 64.4 | 10% | 20/150 |
+| win-ps | 35% | 24% | 24% | 41.7 | 65.9 | 10% | 20/150 |
+
+Checks after windows: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; every valid chain containing
+win-ps checked over seeds 1-80 at all levels, clean; mutation (`--seeds 10`) load-bearing 1984/1994 (99.5%; misses in
+vuln-cvss, fw-rules and web-remed predate this work); `npm run audit:pbq` 4650 PBQs, 0 findings.

@@ -165,7 +165,9 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const exportAt = scanAt - f.int(30, 60) * DAY;
   const dIn = () => day(exportAt + f.int(3, 25) * DAY);
   const dAfter = () => day(scanAt + f.int(2, 12) * DAY);
-  const chgId = () => `CHG-${f.int(4100, 4999)}`;
+  // Change ids are unique: a repeated id would make two records answer for one change.
+  const usedChg = new Set<number>();
+  const chgId = () => { let x = f.int(4100, 4999); while (usedChg.has(x)) x = x === 4999 ? 4100 : x + 1; usedChg.add(x); return `CHG-${x}`; };
   const nh = hosts[newHost];
   const otherHost = hosts.find((h, i) => i !== newHost && h.role !== 'printer' && !h.ports.some((p) => p.port === news.port.port))!;
   // Change rows: the cover (benign) or a near-miss (malicious) for the new service, a near-miss for another service,
@@ -609,7 +611,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 8, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus the baseline and change records',
+  id: 'recon-nmap', version: 9, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus the baseline and change records',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive', 'alert-tuning', 'collection-gap'],
   variants: ['normal', 'csv', 'mixed-output', 'mixed-csv', 'normal-benign', 'csv-benign', 'mixed-output-benign', 'mixed-csv-benign', 'mixed-output-gap', 'mixed-csv-gap'],
   provides: ['host-inventory'], accepts: [],

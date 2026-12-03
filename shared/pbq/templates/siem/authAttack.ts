@@ -790,7 +790,7 @@ function solve(seg: SolverView): SolverResult {
   const covered = (ip: string, users: string[], times: number[]): boolean => {
     if (fam === 'win') return users.every((u) => { const r = cRows.find((c) => c[0] === u && c[2].includes(`(${ip})`)) ?? cRows.find((c) => c[1] === 'Security tooling' && c[2].includes(`(${ip})`)); return !!r && times.every((t) => inWindow(r[4], t)); });
     if (fam === 'vpn') return cRows.some((c) => c[1] === ip && times.every((t) => inWindow(c[3], t)));
-    return users.every((u) => cRows.some((c) => (c[0] === u || c[0] === 'All staff') && c[2] === ip) || cRows.some((c) => c[0] === u && c[4].includes(`Travel: ${ip}`) && times.every((t) => inWindow(c[4], t))));
+    return users.every((u) => cRows.some((c) => (c[0] === u || c[0] === 'All staff') && c[2] === ip) || cRows.some((c) => c[0] === u && new RegExp(`Travel: ${ip.replace(/\./g, '\\.')}(?![\\d.])`).test(c[4]) && times.every((t) => inWindow(c[4], t))));
   };
   const srcUsers = (ip: string) => [...new Set(rows.filter((x) => x.ip === ip).map((x) => x.user))];
   const srcTimes = (ip: string) => rows.filter((x) => x.ip === ip).map((x) => x.t);
@@ -810,7 +810,8 @@ function solve(seg: SolverView): SolverResult {
   } else if (fam === 'vpn') {
     const vendor = cRows.find((c) => /^Test vendor/.test(c[0]));
     scopeId = vendor && vendor[1] === P ? (benign ? 'in' : 'out') : vendor ? 'chg' : 'none';
-  } else scopeId = cRows.some((c) => c[2] === P || c[4].includes(P)) ? 'in' : 'none';
+  // Exact address match: 198.51.100.22 must not match inside 198.51.100.227.
+  } else scopeId = cRows.some((c) => c[2] === P || new RegExp(`(?<![\\d.])${P.replace(/\./g, '\\.')}(?![\\d.])`).test(c[4])) ? 'in' : 'none';
   byText('scope', SCOPE[fam].find((x) => x.id === scopeId)!.text);
   byText('src', P);
   byText('acct', U);

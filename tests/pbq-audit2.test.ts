@@ -258,18 +258,22 @@ describe('vuln-triage: the ranking policy is stated, varies, and never ranks ind
   it('all three policies occur', () => assert.equal(seen.size, 3, [...seen].join(',')));
 });
 
-describe('win-service signals: only evidence the approved services do not share is keyed (E-13)', () => {
-  it('a keyed signal is never shared by an approved service in Exhibit A', across('win-service', 'windows', 60, (pbq) => {
-    const t = pbq.tasks.find((x) => x.id === 'signals');
+describe('win-service class: a service is covered only by an approved change for this server (E-13)', () => {
+  it('rows keyed as covered have an approved change naming the server; rows keyed as findings have none', across('win-service', 'windows', 60, (pbq) => {
+    const t = pbq.tasks.find((x) => x.id === 'class');
     if (!t) return;
-    const rows = pbq.artifacts[0].lines.slice(2).map((l) => l.split(/\s{2,}/));
-    const changes = pbq.artifacts[2].lines.join('\n');
-    const approved = rows.filter((c) => changes.includes(` ${c[0]} `));
-    const keyed = t.key.ids!.map((id) => t.options.find((o) => o.id === id)!.text);
-    if (keyed.some((x) => /unsigned/.test(x))) assert.ok(!approved.some((c) => c[3] === '(unsigned)'));
-    if (keyed.some((x) => /outside Program Files/.test(x))) assert.ok(approved.every((c) => /^"?C:\\(Program Files|Windows\\System32)\\/i.test(c[4])));
-    assert.ok(!keyed.some((x) => /automatically|LocalSystem/.test(x)));
-    assert.ok(keyed.some((x) => /No approved change/.test(x)));
+    const A = pbq.artifacts.find((a) => a.lines[0].includes('PathName'))!;
+    const C = pbq.artifacts.find((a) => a.lines[0].includes('Implementer'))!;
+    const host = /^Services on (\S+)/.exec(A.title)![1];
+    const rows = C.lines.slice(2).map((l) => l.split(/\s{2,}/));
+    const covered = (name: string) => rows.some((c) => c[1].startsWith(`Install ${name} `) && c[1].endsWith(` on ${host}`) && c[4] === 'Approved');
+    const text = (id: string) => t.options.find((o) => o.id === id)!.text;
+    for (const r of t.rows ?? []) {
+      const k = text(t.key.rows![r.id]);
+      if (/covered by an approved change/.test(k)) assert.ok(covered(r.label), `${r.label} keyed covered`);
+      if (/no change covers it|names another server/.test(k)) assert.ok(!covered(r.label), `${r.label} keyed as a finding`);
+      if (/names another server/.test(k)) assert.ok(rows.some((c) => c[1].startsWith(`Install ${r.label} `) && !c[1].endsWith(` on ${host}`)));
+    }
   }));
 });
 
