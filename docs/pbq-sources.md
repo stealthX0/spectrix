@@ -110,3 +110,15 @@ levels, the actor capability order, dwell time, the phishing response order, fir
 | tcpdump one-line | recon-scan | confirmed | B-58 |
 | RFC 5322 headers, Received chain, Authentication-Results | phish-headers | confirmed | A-6, B-30 |
 | Windows event display, Sysmon, firewall tables, proxy logs, cloud audit, EDR, sandbox reports | win-*, siem-*, fw-*, ir-cloud, malware-* | already clearly labelled generic SIEM/console tables (no product imitation), so nothing to switch | content review, "Output formats imitated" |
+
+## D: objectives and exam facts (help page)
+
+| Id | Claim (short) | Where used | Source | Accessed | Result | Note (paraphrase) |
+|---|---|---|---|---|---|---|
+| D-1 | CS0-003 has four domains: Security Operations, Vulnerability Management, Incident Response and Management, Reporting and Communication | howTo.ts "What this is"; coverage matrix | docs/cs0-003-objectives.pdf (CompTIA, objectives v3.0) | 2026-12-03 | verified | The objectives list these four domains with weights 33/30/20/17%. |
+| D-2 | Exam format: up to 85 questions, multiple-choice and performance-based, 165 minutes | not stated in the lab (checked as background for D3) | docs/cs0-003-objectives.pdf | 2026-12-03 | verified | Test details table gives these three values. |
+| D-3 | "A real exam result … is scaled" | howTo.ts "What the scores mean" | https://www.comptia.org/en-us/certifications/cybersecurity-analyst/ (renders exam details by script; static page has none) | 2026-12-03 | removed | Not confirmable from any CompTIA page the audit could read. Replaced with D-4. |
+| D-4 | CompTIA compares candidates' scores against a set cut score (criterion-referenced) | howTo.ts "What the scores mean" | https://www.comptia.org/en-us/resources/test-policies/exam-development/ | 2026-12-03 | verified | Exam-development policy says exams are criterion-referenced and scores are compared with an established cut score; pass rates are not published. |
+| D-5 | CySA+ PBQs are simulations (restricted approximations of a tool or environment such as a firewall, network diagram or terminal), can be skipped and returned to, accept multiple approaches and give partial credit | D3 comparison | https://www.comptia.org/en-us/resources/test-policies/exam-development/performance-based-questions-explained/ | 2026-12-03 | verified | CompTIA lists CySA+ among certifications with simulation PBQs; simulations save work when you move on, have a reset button, and scoring allows different approaches with partial credit. |
+| D-6 | CompTIA mixes knowledge-based and performance-based items by objective, rather than one style only | D3 comparison | https://www.comptia.org/en-us/resources/test-policies/exam-development/approach-to-performance-based-testing/ | 2026-12-03 | verified | Item type is chosen from the job-task analysis for each objective. |
+| D-7 | help.comptia.org PBQ article | D3 | https://help.comptia.org/hc/en-us/articles/13923899954196-What-is-a-performance-based-question | 2026-12-03 | unverified (source unavailable) | HTTP 403 from the site; D-5 covers the same ground. |

@@ -5,6 +5,12 @@ objective numbers and bullet names below are taken from that document and used o
 copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates) from every task each template can build
 (`npx tsx scripts/pbq-review.ts <id>` lists them). Domain 4.0 (Reporting and Communication) is out of scope by design.
 
+Second audit (3 December 2026): the domain names and weights (33/30/20/17%) and the bullet list were re-read against
+the same PDF (ledger D-1); no template or task was added or removed in this audit, so the mapping rows stand. The
+help page's exam statements were re-checked against CompTIA material (ledger D-1 to D-6); the unverifiable "scaled"
+claim was removed. Lab topics outside the objectives: none found. Every topic maps to a 1.x, 2.x or 3.x bullet, and
+ir-metrics' stakeholder-communication context touches 4.2 only as background.
+
 Legend: **C** covered (a task needs the skill), **P** partial (appears in exhibits, explanations or one distractor, or
 only a narrow case), **—** gap. "PBQ-suitable" says whether the bullet suits an exhibit-based task (Y), suits only
 recall questions (N), or partly (~).
@@ -166,3 +172,32 @@ data) and whether an exhibit-based task can test it.
 | 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | Open |
 | 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | Open (low) |
 | 10 | 2.2 Debuggers, Metasploit, Recon-ng; 3.1 OSSTMM / OWASP Testing Guide; 2.4 data poisoning | Mostly recall | Not PBQ-suitable | Not planned |
+
+## D3: comparison with CompTIA's public description of PBQs (second audit)
+
+Sources: CompTIA "Performance-based questions explained" and "Approach to performance-based testing" (ledger D-5, D-6),
+public pages only, read 3 December 2026. Paraphrased: CySA+ uses simulation PBQs, restricted approximations of a tool
+or environment (firewall, network diagram, terminal, operating system). They save work when the candidate moves on, can
+be skipped and revisited, have a reset button, allow several responses or paths, and score different approaches with
+partial credit. CompTIA picks knowledge-based or performance-based items per objective rather than using one style.
+
+| Aspect | CompTIA (public) | This lab | Difference |
+|---|---|---|---|
+| Form | Simulated tool or environment | Simulated exhibits (logs, scans, headers, rule tables, diagrams, terminal transcript) with selection, ordering, matching, hotspot and dropdown tasks | Close in spirit. The lab mostly asks the candidate to read and decide; it rarely asks them to operate a tool (e.g. edit a rule). |
+| Several valid paths | Allowed; scoring handles different approaches | One keyed answer set per task; ambiguous tasks are removed by the solver and guard rather than accepted multiple ways | Stricter than CompTIA's description. |
+| Partial credit | Yes | Per-task points across a PBQ; multi-select, dropdown and ordering tasks score per item | Similar. |
+| Skip and return; work saved | Yes | Navigator, flags, drafts that survive a refresh | Matches. |
+| Reset | A reset button covers the whole item | Reset per task (with confirmation) | Finer-grained; no whole-PBQ reset. |
+| Mix with multiple choice | The exam mixes both | PBQ-style only, stated on the help page | Deliberate scope. |
+| Timing | The objectives give 165 minutes for the whole exam (D-2) | No timers by design | Deliberate; the lab does not state a per-PBQ time. |
+
+Proposals (not implemented in this audit):
+
+1. Add a few "operate the tool" tasks within existing templates: for example, edit one firewall rule row (action,
+   source, port) and let the existing rule simulator score the resulting behaviour rather than a fixed answer. This
+   naturally accepts several correct configurations, as CompTIA describes.
+2. Where two answers are equally defensible (the B3 convention items), consider accepting both and explaining the
+   trade-off, instead of reworking the task until only one is defensible.
+3. A whole-PBQ "Reset all tasks" control next to the per-task reset, matching the simulation reset CompTIA describes.
+4. Keep the help page free of exam numbers the lab does not need. If any are added later, cite the objectives PDF
+   (D-2), not memory.
