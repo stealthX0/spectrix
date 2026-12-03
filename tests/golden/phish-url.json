@@ -1,16 +1,16 @@
 {
  "id": "phish-url",
- "version": 7,
+ "version": 8,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "9b734713a7e535815c53b96244de11cf79485e233d8479fef77638dff54e7e00",
+   "sha256": "8fff00a32af772c4ccbc73bc9969a29f871945cf020726d082b87926d434b8ee",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "benign:multi"
    ],
    "firstLine": "L-1   Open the secure portal                    https://meridianretail.example.cdn-check.invalid/sso"
@@ -18,12 +18,12 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "a31a68c02e4366e61c081f853c5fadf73595bf7498bc20b010988115c87370ea",
+   "sha256": "2c1a2f24fd824f76350cedd67dd0ccbc63adaac2511fc7cebfab898164e9d082",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi"
    ],
@@ -32,12 +32,12 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "966e6d9fee34bb855c0f381d7c1e1f4dbee1ec7b84bc4cb2a54f1c81b93ccc86",
+   "sha256": "aad7dce354868e49345ad9991f72885f79b834846993a4f2ae60d27f923e2aa9",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi",
     "handle:single"
@@ -47,12 +47,12 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "b797bb7480a19085e33e9bf6711263e12ba3204719337f9fc8523aea0c9a333e",
+   "sha256": "bacab62cf31343fcfceb35b9d8aadd218297dcde89f20a23c2a4d19989455c6a",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single"
    ],
    "firstLine": "L-1   https://sso.meridianretail.example/login  https://meridianretail.example.update-store.test/sso"
@@ -60,12 +60,12 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "594b59eee2019589883d7796362c271ded6acbfa77d395c91b314984b2ed670f",
+   "sha256": "b9844889f1ed68156426a5c052edb114dab159fea38bd3577ad3ead47948f78f",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi"
    ],
@@ -74,12 +74,12 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "6789ddb854c71589d734366e142246f0d575f5ac9f01a7edf3e99d31252dd4d1",
+   "sha256": "b3b61b7aacb2b059b03f6a36e2765d731344a5683477f95d6ff1668640c1fd24",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi",
     "handle:single"
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "41d98f904ad28c68d93552998c37430bf8230ad304112d6f2de0f2ec1d435592",
+   "sha256": "c79ec4463bfc7b11a8512c7b077988291828026394227b13fdf00a4c43bc9025",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
@@ -102,12 +102,12 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "f140c0cc52f09906f0b58a95b16276351b88e29d014cbd514b8fba14dd049907",
+   "sha256": "96c53ec3c0396d47664654c4a7c4428944cfc3fc85345ddd1a1ab7254e956129",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "benign:multi",
     "handle:single"
    ],
@@ -116,12 +116,12 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "dd54aa900ee11512b8e76abd3d84988290c08ca82123480655b6c837d006dd1f",
+   "sha256": "8cba48df2295d908231d55810d859ceb88bf5538cb8e75b707b56dc54b8c5022",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi",
     "handle:single"
@@ -131,12 +131,12 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "70419b86e2f2aca3d7ae45e3ff23dd87d7f98197cecfe30866e173b4047b4401",
+   "sha256": "afd457914da934cb9c6bc2adae9fd2c97686678b4f59aa45da6c641b1129ddf6",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single"
    ],
    "firstLine": "L-1   https://sso.brightwater-cu.example/login  https://www.example.com/out?url=https://sync-drive.test/login"
@@ -144,12 +144,12 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "6d31a85494b4cf8a2f965cdafb00a13b8079480d2c47d257f34be92e762531e0",
+   "sha256": "6448a0ac792e8457b8401df9c17ac7e966aeea2a33875586d0329d55bd272542",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi"
    ],
@@ -158,12 +158,12 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "987c88a67ddc1caf750e68a2a2bdb6954ce6afe86cd2396578ddcaff36102489",
+   "sha256": "f4ca127bff14ca53f70741fa060c0e9210bbb7df62778056963c52d23767e759",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi",
     "handle:single"
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "a6594b7354528561b7c44b9a0ae4f5e82e84f0d42ce749f24fa61d2a84cb5af3",
+   "sha256": "d04b139fb9ea603b012ce30db169f1f8d21a194bbb2a3e888a64e9477cfcc8f4",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "eb07e7b7cda3fc156c8fbffc4d514787afaef2dc6caabf579c9dda4121092907",
+   "sha256": "66b7388f9c765f1ec1848eedc40ad49af2410cca3448570079a28158de70903d",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -200,12 +200,12 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "2740c170175fbeba7475654dba7dfa873a22fa37bfec7be22d6022856d8de196",
+   "sha256": "21ea8790b18d7bc3d1fb384f79333aec11a1c928a233e0fcf7782554e424fb43",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "registered:single",
+    "registered:dropdown",
     "mismatch:single",
     "benign:multi",
     "handle:single"

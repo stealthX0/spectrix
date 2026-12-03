@@ -97,12 +97,14 @@ export function validatePbq(pbq: GeneratedPbq, opts: { checkDifficulty?: boolean
   const level = pbq.level as Level;
   const k = DIFFICULTY[level];
   if (!k) return ['bad level'];
-  if (pbq.artifacts.length < 1 || pbq.artifacts.length > (pbq.templateIds.length > 1 ? 8 : 3)) p.push('artifact count out of range');
+  // Single templates: up to three evidence exhibits plus a reference exhibit (review 3).
+  if (pbq.artifacts.length < 1 || pbq.artifacts.length > (pbq.templateIds.length > 1 ? 8 : 4)) p.push('artifact count out of range');
   const ids = new Set(pbq.artifacts.map((a) => a.id));
   if (ids.size !== pbq.artifacts.length) p.push('duplicate artifact ids');
   const lineCounts = new Map(pbq.artifacts.map((a) => [a.id, a.lines.length]));
   for (const a of pbq.artifacts) {
-    const max = a.kind === 'log' ? k.maxLogLines : 40;
+    // Review-3 targets allow longer (still exam-sized) logs and tables; the header and rule lines of a table add two.
+    const max = Math.max(a.kind === 'log' ? k.maxLogLines : 40, k.targets.logLines[1] + 2);
     const min = a.kind === 'log' ? 8 : 3;
     if (a.lines.length < min || a.lines.length > max) p.push(`exhibit ${a.id}: ${a.lines.length} lines (allowed ${min}-${max})`);
     for (const l of a.lines) if (ART_BAD.test(l)) p.push(`exhibit ${a.id}: placeholder in "${l.slice(0, 60)}"`);

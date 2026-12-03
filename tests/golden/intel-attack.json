@@ -1,11 +1,11 @@
 {
  "id": "intel-attack",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "85c2821ced48349d4f10f104460f099a189c7d5c33c772b3e2d950968475f8d1",
+   "sha256": "1b014b07f1879ef812c64f568f1985e0bd0aeef0cddbc3939cb7e60d8d177b7f",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "tactic:dropdown",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "70c67a712559cfaca4b0dcaa5fa64f2e058c299e24192994a4bb48f7bf9ff218",
+   "sha256": "26911d761f0b3c55229ef5b15ba1ae36b4572f1d88edc0fd2f073e25a169f76b",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "tactic:dropdown",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "4de4a6374982830606be7494b403f61f67cee0d28fdecf8ebea4a044a574e16a",
+   "sha256": "eb4967e7c1da0a6ed80221accfecadfd93327d8f6d0c193b930606ba786812f1",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "tactic:dropdown",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "1030dcedb0dfc4f98581b0731bfb7a45446366b26fa06f75a5073c472a2e5ccd",
+   "sha256": "de8dc9b05abbb1eb6eedb0d3601edd8a8c49f2d9f1885fd0cedd0852adda606b",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "9ad12f889cddefd350c25ea64068a78f18d22018c3016ee0091fc4d8a1996a00",
+   "sha256": "1925cf84b3fb68f66cfcf838d69493384e85d8996ec26481bfcde8deb693e52c",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "b3b207f5e133026e6973b4ce2e25280a3e2d4ccc6957268274eaab842974e617",
+   "sha256": "40b22f235af2f12e6b09c8a67e4ef450b5804e23363865e7485488a23ac74625",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "73b06f2e88005b8483c5a506c9098061f67f3f5bf73bcd07ac649bc828a2eb15",
+   "sha256": "9219e5f17195c6e7b8487fff9ca4362d0c245447d4a0c1f1129b948de0de781a",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "tactic:dropdown",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "cf1228efeb38572246082438c86035c5d5403867bf724a1c68c9454fca16a62a",
+   "sha256": "a28771cdd2d47618e66613a352b063033202ba9f25788925023577a416e87b16",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "tactic:dropdown",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "960a84ea4b06b7d76901e2a36b720755886ed614e38a4e3be140a43b773a495f",
+   "sha256": "99ea2d808074e55f15809db5ef8a416ae7f464fd5892a7bd095659b1188ae565",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "tactic:dropdown",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "1904950e0ff3db9db81bcd734f4f9759af79ee0dc1ab80760f1096159c76919b",
+   "sha256": "a81d1795ef1767e580d8f1ce8b862a65d54db44e228beb36e65567597c6d1afd",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "tactic:dropdown",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "5dfa2c23076ff354901be7a9e1f47fc617fa1e405de78da65ccb51981f57265b",
+   "sha256": "6b6385e9e5c9881ee6d16fbf85ab1fde000544ac5a8b3dc6585418a9ccbfe6f1",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "tactic:dropdown",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "4cc16a95026b5ab528500985eaba0ab472a6c2cae9afb0aff96d922751766533",
+   "sha256": "35db0ec8307c6f0ff96bd29d9d8eb8f581e9dad5c4d8a610f8e48913be325503",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "tactic:dropdown",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "80311169b4cf2183e2417d0ef826f07afb5ff46c426cfcae330a56a6b2b905c6",
+   "sha256": "1649d14c3b400efad5ab841da9c807ae31751a7d6b898bbfcd5679488833e08d",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "377533c03ff3580366c5b6e5289d0afa5051d4b6fea824760a6a8de8a8b16414",
+   "sha256": "004e8c2a4020cdcd1258536283d7f99e909706b078e7e39c79d465aa2b10b77d",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "1073f2b79f2af7c0443eef1a0a4a6c0664ab1d557721bca5e83cc6d24f1d1a8d",
+   "sha256": "1fdea6b737980e073e152bc1fa07efc4346d99045b4c5878c50a299fb808bafc",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "tactic:dropdown",

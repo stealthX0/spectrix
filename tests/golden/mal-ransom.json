@@ -1,11 +1,11 @@
 {
  "id": "mal-ransom",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "a22e499611170163ac4b875400e56f904858d55f6025a1b9683bfc283f1d3637",
+   "sha256": "25fc6ce9fdba859c9f966edf7937a3160fe6c7a8857572aa1480b7fe23e8af41",
    "title": "Ransomware on the file server",
    "tasks": [
     "source:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "9e2b46f439f33a93ba07735daf589e2ee55f95d322e4327057179097a6bca222",
+   "sha256": "eda03e49fece0f74e124160b1901daec6ce2be0e7e1910e34cdd57e54aab662c",
    "title": "Ransomware on the file server",
    "tasks": [
     "source:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "5d11bb50636364ada572fbfeea9beb6b729a525c6a01205e2662572e14e7f09a",
+   "sha256": "4813924be28f445a9ebe2074c3dd063fbec9226234723a37fb62fc5c3ce535ce",
    "title": "Ransomware on the file server",
    "tasks": [
     "source:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "970387b1d4cd29ef18d8a9668275050b111b4c51f77d08a06a6930f3400c5511",
+   "sha256": "d0a92f0f1c204dee643c99992ee5792e2ce8eec82a82d4868e763e7c3b92f2e4",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "a5e1c6529f5dbe23be4b8ecc9115697717584b8482c9612f5a7e9bd88b9eebcf",
+   "sha256": "5a95f87f718779d6762589b8cdacc78bfcbb3ff41e767454023601a8912804da",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "8ab637f2874ccb4172331fcdaf57db997a65ef7e94d84fb7b9801f580e1d909c",
+   "sha256": "ce2f88da2ec17293b152684e4e3b2fe187cf38543962a9008b46ed64826cca5e",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "f59f0d19d7029f1089bf4448ccc948f8e4cd9769688dc46f3e10cfe02878fd4f",
+   "sha256": "ff4b9c47c1f8ce7c35bbe1b4f5b9e298bd2a6392e0145266502c0a047ccee8d9",
    "title": "Files renamed across shares",
    "tasks": [
     "source:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "fb9e222ebed8ae78ea34df010e77c7c97b3131e5f616fa2b5e0242cdc949c141",
+   "sha256": "6b2a4a7b4e8d40994baf90963adc547bcf5d0b53a043b7b1e808f14a4c99d096",
    "title": "Files renamed across shares",
    "tasks": [
     "source:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "918fe00c96a2703c512de06c6c9288e9009127ff24c42cfd466b15eb3465fb13",
+   "sha256": "f48e98413a46c9cc493b63479649a98b3719b088b3b1be629777445c1390a4a7",
    "title": "Files renamed across shares",
    "tasks": [
     "source:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "d87255362c2ab9e5826f2350eaf7a275d2965425e6e1323f671994d0d350816f",
+   "sha256": "4123bfa2b4e1ce80104c42e706e936d29d71b4295894f6ce6b9fb0a99bf3248b",
    "title": "Ransom notes on FS01",
    "tasks": [
     "source:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "13c26613dceb3e681ceecf741d09fdf2fe5b3997e2f3d11afb90a15c888f0979",
+   "sha256": "069667af523895f663552856f1bf883c2ad57193812093c09dd0bd2b212a8fec",
    "title": "Ransom notes on FS01",
    "tasks": [
     "source:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "dfb683bb4b2eed170524ec2cd9b18d47b2a1f4c651fd40827b8bcad7c2bc1535",
+   "sha256": "ebe4bd71bb1d316748430fbd40f13a1de478a42c0edd0f9dc9f3e0f3494b5bb9",
    "title": "Ransom notes on FS01",
    "tasks": [
     "source:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "194cbbe91fd1fffa17f501196bc3fc29792813c568ff57e42c2c5b5e62e38e7f",
+   "sha256": "3dfac64cdba5923f947a015f794921eceaeab9c704836b4813f587fc8eb3be92",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "7f81f002d7e3e6c5a1c978a112850965d7b922a66f8cea9bedf07e3c53004872",
+   "sha256": "9c0abdedfb7c64ddc254473e48a222af91a784cbd702b49235c77fc5f319bd96",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "35f2c52b6ac305682b6060e67b919e2a34c4d8b70fe57bfa7f6a45dc7247faf6",
+   "sha256": "55ebe96f70429ab542fc02e8df32dbb4e6e7c885d661b5cba2eea5e53c45ed8b",
    "title": "Mass encryption alert",
    "tasks": [
     "source:single",

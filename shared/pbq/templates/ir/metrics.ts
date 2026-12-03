@@ -51,7 +51,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   // Ticket numbers follow the order tickets were opened (detection time), as a tracker assigns them.
   const sorted = [...incs].sort((a, b) => a.start + a.ttd * MIN - (b.start + b.ttd * MIN)).map((x) => ({ ...x, id: `INC-${(num += f.int(1, 4))}` }));
   const real = sorted.filter((x) => !x.fp);
-  return { incs: sorted, breach: sorted.findIndex((x) => x.late), ask: sorted.indexOf(real[f.int(0, real.length - 1)]), offset: level === 3 ? f.pick([60, 120, 330, -300]) : 0, stake: f.sample([0, 1, 2, 3, 4], 4), level, org: core?.org ?? f.pick(['Northwind Health', 'Pinecrest University', 'Brightwater Credit Union', 'Calder Freight']) };
+  // The time-to-detect question names one incident: never the longest-dwell or the late one, which other tasks ask for.
+  const longestTtd = [...real].sort((x, y) => y.ttd - x.ttd)[0];
+  const askPool = real.filter((x) => !x.late && x !== longestTtd);
+  return { incs: sorted, breach: sorted.findIndex((x) => x.late), ask: sorted.indexOf(askPool[f.int(0, askPool.length - 1)]), offset: level === 3 ? f.pick([60, 120, 330, -300]) : 0, stake: f.sample([0, 1, 2, 3, 4], 4), level, org: core?.org ?? f.pick(['Northwind Health', 'Pinecrest University', 'Brightwater Credit Union', 'Calder Freight']) };
 }
 
 export const dur = (m: number) => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
@@ -141,7 +144,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     // A communication rule, not a reading of the exhibits: no evidence lines.
     evidence: [], plausible: ['k-exec'] }, o));
 
-  tasks.push(multi({ ...tag, id: 'report', exhibitRefs: ['A'], concept: 'ir-reporting', prompt: `What belongs in the lessons-learned report for ${br.id}? Select 3.`,
+  tasks.push(multi({ ...tag, id: 'report', exhibitRefs: ['A'], concept: 'ir-reporting', prompt: 'What belongs in the lessons-learned report for the incident that missed its containment target? Select 3.',
     options: [
       { id: 'r-root', text: 'Root cause and contributing factors', why: 'Correct: the report explains why it happened so it does not happen again.' },
       { id: 'r-time', text: 'Timeline of detection and response', why: 'Correct: the timeline shows where time was lost, such as the missed target.' },
@@ -198,7 +201,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const metrics: PbqTemplate<Facts> = {
-  id: 'ir-metrics', version: 5, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
+  id: 'ir-metrics', version: 6, topic: 'ir', domain: 'Incident Response and Management', name: 'Incident metrics, targets and reporting',
   concepts: ['ir-metrics', 'ir-reporting'],
   variants: ['fp-1', 'fp-2', 'fp-3', 'mixed-zones'], provides: [], accepts: [],
   drawFacts, build, solve,

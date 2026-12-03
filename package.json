@@ -17,6 +17,7 @@
     "audit:pbq": "tsx scripts/pbq-audit.ts",
     "audit:pbq:deep": "tsx scripts/pbq-audit-deep.ts",
     "pbq:golden": "tsx scripts/pbq-golden.ts",
+    "pbq:difficulty": "tsx scripts/pbq-difficulty.ts",
     "test:qr-browser": "tsx scripts/qr-browser-smoke.ts",
     "data:extract": "node scripts/extract-data.mjs",
     "data:favicons": "tsx scripts/favicon-hashes.ts",

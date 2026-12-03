@@ -80,12 +80,12 @@ const ACTION_WORDING: readonly [RegExp, ActionId][] = [
   [/^(unplug|pull the power|power off|shut down \S+( and \S+)? immediately)/i, 'poweroff'],
   [/^(reimage|rebuild)\b/i, 'reimage'],
   [/^(disconnect the whole|cut the entire)/i, 'segment-site'],
-  [/^(disable \S+ and block|revoke all sessions)/i, 'disable-account'],
+  [/^(disable \S+ and block|disable the compromised account(,| and) block|revoke all sessions)/i, 'disable-account'],
   [/^block \S+ (at the proxy )?and purge/i, 'block-ip'],
   [/^(remove|stop and delete|delete|reset passwords)\b/i, 'remove-persist'],
   [/^(restore|return \S+ to service|re-enable)\b/i, 'restore'],
   [/^(hold a lessons-learned|review how|review push|run targeted awareness)/i, 'lessons'],
-  [/^(leave|keep watching|keep monitoring|watch \S+ for|monitor)\b/i, 'monitor'],
+  [/^(leave|keep watching|keep monitoring|watch \S+ for|watch the [\w -]{1,30}? for|monitor)\b/i, 'monitor'],
 ];
 
 export function classifyAction(text: string): ActionId | null {

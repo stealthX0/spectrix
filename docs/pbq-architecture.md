@@ -27,6 +27,8 @@ shared/pbq/                 pure TypeScript, compiled by the app AND worker tsco
   validate.ts, safety.ts    schema/quality checks; documentation IPs, reserved domains, giveaway names
   registry.ts, manifest.ts  static import map (one chunk per topic) and the static template manifest
   core.ts                   drawCoreFacts for Mixed chains
+  audit/difficulty.ts       review 3: cross-task leaks, blind test-taking heuristics, structure metrics and targets
+  audit/ablation.ts         review 3: a task citing the reference exhibit must change when that exhibit is emptied
   scoring.ts, public.ts     partial credit; toPublic() projection
   terminal.ts               simulated terminal: fixed-string grep, head/tail, wc -l, sort, uniq, cut, awk '{print $N}', pipes
   quickRef.ts               Practice-only quick reference (event IDs, CVSS metric values, ATT&CK tactic order)
@@ -57,8 +59,10 @@ src/lib/pbq/*               browser bindings (localStorage KV, entropy, session)
    engines (CVSS calculator, firewall simulator). Judgment tasks must give exactly one answer.
 4. `guard.generateChecked` runs `checkBuilt`: schema validation (`validate.ts`), the shared audit checks (`audit/`:
    time order, cross-exhibit consistency, evidence support, giveaway distractors, answers named in exhibit titles, data
-   realism) and the solver, compared with the key of **every** task the template built (a PBQ shows a seeded sample of
-   them). The tests call the same function, so the runtime guard is never weaker than the test suite. Freshly generated
+   realism), cross-task leaks (`audit/difficulty.ts`: no task may name another task's answer, checked over every task
+   the template built and over the shown tasks of a Mixed chain), the review-3 structure targets for templates that set
+   `review3` (`structureProblems`), and the solver, compared with the key of **every** task the template built (a PBQ
+   shows a seeded sample of them). The tests call the same function, so the runtime guard is never weaker than the test suite. Freshly generated
    seeds are re-rolled up to 20 times; an entered code or a replay is never re-rolled: it is shown exactly or rejected
    with a clear message. Failures are recorded in `spectrix.pbq.selfcheck.v1`.
 
@@ -67,6 +71,11 @@ run `npm run pbq:golden` after an intended change); `tests/pbq-mutation.test.ts`
 checks the guard catches them; `npm run audit:pbq` regenerates the audit reports. See docs/pbq-maintenance.md.
 
 Codes: `templateId@version/seed/level` (single) and `a@1+b@2/seed/level` (mixed). `parseCode` validates strictly.
+
+Mixed chains share hosts, accounts and addresses, so a task in one segment can name the answer to a task in another.
+`leakFreePicks` (`generate.ts`) chooses each segment's shown tasks from a fixed, seeded list of candidate picks (the
+usual pick first, then picks without the tasks involved in cross-segment leaks, then reseeded picks) and keeps the first
+combination with no leak.
 
 Mixed chains: each template declares `provides` / `accepts`; `validChains()` returns chains of 2-3 distinct topics where
 each later segment accepts something an earlier one provides. All segments share one `CoreFacts` (org, users, hosts, IPs,

@@ -99,11 +99,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['What changes between requests?', 'What should the server have checked?'],
     evidence: [ev('A', aL((q) => q.kind === 'enum')), ev('B', [3])], plausible: ['v-brute'] }, o));
 
-  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A', 'B'], concept: 'idor', prompt: `Use the terminal: how many other customers’ invoices did ${fa.att} receive?`, answer: String(exposed), answerHint: 'a number',
+  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A', 'B'], concept: 'idor', prompt: 'Use the terminal: how many other customers’ invoices did the enumerating client receive?', answer: String(exposed), answerHint: 'a number',
     why: `Count ${fa.att}’s /api/invoices/<id> requests that returned 200, then leave out invoice ${fa.own}, which is its own: ${exposed}. ${misses === 1 ? 'The one request' : `The ${plural(misses, 'request')}`} that returned 404 exposed nothing.`,
     reason: `Of the invoice requests, ${exposed} returned 200 for IDs that are not ${fa.own}; ${misses} returned 404 because no such invoice exists. Each 200 is a disclosure to report.`,
     takeaway: 'Scope the exposure: count successful responses for objects the client does not own.',
-    hints: [`Try: grep '${fa.att} - ' exhibit_a.txt | grep '/api/invoices/' | grep '" 200 ' | wc -l`, `Then subtract invoice ${fa.own}, which belongs to the client.`],
+    hints: ["Find the client first, then: grep '<client IP> - ' exhibit_a.txt | grep '/api/invoices/' | grep '\" 200 ' | wc -l", 'Then subtract any invoice that Exhibit B says the client’s own account owns.'],
     evidence: [ev('A', aL((q) => q.kind === 'enum' || q.kind === 'miss' || q.kind === 'own')), ev('B', [ownLine])], plausible: [String(exposed + 1)] }));
 
   const allD: Decoy[] = ['crawler', 'health', 'paging'];
@@ -197,7 +197,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const idor: PbqTemplate<Facts> = {
-  id: 'web-idor', version: 4, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
+  id: 'web-idor', version: 5, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
   concepts: ['idor', 'false-positive-triage'],
   variants: ['n-6', 'n-7', 'n-8', 'n-9', 'n-10', 'n-11', 'n-12'], provides: [], accepts: [],
   drawFacts, build, solve,

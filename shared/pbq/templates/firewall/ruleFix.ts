@@ -109,6 +109,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   [0, 1, 2].forEach((i) => push(n.int(0, 20), tcp(fa.compromised, fa.c2, 443), 'perimeter'));
   push(n.int(0, 20), tcp(fa.scanners[2], fa.web, 443), 'perimeter');
   push(n.int(0, 20), tcp(fa.users[0], fa.web, 443), 'internal');
+  // The flows task offers a flow to users[1]: the log always shows that address too.
+  push(n.int(0, 20), tcp(fa.users[1], fa.web, 443), 'internal');
   push(n.int(0, 20), tcp(fa.web, fa.app[1], 8443), 'internal');
   for (let i = 0; i < fa.nFp; i++) { const s = fa.scanners[i % 2]; push(n.int(0, 20), tcp(s, fa.web, n.pick([22, 23, 445, 8080])), 'perimeter'); push(n.int(0, 20), tcp(s, fa.web, n.pick([21, 25, 3306])), 'perimeter'); }
   const extra = n.int(0, Math.max(0, DIFFICULTY[level].noise[0] - 3));
@@ -282,7 +284,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const ruleFix: PbqTemplate<Facts> = {
-  id: 'fw-rules', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
+  id: 'fw-rules', version: 5, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
   concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'],
   variants: ['outage', 'overpermissive'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'],
   drawFacts, build, solve,

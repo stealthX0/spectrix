@@ -204,7 +204,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', aL((s) => fa.decoys.includes(s.kind as Decoy)))], plausible: ['b-bad'] }, o));
 
   const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
-  const st: Record<string, string> = { memory: `Capture memory and copy ${bad.name}’s binary with its hash`, isolate: `Isolate ${fa.host} and disable ${fa.user}`, 'remove-persist': `Stop and delete the ${bad.name} service and its binary`, restore: `Return ${fa.host} to service and watch it closely`, lessons: 'Review how the RDP access was obtained and update controls' };
+  const st: Record<string, string> = { memory: `Capture memory and copy ${bad.name}’s binary with its hash`, isolate: `Isolate ${fa.host} and disable the account that installed the service`, 'remove-persist': `Stop and delete the ${bad.name} service and its binary`, restore: `Return ${fa.host} to service and watch it closely`, lessons: 'Review how the RDP access was obtained and update controls' };
   tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
     items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ isolate: 'contain the host and the compromised account; isolation keeps memory intact (IR-4)', memory: 'volatile evidence and the sample before anything is deleted (IR-3)', 'remove-persist': 'remove the persistence (IR-2)', restore: 'recover once the cause is gone', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
     correctOrder: steps.map((s) => `o-${s}`),
@@ -266,7 +266,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 7, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 8, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,

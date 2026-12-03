@@ -18,6 +18,11 @@ export interface Artifact {
   lines: string[];
   /** Log/table timestamps are checked to be in time order unless this is false (e.g. Received headers, newest first). */
   ordered?: boolean;
+  /**
+   * 'reference': documented context the analyst correlates against (asset inventory, approved tooling, allow-lists,
+   * change calendar). Evidence exhibits leave it unset.
+   */
+  role?: 'reference';
 }
 
 export interface Option { id: string; text: string }
@@ -142,6 +147,11 @@ export interface PbqTemplate<F = any> {
   variants: string[];
   provides: string[];
   accepts: string[];
+  /**
+   * Set once a template meets the review-3 structure targets (DIFFICULTY[level].targets): the guard then enforces them
+   * (structureProblems) and the tests check its blind-guess score and that its reference exhibit is needed.
+   */
+  review3?: boolean;
   drawFacts(rng: Streams, level: Level, core?: CoreFacts): F;
   build(facts: F, rng: Streams, level: Level): PbqSegment;
   /**

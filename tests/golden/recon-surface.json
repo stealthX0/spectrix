@@ -1,11 +1,11 @@
 {
  "id": "recon-surface",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "ee9b0d8e3ab32af0c5982af19e3a0caba2e6c4dea9f479bdbfa4f7547a24f2b8",
+   "sha256": "bbba2fe9aaafea48912c6a59eb379670151ee8916c84df23d5053914d9bae78a",
    "title": "External attack surface review",
    "tasks": [
     "takeover:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "5246fac788bde4f6f290f65aa219c4afc4f0d76bfe08263fc3ef5110b1a5e0f3",
+   "sha256": "c7973ab99cf111d46d02aa65f290e75d66f8cf81624fd9b84d7bbc9168149248",
    "title": "External attack surface review",
    "tasks": [
     "takeover:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "7ee674ba0574dc0df47ca8f90bf794d63688286b46f5a9ca8029a557832fe080",
+   "sha256": "2ccd130d8bd7ec6cac0d4f3029415119fee90bf698b0de7dd8cb9c72b95c4402",
    "title": "External attack surface review",
    "tasks": [
     "takeover:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "4f6710743112c8235400689cdd27ecc602e403e2f58b977a819965d64b0329e3",
+   "sha256": "dbf14bdc2642079b8ae8dfd13ef65ab7e1675671ca79a5dce5a41d3a9350c40b",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "29d0292120890ac8271f106491fc94396e91428bbbc5d311c15c9fc90761c871",
+   "sha256": "9e7c29442a706e37eb7c33272d73e6cb23c22d0aa0a93a3d0fff739bdd40f68e",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "ea5093a3f3972caf82a69e7ae85a87bfd567ea6328042e0c251e06516092f789",
+   "sha256": "a34ab12913d0e7187c55b35baebd37243612434a53a56103f188b36ea13d59eb",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "e688be3bec3a73f1363090bca24b03eec991434665356f0f1a408ffb72b0d86c",
+   "sha256": "448f4e4d41d612a90444afd7b1847643c21c462550e2f6b61aa8a5e6b5e66406",
    "title": "What can the internet see?",
    "tasks": [
     "takeover:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "f46457d3f5becde984af0319470108dc1f847048496b07c03d0cff8f6697f3c0",
+   "sha256": "70870ead411db78c98f07531235d55cde54c447734fb0366c2e2df963ba2d24f",
    "title": "What can the internet see?",
    "tasks": [
     "takeover:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "edcaa43d6765ea863fee4b97ec0cb8d17d67c5257d41f8ee89c867f6aef57d1b",
+   "sha256": "327f2abf61c4d980f3fe71a24090a31f918cd84dd101e0f06aa0202b965067b5",
    "title": "What can the internet see?",
    "tasks": [
     "takeover:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "47a7c1149bd72f640dd49c7c6f58eb18c12e01f441bf970d9df23f072028e52c",
+   "sha256": "0e6a8c8f9f192169aa6cf2e252ad9fed12237b8fc993644d1fda4e850011c8d7",
    "title": "Passive reconnaissance of our own domain",
    "tasks": [
     "takeover:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "491d1b383721874e3432f1020d8703c0b6668b458c829a3b68df297ee7661666",
+   "sha256": "b01217ec040d15739e06776999b36d0d4fbab01a9315b6bd4d240820f29ebd47",
    "title": "Passive reconnaissance of our own domain",
    "tasks": [
     "takeover:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "f79697c31f1ba5f0239190f3af12c96902c8da5638020ddd8311aabf7eea4cf5",
+   "sha256": "43950b14d693c01de153818e9942abdb59258f870e78cf3858cdec2d5b5eeeee",
    "title": "Passive reconnaissance of our own domain",
    "tasks": [
     "takeover:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "e465cda64a494ea6b142bd965e11b5dfe0e9acdb07d6825d5d130bb4034b6014",
+   "sha256": "caa8c3cbdb3a8e444e9ad0b6c9084c3e0538164d9507011bc41a652c05edb05a",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "5b19bbc7b0265327c4215589c83313e684f995d0e3263292c7158ef3b2b4a6bf",
+   "sha256": "bbbf913c8c9c696eb87f64c2e1a015324f5e0ae5b1518d65d3a2a51a0505409b",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "245687e622b71ad54e8c7210a38f4bb761454d2cef81498b43c9701b37499174",
+   "sha256": "40aaeb5f1f63d4f3eb9ef0cac1a0f7f3dee73a3e352dfe7dfd3aec36710833b9",
    "title": "Subdomain discovery findings",
    "tasks": [
     "takeover:single",

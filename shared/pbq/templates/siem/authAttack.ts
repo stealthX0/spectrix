@@ -163,12 +163,14 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', attackLines)], plausible: [spray ? 'tech-brute' : 'tech-spray'] }, o));
 
   // 3. compromised account
-  const others = (spray ? fa.targets.filter((u) => u !== fa.victim) : [fa.normals[1].user, fa.normals[2].user]).slice(0, 2);
+  // Spray: one failed target plus the remote user with a clean external logon, who also has rows in Exhibit B, so the
+  // compromised account is not the only option that Exhibit B names.
+  const others = spray ? [fa.targets.filter((u) => u !== fa.victim)[0], fa.normals[1].user] : [fa.normals[1].user, fa.normals[2].user];
   const fpUser = fa.fps[0]?.user ?? fa.normals[0].user;
   const aOpts: Opt[] = [
     { id: 'acct-v', text: fa.victim, why: `Correct: the only successful logon from ${fa.attacker} is for ${fa.victim}.` },
     { id: 'acct-o1', text: others[0], why: spray ? `${others[0]} was targeted by the spray but its attempt failed.` : `${others[0]} has only successful logons, none of them from ${fa.attacker}.` },
-    { id: 'acct-o2', text: others[1], why: spray ? `${others[1]} was also tried once and failed.` : `${others[1]} never fails a logon and never signs in from ${fa.attacker}.` },
+    { id: 'acct-o2', text: others[1], why: spray ? `${others[1]} signed in from the external address ${fa.decoyIp} with no failures before it: ordinary remote access, not the attacking source.` : `${others[1]} never fails a logon and never signs in from ${fa.attacker}.` },
     { id: 'acct-fp', text: fpUser, why: `${fpUser} signed in from an internal address${fa.fps[0] ? ' after a typo' : ''}, not from the attacking source.` },
   ];
   tasks.push(single({ ...tag, id: 'acct', concept: 'brute-force-success', prompt: `Which account should be treated as compromised?`, options: aOpts, correct: 'acct-v',
@@ -181,7 +183,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const cands: ActionId[] = ['disable-account', 'monitor', 'reimage', 'segment-site'];
   const verdict = bestContainment(cands, { activeThreat: true });
   const nText: Record<string, string> = {
-    'disable-account': `Disable ${fa.victim} and block ${fa.attacker}; end its sessions`,
+    // Role words, not names: naming the account and address here would answer the source and account tasks.
+    'disable-account': 'Disable the compromised account and block the attacking source',
     monitor: `Leave the attacker\u2019s session open and monitor ${fa.host} for more activity`,
     reimage: `Reimage ${fa.host} from the gold image before collecting any evidence`,
     'segment-site': 'Disconnect the whole office network from the internet until further notice',
@@ -328,7 +331,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const authAttack: PbqTemplate<Facts> = {
-  id: 'siem-auth', version: 5, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
+  id: 'siem-auth', version: 6, topic: 'siem', domain: 'Security Operations', name: 'Brute force or password spray, then success',
   concepts: ['brute-force-success', 'password-spray', 'false-positive-triage', 'log-correlation', 'time-normalization', 'alert-priority'],
   variants: ['bruteforce-linux', 'bruteforce-windows', 'spray-linux', 'spray-windows'],
   provides: ['compromised-account', 'attacker-ip'], accepts: ['phish-credentials'],

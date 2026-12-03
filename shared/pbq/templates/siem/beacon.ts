@@ -92,7 +92,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Group rows by source and destination, then look at the spacing between starts.', 'Check each regular destination against Exhibit B.'],
     evidence: [ev('A', bl), ev('B', [fa.beacon + 3])], plausible: [`h-${other[0].ip}`] }, o));
 
-  tasks.push(single({ ...tag, id: 'interval', exhibitRefs: ['A'], concept: 'beaconing', prompt: `Roughly how often does the beaconing host call out to ${fa.c2}?`,
+  tasks.push(single({ ...tag, id: 'interval', exhibitRefs: ['A'], concept: 'beaconing', prompt: 'Roughly how often does the beaconing host call out to its command-and-control destination?',
     options: INTERVALS.map((iv) => ({ id: `i-${iv}`, text: IV_TEXT[iv], why: iv === fa.interval ? 'Correct: the start times are about this far apart, with a little jitter.' : iv === 60 && ben.includes('monitor') ? 'One minute is the monitoring agent’s documented check-in, not the beacon.' : `The gaps between the beacon’s connections are not close to ${IV_TEXT[iv].toLowerCase().replace('about every ', '')}.` })),
     correct: `i-${fa.interval}`,
     reason: `Subtracting consecutive start times for ${bh.ip} to ${fa.c2} gives gaps close to ${fa.interval} seconds. Many implants add jitter (here up to about 8%), so the interval is not exact.`,
@@ -105,7 +105,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'b-c2', text: fa.c2, why: 'Correct: the undocumented external destination of the beacon.' },
       { id: 'b-ntp', text: fa.ntpIp, why: 'This is the documented public NTP server; blocking it breaks time sync.' },
       { id: 'b-cdn', text: fa.cdn[0], why: 'This CDN serves many legitimate sites; the traffic to it is irregular browsing.' },
-      { id: 'b-mon', text: fa.monIp, why: 'This internal monitoring server is documented; its traffic stays inside the network, so a perimeter block would do nothing.' },
+      ben.includes('monitor') || !ben.includes('backup')
+        ? { id: 'b-mon', text: fa.monIp, why: 'This internal monitoring server is documented; its traffic stays inside the network, so a perimeter block would do nothing.' }
+        : { id: 'b-mon', text: fa.bkpIp, why: 'This internal backup server is documented; its traffic stays inside the network, so a perimeter block would do nothing.' },
     ], correct: 'b-c2',
     reason: `${fa.c2} receives the regular check-ins and is not documented anywhere in Exhibit B, so it is the C2 address to block and hunt for elsewhere.`,
     takeaway: 'Block the C2 destination, not shared or documented services.',
@@ -141,7 +143,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const ex = F.find((q) => q.kind === 'exfil')!;
   const dl = [...F].filter((q) => q.kind === 'browse').sort((a, b) => b.inn - a.inn)[0];
   const bc = F.find((q) => q.kind === 'beacon')!;
-  const per = F.find((q) => q.kind === 'monitor' || q.kind === 'backup' || q.kind === 'ntp');
+  // Prefer a documented flow whose destination is also a choice in the block task, so naming the C2 here is not unique.
+  const per = F.find((q) => q.kind === 'monitor') ?? F.find((q) => q.kind === 'ntp') ?? F.find((q) => q.kind === 'backup');
   const fl = (q: Flow) => `${q.src} → ${q.dst}:${q.port} (sent ${size(q.out)}, received ${size(q.inn)})`;
   const exOpts = [
     { id: 'x-exfil', text: fl(ex), why: `Correct: about ${Math.round(ex.out / 1e6)} MB left the network in one session to an undocumented address; what came back is little more than acknowledgements.` },
@@ -158,9 +161,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const cand: ActionId[] = ['isolate', 'poweroff', 'reimage', 'monitor'];
   const v = bestContainment(cand, { activeThreat: true });
-  const txt: Record<string, string> = { isolate: `Isolate ${bh.name} with the EDR agent`, poweroff: `Unplug ${bh.name} and power it off`, reimage: `Reimage ${bh.name} before anything else`, monitor: `Watch ${bh.name} for another day first` };
+  // Role words, not the host name: naming it would answer the host task.
+  const txt: Record<string, string> = { isolate: 'Isolate the beaconing host with the EDR agent', poweroff: 'Unplug the beaconing host and power it off', reimage: 'Reimage the beaconing host before anything else', monitor: 'Watch the beaconing host for another day first' };
   const why: Record<string, string> = { isolate: 'Correct: stops the C2 channel and keeps memory for analysis (IR-1, IR-3).', poweroff: 'Violates IR-3: memory evidence of the implant is lost.', reimage: 'Violates IR-3: evidence is wiped and other infected hosts may be missed.', monitor: 'Violates IR-4: the implant is active and can receive commands at any check-in.' };
-  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: `The implant on ${bh.name} is still checking in. What should happen first?`, options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: why[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
+  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'The implant on the beaconing host is still checking in. What should happen first?', options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: why[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
     reason: 'Isolation cuts the C2 channel while preserving memory for analysis; blocking the C2 address and hunting for other beaconing hosts follow.',
     takeaway: 'Isolate the beaconing host, then hunt for others.',
     hints: ['Which option keeps volatile evidence?', 'Is waiting acceptable with an active implant?'],
@@ -237,7 +241,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 6, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  id: 'siem-beacon', version: 7, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
   concepts: ['beaconing', 'data-exfiltration', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,

@@ -38,9 +38,10 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
 
 /** Control wording; the solver reads which layer each one acts on (only a resolver-level block of the domain stops DNS). */
 const CONTROL_TEXT = {
-  sink: (d: string) => `Sinkhole ${d}; only resolvers may send DNS out`,
+  // The domain is not named: naming it would answer the domain task.
+  sink: 'Sinkhole the tunnel domain; only resolvers may send DNS out',
   https: 'Block outbound TCP 443 for all workstations at the perimeter firewall',
-  mail: (d: string) => `Add ${d} to the email gateway block list`,
+  mail: 'Add the tunnel domain to the email gateway block list',
   ttl: 'Raise the resolver cache TTL to one day for every record',
 };
 const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
@@ -118,11 +119,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Long names alone are not enough: check Exhibit B.', 'Which long-label domain has no documented purpose?'],
     evidence: [ev('A', tl)], plausible: ['d-rep'] }, o));
 
-  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: `Use the terminal: how many queries did ${th.ip} send under ${fa.domain}?`, answer: String(nTun), answerHint: 'a number',
+  tasks.push(terminalTask({ ...tag, id: 'count', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: 'Use the terminal: how many queries did the tunneling host send under the tunneling domain?', answer: String(nTun), answerHint: 'a number',
     why: `Every one of the ${nTun} lookups from ${th.ip} under ${fa.domain} carries a new chunk of encoded data; the count helps size what may have left.`,
     reason: `Filtering Exhibit A for the client and the domain gives ${nTun} queries, each with a unique label: the volume of the channel in this window.`,
     takeaway: 'Quantify a channel before you report it.',
-    hints: [`Try: grep '${th.ip}' exhibit_a.txt | grep '${fa.domain}' | wc -l`, 'Each matching line is one query.'],
+    hints: ["First find the host and the domain, then: grep '<host IP>' exhibit_a.txt | grep '<domain>' | wc -l", 'Each matching line is one query.'],
     evidence: [ev('A', tl)], plausible: [String(nTun + 1)] }));
 
   const tooLong = fa.rtype === 'CNAME' ? 'CNAME' : fa.rtype;
@@ -165,7 +166,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   ];
   const key = keys.length ? o.pick(keys) : undefined;
   const reOpts = key ? o.sample(pool.filter((p) => !sameAsTun(p.re)), 3) : [];
-  if (reOpts.length === 3) tasks.push(single({ ...tag, id: 'regex', exhibitRefs: ['A'], concept: 'regex-filtering', prompt: `You are writing a SIEM rule on the query field of Exhibit A. Which regular expression matches every query from ${th.ip} under ${fa.domain} and nothing else in the log?`,
+  if (reOpts.length === 3) tasks.push(single({ ...tag, id: 'regex', exhibitRefs: ['A'], concept: 'regex-filtering', prompt: 'You are writing a SIEM rule on the query field of Exhibit A. Which regular expression matches every tunneling query and nothing else in the log?',
     options: [{ id: 're-ok', text: key!.re, why: key!.why }, ...reOpts.map((p, i) => ({ id: `re-${i}`, text: p.re, why: p.why }))], correct: 're-ok',
     reason: `Anchor the pattern ($ ties it to the end of the name), escape the dots (\\.) and name the domain; describe the label ([a-z0-9]{36,}) when you need it. Then test the pattern against every line: it must match all ${nTun} suspect queries and none of the others.`,
     takeaway: 'Anchor, escape the dots, and test a pattern against the benign lines too.',
@@ -190,9 +191,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['A'], concept: 'dns-tunneling', prompt: 'Which control would stop this channel for every host, not just this one?',
     options: [
-      { id: 'c-sink', text: CONTROL_TEXT.sink(fa.domain), why: 'Correct: the domain stops resolving everywhere, and clients cannot bypass the resolvers.' },
+      { id: 'c-sink', text: CONTROL_TEXT.sink, why: 'Correct: the domain stops resolving everywhere, and clients cannot bypass the resolvers.' },
       { id: 'c-443', text: CONTROL_TEXT.https, why: 'The channel is DNS, not HTTPS; this breaks the web and leaves the tunnel open.' },
-      { id: 'c-mail', text: CONTROL_TEXT.mail(fa.domain), why: 'An email block list has no effect on DNS resolution.' },
+      { id: 'c-mail', text: CONTROL_TEXT.mail, why: 'An email block list has no effect on DNS resolution.' },
       { id: 'c-ttl', text: CONTROL_TEXT.ttl, why: 'Caching does nothing when every name is unique, which is the case here.' },
     ], correct: 'c-sink',
     reason: 'Tunnels rely on the resolver forwarding unique names to the operator’s name server. Sinkholing the domain breaks that path, and egress rules stop clients from querying outside resolvers directly.',
@@ -202,9 +203,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const cand: ActionId[] = ['isolate', 'poweroff', 'reimage', 'monitor'];
   const v = bestContainment(cand, { activeThreat: true });
-  const txt: Record<string, string> = { isolate: `Isolate ${th.name} with the EDR agent`, poweroff: `Unplug ${th.name} and switch it off`, reimage: `Reimage ${th.name} from the gold image now`, monitor: `Keep watching ${th.name} for another day` };
+  // Role words, not the host name: naming it would answer the host task.
+  const txt: Record<string, string> = { isolate: 'Isolate the tunneling host with the EDR agent', poweroff: 'Unplug the tunneling host and switch it off', reimage: 'Reimage the tunneling host from the gold image now', monitor: 'Keep watching the tunneling host for another day' };
   const cw: Record<string, string> = { isolate: 'Correct: stops the channel and keeps memory for analysis (IR-1, IR-3).', poweroff: 'Violates IR-3: the memory of the tunneling process is lost.', reimage: 'Violates IR-3: evidence is wiped before scope is known.', monitor: 'Violates IR-4: data is leaving now, so waiting is not acceptable.' };
-  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: `What should happen first for ${th.name}?`,
+  tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'What should happen first for the tunneling host?',
     options: cand.map((c) => ({ id: `r-${c}`, text: txt[c], why: cw[c] })), correct: `r-${v.best}`, rules: ['IR-1', 'IR-3', 'IR-4'],
     reason: 'Isolation stops the exfiltration immediately while the host stays powered on for memory capture; the domain block and a hunt for other clients follow.',
     takeaway: 'Isolate first, keep memory, then hunt.',
@@ -266,7 +268,7 @@ function solve(seg: SolverView): SolverResult {
   const rx = t('regex');
   if (rx) { const hit = rx.options.filter((op) => { const re = new RegExp(op.text); return rows.every((x) => re.test(x.q) === xs.includes(x)); }); keys.regex = { ids: hit.map((op) => op.id) }; if (hit.length !== 1) problems.push(`regex: ${hit.length} options match exactly the tunnel`); }
   // A control stops the channel for every host only if it acts on DNS resolution of the tunnel domain itself.
-  one('control', (x) => /^sinkhole\b/i.test(x) && xs.every((r) => r.q.endsWith(`.${x.split(/[ ;]/)[1]}`)));
+  one('control', (x) => /^sinkhole the tunnel domain\b/i.test(x));
   const rt = t('respond');
   if (rt) {
     const acts = rt.options.map((op) => ({ id: op.id, a: classifyAction(op.text) }));
@@ -279,7 +281,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 6, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  id: 'siem-dns', version: 7, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
   concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,

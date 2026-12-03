@@ -84,7 +84,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('B', bL((x) => x.kind === 'fp'))], plausible: fa.net.filter((x) => !x.fp && x.inst >= 10).map((x) => `f-${x.soft}`).concat(fa.net.filter((x) => !x.fp).map((x) => `f-${x.soft}`)).slice(0, 1) }, o));
 
   const fp0 = fps[0];
-  tasks.push(single({ ...tag, id: 'why-fp', exhibitRefs: ['A', 'B'], concept: 'vuln-false-positive', prompt: `Why is “${label(fp0)}” a false positive?`,
+  tasks.push(single({ ...tag, id: 'why-fp', exhibitRefs: ['A', 'B'], concept: 'vuln-false-positive', prompt: 'The credentialed results in Exhibit B contradict some network-scan findings in Exhibit A. Why are those findings false positives?',
     options: [
       { id: 'w-backport', text: 'The installed package already contains the fix', why: `Correct: ${nf(fp0).base}.${fp0.inst} is at or above the fixed revision, so the fix was backported.` },
       { id: 'w-port', text: 'The scanner probed the wrong port for that service', why: `The finding’s port matches the service; the problem is how the version was judged.` },
@@ -188,7 +188,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const credScan: PbqTemplate<Facts> = {
-  id: 'vuln-cred', version: 6, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
+  id: 'vuln-cred', version: 7, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
   concepts: ['vuln-false-positive', 'credentialed-scan'],
   variants: ['fp-1-loc-1', 'fp-1-loc-2', 'fp-2-loc-1', 'fp-2-loc-2', 'fp-3-loc-1', 'fp-3-loc-2'], provides: [], accepts: [],
   drawFacts, build, solve,
