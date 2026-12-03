@@ -152,7 +152,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const allD: Decoy[] = ['app-db', 'mgmt-rdp', 'snmp'];
   const dLab = (d: Decoy) => `${ZNAME[DECOY[d].from]} → ${ZNAME[DECOY[d].to]} ${DECOY[d].proto} ${DECOY[d].port}`;
-  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning a new detection for flows into server zones, you review the zone pairs below. Which both appear in Exhibit C and are approved by Exhibit B? Select ${fa.decoys.length}.`,
+  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning a new detection for flows into server zones, you review the zone pairs below. Which items appear in Exhibit C and are also approved by Exhibit B? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dLab(d), why: `Correct: Exhibit B approves ${dLab(d)} (purpose: ${REQS.find((q) => q.from === DECOY[d].from && q.to === DECOY[d].to && q.proto === DECOY[d].proto)!.why}).` })),
       { id: 'b-viol', text: `${ZNAME[VIOL[fa.viols[0]].from]} → ${ZNAME[VIOL[fa.viols[0]].to]} ${VIOL[fa.viols[0]].proto} ${VIOL[fa.viols[0]].port}`, why: 'No line in Exhibit B covers this flow.' },
@@ -210,7 +210,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const segmentDesign: PbqTemplate<Facts> = {
-  id: 'fw-segment', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
+  id: 'fw-segment', version: 5, topic: 'firewall', domain: 'Security Operations', name: 'Segmentation design and flow audit',
   concepts: ['segmentation', 'false-positive-triage'],
   variants: ['place-web', 'place-app', 'place-db'], provides: [], accepts: [],
   drawFacts, build, solve,

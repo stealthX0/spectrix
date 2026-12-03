@@ -485,6 +485,12 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | 9 | intel-attack 5→6 | tactic (hint 2) | the hint named persistence by describing a scheduled task even when no such row was shown | medium | that hint only appears when a T1053.005 row is shown; otherwise a generic hint | no |
 | 10 | intel-feed 5→6 | block (multi) | the one sha256 hash was always a keyed answer (giveaway: "pick the hash") | medium | the always-present stale indicator is an old hash half the time, so a hash can be a wrong answer; the walkthrough names each hash by prefix | no |
 | 11 | intel-feed 5→6 | block, sources (explanations) | "was last seen N days before the report and not shared infrastructure"; "a government cert advisory" (acronym lower-cased) | low | "and is not shared infrastructure"; label quoted as written | no |
+| 12 | fw-rules 3→4 | fix (single) | prompt asked for the change that "meets every requirement listed in Exhibit B", but Exhibit B also holds the incident ticket's containment lines, which no fix option meets: read literally, no option was correct | high | prompt, hint, explanation and walkthrough now name the lines under "Required behaviour" and say containment is a separate task | no |
+| 13 | fw-rules 3→4 | contain (Mixed only) | in a Mixed chain the "other staff keep intranet" user could be the compromised CoreFacts host, so two MUST lines contradicted each other and no option passed (deep audit: seeds 41, 48 at L1) | high | other staff addresses exclude the CoreFacts host | no |
+| 14 | siem-beacon 4→5 | host (Mixed only) | a decoy host could reuse the CoreFacts user's last octet, so two options had the same IP and the same option id (deep audit: seeds 57, 107, 118 at L1) | high | decoy hosts exclude the CoreFacts user's octet and name number | no |
+| 15 | fw-egress 4→5 | violations (reason) | the reason listed "mail, SMB, IRC or DNS" whatever the variant showed; the spam-host explanation said "several outside servers" even when one was shown | low | lists only the services in this variant; "outside mail servers" | no |
+| 16 | fw-egress 4→5, fw-segment 4→5, mal-ransom 4→5 | benign (multi) | "Which both appear … Select 1." | low | "Which items appear … and are also …" | no |
+| 17 | vuln-controls 1→2 | Exhibit A, intro | controls were drawn independently of the incident, so a web-plugin incident's review listed ransomware restores and reimaged laptops | medium | Exhibit A and the intro now cover the year's incident reviews, the named incident included | no |
 
 ### Backlog (medium and low)
 

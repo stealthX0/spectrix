@@ -9,7 +9,7 @@ import { cells } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
-import { table } from '../../text';
+import { joinList, table } from '../../text';
 import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
 import { ev, multi, single } from '../helpers';
 
@@ -96,7 +96,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       ...dOpts.map((e) => ({ id: `v-${e.kind}`, text: lab(e), why: `Exhibit C permits this: ${e.kind === 'relay' ? 'the mail relay sends outbound mail' : e.kind === 'ntp' ? 'the time server syncs with public NTP' : 'the backup server uploads to the cloud provider'}.` })),
       { id: 'v-web', text: lab(web), why: 'Staff web browsing on 80/443 is permitted.' },
     ], correct: vOpts.map((e) => `v-${e.kind}`),
-    reason: 'Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send mail, SMB, IRC or DNS directly to the internet, so those flows suggest malware or misuse.',
+    reason: `Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send ${joinList(fa.viols.map((v) => ({ smtp: 'mail', smb: 'SMB', irc: 'IRC', dns: 'DNS' } as Record<string, string>)[v]), 'or')} directly to the internet, so those flows suggest malware or misuse.`,
     takeaway: 'Outbound traffic needs an allow list too.',
     hints: ['Check each session’s source and service against Exhibit C.', fa.decoys.includes('backup') ? 'Large is not the same as forbidden: check the backup row.' : 'A server sending its own listed service is permitted; a workstation doing it is not.'],
     evidence: [ev('B', bL((e) => fa.viols.includes(e.kind as Viol)))], plausible: fa.decoys.includes('backup') ? ['v-backup'] : [`v-${fa.decoys[0]}`] }, o));
@@ -136,9 +136,9 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const smtpHost = vHost.smtp;
   tasks.push(single({ ...tag, id: 'spam', exhibitRefs: ['B', 'C'], concept: 'egress-filtering', prompt: 'Which host is most likely infected with a spam bot?',
-    options: [smtpHost, fa.relay, fa.ws[4], fa.ws[5]].map((h) => ({ id: `s-${h}`, text: h, why: h === smtpHost ? `Correct: a workstation opening SMTP sessions to several outside mail servers; only the relay should send mail.` : h === fa.relay ? 'This is the mail relay; sending on port 25 is its job.' : `${h} only browses the web.` })),
+    options: [smtpHost, fa.relay, fa.ws[4], fa.ws[5]].map((h) => ({ id: `s-${h}`, text: h, why: h === smtpHost ? `Correct: a workstation opening SMTP sessions straight to outside mail servers; only the relay should send mail.` : h === fa.relay ? 'This is the mail relay; sending on port 25 is its job.' : `${h} only browses the web.` })),
     correct: `s-${smtpHost}`,
-    reason: `${smtpHost} sends SMTP directly to several outside servers, bypassing the relay and its filtering: the classic sign of a spam bot.`,
+    reason: `${smtpHost} sends SMTP directly to outside mail servers, bypassing the relay and its filtering: the classic sign of a spam bot.`,
     takeaway: 'Workstation SMTP to the internet usually means a spam bot.',
     hints: ['Who sends on port 25?', 'Which of them is supposed to?'],
     evidence: [ev('B', bL((e) => e.kind === 'smtp'))], plausible: [`s-${fa.relay}`] }, o));
@@ -157,7 +157,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   const allD: Decoy[] = ['relay', 'ntp', 'backup'];
   const dLabel: Record<Decoy, string> = { relay: `${fa.relay} sending on TCP 25`, ntp: `${fa.ntp} sending on UDP 123`, backup: `${fa.bkp} uploading several GB to ${fa.bkpDst}` };
-  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning an outbound anomaly rule, you review the items below. Which both appear in Exhibit B and are permitted by Exhibit C? Select ${fa.decoys.length}.`,
+  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['B', 'C'], concept: 'false-positive-triage', prompt: `Before tuning an outbound anomaly rule, you review the items below. Which items appear in Exhibit B and are also permitted by Exhibit C? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dLabel[d], why: `Correct: Exhibit C lists ${dLabel[d].split(" ")[0]} with this service, and Exhibit B shows it.` + (d === 'backup' ? ' Size alone is not a violation.' : '') })),
       { id: 'b-smtp', text: `${smtpHost} sending on TCP 25`, why: 'Only the relay may send mail; this is a workstation.' },
@@ -209,7 +209,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const egress: PbqTemplate<Facts> = {
-  id: 'fw-egress', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
+  id: 'fw-egress', version: 5, topic: 'firewall', domain: 'Security Operations', name: 'Egress filtering and an allow-all rule',
   concepts: ['egress-filtering', 'firewall-rule-order', 'false-positive-triage'],
   variants: ['viol-smtp-dns', 'viol-smtp-smb', 'viol-smtp-irc', 'viol-smtp-dns-smb', 'viol-smtp-dns-irc', 'viol-smtp-smb-irc'], provides: [], accepts: [],
   drawFacts, build, solve,
