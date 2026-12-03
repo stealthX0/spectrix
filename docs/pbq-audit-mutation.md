@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 1977/1987 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (48/48); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 98.4% (127/129); evidence 96.8% (242/250); fact 100.0% (579/579).
+**Load-bearing: 1987/1997 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (48/48); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (23/23); line 98.5% (129/131); evidence 96.9% (253/261); fact 100.0% (578/578).
 
-**Raw (all mutants): 3970/5244 caught (75.7%).** By kind: key 100.0% (930/930); ip 53.6% (291/543); timestamp 83.1% (497/598); status 26.7% (24/90); rule 91.1% (82/90); name 47.4% (289/610); line 87.3% (769/881); evidence 55.2% (507/919); fact 99.7% (581/583).
+**Raw (all mutants): 3958/5244 caught (75.5%).** By kind: key 100.0% (930/930); ip 52.7% (286/543); timestamp 82.9% (496/598); status 26.7% (24/90); rule 91.1% (82/90); name 46.7% (285/610); line 87.1% (767/881); evidence 55.3% (508/919); fact 99.5% (580/583).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -29,7 +29,7 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 |---|---|---|---|---|---|---|---|---|---|
 | siem-auth | 30/30 (30/30) | 22/30 (6/6) | 30/30 (16/16) | – | – | 15/30 | 28/30 (14/14) | 17/30 (10/10) | 30/30 (30/30) |
 | siem-beacon | 30/30 (30/30) | 14/30 | 27/30 (1/1) | – | – | 18/25 | 29/30 (6/6) | 21/30 (15/15) | 29/30 (29/29) |
-| siem-dns | 30/30 (30/30) | 23/30 | 30/30 | – | – | 27/30 (4/4) | 29/30 (5/5) | 23/30 (2/2) | 30/30 (30/30) |
+| siem-dns | 30/30 (30/30) | 18/30 | 29/30 | – | – | 23/30 (2/2) | 27/30 (7/7) | 24/30 (13/13) | 29/30 (29/29) |
 | recon-nmap | 30/30 (30/30) | 30/30 | – | – | – | 0/30 | 30/30 | 10/30 (7/7) | 30/30 (30/30) |
 | recon-scan | 30/30 (30/30) | 22/30 | 29/30 | – | 26/30 | – | 25/30 | 12/30 (2/2) | 30/30 (29/29) |
 | recon-surface | 30/30 (30/30) | 0/30 | – | – | – | 26/30 | 24/30 (15/15) | 25/30 (23/23) | – |
@@ -96,13 +96,16 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-beacon | evidence | `siem-beacon@8/1/2` | task verdict: evidence A:39 moved to A:37 |
 | siem-beacon | evidence | `siem-beacon@8/4/3` | task src: evidence A:37 moved to A:16 |
 | siem-beacon | fact | `siem-beacon@8/1/3` | walkthrough 1: Apply the rule to Exhibit A: only 192.168.50.97 to 198.51.100.45:443 has 6 or mo => Apply the rule to Exhibit A: only 192.168.50.250 to 198.51.100.45:443 has 6 or m |
-| siem-dns | ip | `siem-dns@7/2/3` | A:7: 2025-07-02T13:09:52Z       dns-hq      172.20.4.212  xquqfquq                                                           A      NXDOMAIN => 2025-07-02T13:09:52Z       dns-hq      172.20.4.251  xqu |
-| siem-dns | ip | `siem-dns@7/4/3` | B:6: 192.168.50.128              WS-MKT-128 (staff workstation) => 192.168.50.167              WS-MKT-128 (staff workstation) |
-| siem-dns | name | `siem-dns@7/3/2` | A:16: 2025-07-28T08:26:31Z  dns-branch  10.10.20.221  ce7e2aeca4fc2feacc39e.diag.os-vendor.test                             A     NOERROR => 2025-07-28T08:26:31Z  dns-branch  10.10.20.221  ce7e2aeca4f |
-| siem-dns | name | `siem-dns@7/6/2` | A:19: 2025-08-15T08:24:41Z  dns-branch  172.20.4.96   a6a094aacd4c874af03ec526234b0f30.lookup.edr-cloud.example.net          A     NOERROR => 2025-08-15T08:24:41Z  dns-branch  172.20.4.96   a6a094aacd |
-| siem-dns | line | `siem-dns@7/10/2` | A:21 replaced by a copy of A:20 |
-| siem-dns | evidence | `siem-dns@7/1/2` | task host: evidence A:15 moved to A:18 |
-| siem-dns | evidence | `siem-dns@7/3/2` | task benign: evidence A:18 moved to A:14 |
+| siem-dns | ip | `siem-dns@8/1/3` | B:4: 2025-09-22T11:43:41+01:00  192.168.50.97   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h => 2025-09-22T11:43:41+01:00  192.168.50.136   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h |
+| siem-dns | ip | `siem-dns@8/2/1` | C:4: hashcheck.av-intel.invalid       Endpoint protection file reputation: file hashes as labels              10.40.12.76-10.40.12.180  A => hashcheck.av-intel.invalid       Endpoint protection file r |
+| siem-dns | timestamp | `siem-dns@8/5/1` | A:20: 2025-04-17 12:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvvbfv5kr.acct-box.invalid          TXT   NOERROR => 2025-04-17 18:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvv |
+| siem-dns | name | `siem-dns@8/1/2` | C:4: hashcheck.av-intel.invalid  Endpoint protection file reputation: file hashes as labels              192.168.50.74-192.168.50.170  A => hashcheck.av-intel.invalidx  Endpoint protection file reputa |
+| siem-dns | name | `siem-dns@8/3/2` | A:4: 2025-10-17 11:13:14  172.18.22.121  j4itgc7ewybrvgbjmylh6lkdjcicjdvk.assets-hub.test                                A     NOERROR => 2025-10-17 11:13:14  172.18.22.121  j4itgc7ewybrvgbjmylh6lkdjc |
+| siem-dns | line | `siem-dns@8/1/1` | B:5 replaced by a copy of B:4 |
+| siem-dns | line | `siem-dns@8/1/3` | A:29 replaced by a copy of A:28 |
+| siem-dns | evidence | `siem-dns@8/1/2` | task verdict: evidence A:21 moved to A:38 |
+| siem-dns | evidence | `siem-dns@8/4/3` | task who: evidence B:3 moved to B:4 |
+| siem-dns | fact | `siem-dns@8/7/3` | task verdict reason: 10.20.30.125 sends 11 unique labels of 36 or more characters under update-review => 10.20.30.250 sends 11 unique labels of 36 or more characters under update-review |
 | recon-nmap | name | `recon-nmap@7/1/1` | A:20: Nmap scan report for web09.corp.example (172.20.4.245) => Nmap scan report for web09.corp.examplex (172.20.4.245) |
 | recon-nmap | name | `recon-nmap@7/1/2` | B:4: sql07.corp.example  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp => sql07.corp.examplex  172.20.4.101  database server  1433/tcp, 135/tcp, 3389/tcp |
 | recon-nmap | evidence | `recon-nmap@7/1/1` | task insecure: evidence A:24 moved to A:1 |

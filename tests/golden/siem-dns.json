@@ -1,216 +1,216 @@
 {
  "id": "siem-dns",
- "version": 7,
+ "version": 8,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "c911ae906f49dec93c793712cf7883ca68d8d57f34e40001a8d95ea03643e279",
-   "title": "Suspected DNS tunneling",
+   "sha256": "9a092cc8d3cdcf7145375a3916bd4be65f4f55c8257f1be8dc16efd4cb9c1dce",
+   "title": "Long DNS label alert",
    "tasks": [
-    "host:single",
-    "domain:single",
-    "signals:multi",
-    "control:single"
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "next:single"
    ],
-   "firstLine": "2025-05-19T13:00:24Z  dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
+   "firstLine": "2025-11-18 15:03:13  172.18.22.175  www.example.com                                                            A     NOERROR"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "965f73f2eaec208dd428016bde3aaf03021a4f84c88b665f952ed3b4f6a429ec",
-   "title": "Suspected DNS tunneling",
+   "sha256": "a86846805c94a753002bd83e8068bd892a2d162bf61085d2c493f70cf041624b",
+   "title": "Long DNS label alert",
    "tasks": [
-    "host:single",
-    "domain:single",
+    "verdict:single",
+    "scope:single",
+    "who:single",
     "count:terminal",
-    "signals:multi",
-    "control:single"
+    "next:single"
    ],
-   "firstLine": "2025-05-19T13:00:24Z  dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
+   "firstLine": "2025-09-22 14:27:05  192.168.50.168  jfzhawv3zyeim76wllcyukmdegefulop.cloud-drive.invalid                   A      NOERROR"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "07aab604fca894fbdec491d7d4a793a57ae11597332fff79cac560f645d86a13",
+   "sha256": "863268db583d078ed24d6f68e8fb39061846045be674758c19abec8f1639b85e",
+   "title": "Long DNS label alert",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "count:terminal",
+    "regex:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-22 14:28:36  192.168.50.168  br5lzwwedvpppb4cvxnppjtzhhdniqrh.cloud-drive.invalid                     A     NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "469a88efb44681ee52ac4e3bd75f664a5b9c53db456d290ba091381531fdf3a2",
    "title": "Suspected DNS tunneling",
    "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "signals:multi",
-    "regex:single",
-    "control:single"
-   ],
-   "firstLine": "2025-05-19T13:00:24Z       dns-hq      172.20.4.97   mklbm5tsntpfvgu5cnopzv664mhm6ak3pe27vclfyipc6ge2r.portal-link.invalid    NULL  NOERROR"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "b6c87a1d1b7d23b80fd3965f5f6941f60ebcf3f3b6a37142190cb6d47d3c9f70",
-   "title": "Resolver log anomaly",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "signals:multi",
-    "benign:multi"
-   ],
-   "firstLine": "2025-07-02T13:09:41Z  dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "f643cbe49dacbfb6416b1e353e367e5bd5d60dc25a0b5cf41917237834446078",
-   "title": "Resolver log anomaly",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "signals:multi",
-    "benign:multi"
-   ],
-   "firstLine": "2025-07-02T13:09:41Z  dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
-  },
-  {
-   "seed": 2,
-   "level": 3,
-   "sha256": "d23980300f2fd84d9bccebc61de8bb7347eabf2c5b2d52254cb071c74f71586f",
-   "title": "Resolver log anomaly",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "signals:multi",
-    "regex:single",
-    "benign:multi"
-   ],
-   "firstLine": "2025-07-02T13:09:41Z       dns-hq      172.20.4.228  f255c3cf29498c172468cade8866c0de27bb.sync-docs.test                CNAME  NOERROR"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "fe9cb462db913a504ac4ef5a9b34896908ae7831637022c3cfd1e309ce813bca",
-   "title": "Unusual DNS query names",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "signals:multi",
-    "control:single"
-   ],
-   "firstLine": "2025-07-28T08:25:54Z  dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "2e39f95e2d7a4b7b864c0f179749a2291f47f1c0d851d8f8ccb598d8722cd5e1",
-   "title": "Unusual DNS query names",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "signals:multi",
-    "benign:multi",
-    "control:single"
-   ],
-   "firstLine": "2025-07-28T08:25:54Z  dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "c6a1841fa4df40d414c73678242d4028fbaa8548f9ca22c2ec378afaf2bea436",
-   "title": "Unusual DNS query names",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "signals:multi",
-    "benign:multi",
-    "control:single",
-    "respond:single"
-   ],
-   "firstLine": "2025-07-28T08:25:54Z       dns-hq      10.10.20.195  ac9630706290d00495b92871bc572c3b029f74.auth-check.test                TXT   NOERROR"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "1af184c4eebd37abc3e63d8e62a633d33d5cfad63e84e59b86bb43317552f089",
-   "title": "Threat hunt: data in DNS labels",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "signals:multi"
-   ],
-   "firstLine": "2025-07-23T11:32:31Z  dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "b7fcd94984d19a9dc9f94765e27421b0eac60009206b3727a968eb51b2d0ff55",
-   "title": "Threat hunt: data in DNS labels",
-   "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "signals:multi",
+    "verdict:single",
+    "scope:single",
+    "who:single",
     "regex:single"
    ],
-   "firstLine": "2025-07-23T11:32:31Z  dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
+   "firstLine": "2025-03-17 14:28:21  10.40.12.105  caf43817d00292c38b0e7327794c546e10c9c88b.hashcheck.av-intel.invalid    A     NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "16ecfc55b6949a97f36e5e9881ab68784e24ef5ab83d16254128975bdc6cff7c",
+   "title": "Suspected DNS tunneling",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "count:terminal",
+    "regex:single"
+   ],
+   "firstLine": "2025-03-17 14:16:25  172.20.4.107  api.example.org                                                                A     NOERROR"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "06c7e45765fb41117429bc22724b27b55f3eb5da3c219752ae8aac035de66307",
+   "title": "Suspected DNS tunneling",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "scope:single",
+    "count:terminal",
+    "regex:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-17 14:16:38  172.20.4.142  login.example.net                                                       A     NOERROR"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "0b5b512bf6e9874864683112b6830fc7ceba67239d7d8ee90e4443579552e868",
+   "title": "DNS-30 alert on the internal resolvers",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "count:terminal",
+    "next:single"
+   ],
+   "firstLine": "2025-05-22 12:39:05  10.20.30.144  xohqwqqgqbez                                                             A      NXDOMAIN"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "6d9616c6fb68edf22f1edc8bf7f791c7aa15c137bb695b95b3bd06658c5e45a8",
+   "title": "DNS-30 alert on the internal resolvers",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "count:terminal",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-17 11:09:35  172.18.22.152  docs.example.com                                                                A     NOERROR"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "c9b480bebfb9f07310e3903663d9da5f469a62da5f766a168719f6c49c7a7837",
+   "title": "DNS-30 alert on the internal resolvers",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "count:terminal",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-17 11:08:55  172.18.22.121  www.example.com                                                               A      NOERROR"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "19a4285b62a18fc2e1071d18d65187d8c257bbf800bfb00d0c4a1d3e14226346",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "count:terminal"
+   ],
+   "firstLine": "2025-09-22 08:09:52  172.18.22.77   f817eee387592041d1966f.diag.os-vendor.test                               A      NOERROR"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "8acd95c7dc5993e18493fe028dedada6b070459d918e191dc7012d52e40245d0",
+   "title": "Resolver log anomaly",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "count:terminal",
+    "regex:single"
+   ],
+   "firstLine": "2025-09-22 08:10:28  10.40.12.51   qvriwqfpwb26yuffrz3yxwrx5afui5li.statics-verify.test                     A      NOERROR"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "9d31fbc4ffcd368f487a805976b522d7bcd740bd7785d25b79423fced0dd22cc",
-   "title": "Threat hunt: data in DNS labels",
+   "sha256": "046c6c11870770ec5438fa6d502c0a468dd1d9d6a124f8d1555b09a3f4ada88b",
+   "title": "Resolver log anomaly",
    "tasks": [
-    "host:single",
-    "domain:single",
+    "verdict:single",
+    "scope:single",
+    "who:single",
     "count:terminal",
-    "signals:multi",
     "regex:single",
-    "benign:multi"
+    "next:single"
    ],
-   "firstLine": "2025-07-23T11:32:31Z       dns-hq      10.40.12.239  f611ce1d2171db4b28bcde9ea0abcb72371f1e.files-service.test           NULL  NOERROR"
+   "firstLine": "2025-09-22 08:08:48  10.40.12.49   www.example.com                                                         AAAA  NOERROR"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "a2dae8bfe72bced41fa64dc39bb7f57da34ba42f0ba060c5dc651947fa74fe9b",
-   "title": "Resolver log anomaly",
+   "sha256": "b4bb0762bce770a720a7ba715a04f992677b83cad8f60044fc9e47238daae4dd",
+   "title": "Suspected DNS tunneling",
    "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "control:single"
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "next:single"
    ],
-   "firstLine": "2025-06-04T11:05:46Z  dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+   "firstLine": "2025-01-17 14:23:39  172.18.22.128  oqsqqgqqsbhtq                                                            A     NXDOMAIN"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "b10c8b8bfef78feabe82c0c5a3441bae9f0adaabc9886370be73acce6f4ab053",
-   "title": "Resolver log anomaly",
+   "sha256": "7b0b67aff442f62011cf92d0239a0e1e6f4305603f94759259136a93392643f1",
+   "title": "Suspected DNS tunneling",
    "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
-    "control:single",
-    "respond:single"
+    "verdict:single",
+    "scope:single",
+    "who:single",
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-06-04T11:05:46Z  dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+   "firstLine": "2025-08-21 10:06:38  172.20.4.130  yo6plggfpfae4i3gwe55zfzoqrledemv.auth-update.example                      A     NOERROR"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "a709daae93aa9064c21b3905a2c6d6ef674ab9ebfe2fc69e19469e6e08c7b11d",
-   "title": "Resolver log anomaly",
+   "sha256": "935aea1cedec5d2a5bffeb20933d4f0a3c12a12fca79a6f1ffc3142f4c706d9d",
+   "title": "Suspected DNS tunneling",
    "tasks": [
-    "host:single",
-    "domain:single",
-    "count:terminal",
+    "verdict:single",
+    "scope:single",
+    "who:single",
     "regex:single",
-    "control:single",
-    "respond:single"
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-06-04T11:05:46Z       dns-hq      192.168.50.231  r4g5wtfrdfuwumag2k4jhnsa2taxc4vmka3p6vpvajt4.statics-box.invalid      TXT   NOERROR"
+   "firstLine": "2025-08-21 10:04:39  172.20.4.130  p4lwkxa7zd2cymiakthq22xwp4y5vvt3.auth-update.example                      A     NOERROR"
   }
  ]
 }

@@ -170,24 +170,31 @@ describe('siem-beacon source task: explanations only describe traffic Exhibit A 
   });
 });
 
-describe('siem-dns host task: explanations only describe queries Exhibit A shows (E-9)', async () => {
+describe('siem-dns who task: explanations only describe what the exhibits show (E-9)', async () => {
   const { templates } = await TOPIC_LOADERS.siem();
   const tpl = templates.find((t) => t.id === 'siem-dns')!;
-  it('a host with no queries is never said to make ordinary short lookups', () => {
-    let absent = 0;
+  // Rewritten for review 3: the host task became the who task (the process from Sysmon, or the host holding the address
+  // from the DHCP log). The E-9 intent stays: no explanation describes activity the exhibits do not show.
+  it('every option appears in the second log or the register, and each claimed address or query is shown', () => {
+    let checked = 0;
     for (let seed = 1; seed <= 80; seed++) for (const level of [1, 2, 3] as const) {
       const { pbq, problems } = selfCheck([tpl], seed, level);
       assert.deepEqual(problems, []);
-      const A = pbq!.artifacts[0].lines.slice(2).join('\n');
-      const t = pbq!.tasks.find((x) => x.id.endsWith('host'))!;
+      const t = pbq!.tasks.find((x) => x.id.endsWith('who'));
+      if (!t) continue;
+      const A = pbq!.artifacts[0].lines.join('\n');
+      const rest = pbq!.artifacts.slice(1).map((a) => a.lines.join('\n')).join('\n');
       for (const o of t.options) {
-        const ip = /\((\d+\.\d+\.\d+\.\d+)\)$/.exec(o.text)![1];
-        const seen = new RegExp(`\\s${ip.replace(/\./g, '\\.')}\\s`).test(A);
-        if (!seen) { absent++; assert.match(t.explanations[o.id], /no queries/); }
-        else assert.doesNotMatch(t.explanations[o.id], /no queries/);
+        assert.ok(rest.includes(o.text), `seed ${seed} L${level}: ${o.text} is in no exhibit`);
+        const why = t.explanations[o.id];
+        const held = /holds (\d+\.\d+\.\d+\.\d+)/.exec(why);
+        if (held) assert.ok(rest.split('\n').some((l) => l.includes(held[1]) && l.includes(o.text)), `seed ${seed} L${level}: ${o.text} never holds ${held[1]}`);
+        const dom = /queries (\S+?\.(?:test|example|invalid|com|net|org))\b/.exec(why);
+        if (dom) assert.ok(A.includes(dom[1]), `seed ${seed} L${level}: ${dom[1]} is not queried in Exhibit A`);
+        checked++;
       }
     }
-    assert.ok(absent > 30, `hosts without queries seen ${absent} times`);
+    assert.ok(checked > 300, `who options checked ${checked}`);
   });
 });
 

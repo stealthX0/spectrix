@@ -793,3 +793,88 @@ Phase 1:
 - Checks: typecheck OK; `npm test` 2705 tests, 0 fail, 4 todo (pre-existing); `npm run audit:pbq` 4650 PBQs, 0
   findings; `npm run audit:pbq:deep` 137400 PBQs, 0 findings; `npm run build` OK; every template passes `selfCheck`
   on 100 seeds at each level.
+
+
+## Difficulty review 3, phases 2 and 3: step A and the SIEM topic (3 December 2026)
+
+Brief: retrofit every template to the review-3 design (three or more exhibits with a reference exhibit that decides
+answers, structural variants, messy L3 scenarios with one defensible key, benign outcomes, exam-sized noisy logs,
+near-miss distractors). This entry covers step A (shared pieces) and the first topic, SIEM.
+
+Step A (commit "PBQ review 3 step A"):
+
+- `shared/pbq/rules/triage.ts`: rules BN-1 to BN-5 (closing and tuning benign alerts) and AN-1 to AN-4 (collection
+  gaps, two explanations, confidence), `classifyTriage` (reads a disposition from an option's wording) and
+  `bestDisposition` (one acceptable disposition; every other candidate violates a named rule). Documented in
+  `docs/pbq-rules.md`.
+- `SegmentMeta` gains `outcome`, `messy` and `verdict`; the debrief (page and Markdown) shows an outcome line that
+  names the rules that close or keep the alert (`outcomeText` in `debriefText.ts`).
+- Mixed-chain policy: a benign segment is never drawn when a template receives `CoreFacts` (it could not provide a
+  compromised host or attacker address). Tested in `tests/pbq-benign.test.ts` for every template and every valid chain.
+- No-tells audit (`audit/tells.ts`, run by `npm run audit:pbq` and `tests/pbq-benign.test.ts`): benign and malicious
+  PBQs of one template and level must share one skeleton (title, intro, context, exhibit kinds and titles, the built
+  task list, prompts and option counts, with scenario values normalized). The task list compares the built list, not
+  the shown order: the shown tasks are a seeded sample of it, the same draw for either outcome.
+- `npm run pbq:difficulty` reports the benign share, the messy share, templates with messy variants and templates
+  with `review3`.
+- `DifficultyKnobs.maxLogLines` removed. Log sizes come from `targets.logLines` (L1 15-25, L2 30-50, L3 45-75);
+  templates not yet retrofitted use `LEGACY_LOG_CAP` (25/25/40) until they opt in, after which it is removed.
+  **Test rewritten**: `tests/pbq-core.test.ts` asserted `maxLogLines`; it now asserts the target upper bound is at most
+  75 and that the legacy cap stays within it.
+
+SIEM (one commit per template, so a container reclaim cannot lose a finished template; the topic is pushed as one
+PR):
+
+| Template | Before (L2 / L3 blind best, exhibits) | After (L2 / L3 blind best, exhibits) | Variants | Benign L2 / L3 | Messy kinds at L3 |
+|---|---|---|---|---|---|
+| siem-auth v7 | 56% / 58%, 2 | 22% / 18%, 3 | win-bruteforce, win-benign, win-gap, win-twoexp, vpn-spray, vpn-benign, mfa-fatigue | 13% / 20% | benign, gap, two-explanations (43%) |
+| siem-beacon v8 | 45% / 46%, 2 | 22% / 19%, 3 | edr-beacon, edr-benign, edr-gap, edr-twoexp, dns-beacon, dns-lookalike, dns-benign | 15% / 18% | benign, gap, two-explanations (57%) |
+| siem-dns v8 | 54% / 49%, 2 | 18% / 16%, 3 | sysmon-tunnel, sysmon-lookalike, sysmon-benign, dhcp-tunnel, dhcp-lookalike, dhcp-benign, dhcp-gap | 15% / 18% | benign, gap (40%) |
+
+Blind-best figures are from `npm run pbq:difficulty` (40 seeds); leaks stay at 0%. Every SIEM template meets the
+review-3 targets at every level (exhibits, correlation, reference use, log length, signal, options, plausible
+distractors, blind score).
+
+Design, per template:
+
+- **siem-auth**: the rule (AUTH-10, VPN-21 or IDP-05) is stated in the intro and exactly one source meets it. Exhibit C
+  is an account register, a remote-access register or a user directory. Benign twins: a service account retrying with
+  its old password inside a listed change window; the authorized spray test from the listed vendor address. L3:
+  an EDR sensor outage during the session (the change may be listed or not); two explanations (stale stored password or
+  guessing) settled by the stated complete-calendar assumption. Near-misses: an account with two waves just under the
+  threshold that later signs in, a change in progress for the same account from another host, a credential audit with
+  more failures but one per account.
+- **siem-beacon**: rule NET-20 (count, regularity within 15%, at most 600 s, external destination). Exhibit B is EDR
+  network events (process per connection, deduplicated per 20 minutes) or a DNS resolver log (name per address);
+  Exhibit C is an egress register by address or by name, sometimes second rather than last. Near-misses: approved
+  telemetry over the maximum gap, a regular flow one or two sessions short, a lookalike of the telemetry name, a sensor
+  upgrade listed for another host. Benign: the telemetry agent from a listed host. L3: an EDR outage around the
+  upload; an agent on an unlisted host settled by the complete-register assumption, with the upload outside the
+  backup window.
+- **siem-dns**: rule DNS-30 (count, first label of 30 or more characters, one parent domain, 10 minutes). Exhibit B is
+  Sysmon DNS events (process) or a DHCP lease log (which host held the address); Exhibit C is a register of services
+  that send long or hashed names. Near-misses: reputation lookups below the count, telemetry with short hashed labels,
+  long labels spread over more than 10 minutes, a lookalike of the reputation domain, an address reassigned between
+  hosts. Benign: a burst of reputation lookups from a listed client. L3: a DHCP log rotation gap during the queries,
+  where the last lease either still covers them or expired inside the gap (who held the address is then unknown).
+
+Tests rewritten for the new design (none loosened):
+
+- `tests/pbq-templates.test.ts`, "correct option position and length are not predictable": positions are now grouped
+  by task id and option count. A task that shows 4 options at L1 and 6 at L3 made the old per-id array produce NaN;
+  each group keeps the same threshold (1/n + 10 points + 3 standard deviations).
+- `tests/pbq-audit2.test.ts` E-8 and E-9: the siem-beacon host task and the siem-dns host task no longer exist. E-8
+  now checks every option of the beacon source task has sessions in Exhibit A and that each kind of traffic an
+  explanation names (NTP, monitoring, browsing) is there for that address. E-9 now checks every option of the DNS who
+  task appears in the exhibits, and any address or query domain an explanation claims is shown.
+- Context-evidence allowlist (`audit/evidence.ts`): the siem-auth, siem-beacon and siem-dns entries were removed (the
+  tasks they exempted are gone or now cite their evidence), which makes the check stricter.
+
+New dev tool: `npx tsx scripts/pbq-check.ts <template-id> --seeds 40` prints, per level, the guard, structure,
+ablation and benign-tell findings, blind scores per task and trick, log size, signal and benign count.
+
+Checks after SIEM: typecheck clean; `PBQ_SEEDS=50 npm run test:pbq` 713 pass, 0 fail; mutation (`--seeds 10`)
+load-bearing 1987/1997 (99.5%), every kind at or above 95%; `npm run audit:pbq` 4650 PBQs, 0 findings.
+`npm test` 2717 tests, 2713 pass, 0 fail, 4 todo (a siem-auth L3 seed with too few account distractors, found at the
+default 300 seeds, was fixed by widening the account pool). `npm run build` OK: PbqPage 69.6 KB gzip (66.7 KB after
+phase 1; the triage rules, tells audit and debrief outcome line add about 3 KB; the templates load per topic).

@@ -536,6 +536,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     ...postUsers.slice(0, 2).map((u) => ({ u, why: `${u} has its own ordinary sessions in Exhibit B, none from the alerting source.` })),
     { u: fa.normals[1].user, why: `${fa.normals[1].user} only has ordinary sign-ins from its own address.` },
     { u: fa.normals[0].user, why: `${fa.normals[0].user} signs in only from its usual address.` },
+    ...fa.normals.slice(2).map((w) => ({ u: w.user, why: `${w.user} has only ordinary sign-ins from ${w.ip}, its own address.` })),
+    { u: fa.tool.user, why: `${fa.tool.user} is ${fam === 'win' ? 'the credential-audit account, which never signs in from the alerting source' : 'listed in Exhibit C and has no sign-in from the alerting source'}.` },
   ].filter((x, i, a) => a.findIndex((y) => y.u === x.u) === i && (A.lines.join('\n').includes(x.u) || C.lines.join('\n').includes(x.u)));
   const firstSession = bLine((x) => x.tag === 'session').slice(0, 1);
   tasks.push(single({ ...tag, id: 'acct', exhibitRefs: ['A', 'B'], concept: 'log-correlation',

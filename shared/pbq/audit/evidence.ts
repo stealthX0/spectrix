@@ -27,7 +27,6 @@ export const CONTEXT_EVIDENCE: Record<string, readonly string[]> = {
   'malware-sandbox': ['type'],
   'phish-attach': ['control'],
   'recon-scan': ['pcap'],
-  'siem-dns': ['respond'],
   'vuln-cred': ['whymiss'],
   'vuln-cvss': ['metrics'],
   'web-remed': ['verify'],
