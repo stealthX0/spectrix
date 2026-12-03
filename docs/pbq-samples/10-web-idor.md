@@ -1,6 +1,6 @@
 # 10. Web Application Security: Invoice API enumeration
 
-Code: `web-idor@3/20251/2` · template web-idor@3 · variant n-10 · self-check: passed
+Code: `web-idor@4/20251/2` · template web-idor@4 · variant n-10 · self-check: passed
 
 A bug bounty report claims invoice IDs can be guessed. Northwind Health publishes a blog that an approved crawler indexes.
 

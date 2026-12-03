@@ -1,11 +1,11 @@
 {
  "id": "web-idor",
- "version": 3,
+ "version": 4,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "b865cb8e71eb42a88ac859c670eab3f7f3eab5bd9deda296007deb7c7bb83738",
+   "sha256": "c73611f8fb2acdb169ddc4b347b64a7c68ed29507f2ba809b354a16626a124fa",
    "title": "Invoice API enumeration",
    "tasks": [
     "client:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "f1412955aef63b74dd207623e74a73f9e94b4b11c6118d1627d6b321ef2b4cc1",
+   "sha256": "8279805c124e6263913ffc2f6dbb086145c8fbd90216f99d575aaa43714c24be",
    "title": "Invoice API enumeration",
    "tasks": [
     "client:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "38519cd42669955d8b9dbf593377eab8163f1a7ab027a33895a94af7f4d5de32",
+   "sha256": "e0c8321b238b1c6f60fa9de79b6f7d79a7d4f648045ed3adb648abd274e62b96",
    "title": "Invoice API enumeration",
    "tasks": [
     "client:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "45fee38b06ca8aef666e71d9595b7f44887f8028817f58f3c705439555ab7c87",
+   "sha256": "f5394fda4af227064ed0389324f164328cdbf7599a951ddde2bf5960d8c7e27e",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "ec9c71e8c8fe0616663960b9de0942bca9ca3ecc69ac3060981539a7c6f4ac9a",
+   "sha256": "9ca026ef2217cc115039ac8491be7dc951bb1f1df309f22425181a2ecce43ac2",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "d7bd5efdbe8c9972ade4c539cf24081062d17590796a4997a03875799da8017a",
+   "sha256": "8caf1d5fda58948bea834a9d135def4873045d5126ffbd2c5d79080c02604c80",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "27ccff962dca24a629f433e7bab90f3ed6de5fed81959e65a6762b21349a0db0",
+   "sha256": "6a01c966bfe5a59fb85e20039ebc41a61c8cee48e2dc1959079e6895bb8a88d6",
    "title": "Customers seeing each other’s data?",
    "tasks": [
     "client:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "dfcba871251697337d8e581dcdacafdaf023c2546ca2e0ee2c04a2974dfcd000",
+   "sha256": "cfb14f4463bd39c89423c47cc1206c823a80ae68daac9e1134b319ea74b11d0a",
    "title": "Customers seeing each other’s data?",
    "tasks": [
     "client:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "ff4d39275fa19d350a250bf05fc582198bf2d5686a04afc345cc0f0f81cd3a54",
+   "sha256": "6e6a735ee6afd4a7fd8ed8ca3255833142930c28e77aa9b2e14a24771ffae79b",
    "title": "Customers seeing each other’s data?",
    "tasks": [
     "client:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "f75e0f3e7a7b768b6480c5613c8571e5acdd0a18c71176d8e2f3a425257c287e",
+   "sha256": "23b8b32e408c37b5f2746ccdb7998703d41fc2721f4811f78c6d0533394d1b6f",
    "title": "Broken access control in the logs",
    "tasks": [
     "client:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "82831ac01cff42a2d8ced24cb494f95ba5a5b9c7148917b6f990abfb9d26d4a1",
+   "sha256": "7271cc55a7e6cd08e4935ac401b169af503cfeb2166b45c52374c9edfaef068a",
    "title": "Broken access control in the logs",
    "tasks": [
     "client:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "c0e5ecf28c1cae198bf134b0bf019b6cb498ab006ef19b7f6eb5108bd820bc6f",
+   "sha256": "06e022ea9b6eb1c1feccf31b7e2f6307cb637685faa28cc690f8c8b737259ee3",
    "title": "Broken access control in the logs",
    "tasks": [
     "client:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "54a847c245f0bf74f6f52d27785dd0d14ad4eefc1b58882965fc11e1556687aa",
+   "sha256": "e779b719e4a50fb82fe07bc335511cb5d098adc139cc2b87b83f403ca3408cd7",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "f774c2ec3ca59786ce95792d3a3eaa97a99bd75d9146846293c658d1e19f3555",
+   "sha256": "eda3163caca11552b608189e2c17fcb0310cb656d718e8fcf176b0708b7028f0",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "607a621271961fe85561c5426b02d90c2b1bc9546a82468bef080360085c5e71",
+   "sha256": "29c74cb66a2f2df3fcff14dad0a9c963081e7d37ef0b5c90afe70ddb2d2940f7",
    "title": "Sequential requests to the billing API",
    "tasks": [
     "client:single",

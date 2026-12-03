@@ -1,10 +1,10 @@
 # 4. Vulnerability Triage & Prioritization: Control types after an incident
 
-Code: `vuln-controls@1/20251/2` · template vuln-controls@1 · variant vpn-2 · self-check: passed
+Code: `vuln-controls@2/20251/2` · template vuln-controls@2 · variant vpn-2 · self-check: passed
 
 The INC-8684 lessons-learned meeting is tomorrow; password guessing against the VPN went unnoticed for two days before an account was taken over. Calder Freight is preparing for an external audit of its security program.
 
-## Exhibit A: Controls listed in the INC-8684 review
+## Exhibit A: Controls listed in this year’s incident reviews, INC-8684 included
 
 ```text
  1  ID   Control                                                          Status

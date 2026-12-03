@@ -1,6 +1,6 @@
 # 3. Windows, EDR & PowerShell Investigation: Suspicious Windows service
 
-Code: `win-service@5/20251/2` · template win-service@5 · variant dir-1 · self-check: passed
+Code: `win-service@6/20251/2` · template win-service@6 · variant dir-1 · self-check: passed
 
 Threat hunting for service-based persistence started with SRV-FS-04. Calder Freight lets service desk staff use RDP to reach servers.
 

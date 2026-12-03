@@ -405,3 +405,172 @@ is the shared core, not a topic chunk, and was left as is (moving the checks int
   design); one look-alike row was added at L2/L3.
 - No real-device, screen-reader or browser check of the new UI pieces in this run (render tests only); see
   docs/pbq-manual-qa.md.
+
+## Independent audit (3 December 2026)
+
+Brief: `docs/pbq-audit-spec.md` (verbatim). Role: independent reviewer of the generated PBQs. Nothing in this section was
+checked against official sources (no browsing). Progress files: `docs/pbq-audit-coverage.md` (what was reviewed, with
+template id, version, level and seed) and `docs/pbq-human-review.md` (what only a human can verify).
+
+**Git.** The brief and `docs/pbq-spec.md` name branch `feature/pbq-lab` with no push; CLAUDE.md says push to main; the
+cloud harness names `claude/awesome-clarke-uj5t38` and requires pushing there. Same resolution as the previous audit:
+work and push on the harness branch only (the container is ephemeral), open a PR, never push to main.
+
+**Baseline.** `npm run build` OK. `npm test` (default seeds): 2620 tests, 2615 pass, 1 fail, 4 todo, 71 s. The failure
+was not PBQ code: `tests/fileContentPipeline.test.ts` L-02 is flaky under parallel load (passes alone). Cause: the
+test harness's fake `sleep` advanced the shared clock when called, so a lane that had already acquired a pacer slot but
+not yet resumed was stamped with a later time, and a 60 s window could appear to hold more than the budget. Fix (test
+harness only): the clock advances when the sleeper wakes, to `max(t, wake)`. The pacer itself was correct.
+
+### Status
+
+| Step | State |
+|---|---|
+| Part 1 mechanical checks | done (see "Part 1" below) |
+| Part 2 Pass A | done, capped: 22 PBQs across 20 templates (target about 100); see `docs/pbq-audit-coverage.md` |
+| Part 2 Pass B | not run as a separate pass; its checks were applied to the full Pass A renders |
+| Medium backlog | done: every medium found was fixed when found |
+| Low backlog | 3 low items open (below) |
+| Human review packet and final report | done |
+
+### Part 1: mechanical checks
+
+New validators, all in `shared/pbq/audit/` and run by `auditProblems()`, so the runtime guard (`checkBuilt`) and the
+tests run the same checks:
+
+- `prose.ts`: a/an (acronyms, numbers and vowel-less words such as "sshd" are skipped because their sound is not
+  decidable by rule), "1 hosts" / "3 user" after a number (event ids and "type 3 logon" excluded), doubled lower-case
+  words, a sentence repeated inside any one text or across walkthrough steps, identical hints. Over all text a
+  candidate reads (title, intro, context, prompts, options, rows, hints, reasons, explanations, takeaways, walkthrough).
+- `evidence.ts`: (a) every cited evidence line shares a distinctive token (not on every line of its exhibit) with the
+  task's text; (b) coverage: every scenario value (IP, host or record id, user, domain, clock time) quoted in a task's
+  keyed options, row labels or reason that an exhibit shows is on one of the task's evidence lines. 16 judgment tasks
+  whose evidence is context are listed in `CONTEXT_EVIDENCE` and skipped (reviewed one by one; a test checks the list
+  names real tasks).
+- `consistency.ts`: keyed options and row labels must not quote a fact no exhibit shows (before, options were only
+  checked when they started with a value).
+- Debrief integrity (`tests/pbq-integrity.ts`): correct answers score 100%, all-wrong 0%, first half correct and the
+  rest unanswered exactly their share of points; hints cost 10% each in practice only; after submit, answers, resets,
+  hints and a second submit change nothing; the Markdown debrief's "Correct:" line is the key; the rendered feedback
+  marks exactly the keyed options, names the key per dropdown row, shows the typed key and lists the key order.
+- Mutation harness (`tests/pbq-mutants.ts`): two new kinds, **evidence** (an evidence reference moved to a line no task
+  cites) and **fact** (a value quoted in a prompt, hint, reason, explanation or walkthrough step changed), and a
+  load-bearing oracle that does not use the checks (see `docs/pbq-audit-mutation.md`). Target asserted in
+  `tests/pbq-mutation.test.ts`: at least 95% of load-bearing mutants caught per kind.
+- `npm run audit:pbq:deep` (`scripts/pbq-audit-deep.ts`, not in `npm test`): 1,000 seeds × 3 levels × 31 templates
+  through the full self-check and the debrief check, every Mixed chain × 3 levels × 200 seeds with the CoreFacts check,
+  the spec's answer-leak thresholds (1/n + 15 points) and mutation testing on 100 seeds × 3 levels; writes
+  `docs/pbq-audit-deep.md`. The default suite runs the same validators on bounded seeds (`tests/pbq-debrief.test.ts`,
+  `tests/pbq-mutation.test.ts`).
+
+Investigated and kept as they are: mutants that leave every quoted claim visible (one of twelve spray attempts with a
+different source IP, a 403 instead of 200 on a phishing-page GET that still shows the click) are valid PBQs, so no
+text-only check can flag them; they count in the raw rate only. HTTP status and ALLOW/DENY flips are never classed
+load-bearing by the oracle (no answer quotes a status code as a value), so for those kinds the raw rate and the
+existing firewall log-verdict test (every flipped log verdict caught) are the measures.
+
+### Changes
+
+| # | Template | Task | Problem | Severity | Fix | Technical fact? |
+|---|---|---|---|---|---|---|
+| 0 | (none) | tests/fileContentPipeline L-02 | flaky fake clock in the test harness | n/a | clock advances on wake | no |
+| 1 | web-idor 3→4 | count (explanation), walkthrough | "The 1 requests that returned 404", "1 IDs returned 404" (found by the new prose check) | low | `plural()` | no |
+| 2 | intel-actor 4→5 | capability (order) | evidence cited the insider incident although insiders are not among the four actor types to order | medium | cite only incidents of the ordered types | no |
+| 3 | vuln-cred 4→5 | agent | the only evidence line was the table header row | medium | no evidence lines (a premise question, like intel-actor's hunt task) | no |
+| 4 | phish-headers 6→7 | classify (dropdown) | evidence covered quarantined rows only; "delivered, no click" rows had no supporting line | medium | cite every classified recipient's trace row | no |
+| 5 | siem-auth 4→5 | class (dropdown) | sources answered "not flagged" had no evidence lines | medium | cite every classified source's lines | no |
+| 6 | vuln-triage 3→4 | plan (dropdown) | row labels name findings (F-03…) but no Exhibit A line was cited | medium | cite the three findings' Exhibit A rows | no |
+| 7 | ir-cloud 6→7 | control (single) | "which control would have stopped this" left both MFA and blocking the attacker's country defensible; Exhibit C's documented travel and egress were not referenced | medium | prompt now asks for the control that stops the sign-in without blocking the travel and egress in Exhibit C, and cites Exhibits A and C | no |
+| 8 | ir-cloud 6→7 | benign (explanation) | phantom-alert explanation was generic | low | names the missing sign-in from Exhibit A | no |
+| 9 | intel-attack 5→6 | tactic (hint 2) | the hint named persistence by describing a scheduled task even when no such row was shown | medium | that hint only appears when a T1053.005 row is shown; otherwise a generic hint | no |
+| 10 | intel-feed 5→6 | block (multi) | the one sha256 hash was always a keyed answer (giveaway: "pick the hash") | medium | the always-present stale indicator is an old hash half the time, so a hash can be a wrong answer; the walkthrough names each hash by prefix | no |
+| 11 | intel-feed 5→6 | block, sources (explanations) | "was last seen N days before the report and not shared infrastructure"; "a government cert advisory" (acronym lower-cased) | low | "and is not shared infrastructure"; label quoted as written | no |
+| 12 | fw-rules 3→4 | fix (single) | prompt asked for the change that "meets every requirement listed in Exhibit B", but Exhibit B also holds the incident ticket's containment lines, which no fix option meets: read literally, no option was correct | high | prompt, hint, explanation and walkthrough now name the lines under "Required behaviour" and say containment is a separate task | no |
+| 13 | fw-rules 3→4 | contain (Mixed only) | in a Mixed chain the "other staff keep intranet" user could be the compromised CoreFacts host, so two MUST lines contradicted each other and no option passed (deep audit: seeds 41, 48 at L1) | high | other staff addresses exclude the CoreFacts host | no |
+| 14 | siem-beacon 4→5 | host (Mixed only) | a decoy host could reuse the CoreFacts user's last octet, so two options had the same IP and the same option id (deep audit: seeds 57, 107, 118 at L1) | high | decoy hosts exclude the CoreFacts user's octet and name number | no |
+| 15 | fw-egress 4→5 | violations (reason) | the reason listed "mail, SMB, IRC or DNS" whatever the variant showed; the spam-host explanation said "several outside servers" even when one was shown | low | lists only the services in this variant; "outside mail servers" | no |
+| 16 | fw-egress 4→5, fw-segment 4→5, mal-ransom 4→5 | benign (multi) | "Which both appear … Select 1." | low | "Which items appear … and are also …" | no |
+| 17 | vuln-controls 1→2 | Exhibit A, intro | controls were drawn independently of the incident, so a web-plugin incident's review listed ransomware restores and reimaged laptops | medium | Exhibit A and the intro now cover the year's incident reviews, the named incident included | no |
+| 18 | phish-headers 7→8 | dmarc (hints) | in the spf-fail variant the hints said to compare header.d (absent: the message is unsigned) and that "a pass for a different domain" fails DMARC (nothing passed) | medium | variant-specific hints | no |
+| 19 | phish-url 5→6 | benign (multi) | the phantom option "Sign-in link to sso.<domain>" matched L-1's display text, so its explanation ("Exhibit A contains no …") read as false | medium | option now says "Sign-in link that goes to sso.<domain>" | no |
+| 20 | mal-static 4→5 | iocs (explanation), walkthrough, capabilities | "in every Windows executable" (absolute); the walkthrough named kernel32.dll, which no exhibit shows; "http communication" (acronym lower-cased) | low | "almost every"; generic wording; lower-case the first letter only | no |
+| 21 | siem-dns 4→5 | signals (hint 2) | "Port 53 is common to every row", but Exhibit A has no port column | low | "Port 53 is used by every DNS lookup, normal or not." | no |
+| 22 | recon-scan 4→5 | Exhibit A (internal variants) | fw-core logged IN=eth1 OUT=eth2 between hosts in the same /24, which a router or firewall would not see | medium | servers moved to their own subnet (third octet + 100) | no |
+| 23 | recon-nmap 4→5, recon-surface 4→5 | filtered, cred, fix (reasons) | reasons did not name the host the task is about, so a wrong evidence line went undetected (load-bearing evidence mutants at 94.5%); recon-surface said the zone "delegates" the name (it is a CNAME) | low | reasons name the host; "points … at" | no |
+| 24 | (audit check) shared/pbq/audit/consistency.ts | all | a user name ending a sentence ("as amara.brennan.") was not extracted as a fact, so evidence-coverage missed it | n/a | USER pattern rejects only a following ".word" | no |
+| 25 | vuln-cred 5→6 | account (single) | the only evidence line was Exhibit B's table header row (as in fix 3 for the agent task) | medium | no evidence lines (a premise question) | no |
+| 26 | (audit check) shared/pbq/audit/evidence.ts | all | nothing rejected evidence that cites a table header row | n/a | new rule: a cited line directly above a "----" separator is a finding (the guard runs it); negative test in tests/pbq-debrief.test.ts | no |
+| 27 | win-service 5→6 | Exhibit B (noise) | noise could include "The Windows Event Log service entered the stopped state" followed by more logged events: unrealistic, and a stopped Event Log is itself a defence-evasion signal that no task explains | medium | the Event Log service is left out of the noise | no |
+
+### Backlog (medium and low)
+
+| # | Template | Task | Problem | Severity | State |
+|---|---|---|---|---|---|
+| B1 | ir-cloud | control | needed an unstated rule (blocking the country would also stop the sign-in) | medium | fixed (change 7) |
+| B2 | intel-attack | tactic hint 2 | named a row that was not always shown | medium | fixed (change 9) |
+| B3 | intel-feed | block | the hash was always keyed | medium | fixed (change 10) |
+| B4 | phish-headers, phish-url, vuln-controls, vuln-cred, recon-scan, win-service | see changes 17–19, 22, 25, 27 | hints, phantom option, realism, evidence | medium | fixed |
+| B5 | all templates | walkthrough | walkthrough steps are not filtered to the tasks shown at a seed (intel-attack Kill Chain, intel-actor Exhibit B, fw-segment violations, vuln-controls risk register) | low | open: a generic change to how walkthroughs are built; judgment call 2 in the human review packet |
+| B6 | intel-attack | technique (explanations) | per-row explanation repeats the row label | low | open |
+| B7 | fw-egress, siem-dns and others | reasons and takeaways | reasons that list every possibility the template can draw ("TXT, NULL, CNAME"; "SQL, SMB …") read as generic; fw-egress fixed (change 15), others left | low | open |
+
+### Final report
+
+**Findings by severity and topic** (28 changes, rows 0–27 in "Changes"; backlog B1–B7):
+
+| Topic | High | Medium | Low |
+|---|---|---|---|
+| Incident Response | 0 | 1 (ir-cloud control) | 1 |
+| Threat Intelligence | 0 | 3 (intel-actor evidence, intel-attack hint, intel-feed hash giveaway) | 1 |
+| Firewall | 2 (fw-rules fix prompt had no literally correct option; fw-rules Mixed-chain contradiction) | 0 | 2 |
+| Vulnerability | 0 | 4 (vuln-cred evidence ×2, vuln-triage evidence, vuln-controls realism) | 0 |
+| Phishing | 0 | 3 (phish-headers evidence and hints, phish-url phantom option) | 0 |
+| Windows/EDR | 0 | 1 (win-service Event Log noise) | 0 |
+| Malware | 0 | 0 | 2 (mal-static wording; mal-ransom prompt) |
+| SIEM | 1 (siem-beacon Mixed-chain duplicate options) | 1 (siem-auth evidence) | 1 |
+| Recon | 0 | 1 (recon-scan same-subnet firewall) | 1 |
+| Web | 0 | 0 | 1 (web-idor plurals) |
+
+All three highs were fixed when found. Two of them only appeared in Mixed chains: the runtime guard rerolls a failing
+fresh question, so they could only be hit by typing in an affected code. Every medium was fixed when found. Three
+lows stay open (B5–B7). No fix changed a technical fact.
+
+**Checks added** (all in `shared/pbq/audit/`, so the runtime guard runs the same validators as the tests): prose (a/an,
+singular/plural, doubled words, duplicated sentences, identical hints); evidence signal (no blank or unrelated evidence
+lines, no table header rows); evidence coverage (every IP, host, user, domain and time in a reason or keyed answer sits
+on an evidence line); debrief integrity (correct, all-wrong and partial scoring; the key shown; idempotent submit);
+evidence-move and quoted-fact mutants with a load-bearing oracle; `npm run audit:pbq:deep`.
+
+**Versions changed** (22 templates): web-idor 3→4, intel-actor 4→5, vuln-cred 4→6, phish-headers 6→8, siem-auth 4→5,
+vuln-triage 3→4, ir-cloud 6→7, intel-attack 5→6, intel-feed 5→6, fw-rules 3→4, fw-egress 4→5, fw-segment 4→5,
+mal-ransom 4→5, vuln-controls 1→2, siem-beacon 4→5, phish-url 5→6, mal-static 4→5, siem-dns 4→5, recon-scan 4→5,
+recon-nmap 4→5, recon-surface 4→5, win-service 5→6. Golden snapshots and `docs/pbq-samples/` regenerated.
+
+**Tests.** `npm run typecheck` passes; `npm run build` passes; `npm test`: 2659 tests, 2655 pass, 0 fail, 4 todo
+(82 s under load; baseline 2620 tests). No new network calls: every change is in pure `shared/pbq/` code, tests, scripts
+and docs.
+
+**Deep audit and mutation testing** (`npm run audit:pbq:deep` on the final versions, `docs/pbq-audit-deep.md`):
+137,400 PBQs (1,000 seeds × 3 levels × 31 templates; 74 Mixed chains × 3 levels × 200 seeds), **no findings**. Mutation
+testing on 100 seeds × 3 levels per template, load-bearing catch rate per kind: key 100% (9300), ip 100% (388), timestamp
+100% (87), name 100% (459), line 98.5% (1406), evidence 97.2% (2602), fact 100% (5762). Status and rule mutants have no
+load-bearing samples: none of them changes a value that a task's answer side quotes (their raw rates, 28.6% and 91.8%,
+are reported in the deep-audit file). The remaining evidence misses move a line whose only link to the task is a path or
+a value named in the prompt, which the coverage check deliberately ignores (prompt facts produced false positives). The
+first 1,000-seed run found the two Mixed-chain highs (changes 13 and 14); before the recon-nmap/recon-surface fixes and
+the fact-extraction fix, load-bearing evidence mutants were at 94.2%.
+
+**Manual coverage.** Pass A read 22 PBQs across 20 templates (target about 100), plus 3 more PBQs from unread templates
+read for the packet. Pass B was not run as a separate pass. Not read at all in Pass A: phish-attach, win-ps,
+win-service (packet only), malware-sandbox (packet only), mal-ransom, siem-auth, siem-beacon, recon-nmap, recon-surface,
+web-remed (packet only), web-idor; L1 and L3 of most templates; every Mixed chain. The exact list is in
+`docs/pbq-audit-coverage.md`. The objectives PDF was not opened, so no objective-scope check was made.
+
+**Remaining uncertainty.** The 15 ranked items in section 1 of `docs/pbq-human-review.md` (ATT&CK naming for the current
+release and the training-as-operational convention are the least certain), the 10 convention-tagged rows in
+`docs/pbq-content-review.md`, and the judgment calls in section 3 of the packet.
+
+**Not verified.** No content was checked against official sources: not the CompTIA CS0-003 objectives, MITRE ATT&CK,
+FIRST (CVSS 3.1, TLP 2.0), Microsoft event documentation, RFCs or tool documentation. No browsing was available. Every
+factual claim in the templates is as reliable as the memory of whoever wrote it and of this reviewer; the human review
+packet lists where to look first.

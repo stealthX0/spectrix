@@ -29,7 +29,9 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const [dmz, app, db, mgmt] = zones;
   const users = core ? coreUsers : zones[4];
   const net = (o: number, h: number) => `${prefix}.${o}.${h}`;
-  const uh = distinct(4, () => f.int(20, 230));
+  // In a Mixed chain the compromised host is the CoreFacts user: the other staff addresses must differ from it.
+  const coreHost = core ? Number(core.users[0].ip.split('.').pop()) : -1;
+  const uh = distinct(4, () => { let x = f.int(20, 230); while (x === coreHost) x = f.int(20, 230); return x; });
   const nets = f.shuffle(DOC_NETS);
   return {
     variant: f.chance(0.5) ? 'outage' : 'overpermissive', prefix, z: { dmz, app, db, users, mgmt },
@@ -147,11 +149,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     : [{ op: 'change', id: '15', rule: { action: 'ALLOW', src: fa.vendor, dst: fa.jump, port: '3389', proto: 'TCP' } }, { op: 'move-below', id: '15', below: '90' }, { op: 'change', id: '15', rule: { action: 'ALLOW', src: fa.vendor, dst: 'ANY', port: '3389', proto: 'TCP' } }, { op: 'change', id: '15', rule: { action: 'ALLOW', src: fa.vendor, dst: sub(fa, z.mgmt), port: '3389', proto: 'TCP' } }];
   const passing = fixes.filter((e) => meetsAll(applyEdit(rules, e), reqs));
   const failsOn = (e: FwEdit) => reqs.find((q) => !meetsAll(applyEdit(rules, e), [q]))!;
-  const fOpts: Opt[] = fixes.map((e, i) => ({ id: `fix-${i}`, text: editText(e), why: passing.includes(e) ? 'Correct: after this change every required flow in Exhibit B behaves as specified.' : `After "${editText(e)}", the "${failsOn(e).label}" flow is still ${failsOn(e).allow ? 'blocked' : 'allowed'}, against Exhibit B.` }));
-  tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A', 'B'], concept: 'least-privilege-rules', prompt: 'Which single change meets every requirement listed in Exhibit B?', options: fOpts, correct: `fix-${fixes.indexOf(passing[0])}`,
+  const fOpts: Opt[] = fixes.map((e, i) => ({ id: `fix-${i}`, text: editText(e), why: passing.includes(e) ? 'Correct: after this change every “Required behaviour” flow in Exhibit B behaves as specified.' : `After "${editText(e)}", the "${failsOn(e).label}" flow is still ${failsOn(e).allow ? 'blocked' : 'allowed'}, against Exhibit B.` }));
+  tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A', 'B'], concept: 'least-privilege-rules', prompt: 'Which single change meets every line under “Required behaviour” in Exhibit B? (The incident ticket’s containment lines are a separate task.)', options: fOpts, correct: `fix-${fixes.indexOf(passing[0])}`,
     reason: outage ? 'Moving the restrictive rule below the app-to-SQL allow restores the app tier while still blocking everyone else from SQL. Turning the deny into an allow would open SQL to every source.' : 'Narrowing the temporary rule to the vendor address and the jump host keeps vendor support working and closes RDP to everything else.',
     takeaway: 'Fix rule order or scope; never fix an outage by opening access wider than needed.',
-    hints: ['Test each option against every MUST line in Exhibit B.', 'Watch for options that fix one flow but open another.'],
+    hints: ['Test each option against every MUST line under “Required behaviour”.', 'Watch for options that fix one flow but open another.'],
     evidence: [ev('A', [aLine(culprit.id)])], plausible: ['fix-2'] }, o));
 
   // 3. which flows are currently allowed
@@ -226,7 +228,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     walkthrough: [
       { text: `Start with the symptom in Exhibit C and copy the exact flow (${kf.src} → ${kf.dst}:${kf.port}).`, evidenceRefs: [ev('C', cLines((e) => e.flow.dst === kf.dst && e.flow.port === kf.port))] },
       { text: `Walk Exhibit A top-down: rule ${culprit.id} is the first match.`, evidenceRefs: [ev('A', [aLine(culprit.id)])] },
-      { text: 'Test each fix against every MUST line in Exhibit B, not just the broken flow.' },
+      { text: 'Test each fix against every “Required behaviour” line in Exhibit B, not just the broken flow.' },
       { text: `Ignore the scanner probes being denied by the default rule: expected noise${fa.nFp ? ' (false positives if alerted)' : ''}.`, evidenceRefs: fa.nFp ? [ev('C', cLines((e) => fa.scanners.slice(0, 2).includes(e.flow.src) && e.flow.dst === fa.web))] : undefined },
       { text: 'For containment, a host deny must sit above the staff allow rules; candidates lose points by appending it at the bottom.' },
     ],
@@ -280,7 +282,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const ruleFix: PbqTemplate<Facts> = {
-  id: 'fw-rules', version: 3, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
+  id: 'fw-rules', version: 4, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
   concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation'],
   variants: ['outage', 'overpermissive'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'],
   drawFacts, build, solve,

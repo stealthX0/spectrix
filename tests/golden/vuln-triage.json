@@ -1,11 +1,11 @@
 {
  "id": "vuln-triage",
- "version": 3,
+ "version": 4,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "c9f97e0b99ef00c9e73061b932ffbea6d037754df084dc81a2f6803aa9c028d5",
+   "sha256": "03b3e63e9c56abad7b88ac400c1081a5cb020c5bf68d6283bed4340004c87bb9",
    "title": "Scanner findings triage",
    "tasks": [
     "first:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "285ef5f559e10997ac559fcf947e63d7307662b949aaf39e9261ae5f8c37afd4",
+   "sha256": "57df2fb332128ecf10b97b0bcc14147e61f7a822ee762c7b725898260e820778",
    "title": "Scanner findings triage",
    "tasks": [
     "first:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "ec1467fae3f5db07f65da2aef78767252040e774837ba7a6d41740402fa523f1",
+   "sha256": "cc8cfc67a34e8ad53c8a8d4a24a9af2b41f951e99f582f4bedfa5853631526a1",
    "title": "Scanner findings triage",
    "tasks": [
     "first:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "899bb33d98c11f5cd8edd4a8e6a2bbf48ecc2df2e3cad4b5c518c559b42b48e7",
+   "sha256": "b92f2645af168584e13caa700741e1f2d43e20e6b9617b20c2f7a217ec079247",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "da6edb3efb013995b59601899b2f44a1b71f9f7d3dd0081acb66aa59980d660a",
+   "sha256": "d5ef9ff79e8d02bfc0e84e283cd0f85ae86560c2ede275a74ffd287f6ccb9370",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "d3d9533cc1d4a820da9d0763b53eda2d0be3fc9f820cbcd326a2ba5786b75f69",
+   "sha256": "d099e5ca0b75d8594c23a88d4124e9b24e4fdcff837a8276fd4ef7e1d4e81adb",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "d2bc240938f232e90d0ab17e8edd31f06e6dd75f2a218c88bdeda37b5e8a6028",
+   "sha256": "8a39347191ab7f11c0205b57eed1812434fded6776243dfee9e02c1e8e7e8480",
    "title": "Remediation priority review",
    "tasks": [
     "first:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "42cf8732a6cc8f57079e81f9f2cab2dbdc16bb2433c9fe6fff9a3463a6979044",
+   "sha256": "3d4f92fa6d66f60781f0ddeca056c1d24eb1ba28151575576316537ce39d330a",
    "title": "Remediation priority review",
    "tasks": [
     "first:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "151e92ef78852463d6b123c3b570dba2028164a8307d1b155b308b5b6b78d857",
+   "sha256": "dd4420fcba4e90b98bfe1dfa8239a2ce9518f8c11654a33ebefdba9fadc6e621",
    "title": "Remediation priority review",
    "tasks": [
     "first:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "e8cda5eb85e5fc7ef0a6cf57dd826c7003f3302da8257369f0a44810c34420a9",
+   "sha256": "4ccc4d1ee74ac52dc90110358f3a90ac8230589bb5d7150610819fee2321f144",
    "title": "Disputed scan results",
    "tasks": [
     "first:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "c85cbd98d332670e7fdae72350d150e14af5c4197617d5d12ce435af58a0eace",
+   "sha256": "29505fd722107f2832b239445ecf92223bbc7e3548973d2c7012daf978f67926",
    "title": "Disputed scan results",
    "tasks": [
     "first:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "372d0e39e9cdd83c82ca951609f4f8c2e1b9579098bc084822af436a85150411",
+   "sha256": "1e6357447abe6a38ad8046af18988bf3fab9599dcbaf624b38a6a7cf4cfdfc90",
    "title": "Disputed scan results",
    "tasks": [
     "first:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "7ce52d4676b50b0e0f7e798bf0c1e199d1f0446deea6ff1d1def96664068bd51",
+   "sha256": "9e9db1e138a2cadcb4364c8c66661cc97ec77902fac4cf1caf862a169f5107c6",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "59b500ff8d5d54ce7b29df0195072a76970c2639df0a62dc74a44ca6ae5157c2",
+   "sha256": "338bb9e29175512f646ccaf20398258c4747fa527b04a1eafa62848211424a2e",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "2e1a3758f2528e5d1ff11173edd580734e1036a9a87d7ae220836fe141f2988e",
+   "sha256": "306375a1aa49aab78a5e49e19f6a8290b9809fa88f36e164127fba4525228257",
    "title": "Vulnerability queue for this week",
    "tasks": [
     "first:single",

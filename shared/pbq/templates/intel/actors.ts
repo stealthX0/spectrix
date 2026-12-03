@@ -115,7 +115,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Script kiddies run what they find; hacktivists usually use simple, visible attacks (capable groups exist, but this is the typical case); organized crime is well resourced; nation-states have the most resources and patience.',
     takeaway: 'Typically: script kiddie < hacktivist < organized crime < nation-state.',
     hints: ['Who writes their own tools?', 'Who runs public exploits unchanged?'],
-    evidence: [ev('A', inc.map((_, i) => i + 1))] }, o));
+    // Only the incidents of actor types being ordered (an insider incident says nothing about this ranking).
+    evidence: [ev('A', inc.flatMap((x, i) => (CAPABILITY.includes(x.actor) ? [i + 1] : [])))] }, o));
 
   // Hunt and detection questions rest on the intel quoted in the prompt, not on a line of the exhibits.
   tasks.push(single({ ...tag, id: 'hunt', exhibitRefs: ['A'], concept: 'threat-hunting', prompt: `Intel says ${fa.group} creates scheduled tasks named like updaters that launch HTTPS beacons. Which is the best hunt hypothesis?`,
@@ -193,7 +194,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const actors: PbqTemplate<Facts> = {
-  id: 'intel-actor', version: 4, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
+  id: 'intel-actor', version: 5, topic: 'intel', domain: 'Security Operations', name: 'Threat actors, motives, insider risk and hunting',
   concepts: ['threat-actors', 'insider-threat', 'threat-hunting', 'pyramid-of-pain'],
   variants: ['set-<initials of the four actor types shown>'], provides: [], accepts: [],
   drawFacts, build, solve,

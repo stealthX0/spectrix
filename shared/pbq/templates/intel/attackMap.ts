@@ -86,7 +86,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     rows: tactRows.map((b, i) => ({ id: `ta-${i}`, label: label(b), correct: tacticFor(b), why: `${technique(b.tech).name} (${b.tech}) serves ${tacticName(tacticFor(b))}${b.tech === 'T1053.005' ? ': ATT&CK also lists Execution and Privilege Escalation for scheduled tasks, but this one exists to relaunch the script at logon, which is Persistence' : ''}.` })),
     reason: 'A tactic is the adversary’s goal at that step (why), while the technique is how they achieved it. Read what each behaviour accomplishes, then name the goal.',
     takeaway: 'Tactic = why; technique = how.',
-    hints: ['Ask what each step lets the attacker do next.', 'Code set up to run again at every logon is about staying, not running once.'],
+    // The second hint names the persistence row only when that row is shown (a hint about an absent row misleads).
+    hints: ['Ask what each step lets the attacker do next.', tactRows.some((b) => b.tech === 'T1053.005') ? 'Code set up to run again at every logon is about staying, not running once.' : 'Name the goal of each step: getting in, running code, staying, stealing credentials, moving, talking home or causing harm.'],
     evidence: [ev('A', tactRows.map((b) => aLine(b.key)))], plausible: ['TA0002'] }, o));
 
   // 2. techniques (click to match)
@@ -207,7 +208,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 5, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
+  id: 'intel-attack', version: 6, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority'],
   variants: ['exfil', 'ransom'], provides: [], accepts: ['compromised-host'],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: Server subnet service review
 
-Code: `recon-nmap@4/20251/2` · template recon-nmap@4 · variant with-mail · self-check: passed
+Code: `recon-nmap@5/20251/2` · template recon-nmap@5 · variant with-mail · self-check: passed
 
 After a merger, the inherited server subnet was scanned for the first time. Pinecrest University had an incident last year that started from an unmanaged remote-access tool.
 
@@ -142,7 +142,7 @@ The server team says 172.20.4.182 is fully patched, although the version strings
 
 **Key:** Run a credentialed scan of the installed packages
 
-**Why:** Version banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.
+**Why:** The scan of 172.20.4.182 only shows version banners. Banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.
 
 **Per option / row:**
 - Run a credentialed scan of the installed packages: Correct: a credentialed scan checks the software actually installed, so fixes that did not change the banner are recognized.

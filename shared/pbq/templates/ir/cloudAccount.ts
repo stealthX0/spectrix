@@ -148,7 +148,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dText[d], why: `Correct: ${d === 'vpn' ? 'the address is the corporate VPN egress' : d === 'proxy' ? 'the address is the cloud security proxy egress' : 'the user is on approved travel and the home sign-in is the desktop sync client'} (Exhibit C).` })),
       { id: 'b-victim', text: `${victim}: sign-in from ${fa.far}`, why: 'Nothing in Exhibit C explains this address or location.' },
-      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dText[d], why: `Exhibit A has no sign-in matching “${dText[d]}”, so there is no alert to explain.` })),
+      ...allD.filter((d) => !fa.decoys.includes(d)).slice(0, 3 - fa.decoys.length).map((d) => ({ id: `b-${d}`, text: dText[d], why: `Exhibit A has no such sign-in for ${dText[d].split(":")[0]}, so this alert never fired and there is nothing to explain.` })),
     ], correct: fa.decoys.map((d) => `b-${d}`),
     reason: 'VPN and proxy egress points move a user’s apparent location, and sync clients keep signing in from home while the user travels. Documented egress and travel explain those alerts.',
     takeaway: 'Check egress points and travel before calling impossible travel.',
@@ -165,7 +165,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Does cutting the attacker’s sessions destroy any evidence?', 'Re-enabling before removing persistence lets the attacker back in.'],
     evidence: [ev('B', bL((x) => x.ip === atkIp))] }, o));
 
-  tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['A'], concept: 'impossible-travel', prompt: 'Which control would most directly have stopped this sign-in?',
+  tasks.push(single({ ...tag, id: 'control', exhibitRefs: ['A', 'C'], concept: 'impossible-travel', prompt: 'Which control would most directly have stopped this sign-in without blocking the travel and egress points documented in Exhibit C?',
     options: [
       { id: 'c-fido', text: 'Phishing-resistant MFA (FIDO2 keys)', why: 'Correct: there is no push to approve, and the key will not authenticate to a site or session the user did not start.' },
       { id: 'c-expiry', text: 'Shorter password expiry for all users', why: 'The attacker already had the password; expiry would not have stopped the approved push.' },
@@ -231,7 +231,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 6, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 7, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-singapore', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

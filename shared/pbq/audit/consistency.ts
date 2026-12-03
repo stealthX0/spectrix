@@ -17,7 +17,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const ID_ALLOW = /^(CS0-003|CT-\d+|RR-\d+|IR-\d+|VM-\d+|TA\d{4}|T\d{4}|CVE-\d{4}-\d+|TLP|SHA-\d+|MD-5|X-[A-Za-z-]+|UTF-8|ISO-\d+|RFC-\d+|NIST-\d+|SP-\d+|A\d{2}-\d{4}|SA-\d+|IPv\d|AES-\d+|RSA-\d+|SHA\d+|PCI-DSS|COVID-\d+|HTTP-\d+|E-\d+|S-1-[\d-]+|ACL-\d+)$/;
 const ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]*\d[A-Z0-9]*\b/g;
 const IP = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?(?![\d.]*\d)/g;
-const USER = /\b(?:[a-z]+\.[a-z]+(?:\d+)?|svc_[a-z0-9_]+|[a-z]+_adm|[a-z]+_svc\d*)\b(?!\.)/g;
+const USER = /\b(?:[a-z]+\.[a-z]+(?:\d+)?|svc_[a-z0-9_]+|[a-z]+_adm|[a-z]+_svc\d*)\b(?!\.\w)/g;
 const DOMAIN = /\b(?:[a-z0-9-]+\.)+(?:test|example|invalid)\b|\b(?:[a-z0-9-]+\.)*example\.(?:com|net|org)\b/gi;
 const CLOCK = /(?<![\d:.])([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?![\d:])/g;
 const PORT = /\bport (\d{1,5})\b|\b(\d{1,5})\/(?:tcp|udp)\b/gi;
@@ -27,7 +27,7 @@ const USER_STOP = new Set(['e.g', 'i.e', 'vs.x', 'header.from', 'header.d', 'smt
 
 export interface Fact { kind: 'ip' | 'id' | 'user' | 'domain' | 'time' | 'port'; value: string }
 
-function factsIn(text: string): Fact[] {
+export function factsIn(text: string): Fact[] {
   const out: Fact[] = [];
   for (const m of text.matchAll(IP)) out.push({ kind: 'ip', value: m[0] });
   for (const m of text.matchAll(ID)) if (!ID_ALLOW.test(m[0]) && !/^\d/.test(m[0])) out.push({ kind: 'id', value: m[0] });
@@ -64,7 +64,7 @@ function visibleCorpus(pbq: GeneratedPbq): string {
   return [pbq.title, pbq.intro, pbq.context, ...lines, ...utc].join('\n').replace(/\[\.\]/g, '.').replace(/\bhxxp/g, 'http');
 }
 
-function present(f: Fact, corpus: string): boolean {
+export function present(f: Fact, corpus: string): boolean {
   if (f.kind === 'ip') {
     const base = f.value.split('/')[0];
     return new RegExp(`(?<![\\d.])${base.replace(/\./g, '\\.')}(?![\\d])`).test(corpus);
@@ -92,6 +92,10 @@ export function consistencyProblems(pbq: GeneratedPbq): string[] {
     check(`task ${t.id} reason`, t.reason, own);
     if (t.more) check(`task ${t.id} more`, t.more, own);
     for (const [k, v] of Object.entries(t.explanations)) check(`task ${t.id} explanation ${k}`, v, own);
+    // The answer itself (independent audit): a keyed option or row label must not quote a fact no exhibit shows.
+    const keyIds = new Set(t.key.ids ?? []);
+    for (const o of t.options) if (keyIds.has(o.id) || Object.values(t.key.rows ?? {}).includes(o.id)) check(`task ${t.id} keyed option`, o.text);
+    for (const r of t.rows ?? []) check(`task ${t.id} row`, r.label);
   }
   pbq.walkthrough.forEach((w, i) => check(`walkthrough ${i + 1}`, w.text));
   return [...problems];

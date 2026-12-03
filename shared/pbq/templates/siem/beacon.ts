@@ -25,7 +25,9 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
   const k = DIFFICULTY[level];
   const net = core ? core.internalNet.replace(/\.0\/24$/, '') : f.pick(PRIVATE_NETS);
-  const nums = distinct(7, () => f.int(20, 240));
+  // In a Mixed chain host 0 is the shared CoreFacts user: the other hosts must not reuse its last octet or name number.
+  const taken = core ? [Number(core.users[0].ip.split('.').pop()), Number(/(\d+)$/.exec(core.users[0].host)?.[1] ?? -1)] : [];
+  const nums = distinct(7, () => { let x = f.int(20, 240); while (taken.includes(x)) x = f.int(20, 240); return x; });
   const hosts = nums.slice(0, 4).map((x, i) => ({ name: i === 0 && core ? core.users[0].host : `WS-${f.pick(['FIN', 'HR', 'OPS', 'ENG'])}-${String(x).padStart(3, '0')}`, ip: i === 0 && core ? core.users[0].ip : `${net}.${x}` }));
   const [n1, n2a] = f.shuffle(DOC_NETS);
   const c2 = core?.actorIp ?? `${n1}.${f.int(2, 254)}`;
@@ -235,7 +237,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 4, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
+  id: 'siem-beacon', version: 5, topic: 'siem', domain: 'Security Operations', name: 'C2 beaconing in flow logs',
   concepts: ['beaconing', 'data-exfiltration', 'ioc-extraction', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['iv-60', 'iv-120', 'iv-300', 'iv-600'], provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],
   drawFacts, build, solve,

@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Mapping an intrusion to ATT&CK
 
-Code: `intel-attack@5/20251/2` · template intel-attack@5 · variant ransom · self-check: passed
+Code: `intel-attack@6/20251/2` · template intel-attack@6 · variant ransom · self-check: passed
 
 You are preparing the intel section of an ongoing incident. Calder Freight measures detection coverage against ATT&CK techniques.
 

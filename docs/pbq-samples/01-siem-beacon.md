@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Suspected C2 beaconing
 
-Code: `siem-beacon@4/20251/2` · template siem-beacon@4 · variant iv-60 · self-check: passed
+Code: `siem-beacon@5/20251/2` · template siem-beacon@5 · variant iv-60 · self-check: passed
 
 Intel warned about a loader that checks in at fixed intervals. Arcadia Software has staff in two offices with separate firewalls.
 

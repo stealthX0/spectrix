@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Ransomware on the file server
 
-Code: `mal-ransom@4/20251/2` · template mal-ransom@4 · variant ext-enc9 · self-check: passed
+Code: `mal-ransom@5/20251/2` · template mal-ransom@5 · variant ext-enc9 · self-check: passed
 
 The help desk is getting calls about unreadable documents. Calder Freight maps department shares as drive letters on every PC.
 
@@ -108,7 +108,7 @@ Evidence: A:13,14,15,16,17,18,19,20,21,22 · B:3
 
 ## Task 3 (multi, 1 pt, True vs false positive)
 
-Before tuning the mass-file-change rule, you review the activity below. Which both appears in Exhibit A and is explained by a documented job in Exhibit C? Select 2.
+Before tuning the mass-file-change rule, you review the activity below. Which items appear in Exhibit A and are also explained by a documented job in Exhibit C? Select 2.
 
 - jonas.petrov renaming files into Projects\Archive-Alpha
 - sam.moreau renaming files to .enc9

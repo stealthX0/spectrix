@@ -1,11 +1,11 @@
 {
  "id": "vuln-controls",
- "version": 1,
+ "version": 2,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "a663e02b338eac94887450a7ee188a9b78a3b9f43bfc9ecbed3af9c5e2d7aad7",
+   "sha256": "f50191bb20137b2da10dde4081b6be3f055f8bb79daca72ba38621160453eccb",
    "title": "Control types after an incident",
    "tasks": [
     "function:dropdown",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "64b5a01dc7f9457da74be2bf7db9df6b1d857a56ce9a5eae49525f447f627825",
+   "sha256": "8341cc023d2fe9099af280f43858d74d3c4cd0dcbbbc8b227157ee0043856430",
    "title": "Control types after an incident",
    "tasks": [
     "function:dropdown",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f64c3ac69e6100e6bf942ab6bf0d53502b337763b79f6f5c4827d0316f11418e",
+   "sha256": "ce79209dca7b95ec0177acabe5e742cc770a300f5519e1c3d872c227744c5edf",
    "title": "Control types after an incident",
    "tasks": [
     "function:dropdown",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "c3e3439b5e3307cffb990de7d42e40a044f8cce35eeda80998659374c728ea89",
+   "sha256": "5287a277476dc1bf388ced099c8e2d8886c692e573b1a2c4877b5f79ea55fb9a",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "59e758850f90eb943e05030b6d6b39c196581c89e0054a8a752262d27dfc3fe2",
+   "sha256": "9fd79e37334c6987dce4372ed4ad3b4ea8ca2c38105f89f2378415c5437b8ba2",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "db12807df888b9498f43ba41ed8da86c2fa43c66635b4ec71e3817de5b6f8801",
+   "sha256": "676a947380b747026c4133717f03fdf8182d86fb8fb6b78466cb14df5949df20",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "5b1f2b3fab2eb32faf22a46b9b478cdca5dcec156f2ef101e140d312c1ae62f4",
+   "sha256": "9d7e9da5b3c4eb0e80c5070bef63e6eac822cb42bc6ad8e93aa5927dd1175f38",
    "title": "Post-incident control review",
    "tasks": [
     "function:dropdown",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "1a8d57755249dc226e101b1fb3be93496d959101598e34078ba5eef408266b14",
+   "sha256": "ec5db9dd5bfb289944c40bafcf7052e63c62de7f4566573b1d60512bd6e7110c",
    "title": "Post-incident control review",
    "tasks": [
     "function:dropdown",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "765083b4d16c17146a0605cdce92498c41ca092f99d97126e6fa0ded904d6016",
+   "sha256": "e587226cc6087684e79a3dca62c4037ca358cc8db2ed23a0359f19c44cc5554d",
    "title": "Post-incident control review",
    "tasks": [
     "function:dropdown",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "006bfce090fad3ad4047f5dc18798520fa61ff5ec901cc678cb7e3364fa9a944",
+   "sha256": "27faac6e843d492cfbeaf3cf2b47e1f5276cc6391ac1d18c5684eabb2b902529",
    "title": "Classifying controls and risk responses",
    "tasks": [
     "function:dropdown",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "19f328c269d7a8bc2f069b0feeb24498606d3dcf89975267852b3ba021dfb51f",
+   "sha256": "f31558e1995dee1348bdc65da79ef8c1cfdde2c0da307983a9abad0356191f47",
    "title": "Classifying controls and risk responses",
    "tasks": [
     "function:dropdown",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "745d9062716c68219fac9b51b0297617522ddf81b0189a8f7fa5429f348aa45a",
+   "sha256": "e5c7260d0ae7f18f14ffba613c83093c1d5d3926e4b5b4cd8f4df535a57a0f62",
    "title": "Classifying controls and risk responses",
    "tasks": [
     "function:dropdown",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "3345b8188eafa115d4a6d2b9f62921569ebadecd95dd7daf4853a39113cf9ae8",
+   "sha256": "27f56626cdda3226fee2be078f51484d31c098365eca6059ae2a4319adb2c349",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "3eb3fe8352e38fd68a211018828221c25dc0bf8c4110d433a509067cf20a59a5",
+   "sha256": "325e92402e77e08f63b37ab51471788f599c52bf2a865dcb7c80352fae4acdc1",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "bee8e03aa14bed4a4fe2cb4a51ef73b5a686580e81d2a0359acd34f79c45ea03",
+   "sha256": "24011c7bd452c97446721f7e1694473347efc049cc2b14f163bd17ad518bf90e",
    "title": "Controls and risk decisions",
    "tasks": [
     "function:dropdown",

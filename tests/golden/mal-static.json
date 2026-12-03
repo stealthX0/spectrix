@@ -1,11 +1,11 @@
 {
  "id": "mal-static",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "35fb510b1e24c3bd8d048fce2bd634734df0e045a9b0bfd6537e1548609c0e27",
+   "sha256": "ebb44219c2c12f60eb73540d0fcc92c6800ab06d5a140e55153e30b11bb1b9f7",
    "title": "Attachment and static analysis",
    "tasks": [
     "disguised:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "f8c77f266f77cb447b01fec1b83dd9ced36c44bfe75178eb51fb5554e58d1083",
+   "sha256": "c7ed6175538fc88fdcdcea834cb759e643c5f3116103b698162550fe1988c499",
    "title": "Attachment and static analysis",
    "tasks": [
     "disguised:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "2ecd75fd51f2a795f96b622528049183398e6236f8463bad32ec66d001e3f469",
+   "sha256": "f98dfc167fe547485963f6b4d6cfe15d7dad7b0b7cb01cf21fc68b4c9eff5306",
    "title": "Attachment and static analysis",
    "tasks": [
     "disguised:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "ea85084a1d72825fbf3a95a3997c15bf39b983b87de245a8bf9e77e08f34aa80",
+   "sha256": "f17a40cdcdbf0eb89c994ee819e6e1827804d369598e4530aaeb88d00a095d4a",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "45f285bbfc1e03a847e338c48d3ede88ae61b00977be471b41128f9c63d24f15",
+   "sha256": "3245161e304872fd3da4ec6ed2bfd533c289c7f5b810a893f0f6003448bfed2e",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "f4d7fcb6e066946cef54216fecaee3a39ec160d5e7742a17f49e30b0d3759cb3",
+   "sha256": "2510d69a7f1aae156313c23a1618db23ec8d2a693d0fe1ec098288406f82c4a9",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "6817d6a0639363b227c25910fd7a5840ee12f1797ee0d8648d92fb721fbe946c",
+   "sha256": "154d3f85e81e73143c518847d9a3d3fa11a281ebe10562823d0441d947dfb9bb",
    "title": "What is this file really?",
    "tasks": [
     "disguised:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "f2470bb18ceb7d5db58838e0c4089e038be176e0d1b7fc9ac8f16b81454e3368",
+   "sha256": "d37e171058209de85ccb024950791bdfa5c3cd6e61df0539b467c3d5342315e0",
    "title": "What is this file really?",
    "tasks": [
     "disguised:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "c0217b7865ede183b3f803cca15e0f6f4303c668e4d059187a88dca1550147e3",
+   "sha256": "d736951020bccbcd891ab9ddd8d2ab94f4caf11d60e80fdaab215241b5d58f86",
    "title": "What is this file really?",
    "tasks": [
     "disguised:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "d66426d6a1fa21c8d9004f8ba12039713057cbb3409c249f08de497c465f6abb",
+   "sha256": "8b9c515630da2846bc3c3f62db1309d624f2a57725b7f98480456323daa00c38",
    "title": "Magic bytes, imports and strings",
    "tasks": [
     "disguised:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "38e6b7f4eb671bdbc56f2fb880b53bb2e2c51fd5937bbb21c87eba1e6dab2387",
+   "sha256": "3b2c06cdaaf09addec7a327ad80649e08dabac277b231426d37842858d46079f",
    "title": "Magic bytes, imports and strings",
    "tasks": [
     "disguised:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "04ba4695666b17d7b297566cbe6799dacc7ea710ad889ce8e1e7bc9fce882f29",
+   "sha256": "43b3f6944a01324736b8c42b322ac2f3c1877431a4e6b29412b9bd4ac4b25ad2",
    "title": "Magic bytes, imports and strings",
    "tasks": [
     "disguised:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "a53ea3206821f3fcaf46f6ccf8bcc0661f172a9d60d6260f11a795e91869d1d2",
+   "sha256": "adc2bf406f4c0ff501abb27bacec62c1974b468a4c96ee5d3c9e684be0fc9705",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "687a0f6394267d24e1b699855ed086e7de344c9b95243f46e53d31f4f4efe2c3",
+   "sha256": "fb54ff1d6a75be2a1502e329fda098481374f5a7f608738bad99a2f09c27e125",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "c4dc13f7b05124d30f0b636a1e36a5a9d70de99e4c1203bb94eb862e2eb81c40",
+   "sha256": "d239179c229972f53489a7f3eee4d8845a463d1855bcf3759138fe8b98dfdec3",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
     "disguised:single",

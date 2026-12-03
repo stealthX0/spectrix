@@ -1,6 +1,6 @@
 # 4. Vulnerability Triage & Prioritization: Credentialed vs non-credentialed results
 
-Code: `vuln-cred@4/20251/2` · template vuln-cred@4 · variant fp-2-loc-2 · self-check: passed
+Code: `vuln-cred@6/20251/2` · template vuln-cred@6 · variant fp-2-loc-2 · self-check: passed
 
 An audit asked why credentialed scanning is worth the extra effort. Northwind Health has many staff laptops that rarely visit the office.
 
@@ -127,7 +127,7 @@ Laptops are often away from the office when scans run. Which approach still cove
 
 **Takeaway:** Agents cover devices that network scans cannot reach.
 
-Evidence: A:1
+Evidence: none
 
 ## Walkthrough
 

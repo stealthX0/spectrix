@@ -1,6 +1,6 @@
 # 5. Threat Intelligence & Framework Mapping: Threat actor profiling
 
-Code: `intel-actor@4/20251/2` · template intel-actor@4 · variant set-uinc · self-check: passed
+Code: `intel-actor@5/20251/2` · template intel-actor@5 · variant set-uinc · self-check: passed
 
 You are preparing a threat briefing and a hunt plan. Arcadia Software has staff at a head office and a branch in another time zone.
 
@@ -105,7 +105,7 @@ Order these actor types by typical capability and resources, lowest first.
 
 **Takeaway:** Typically: script kiddie < hacktivist < organized crime < nation-state.
 
-Evidence: A:1,2,3,4
+Evidence: A:1,3,4
 
 ## Task 4 (single, 1 pt, Pyramid of Pain)
 

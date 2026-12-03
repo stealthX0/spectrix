@@ -1,6 +1,7 @@
 /**
- * Mutation tests (audit B2): corrupt a key, an IP, a timestamp, an HTTP status, a rule id/verdict, a host or user, or a
- * whole evidence line in generated PBQs and check that the guard's checks catch it. Key corruption must always be
+ * Mutation tests (audit B2, independent audit): corrupt a key, an IP, a timestamp, an HTTP status, a rule id/verdict, a
+ * host or user, a whole evidence line, an evidence reference or a fact quoted in task text in generated PBQs and check
+ * that the guard's checks catch it (load-bearing mutants: at least 95% per kind). Key corruption must always be
  * caught; the overall catch rate has a floor (some evidence corruptions are semantically neutral, see
  * docs/pbq-audit-mutation.md for the measured rates and the reviewed misses).
  */
@@ -10,7 +11,7 @@ import { MUTATIONS, mutationStats } from './pbq-mutants';
 import { allTemplates, SEEDS } from './pbq-support';
 
 const templates = await allTemplates();
-const seeds = Math.max(3, Math.min(10, Math.round(SEEDS / 30)));
+const seeds = Number(process.env.PBQ_MUTATION_SEEDS) || Math.max(3, Math.min(10, Math.round(SEEDS / 30)));
 const stats = mutationStats(templates, seeds);
 
 describe('PBQ mutation testing', () => {
@@ -30,6 +31,18 @@ describe('PBQ mutation testing', () => {
       assert.deepEqual(logMisses.map((m) => `${m.code} ${m.detail.slice(0, 120)}`), [], id);
     }
   });
+  it('catches at least 95% of load-bearing mutants of every kind (independent audit target)', () => {
+    // Load-bearing: the corruption removes or contradicts a value the answer side quotes (see MutantResult). Kinds with
+    // too few load-bearing samples at this seed count are reported, not asserted (the deep audit runs more seeds).
+    const report: string[] = [];
+    for (const k of MUTATIONS) {
+      let b = 0; let c = 0; const misses: string[] = [];
+      for (const ss of stats.values()) { const s = ss.find((x) => x.kind === k)!; b += s.bearing; c += s.bearingCaught; misses.push(...s.misses.filter((m) => m.loadBearing).map((m) => `${m.code} ${m.detail.slice(0, 80)}`)); }
+      if (b >= 20) assert.ok(c / b >= 0.95, `${k}: ${c}/${b} load-bearing mutants caught; misses: ${misses.slice(0, 3).join('; ')}`);
+      report.push(`${k} ${c}/${b}`);
+    }
+    assert.ok(report.length === MUTATIONS.length);
+  });
   it('overall catch rate of evidence corruption stays above the floor', () => {
     let a = 0; let c = 0;
     for (const ss of stats.values()) for (const s of ss) if (s.kind !== 'key') { a += s.applied; c += s.caught; }
@@ -42,4 +55,4 @@ describe('PBQ mutation testing', () => {
 });
 
 /** Measured after the audit (see docs/pbq-audit-mutation.md); raise it when the checks get stronger. */
-const MUTATION_FLOOR = 0.6;
+const MUTATION_FLOOR = 0.65;

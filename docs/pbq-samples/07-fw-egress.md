@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Egress filtering review
 
-Code: `fw-egress@4/20251/2` · template fw-egress@4 · variant viol-smtp-smb-irc · self-check: passed
+Code: `fw-egress@5/20251/2` · template fw-egress@5 · variant viol-smtp-smb-irc · self-check: passed
 
 The SOC saw workstations talking to the internet on unusual ports. Brightwater Credit Union backs up nightly to a cloud provider over HTTPS.
 
@@ -64,7 +64,7 @@ Which sessions break the egress policy? Select 3.
 
 **Key:** 10.60.5.48 → 192.0.2.76:25/TCP, 10.60.5.180 → 198.51.100.48:445/TCP, 10.60.5.70 → 198.51.100.215:6667/TCP
 
-**Why:** Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send mail, SMB, IRC or DNS directly to the internet, so those flows suggest malware or misuse.
+**Why:** Egress policy is an allow list: anything not listed is a violation. Here workstations have no approved reason to send mail, SMB or IRC directly to the internet, so those flows suggest malware or misuse.
 
 **Per option / row:**
 - 10.60.5.48 → 192.0.2.76:25/TCP: Correct: a workstation sending SMTP straight to the internet; only the services in Exhibit C may leave.
@@ -115,11 +115,11 @@ Which host is most likely infected with a spam bot?
 
 **Key:** 10.60.5.48
 
-**Why:** 10.60.5.48 sends SMTP directly to several outside servers, bypassing the relay and its filtering: the classic sign of a spam bot.
+**Why:** 10.60.5.48 sends SMTP directly to outside mail servers, bypassing the relay and its filtering: the classic sign of a spam bot.
 
 **Per option / row:**
 - 10.60.5.93: 10.60.5.93 only browses the web.
-- 10.60.5.48: Correct: a workstation opening SMTP sessions to several outside mail servers; only the relay should send mail.
+- 10.60.5.48: Correct: a workstation opening SMTP sessions straight to outside mail servers; only the relay should send mail.
 - 10.60.5.191: 10.60.5.191 only browses the web.
 - 172.16.8.44: This is the mail relay; sending on port 25 is its job.
 
@@ -131,7 +131,7 @@ Evidence: B:5,9,13,14
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 
-Before tuning an outbound anomaly rule, you review the items below. Which both appear in Exhibit B and are permitted by Exhibit C? Select 1.
+Before tuning an outbound anomaly rule, you review the items below. Which items appear in Exhibit B and are also permitted by Exhibit C? Select 1.
 
 - 172.16.8.39 uploading several GB to 192.0.2.53
 - 172.16.8.25 sending on UDP 123

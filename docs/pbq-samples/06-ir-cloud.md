@@ -1,6 +1,6 @@
 # 6. Incident Response & Containment: Cloud account takeover
 
-Code: `ir-cloud@6/20251/2` · template ir-cloud@6 · variant far-lagos · self-check: passed
+Code: `ir-cloud@7/20251/2` · template ir-cloud@7 · variant far-lagos · self-check: passed
 
 A user said mail they never saw was answered from their account. Larkspur County Services has staff in several offices and some on travel this week.
 
@@ -118,9 +118,9 @@ The impossible-travel rule also fired on other users. Which alerts are explained
 **Why:** VPN and proxy egress points move a user’s apparent location, and sync clients keep signing in from home while the user travels. Documented egress and travel explain those alerts.
 
 **Per option / row:**
-- dana.nguyen: Tokyo and home office within an hour: Exhibit A has no sign-in matching “dana.nguyen: Tokyo and home office within an hour”, so there is no alert to explain.
+- dana.nguyen: Tokyo and home office within an hour: Exhibit A has no such sign-in for dana.nguyen, so this alert never fired and there is nothing to explain.
 - jonas.silva: sign-in from Frankfurt, DE: Correct: the address is the corporate VPN egress (Exhibit C).
-- grace.olsen: sign-in from Singapore, SG: Exhibit A has no sign-in matching “grace.olsen: sign-in from Singapore, SG”, so there is no alert to explain.
+- grace.olsen: sign-in from Singapore, SG: Exhibit A has no such sign-in for grace.olsen, so this alert never fired and there is nothing to explain.
 - viktor.nguyen: sign-in from Lagos, NG: Nothing in Exhibit C explains this address or location.
 
 **Hints:** 1) Look up each address in Exhibit C. 2) An address listed as an egress point explains the location it shows.
@@ -131,7 +131,7 @@ Evidence: A:10
 
 ## Task 4 (single, 1 pt, Impossible travel and MFA fatigue)
 
-Which control would most directly have stopped this sign-in?
+Which control would most directly have stopped this sign-in without blocking the travel and egress points documented in Exhibit C?
 
 - Keep sign-in logs for longer than 90 days
 - Phishing-resistant MFA (FIDO2 keys)

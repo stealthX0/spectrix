@@ -1,11 +1,11 @@
 {
  "id": "recon-nmap",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "94b16617f933b3969ccbae5bd4dab918e2704289e8c08928bf75561584f71e11",
+   "sha256": "98bb9c2d3029528120031188a548a7491ae7cb10daaa78b6d24b1454e22b7671",
    "title": "Server subnet service review",
    "tasks": [
     "db:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "9e23aa157f0bd13efb9514b95a84f6ef34f4a826be732f71d5ff774faa9250e9",
+   "sha256": "3579465c3bc49bfa30d2e3e1505991043a9c4e146b406f4cc6179d2bf975e964",
    "title": "Server subnet service review",
    "tasks": [
     "db:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "cb2cdc15fb6a86b550dad17e7953f6cb305239f3c3b3d25adbb8383f4982d43e",
+   "sha256": "9425a2e51f85b94d445960e198a5aa4468440d55c4449b1feb013fc70fc4e703",
    "title": "Server subnet service review",
    "tasks": [
     "db:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "25362028e2df1cb1d265f399ba15b4c440daeee9ce0f8c6b2efe648f84635339",
+   "sha256": "ecfba8f99e3ae0301f5cfc1a1944a2ca083d241529e3bcb01ee8864e0c295348",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "01b8c485697273c86678db3fa1fd9cbed05eca7983afb30e8a3b580cbb28ba56",
+   "sha256": "c8d542bff757260102833949927439f1cd6ee5102b8c67b7356606634c8a22e6",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "cfc99fdaeb295d7e5f7a68607ab121931de672a6b3af5a05efa22b7bd000da76",
+   "sha256": "c92d18452e2ea0953647c8c211e72dec952ddc8ff8c400b097ea8a075d8f345f",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "fc5192c77cb58e57abb939b877cd437fda50af7f2d98fac15309929a23d8218e",
+   "sha256": "0534f5493735609e37b8536995692ac84903c844a900f8a6e1e6036415eabf28",
    "title": "Nmap results versus the baseline",
    "tasks": [
     "db:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "36f0ba9598c1795d3c7dee3a182fd5a17605b3ce10669f55960cb4aa53cceda0",
+   "sha256": "d57eea24eb782afd8350761681ce4a87c5a40104280ceb09b8e279fb4bd79505",
    "title": "Nmap results versus the baseline",
    "tasks": [
     "db:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "2ab4c87154deb757db0f40c940e9728d1ae65a70ffff28a4589e10c47b565064",
+   "sha256": "992d316abda4357f41c4e8254cb1d3d4c8b46897e34cb055dad7d3088eac975a",
    "title": "Nmap results versus the baseline",
    "tasks": [
     "db:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "1fd014efbeaaf73a0eea8d0ead5207a442e537dc028eba74382358d0262cc151",
+   "sha256": "f96bb4778fdc4a89bbfd6c6f4f6ae8e132574414495697f3ac7ad87c552cdf37",
    "title": "Unexpected services on the server VLAN",
    "tasks": [
     "db:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "af2ffbbfb37f0480d291cc41080a0669d6fa8f53c7e70523899e41615b81038f",
+   "sha256": "9b7412ed42b22eee54799c44b50d4a7cdda92c6eae9030f0d817b62120ee0faa",
    "title": "Unexpected services on the server VLAN",
    "tasks": [
     "db:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "76f3fc287bee097d75ddb2da982f3ef489158a25cd9f9b1dc1809630fe5af1dc",
+   "sha256": "dbf4d7542dc33958bad6d80a020335e107ad3d9427c110a840e62c769ba21636",
    "title": "Unexpected services on the server VLAN",
    "tasks": [
     "db:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "76f1279c01b9f8a6e5e1401e557885ae6609338c3b6c17fad7e5c515970dcb57",
+   "sha256": "465c65e660929a5ca63b1c107e7cc45ef7551c35963257cbed9c080527394f37",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "3c59285ffe7ce4d52e7b1363514c79a64657bd1f35d0cc716f011e1bcc467596",
+   "sha256": "1037660e26df37c931eac166204b7c313b81f5d2adefc317f55180df29386cdd",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "59d679fe47379d76b13a23e527214d0b2608b42ac6c66b454036b057c81dc8dc",
+   "sha256": "7a7e4562ccf7cc2d1944bb45690c16949301d9e9b36965fdab919f4af597b8dd",
    "title": "Quarterly exposure scan",
    "tasks": [
     "db:single",

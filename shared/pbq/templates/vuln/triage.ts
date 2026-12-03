@@ -199,7 +199,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: `Treatment follows the evidence: real with an open patch window means remediate, real but frozen means a compensating control, and a disproved banner finding is a false positive to document.`,
     takeaway: 'Remediate, compensate or suppress, each with evidence.',
     hints: ['Check Exhibit C first for findings that are not real.', 'Then use the patch window column in Exhibit B.'],
-    evidence: [ev('B', [bLine(patchable.id), bLine(frozen.id)]), ev('C', [cLine(fpX.id)])], plausible: ['cl-patch'] }, o));
+    evidence: [ev('A', [aLine(patchable.id), aLine(frozen.id), aLine(fpX.id)].sort((x, y) => x - y)), ev('B', [bLine(patchable.id), bLine(frozen.id)]), ev('C', [cLine(fpX.id)])], plausible: ['cl-patch'] }, o));
 
   const ph = r.phrase;
   return {
@@ -271,7 +271,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const triage: PbqTemplate<Facts> = {
-  id: 'vuln-triage', version: 3, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
+  id: 'vuln-triage', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Scanner findings triage with asset context',
   concepts: ['risk-prioritization', 'vuln-false-positive', 'cvss-base', 'compensating-control'],
   variants: ['kev-exposed', 'no-kev', 'mixed-scanners'], provides: ['vuln-host'], accepts: [],
   drawFacts, build, solve,

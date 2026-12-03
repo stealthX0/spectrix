@@ -1,6 +1,6 @@
 # 8. Malware & IOC Analysis: Attachment and static analysis
 
-Code: `mal-static@4/20251/2` · template mal-static@4 · variant docx-packed · self-check: passed
+Code: `mal-static@5/20251/2` · template mal-static@5 · variant docx-packed · self-check: passed
 
 The SOC asked you to triage a sample before anyone runs it. Arcadia Software hunts across endpoints with its EDR’s file search.
 
@@ -98,7 +98,7 @@ Which strings are useful IOCs to hunt for? Select 3.
 **Why:** Good IOCs are specific to this sample: its C2 URL, mutex and install path. System library names, runtime messages and connectivity-check sites appear in countless clean programs.
 
 **Per option / row:**
-- This program cannot be run in DOS mode.: The standard DOS stub message in every Windows executable.
+- This program cannot be run in DOS mode.: The standard DOS stub message found in almost every Windows executable.
 - kernel32.dll: A core Windows library that almost every program uses.
 - Local\vr5d2cb654: Correct: a unique mutex that EDR can search for on every host.
 - C:\Users\Public\msupd.exe: Correct: the path the sample installs itself to.
@@ -139,5 +139,5 @@ Evidence: B:1
 
 1. policy_update.docx starts with MZ: an executable with a .docx name.
 2. An empty UPX0 section, UPX1 near entropy 8 and a tiny shipped import table: packed.
-3. Capabilities from the run-time APIs: debugger detection, http communication, screen capture.
-4. Candidates lose points by listing kernel32.dll or a connectivity-check site as IOCs.
+3. Capabilities from the run-time APIs: debugger detection, HTTP communication, screen capture.
+4. Candidates lose points by listing system library names, runtime messages or a connectivity-check site as IOCs.

@@ -20,9 +20,9 @@ tasks with no exhibit evidence (knowledge/recall); share of exhibit lines no tas
 
 | Template | Level | Exh. | Lines | Tasks | Ev/task | Opts | Plaus. | FP | Cross | Single-line | Recall | Noise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| siem-auth | L1 | 2.0 | 21.5 | 3.6 | 4.9 | 4.1 | 2.5 | 0.6 | 17% | 17% | 0% | 63% |
-| siem-auth | L2 | 2.0 | 28.8 | 4.7 | 4.9 | 4.2 | 3.6 | 1.6 | 22% | 22% | 0% | 65% |
-| siem-auth | L3 | 2.0 | 36.6 | 5.7 | 5.1 | 4.3 | 4.3 | 2.5 | 27% | 24% | 0% | 65% |
+| siem-auth | L1 | 2.0 | 21.5 | 3.6 | 5.2 | 4.1 | 2.5 | 0.6 | 17% | 17% | 0% | 59% |
+| siem-auth | L2 | 2.0 | 28.8 | 4.7 | 5.4 | 4.2 | 3.6 | 1.6 | 22% | 22% | 0% | 57% |
+| siem-auth | L3 | 2.0 | 36.6 | 5.7 | 6.0 | 4.3 | 4.3 | 2.5 | 27% | 24% | 0% | 51% |
 | siem-beacon | L1 | 2.0 | 27.6 | 3.6 | 6.5 | 4.0 | 3.3 | 1.0 | 55% | 0% | 0% | 62% |
 | siem-beacon | L2 | 2.0 | 32.8 | 4.7 | 6.6 | 4.0 | 4.1 | 1.5 | 56% | 0% | 0% | 60% |
 | siem-beacon | L3 | 2.0 | 41.9 | 5.7 | 7.1 | 4.1 | 5.0 | 2.5 | 55% | 0% | 0% | 57% |
@@ -47,15 +47,15 @@ tasks with no exhibit evidence (knowledge/recall); share of exhibit lines no tas
 | win-proc | L1 | 2.0 | 22.7 | 3.6 | 2.3 | 4.1 | 3.6 | 1.0 | 39% | 50% | 0% | 71% |
 | win-proc | L2 | 2.0 | 26.0 | 4.7 | 2.7 | 4.1 | 4.7 | 1.6 | 36% | 51% | 0% | 60% |
 | win-proc | L3 | 2.0 | 30.0 | 5.7 | 3.2 | 4.2 | 5.7 | 2.5 | 34% | 51% | 0% | 49% |
-| vuln-triage | L1 | 3.0 | 18.0 | 3.6 | 3.5 | 4.0 | 2.4 | 1.0 | 76% | 24% | 0% | 50% |
-| vuln-triage | L2 | 3.0 | 20.0 | 4.7 | 3.2 | 4.1 | 3.6 | 1.4 | 70% | 30% | 0% | 49% |
-| vuln-triage | L3 | 3.0 | 22.0 | 5.7 | 3.4 | 4.2 | 4.2 | 2.5 | 68% | 32% | 0% | 43% |
+| vuln-triage | L1 | 3.0 | 18.0 | 3.6 | 3.8 | 4.0 | 2.4 | 1.0 | 76% | 24% | 0% | 49% |
+| vuln-triage | L2 | 3.0 | 20.0 | 4.7 | 3.7 | 4.1 | 3.6 | 1.4 | 70% | 30% | 0% | 48% |
+| vuln-triage | L3 | 3.0 | 22.0 | 5.7 | 3.9 | 4.2 | 4.2 | 2.5 | 68% | 32% | 0% | 42% |
 | vuln-cvss | L1 | 2.0 | 17.5 | 3.6 | 3.5 | 5.8 | 3.0 | 0.5 | 0% | 45% | 0% | 33% |
 | vuln-cvss | L2 | 2.0 | 19.1 | 4.7 | 3.1 | 5.8 | 4.5 | 1.5 | 0% | 51% | 0% | 31% |
 | vuln-cvss | L3 | 2.0 | 20.1 | 5.7 | 2.8 | 5.6 | 5.3 | 2.5 | 0% | 57% | 0% | 30% |
-| vuln-cred | L1 | 2.0 | 14.6 | 3.6 | 1.4 | 4.1 | 3.6 | 1.0 | 78% | 22% | 0% | 73% |
-| vuln-cred | L2 | 2.0 | 14.4 | 4.7 | 1.4 | 4.1 | 4.7 | 1.5 | 71% | 29% | 0% | 64% |
-| vuln-cred | L3 | 2.0 | 16.6 | 5.7 | 1.6 | 4.3 | 5.7 | 2.5 | 67% | 33% | 0% | 58% |
+| vuln-cred | L1 | 2.0 | 14.6 | 3.6 | 1.2 | 4.1 | 3.6 | 1.0 | 78% | 22% | 22% | 79% |
+| vuln-cred | L2 | 2.0 | 14.4 | 4.7 | 1.2 | 4.1 | 4.7 | 1.5 | 71% | 29% | 29% | 73% |
+| vuln-cred | L3 | 2.0 | 16.6 | 5.7 | 1.3 | 4.3 | 5.7 | 2.5 | 67% | 33% | 33% | 69% |
 | vuln-controls | L1 | 3.0 | 20.5 | 3.6 | 3.4 | 3.8 | 3.6 | 0.5 | 0% | 13% | 0% | 55% |
 | vuln-controls | L2 | 3.0 | 22.5 | 4.7 | 3.8 | 3.9 | 4.6 | 1.5 | 0% | 16% | 0% | 44% |
 | vuln-controls | L3 | 3.0 | 27.5 | 5.7 | 3.8 | 4.0 | 5.5 | 2.5 | 0% | 16% | 0% | 45% |
@@ -65,15 +65,15 @@ tasks with no exhibit evidence (knowledge/recall); share of exhibit lines no tas
 | intel-feed | L1 | 3.0 | 22.3 | 3.6 | 1.8 | 4.2 | 2.6 | 1.0 | 56% | 44% | 33% | 71% |
 | intel-feed | L2 | 3.0 | 24.7 | 4.7 | 1.4 | 4.2 | 3.5 | 1.5 | 43% | 57% | 43% | 73% |
 | intel-feed | L3 | 3.0 | 32.0 | 5.7 | 1.4 | 4.3 | 4.6 | 2.5 | 36% | 64% | 48% | 75% |
-| intel-actor | L1 | 2.0 | 10.0 | 3.6 | 2.1 | 4.3 | 3.2 | 1.0 | 0% | 50% | 22% | 52% |
-| intel-actor | L2 | 2.0 | 10.6 | 4.7 | 2.0 | 4.3 | 4.0 | 1.6 | 0% | 51% | 29% | 44% |
-| intel-actor | L3 | 2.0 | 11.6 | 5.7 | 2.0 | 4.4 | 4.7 | 2.6 | 0% | 51% | 33% | 43% |
+| intel-actor | L1 | 2.0 | 10.0 | 3.6 | 2.0 | 4.3 | 3.2 | 1.0 | 0% | 50% | 22% | 52% |
+| intel-actor | L2 | 2.0 | 10.6 | 4.7 | 1.9 | 4.3 | 4.0 | 1.6 | 0% | 51% | 29% | 44% |
+| intel-actor | L3 | 2.0 | 11.6 | 5.7 | 1.9 | 4.4 | 4.7 | 2.6 | 0% | 51% | 33% | 43% |
 | ir-p0 | L1 | 2.0 | 14.6 | 3.6 | 2.2 | 3.8 | 2.5 | 0.6 | 0% | 33% | 0% | 50% |
 | ir-p0 | L2 | 2.0 | 17.5 | 4.7 | 2.4 | 4.1 | 2.7 | 1.5 | 0% | 43% | 0% | 43% |
 | ir-p0 | L3 | 2.0 | 18.4 | 5.7 | 2.2 | 4.2 | 2.9 | 2.4 | 0% | 48% | 0% | 41% |
-| ir-cloud | L1 | 3.0 | 31.2 | 3.6 | 3.4 | 4.2 | 3.2 | 1.0 | 63% | 0% | 0% | 71% |
-| ir-cloud | L2 | 3.0 | 37.0 | 4.7 | 3.7 | 4.3 | 3.9 | 1.5 | 65% | 0% | 0% | 69% |
-| ir-cloud | L3 | 3.0 | 42.9 | 5.7 | 3.9 | 4.3 | 4.8 | 2.5 | 65% | 0% | 0% | 69% |
+| ir-cloud | L1 | 3.0 | 31.2 | 3.6 | 3.4 | 4.2 | 3.2 | 1.0 | 72% | 0% | 0% | 71% |
+| ir-cloud | L2 | 3.0 | 37.0 | 4.7 | 3.7 | 4.3 | 3.9 | 1.5 | 78% | 0% | 0% | 69% |
+| ir-cloud | L3 | 3.0 | 42.9 | 5.7 | 3.9 | 4.3 | 4.8 | 2.5 | 82% | 0% | 0% | 69% |
 | ir-metrics | L1 | 2.0 | 11.0 | 3.6 | 2.2 | 4.3 | 3.4 | 1.0 | 78% | 22% | 13% | 53% |
 | ir-metrics | L2 | 2.0 | 12.5 | 4.7 | 2.5 | 4.4 | 4.5 | 1.5 | 71% | 29% | 16% | 45% |
 | ir-metrics | L3 | 2.0 | 13.5 | 5.7 | 2.5 | 4.5 | 5.5 | 2.5 | 67% | 33% | 16% | 43% |
@@ -95,9 +95,9 @@ tasks with no exhibit evidence (knowledge/recall); share of exhibit lines no tas
 | mal-static | L1 | 2.0 | 20.0 | 3.6 | 2.5 | 4.3 | 3.6 | 1.0 | 0% | 61% | 0% | 56% |
 | mal-static | L2 | 2.0 | 20.4 | 4.7 | 2.3 | 4.5 | 4.7 | 1.4 | 0% | 64% | 0% | 51% |
 | mal-static | L3 | 2.0 | 21.4 | 5.7 | 2.1 | 4.6 | 5.7 | 2.4 | 0% | 66% | 0% | 48% |
-| phish-headers | L1 | 3.0 | 28.8 | 3.6 | 1.6 | 4.1 | 2.6 | 0.4 | 44% | 56% | 0% | 82% |
-| phish-headers | L2 | 3.0 | 35.4 | 4.7 | 2.8 | 4.7 | 3.3 | 1.4 | 57% | 43% | 0% | 76% |
-| phish-headers | L3 | 3.0 | 41.2 | 5.7 | 3.1 | 5.1 | 3.8 | 2.4 | 64% | 36% | 0% | 76% |
+| phish-headers | L1 | 3.0 | 28.8 | 3.6 | 2.1 | 4.1 | 2.6 | 0.4 | 44% | 56% | 0% | 76% |
+| phish-headers | L2 | 3.0 | 35.4 | 4.7 | 3.4 | 4.7 | 3.3 | 1.4 | 57% | 43% | 0% | 67% |
+| phish-headers | L3 | 3.0 | 41.2 | 5.7 | 3.7 | 5.1 | 3.8 | 2.4 | 64% | 36% | 0% | 67% |
 | phish-attach | L1 | 3.0 | 17.0 | 3.6 | 1.8 | 4.3 | 3.6 | 1.0 | 54% | 8% | 0% | 80% |
 | phish-attach | L2 | 3.0 | 22.2 | 4.7 | 2.5 | 4.3 | 4.7 | 1.6 | 52% | 11% | 0% | 74% |
 | phish-attach | L3 | 3.0 | 24.2 | 5.7 | 2.7 | 4.5 | 5.7 | 2.6 | 51% | 11% | 0% | 64% |
@@ -124,3 +124,34 @@ long above 75 exhibit lines; under-seeded when it averages fewer than one false 
 
 "Needs unstated knowledge" cannot be measured from the output; the ambiguity review (docs/pbq-audit-ambiguity.md)
 covers it task by task.
+
+## Independent audit: difficulty fit (3 December 2026)
+
+The table above was regenerated from the final template versions of the independent audit. Judgments below come from
+the PBQs read in Pass A (template id, version and level as listed in `docs/pbq-audit-coverage.md`); they are a
+reviewer's reading, not timed results.
+
+| Template (version read) | Level | Fit | Note |
+|---|---|---|---|
+| ir-p0@6 | L1, L2, L3 | fits | L3's local-time timeline forces a UTC conversion (judgment call, see the human review packet). |
+| ir-cloud@6→7 | L2 | fits after fix | before the fix, the control task needed an unstated rule (fix 7). |
+| ir-metrics@5 | L2 | fits | every metric needs two exhibit lines and arithmetic. |
+| intel-feed@5→6 | L2 | fits after fix | the hash was always a keyed answer (fix 10); the policy is three mechanical tests, so L2 relies on date arithmetic for difficulty. |
+| intel-actor@5 | L2 | fits | Exhibit B (insider activity) is shown with no task using it at this seed: extra reading, not extra difficulty. |
+| fw-rules@3→4 | L2 | fits after fix | first-match simulation over 8–9 rules and 8–13 MUST lines is the hardest firewall work in the set. |
+| fw-egress@4 | L2 | fits | the session log's rule column gives away the culprit task (stated in the explanation as confirmation, so intended). |
+| fw-segment@4 | L2 | slightly easy | three of five tasks are concept questions with no exhibit dependence (place, admin, eastwest). |
+| vuln-cvss@4 | L2 | slightly easy | agrees with the generated note above: most tasks read one vector. |
+| vuln-triage@4 | L3 | fits | four-rule ordering plus false-positive removal plus a missing CVSS score. |
+| vuln-controls@1→2 | L2 | fits | classification against stated rules CT-1 to CT-3. |
+| vuln-cred@5 | L2 | slightly easy | package-revision comparison is the only exhibit work; three of five tasks are concept questions. |
+| phish-headers@7 | L2 | fits | needs Exhibits B and C together for scope. |
+| phish-url@5 | L2 | fits | |
+| win-proc@5 | L2 | fits | parent/child and command-line reading over ~20 processes. |
+| mal-static@4 | L2 | slightly easy | magic bytes and entropy are single-line reads. |
+| siem-dns@4 | L2 | fits | documented look-alikes make the benign task real work. |
+| recon-scan@4 | L2 | fits | |
+| web-attacks@4 | L2 | fits | needs the size baselines in Exhibit B. |
+
+"Slightly easy" items are judgment calls and are listed in section 3 of `docs/pbq-human-review.md`; none was changed,
+because making them harder would mean adding content, which the audit brief rules out.

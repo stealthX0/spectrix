@@ -39,7 +39,9 @@ function harness(over: Partial<PipelineDeps> = {}) {
     capture: (u, s) => track('capture', u, s, () => captureOf(u)),
     hash: (h, s) => track('hash', h, s, () => repOf(h)),
     now: () => t,
-    sleep: async (ms, signal) => { if (signal.aborted) throw new DOMException('Aborted', 'AbortError'); sleeps.push(ms); t += ms; await tick(); },
+    // The clock moves when the sleeper wakes (like a real clock: concurrent sleeps overlap). Moving it when sleep() is
+    // called let another lane's already-acquired call be stamped later than its slot, which made L-02 flaky under load.
+    sleep: async (ms, signal) => { if (signal.aborted) throw new DOMException('Aborted', 'AbortError'); sleeps.push(ms); const wake = t + ms; await tick(); t = Math.max(t, wake); },
     ...over,
   };
   let state: PipelineState | null = null;

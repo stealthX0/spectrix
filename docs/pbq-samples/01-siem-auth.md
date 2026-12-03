@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Authentication anomaly on SRV-RDS-05
 
-Code: `siem-auth@4/20251/2` · template siem-auth@4 · variant bruteforce-windows · self-check: passed
+Code: `siem-auth@5/20251/2` · template siem-auth@5 · variant bruteforce-windows · self-check: passed
 
 Your on-call shift starts with an authentication anomaly alert on SRV-RDS-05. Meridian Retail Group has a change freeze this week, so any new privileged activity is unexpected.
 

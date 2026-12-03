@@ -1,30 +1,30 @@
 # 2. Network Reconnaissance & Security Analysis: Port scan alert triage
 
-Code: `recon-scan@4/20251/2` · template recon-scan@4 · variant horizontal-external · self-check: passed
+Code: `recon-scan@5/20251/2` · template recon-scan@5 · variant horizontal-external · self-check: passed
 
 A weekly review of dropped traffic turned up a cluster of probes. Meridian Retail Group backs up servers with agents that listen on a fixed port.
 
 ## Exhibit A: Firewall kernel log (UTC)
 
 ```text
- 1  Mar  3 11:10:14 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.217 LEN=60 TTL=47 PROTO=TCP SPT=50197 DPT=22 SYN
- 2  Mar  3 11:10:15 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.4.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=80 SYN
- 3  Mar  3 11:10:16 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.104 LEN=60 TTL=47 PROTO=TCP SPT=60275 DPT=22 SYN
- 4  Mar  3 11:10:17 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.183 LEN=60 TTL=47 PROTO=TCP SPT=56628 DPT=22 SYN
- 5  Mar  3 11:10:20 fw-core kernel: ACCEPT: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.99 LEN=60 TTL=47 PROTO=TCP SPT=36128 DPT=22 SYN
- 6  Mar  3 11:10:21 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.4.99 LEN=60 TTL=64 PROTO=TCP SPT=45461 DPT=80 SYN
- 7  Mar  3 11:10:22 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.44 LEN=60 TTL=47 PROTO=TCP SPT=52895 DPT=22 SYN
- 8  Mar  3 11:10:22 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.159 DST=172.20.4.99 LEN=60 TTL=64 PROTO=TCP SPT=47730 DPT=443 SYN
- 9  Mar  3 11:10:23 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.202 LEN=60 TTL=47 PROTO=TCP SPT=46209 DPT=22 SYN
-10  Mar  3 11:10:24 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.73 LEN=60 TTL=47 PROTO=TCP SPT=59605 DPT=22 SYN
-11  Mar  3 11:10:26 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.4.70 LEN=60 TTL=47 PROTO=TCP SPT=57497 DPT=22 SYN
-12  Mar  3 11:10:30 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.24 DST=172.20.4.73 LEN=60 TTL=64 PROTO=TCP SPT=53802 DPT=9102 SYN
-13  Mar  3 11:10:31 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.4.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=443 SYN
-14  Mar  3 11:10:31 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.24 DST=172.20.4.70 LEN=60 TTL=64 PROTO=TCP SPT=36011 DPT=9102 SYN
-15  Mar  3 11:10:36 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.4.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=445 SYN
-16  Mar  3 11:10:41 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.159 DST=172.20.4.99 LEN=60 TTL=64 PROTO=TCP SPT=47545 DPT=443 SYN
-17  Mar  3 11:10:43 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.4.67 LEN=60 TTL=64 PROTO=TCP SPT=57731 DPT=80 SYN
-18  Mar  3 11:10:44 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.4.99 LEN=60 TTL=64 PROTO=TCP SPT=33719 DPT=80 SYN
+ 1  Mar  3 11:10:14 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.217 LEN=60 TTL=47 PROTO=TCP SPT=50197 DPT=22 SYN
+ 2  Mar  3 11:10:15 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.104.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=80 SYN
+ 3  Mar  3 11:10:16 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.104 LEN=60 TTL=47 PROTO=TCP SPT=60275 DPT=22 SYN
+ 4  Mar  3 11:10:17 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.183 LEN=60 TTL=47 PROTO=TCP SPT=56628 DPT=22 SYN
+ 5  Mar  3 11:10:20 fw-core kernel: ACCEPT: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.99 LEN=60 TTL=47 PROTO=TCP SPT=36128 DPT=22 SYN
+ 6  Mar  3 11:10:21 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.104.99 LEN=60 TTL=64 PROTO=TCP SPT=45461 DPT=80 SYN
+ 7  Mar  3 11:10:22 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.44 LEN=60 TTL=47 PROTO=TCP SPT=52895 DPT=22 SYN
+ 8  Mar  3 11:10:22 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.159 DST=172.20.104.99 LEN=60 TTL=64 PROTO=TCP SPT=47730 DPT=443 SYN
+ 9  Mar  3 11:10:23 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.202 LEN=60 TTL=47 PROTO=TCP SPT=46209 DPT=22 SYN
+10  Mar  3 11:10:24 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.73 LEN=60 TTL=47 PROTO=TCP SPT=59605 DPT=22 SYN
+11  Mar  3 11:10:26 fw-core kernel: DROP: IN=eth0 OUT=eth2 SRC=198.51.100.166 DST=172.20.104.70 LEN=60 TTL=47 PROTO=TCP SPT=57497 DPT=22 SYN
+12  Mar  3 11:10:30 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.24 DST=172.20.104.73 LEN=60 TTL=64 PROTO=TCP SPT=53802 DPT=9102 SYN
+13  Mar  3 11:10:31 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.104.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=443 SYN
+14  Mar  3 11:10:31 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.24 DST=172.20.104.70 LEN=60 TTL=64 PROTO=TCP SPT=36011 DPT=9102 SYN
+15  Mar  3 11:10:36 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.97 DST=172.20.104.70 LEN=60 TTL=128 PROTO=TCP SPT=41313 DPT=445 SYN
+16  Mar  3 11:10:41 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.159 DST=172.20.104.99 LEN=60 TTL=64 PROTO=TCP SPT=47545 DPT=443 SYN
+17  Mar  3 11:10:43 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.104.67 LEN=60 TTL=64 PROTO=TCP SPT=57731 DPT=80 SYN
+18  Mar  3 11:10:44 fw-core kernel: ACCEPT: IN=eth1 OUT=eth2 SRC=172.20.4.41 DST=172.20.104.99 LEN=60 TTL=64 PROTO=TCP SPT=33719 DPT=80 SYN
 ```
 
 ## Exhibit B: Documented internal sources
@@ -41,16 +41,16 @@ A weekly review of dropped traffic turned up a cluster of probes. Meridian Retai
 ## Exhibit C: Packet capture on the server segment, filtered to one server (tcpdump -nn, UTC)
 
 ```text
- 1  11:09:38.000942 IP 172.20.4.159.63575 > 172.20.4.99.443: Flags [S], seq 2389776232, win 64240, options [mss 1460], length 0
- 2  11:09:38.001550 IP 172.20.4.99.443 > 172.20.4.159.63575: Flags [S.], seq 685256358, ack 2389776233, win 64240, options [mss 1460], length 0
- 3  11:09:38.002930 IP 172.20.4.159.63575 > 172.20.4.99.443: Flags [.], ack 1, win 1026, length 0
- 4  11:09:38.003699 IP 172.20.4.159.63575 > 172.20.4.99.443: Flags [P.], seq 1:518, ack 1, win 1026, length 517
- 5  11:09:38.005000 IP 172.20.4.99.443 > 172.20.4.159.63575: Flags [P.], seq 1:1449, ack 518, win 501, length 1448
- 6  11:09:38.006319 IP 172.20.4.159.63575 > 172.20.4.99.443: Flags [.], ack 1449, win 1020, length 0
- 7  11:10:20.000872 IP 198.51.100.166.36128 > 172.20.4.99.22: Flags [S], seq 1237630530, win 64240, options [mss 1460], length 0
- 8  11:10:20.001327 IP 172.20.4.99.22 > 198.51.100.166.36128: Flags [S.], seq 758647809, ack 1237630531, win 64240, options [mss 1460], length 0
- 9  11:10:20.002049 IP 198.51.100.166.36128 > 172.20.4.99.22: Flags [.], ack 1, win 502, length 0
-10  11:10:20.003116 IP 198.51.100.166.36128 > 172.20.4.99.22: Flags [R.], seq 1, ack 1, win 502, length 0
+ 1  11:09:38.000942 IP 172.20.4.159.63575 > 172.20.104.99.443: Flags [S], seq 2389776232, win 64240, options [mss 1460], length 0
+ 2  11:09:38.001550 IP 172.20.104.99.443 > 172.20.4.159.63575: Flags [S.], seq 685256358, ack 2389776233, win 64240, options [mss 1460], length 0
+ 3  11:09:38.002930 IP 172.20.4.159.63575 > 172.20.104.99.443: Flags [.], ack 1, win 1026, length 0
+ 4  11:09:38.003699 IP 172.20.4.159.63575 > 172.20.104.99.443: Flags [P.], seq 1:518, ack 1, win 1026, length 517
+ 5  11:09:38.005000 IP 172.20.104.99.443 > 172.20.4.159.63575: Flags [P.], seq 1:1449, ack 518, win 501, length 1448
+ 6  11:09:38.006319 IP 172.20.4.159.63575 > 172.20.104.99.443: Flags [.], ack 1449, win 1020, length 0
+ 7  11:10:20.000872 IP 198.51.100.166.36128 > 172.20.104.99.22: Flags [S], seq 1237630530, win 64240, options [mss 1460], length 0
+ 8  11:10:20.001327 IP 172.20.104.99.22 > 198.51.100.166.36128: Flags [S.], seq 758647809, ack 1237630531, win 64240, options [mss 1460], length 0
+ 9  11:10:20.002049 IP 198.51.100.166.36128 > 172.20.104.99.22: Flags [.], ack 1, win 502, length 0
+10  11:10:20.003116 IP 198.51.100.166.36128 > 172.20.104.99.22: Flags [R.], seq 1, ack 1, win 502, length 0
 ```
 
 ## Task 1 (single, 1 pt, Detecting port scans)
@@ -134,7 +134,7 @@ What is the best next step for the scanning source?
 
 - Block 198.51.100.166 at the edge; check the open service
 - Close the alert: scans are routine background noise
-- Shut down the server at 172.20.4.99 until the review next week
+- Shut down the server at 172.20.104.99 until the review next week
 - Investigate and isolate the host at 198.51.100.166
 
 **Key:** Block 198.51.100.166 at the edge; check the open service
@@ -144,7 +144,7 @@ What is the best next step for the scanning source?
 **Per option / row:**
 - Block 198.51.100.166 at the edge; check the open service: Correct: stops further probing from outside and checks the one service the scanner reached.
 - Close the alert: scans are routine background noise: One probe was accepted, so the scan found something; it needs follow-up.
-- Shut down the server at 172.20.4.99 until the review next week: Taking a production server down is disproportionate before checking whether anything happened.
+- Shut down the server at 172.20.104.99 until the review next week: Taking a production server down is disproportionate before checking whether anything happened.
 - Investigate and isolate the host at 198.51.100.166: 198.51.100.166 is an external address; there is no internal host to isolate.
 
 **Hints:** 1) Is the scanning address inside or outside the network? 2) Which service did the scan reach?

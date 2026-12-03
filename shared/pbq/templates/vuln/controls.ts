@@ -78,7 +78,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const split = level === 3 ? Math.ceil(fa.controls.length / 2) : fa.controls.length;
   const tableRows = fa.controls.slice(0, split).map((c, i) => [ids[i], c.text, status(c)]);
   const excerpt = fa.controls.slice(split).map((c, i) => `${ids[split + i]}: ${c.text} (${status(c).toLowerCase()})`);
-  const A = { id: 'A', kind: 'table' as const, title: level === 3 ? `Controls listed in the ${fa.incId} review (table and security plan excerpt)` : `Controls listed in the ${fa.incId} review`, source: 'Post-incident review', ordered: false,
+  const A = { id: 'A', kind: 'table' as const, title: level === 3 ? `Controls listed in this year’s incident reviews, ${fa.incId} included (table and security plan excerpt)` : `Controls listed in this year’s incident reviews, ${fa.incId} included`, source: 'Post-incident review', ordered: false,
     lines: [...table(['ID', 'Control', 'Status'], tableRows), ...(excerpt.length ? ['', 'Security plan excerpt:', ...excerpt] : [])] };
   const aLine = (c: ControlDef) => { const i = fa.controls.indexOf(c); return i < split ? i + 3 : split + 2 + 3 + (i - split); };
   const decIds = fa.decisions.map((_, i) => `R-${i + 1}`);
@@ -169,7 +169,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     templateId: 'vuln-controls',
     title: ph.pick(['Control types after an incident', 'Post-incident control review', 'Controls and risk decisions', 'Classifying controls and risk responses']),
     intro: ph.pick([
-      `In ${fa.incId}, ${fa.inc.text}. The review lists the controls involved and the risk decisions made since.`,
+      `In ${fa.incId}, ${fa.inc.text}. The annual review lists the controls from every incident this year and the risk decisions made since.`,
       `${fa.incId} is closed: ${fa.inc.text}. Audit wants the controls and risk decisions classified.`,
       `After ${fa.incId} (${fa.inc.text}), you are preparing the control summary for the risk committee.`,
       `The ${fa.incId} lessons-learned meeting is tomorrow; ${fa.inc.text}.`,
@@ -236,7 +236,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const controls: PbqTemplate<Facts> = {
-  id: 'vuln-controls', version: 1, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
+  id: 'vuln-controls', version: 2, topic: 'vuln', domain: 'Vulnerability Management', name: 'Control types and risk responses',
   concepts: ['control-types', 'risk-responses', 'compensating-control'],
   variants: ['vpn-<n>', 'web-<n>', 'ransom-<n>'], provides: [], accepts: [],
   drawFacts, build, solve,

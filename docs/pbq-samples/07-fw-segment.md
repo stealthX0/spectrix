@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: Segmentation design review
 
-Code: `fw-segment@4/20251/2` · template fw-segment@4 · variant place-db · self-check: passed
+Code: `fw-segment@5/20251/2` · template fw-segment@5 · variant place-db · self-check: passed
 
 The network team wants a second opinion on the zone design. Pinecrest University requires all server administration to go through a jump host.
 
@@ -137,7 +137,7 @@ Evidence: B:7,8,9
 
 ## Task 4 (multi, 1 pt, True vs false positive)
 
-Before tuning a new detection for flows into server zones, you review the zone pairs below. Which both appear in Exhibit C and are approved by Exhibit B? Select 2.
+Before tuning a new detection for flows into server zones, you review the zone pairs below. Which items appear in Exhibit C and are also approved by Exhibit B? Select 2.
 
 - App tier → Database tier TCP 1433
 - Management → DMZ UDP 161

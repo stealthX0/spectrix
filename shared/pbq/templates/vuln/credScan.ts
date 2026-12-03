@@ -134,7 +134,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Scan credentials reach every host, so they must be dedicated, limited to what the checks need, stored securely and monitored for use outside scan windows.',
     takeaway: 'Scan accounts: dedicated, least privilege, vaulted, monitored.',
     hints: ['What happens if the scan password leaks?', 'Which option can be audited?'],
-    evidence: [ev('B', [1])], plausible: ['a-personal'] }, o));
+    evidence: [], plausible: ['a-personal'] }, o));
 
   tasks.push(single({ ...tag, id: 'agent', exhibitRefs: ['A'], concept: 'credentialed-scan', prompt: 'Laptops are often away from the office when scans run. Which approach still covers them?',
     options: [
@@ -146,7 +146,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     reason: 'Agents run on the endpoint, so coverage does not depend on the device being reachable from a scanner during a scan window.',
     takeaway: 'Agents cover devices that network scans cannot reach.',
     hints: ['Where would the check have to run?', 'Which option does not need the laptop on the office network?'],
-    evidence: [ev('A', [1])], plausible: ['g-passive'] }, o));
+    // A coverage question from the prompt's premise: no exhibit line holds the answer (the table header is not evidence).
+    evidence: [], plausible: ['g-passive'] }, o));
 
   const ph = r.phrase;
   return {
@@ -187,7 +188,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const credScan: PbqTemplate<Facts> = {
-  id: 'vuln-cred', version: 4, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
+  id: 'vuln-cred', version: 6, topic: 'vuln', domain: 'Vulnerability Management', name: 'Credentialed vs non-credentialed scan results',
   concepts: ['vuln-false-positive', 'credentialed-scan'],
   variants: ['fp-1-loc-1', 'fp-1-loc-2', 'fp-2-loc-1', 'fp-2-loc-2', 'fp-3-loc-1', 'fp-3-loc-2'], provides: [], accepts: [],
   drawFacts, build, solve,

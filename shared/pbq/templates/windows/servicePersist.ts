@@ -94,7 +94,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const svcAcct = n.pick(['svc_sql', 'svc_backup', 'svc_web']);
   E.push({ t: t0 - n.int(30, 600) * MIN - n.int(0, 59) * SEC, seq: seq++, id: 4624, detail: `Logon type 3 | Account: ${svcAcct}`, kind: 'noise' });
   for (let i = 1; i < nNoise; i++) {
-    const s = n.pick(BASE_SVCS);
+    // Never the Event Log service: its stop would be a defence-evasion signal (and later events could not be logged).
+    const s = n.pick(BASE_SVCS.filter((x) => x.name !== 'EventLog'));
     E.push(n.chance(0.5)
       ? { t: t0 + n.int(-600, 60) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 7036, detail: `The ${s.display} service entered the ${n.pick(['running', 'stopped'])} state`, kind: 'noise' }
       : { t: t0 + n.int(-600, 60) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4624, detail: `Logon type 3 | Account: ${n.pick(['svc_sql', 'svc_backup', 'svc_web'])}`, kind: 'noise' });
@@ -249,7 +250,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 5, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
+  id: 'win-service', version: 6, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
   concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
   drawFacts, build, solve,
