@@ -1,6 +1,6 @@
 # 4. Vulnerability Triage & Prioritization: Scanner findings triage
 
-Code: `vuln-triage@3/20251/2` · template vuln-triage@3 · variant kev-exposed · self-check: passed
+Code: `vuln-triage@4/20251/2` · template vuln-triage@4 · variant kev-exposed · self-check: passed
 
 The vulnerability management board meets in an hour and needs a defensible priority list. Northwind Health had an auditor flag stale findings that were never verified.
 
@@ -141,7 +141,7 @@ Choices:
 
 **Takeaway:** Remediate, compensate or suppress, each with evidence.
 
-Evidence: B:7,8 · C:4
+Evidence: A:3,6,8 · B:7,8 · C:4
 
 ## Walkthrough
 

@@ -1,6 +1,6 @@
 # 2. Network Reconnaissance & Security Analysis: External attack surface review
 
-Code: `recon-surface@4/20251/2` · template recon-surface@4 · variant takeover-pages · self-check: passed
+Code: `recon-surface@5/20251/2` · template recon-surface@5 · variant takeover-pages · self-check: passed
 
 Management asked for a list of internet-facing names nobody owns. Meridian Retail Group keeps external names in a CMDB that is updated by change requests.
 

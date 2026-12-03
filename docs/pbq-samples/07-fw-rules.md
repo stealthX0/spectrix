@@ -1,6 +1,6 @@
 # 7. Firewall Rules & Network Segmentation: App tier lost database access
 
-Code: `fw-rules@3/20251/2` · template fw-rules@3 · variant outage · self-check: passed
+Code: `fw-rules@4/20251/2` · template fw-rules@4 · variant outage · self-check: passed
 
 An auditor wants proof the policy matches the design. Hollis Manufacturing runs production and staff networks behind the same firewall pair.
 
@@ -89,7 +89,7 @@ Evidence: A:5 · C:5,6,8
 
 ## Task 2 (single, 1 pt, Least-privilege firewall rules)
 
-Which single change meets every requirement listed in Exhibit B?
+Which single change meets every line under “Required behaviour” in Exhibit B? (The incident ticket’s containment lines are a separate task.)
 
 - Move rule 25 below rule 30
 - Move rule 30 below rule 60
@@ -101,12 +101,12 @@ Which single change meets every requirement listed in Exhibit B?
 **Why:** Moving the restrictive rule below the app-to-SQL allow restores the app tier while still blocking everyone else from SQL. Turning the deny into an allow would open SQL to every source.
 
 **Per option / row:**
-- Move rule 25 below rule 30: Correct: after this change every required flow in Exhibit B behaves as specified.
+- Move rule 25 below rule 30: Correct: after this change every “Required behaviour” flow in Exhibit B behaves as specified.
 - Move rule 30 below rule 60: After "Move rule 30 below rule 60", the "app to SQL" flow is still blocked, against Exhibit B.
 - Delete rule 90: After "Delete rule 90", the "app to SQL" flow is still blocked, against Exhibit B.
 - Change rule 25 to ALLOW ANY → 10.144.80.0/24 port 1433 TCP: After "Change rule 25 to ALLOW ANY → 10.144.80.0/24 port 1433 TCP", the "staff to SQL" flow is still allowed, against Exhibit B.
 
-**Hints:** 1) Test each option against every MUST line in Exhibit B. 2) Watch for options that fix one flow but open another.
+**Hints:** 1) Test each option against every MUST line under “Required behaviour”. 2) Watch for options that fix one flow but open another.
 
 **Takeaway:** Fix rule order or scope; never fix an outage by opening access wider than needed.
 
@@ -168,6 +168,6 @@ Evidence: A:7,9,10
 
 1. Start with the symptom in Exhibit C and copy the exact flow (10.144.10.16 → 10.144.80.19:1433).
 2. Walk Exhibit A top-down: rule 25 is the first match.
-3. Test each fix against every MUST line in Exhibit B, not just the broken flow.
+3. Test each fix against every “Required behaviour” line in Exhibit B, not just the broken flow.
 4. Ignore the scanner probes being denied by the default rule: expected noise (false positives if alerted).
 5. For containment, a host deny must sit above the staff allow rules; candidates lose points by appending it at the bottom.

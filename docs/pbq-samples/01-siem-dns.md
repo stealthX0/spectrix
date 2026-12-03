@@ -1,6 +1,6 @@
 # 1. SIEM & Log Correlation: Suspected DNS tunneling
 
-Code: `siem-dns@4/20251/2` · template siem-dns@4 · variant txt-hex · self-check: passed
+Code: `siem-dns@5/20251/2` · template siem-dns@5 · variant txt-hex · self-check: passed
 
 Intel reported a tool that hides data in DNS queries. Brightwater Credit Union has an office with its own resolver in another time zone.
 

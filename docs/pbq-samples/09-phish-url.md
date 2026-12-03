@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Suspicious link analysis
 
-Code: `phish-url@5/20251/2` · template phish-url@5 · variant tech-subdomain-short-redirect · self-check: passed
+Code: `phish-url@6/20251/2` · template phish-url@6 · variant tech-subdomain-short-redirect · self-check: passed
 
 A user entered a password on a page that looked like the company sign-in. Meridian Retail Group hosts web images on a content delivery network.
 

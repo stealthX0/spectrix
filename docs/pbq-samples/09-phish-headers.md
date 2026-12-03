@@ -1,6 +1,6 @@
 # 9. Phishing & Email Investigation: Reported phish: "Action required: password expires today"
 
-Code: `phish-headers@6/20251/2` · template phish-headers@6 · variant spf-fail · self-check: passed
+Code: `phish-headers@8/20251/2` · template phish-headers@8 · variant spf-fail · self-check: passed
 
 The SOC is scoping a phishing wave that started this morning. Meridian Retail Group publishes a DMARC quarantine policy and is rolling out enforcement on its gateway, starting with a pilot group.
 
@@ -96,7 +96,7 @@ According to the Authentication-Results header in Exhibit A, why did DMARC fail?
 - SPF and DKIM passed, but for cdn-host.example, not the From domain: Exhibit A shows spf=fail and dkim=none, so nothing passed at all.
 - meridianretail.example has no DMARC record, so evaluation defaulted to fail: The result shows p=quarantine, so meridianretail.example does publish a DMARC policy.
 
-**Hints:** 1) Compare smtp.mailfrom and header.d with header.from. 2) A pass for a different domain does not satisfy DMARC.
+**Hints:** 1) Read the spf= and dkim= results in Authentication-Results. 2) DMARC needs at least one of SPF or DKIM to pass for the From domain.
 
 **Takeaway:** DMARC = SPF or DKIM pass AND alignment with the visible From domain.
 
