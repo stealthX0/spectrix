@@ -5,7 +5,7 @@ import { benignTellProblems, skeleton, type TellSample } from '../shared/pbq/aud
 import { drawCoreFacts } from '../shared/pbq/core';
 import { debriefMarkdown, outcomeText } from '../shared/pbq/debriefText';
 import { LEVELS } from '../shared/pbq/difficulty';
-import { buildSegments, generate } from '../shared/pbq/generate';
+import { assemble, buildSegments, generate } from '../shared/pbq/generate';
 import { validChains } from '../shared/pbq/registry';
 import { createRng, splitStreams } from '../shared/pbq/rng';
 import { bestDisposition, classifyTriage, confidenceOf, TRIAGE_RULES, type TriageId } from '../shared/pbq/rules/triage';
@@ -99,7 +99,7 @@ describe('benign tells audit', () => {
   });
 });
 
-const outcomes = (t: PbqTemplate, level: Level, n: number) => Array.from({ length: n }, (_, i) => generate([t], i + 1, level)).map((p): TellSample => ({ outcome: p.metas[0]?.outcome ?? 'malicious', pbq: p }));
+const outcomes = (t: PbqTemplate, level: Level, n: number) => Array.from({ length: n }, (_, i): TellSample => { const built = buildSegments([t], i + 1, level); const p = assemble(built, i + 1, level); return { outcome: p.metas[0]?.outcome ?? 'malicious', pbq: p, built: built[0].segment.tasks.map((x) => x.id) }; });
 
 describe('templates with benign variants', () => {
   it('show no benign tells, and the benign share is about 10-20% at L3 and lower at L2', async () => {

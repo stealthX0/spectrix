@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../shared/pbq/difficulty';
 import { selfCheck } from '../shared/pbq/guard';
 import { benignTellProblems, type TellSample } from '../shared/pbq/audit/tells';
-import { generate } from '../shared/pbq/generate';
+import { assemble, buildSegments } from '../shared/pbq/generate';
 import { TOPIC_LOADERS } from '../shared/pbq/registry';
 import { TOPIC_IDS } from '../shared/pbq/topics';
 
@@ -49,7 +49,7 @@ for (const t of templates) {
 const TELL_SEEDS = Math.max(seeds * 4, 120);
 for (const t of templates) for (const level of LEVELS) {
   const samples: TellSample[] = [];
-  for (let seed = 1; seed <= TELL_SEEDS; seed++) { const pbq = generate([t], seed, level); samples.push({ outcome: pbq.metas[0]?.outcome ?? 'malicious', pbq }); }
+  for (let seed = 1; seed <= TELL_SEEDS; seed++) { const built = buildSegments([t], seed, level); const pbq = assemble(built, seed, level); samples.push({ outcome: pbq.metas[0]?.outcome ?? 'malicious', pbq, built: built[0].segment.tasks.map((x) => x.id) }); }
   for (const p of benignTellProblems(samples)) {
     const pattern = p.replace(/"[^"]*"/g, '"…"').replace(/\d+/g, '#');
     const k = `${t.id}|${pattern}`;

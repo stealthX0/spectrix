@@ -3,7 +3,8 @@
  * before the analysis: the title, intro, exhibit titles, task list, task order, prompts and option counts of benign
  * PBQs must be indistinguishable from those of the malicious PBQs of the same template and level.
  *
- * Every surface feature is normalized (scenario values such as hosts, users, addresses and times become placeholders,
+ * Features: title, intro, context, exhibit count, kind and title of each exhibit, the built task list in order, and
+ * each shown task's prompt and shape (type, option, row and select counts). Every surface feature is normalized (scenario values such as hosts, users, addresses and times become placeholders,
  * digits become 9). Two rules over a sample of seeds:
  *  1. Every feature value a benign PBQ shows also occurs in some malicious PBQ (benign PBQs use the same skeleton).
  *  2. No feature value that most malicious PBQs show is absent from every benign PBQ (no malicious-only marker), once
@@ -19,18 +20,22 @@ export function skeleton(text: string): string {
   let s = text;
   const fs = factsIn(text).sort((a, b) => b.value.length - a.value.length);
   for (const f of fs) s = s.split(f.value).join(`<${f.kind}>`);
+  // Proper names of two or more capitalized words (the organization) vary by seed; "Exhibit C" is not one.
+  s = s.replace(/\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b/g, '<name>');
   return s.replace(/\d+/g, '9').replace(/\s+/g, ' ').trim();
 }
 
 /** The surface features a candidate sees before answering, as "feature: value" strings. */
-export function surfaceFeatures(p: GeneratedPbq): string[] {
+export function surfaceFeatures(p: GeneratedPbq, built?: readonly string[]): string[] {
   const out = [
     `title: ${skeleton(p.title)}`,
     `intro: ${skeleton(p.intro)}`,
     `context: ${skeleton(p.context)}`,
     `exhibit count: ${p.artifacts.length}`,
-    `task order: ${p.tasks.map((t) => t.id).join(',')}`,
   ];
+  // The shown order is a seeded sample of the built list (generate.pickTasks), the same draw for every outcome, so the
+  // built list in its order is what must match; a sample's own order would differ by chance alone.
+  if (built) out.push(`task list: ${built.join(',')}`);
   p.artifacts.forEach((a, i) => out.push(`exhibit ${i + 1}: ${a.kind} | ${skeleton(a.title)}`));
   for (const t of p.tasks) {
     out.push(`task ${t.id} prompt: ${skeleton(t.prompt)}`);
@@ -39,7 +44,7 @@ export function surfaceFeatures(p: GeneratedPbq): string[] {
   return out;
 }
 
-export interface TellSample { outcome: 'malicious' | 'benign'; pbq: GeneratedPbq }
+export interface TellSample { outcome: 'malicious' | 'benign'; pbq: GeneratedPbq; /** Ids of every task the template built, in order. */ built?: string[] }
 
 /** Problems: features that tell benign PBQs apart from malicious ones. `minBenign`: rule 2 applies from this many. */
 export function benignTellProblems(samples: readonly TellSample[], opts: { minBenign?: number; markerShare?: number } = {}): string[] {
@@ -48,7 +53,7 @@ export function benignTellProblems(samples: readonly TellSample[], opts: { minBe
   if (!benign.length || !mal.length) return [];
   const count = (group: readonly TellSample[]) => {
     const m = new Map<string, number>();
-    for (const s of group) for (const f of new Set(surfaceFeatures(s.pbq))) m.set(f, (m.get(f) ?? 0) + 1);
+    for (const s of group) for (const f of new Set(surfaceFeatures(s.pbq, s.built))) m.set(f, (m.get(f) ?? 0) + 1);
     return m;
   };
   const b = count(benign);
