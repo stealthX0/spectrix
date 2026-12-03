@@ -3,7 +3,7 @@
  * straight to the internet. Compare the outbound flow log with the egress policy, find the violations, the rule that
  * permits them and the fix (simulated with the first-match engine), while documented server exceptions stay working.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { allowed, applyEdit, editText, parseEdit, parseRuleRow, RULE_HEAD, ruleRow, type Flow, type FwEdit, type FwRule } from '../../engines/firewall';
 import { cells } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
@@ -65,7 +65,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.decoys.includes('relay')) for (let i = 0; i < 2; i++) E.push({ t: t0 + n.int(0, 55) * MIN, seq: seq++, src: fa.relay, dst: n.pick(fa.ext.slice(0, 4)), port: 25, proto: 'TCP', bytes: n.int(2000, 60000), kind: 'relay', fw: 'dc' });
   if (fa.decoys.includes('ntp')) E.push({ t: t0 + n.int(0, 55) * MIN, seq: seq++, src: fa.ntp, dst: fa.ext[4], port: 123, proto: 'UDP', bytes: 76, kind: 'ntp', fw: 'dc' });
   if (fa.decoys.includes('backup')) E.push({ t: t0 + n.int(0, 55) * MIN, seq: seq++, src: fa.bkp, dst: fa.bkpDst, port: 443, proto: 'TCP', bytes: n.int(4_000_000_000, 9_000_000_000), kind: 'backup', fw: 'dc' });
-  const nNoise = Math.max(3, Math.min(k.maxLogLines - 1 - E.length, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(3, Math.min(LEGACY_LOG_CAP[level] - 1 - E.length, n.int(k.noise[0], k.noise[1])));
   // The two web-only workstations always appear, so the spam-bot distractors are hosts the candidate can see.
   for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(0, 55) * MIN + n.int(0, 59) * SEC, seq: seq++, src: i < 2 ? fa.ws[4 + i] : n.pick(fa.ws), dst: n.pick(fa.ext.slice(0, 5)), port: n.pick([80, 443, 443]), proto: 'TCP', bytes: n.int(3000, 900000), kind: 'web', fw: 'hq' });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);

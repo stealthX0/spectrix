@@ -103,8 +103,9 @@ export function validatePbq(pbq: GeneratedPbq, opts: { checkDifficulty?: boolean
   if (ids.size !== pbq.artifacts.length) p.push('duplicate artifact ids');
   const lineCounts = new Map(pbq.artifacts.map((a) => [a.id, a.lines.length]));
   for (const a of pbq.artifacts) {
-    // Review-3 targets allow longer (still exam-sized) logs and tables; the header and rule lines of a table add two.
-    const max = Math.max(a.kind === 'log' ? k.maxLogLines : 40, k.targets.logLines[1] + 2);
+    // Logs and tables: the review-3 target is the only limit (exam-sized); a table's header and rule lines add two.
+    // Other exhibits (tool output, reports, email) stay within one screen of 40 lines.
+    const max = a.kind === 'log' ? k.targets.logLines[1] : a.kind === 'table' ? k.targets.logLines[1] + 2 : 40;
     const min = a.kind === 'log' ? 8 : 3;
     if (a.lines.length < min || a.lines.length > max) p.push(`exhibit ${a.id}: ${a.lines.length} lines (allowed ${min}-${max})`);
     for (const l of a.lines) if (ART_BAD.test(l)) p.push(`exhibit ${a.id}: placeholder in "${l.slice(0, 60)}"`);

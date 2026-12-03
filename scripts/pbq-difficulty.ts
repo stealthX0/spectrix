@@ -22,10 +22,11 @@ const pc = (x: number) => `${Math.round(x * 100)}%`;
 const f1 = (x: number) => x.toFixed(1);
 
 interface Row {
-  id: string; level: Level; leakSeg: number; leakShown: number; examples: string[];
+  id: string; level: Level; review3: boolean; leakSeg: number; leakShown: number; examples: string[];
   blind: number; bestH: Heuristic; oracle: number; random: number; perH: Record<Heuristic, number>;
   exhibits: number; maxLines: number; signal: number; correlation: number; reference: number; hasRef: number; options: number;
   variants: number; structures: number; meets: number; gaps: string[];
+  benign: number; messy: number; messyKinds: string[];
 }
 
 const GAPS: [RegExp, string][] = [
@@ -42,6 +43,7 @@ for (const t of templates) for (const level of LEVELS) {
   const blinds: ReturnType<typeof blindScores>[] = [];
   const st: ReturnType<typeof structureOf>[] = [];
   const variants = new Set<string>(); const structures = new Set<string>();
+  let benign = 0; let messy = 0; const messyKinds = new Set<string>();
   let meets = 0; const gaps = new Map<string, number>();
   for (let s = 1; s <= N; s++) {
     const built = buildSegments([t], s, level);
@@ -57,16 +59,20 @@ for (const t of templates) for (const level of LEVELS) {
     for (const x of sp) { const k = gapName(x); gaps.set(k, (gaps.get(k) ?? 0) + 1); }
     st.push(structureOf(pbq));
     variants.add(pbq.variant);
+    const meta = pbq.metas[0];
+    if (meta?.outcome === 'benign') benign++;
+    if (meta?.messy) { messy++; messyKinds.add(meta.messy); }
     structures.add([...pbq.artifacts.map((a) => `${a.kind}:${a.source ?? ''}`), '|', ...built[0].segment.tasks.map((x) => x.id)].join(','));
   }
   const perH = Object.fromEntries(HEURISTICS.map((h) => [h, avg(blinds.map((b) => b.byHeuristic[h]))])) as Record<Heuristic, number>;
   const best = HEURISTICS.filter((h) => h !== 'random').map((h) => ({ h, v: perH[h] })).sort((a, b) => b.v - a.v)[0];
   rows.push({
-    id: t.id, level, leakSeg: leakSeg / N, leakShown: leakShown / N, examples: [...examples],
+    id: t.id, level, review3: !!t.review3, leakSeg: leakSeg / N, leakShown: leakShown / N, examples: [...examples],
     blind: best.v, bestH: best.h, oracle: avg(blinds.map((b) => b.oracle)), random: perH.random, perH,
     exhibits: avg(st.map((x) => x.exhibits)), maxLines: avg(st.map((x) => x.maxLines)), signal: avg(st.map((x) => x.signal)),
     correlation: avg(st.map((x) => x.correlation)), reference: avg(st.map((x) => x.reference)), hasRef: avg(st.map((x) => (x.hasReference ? 1 : 0))),
     options: avg(st.map((x) => x.options)), variants: variants.size, structures: structures.size,
+    benign: benign / N, messy: messy / N, messyKinds: [...messyKinds].sort(),
     meets: meets / N, gaps: [...gaps].sort((a, b) => b[1] - a[1]).map(([k]) => k),
   });
 }
@@ -74,13 +80,13 @@ for (const t of templates) for (const level of LEVELS) {
 const lvl = (l: Level) => rows.filter((r) => r.level === l);
 const summary = LEVELS.map((l) => {
   const r = lvl(l);
-  return `| L${l} | ${pc(avg(r.map((x) => x.leakShown)))} | ${pc(avg(r.map((x) => x.leakSeg)))} | ${pc(avg(r.map((x) => x.random)))} | ${pc(avg(r.map((x) => x.blind)))} | ${pc(avg(r.map((x) => x.oracle)))} | ${f1(avg(r.map((x) => x.exhibits)))} | ${r.filter((x) => x.exhibits < 3).length} | ${f1(avg(r.map((x) => x.maxLines)))} | ${pc(avg(r.map((x) => x.signal)))} | ${f1(avg(r.map((x) => x.correlation)))} | ${f1(avg(r.map((x) => x.reference)))} | ${f1(avg(r.map((x) => x.options)))} |`;
+  return `| L${l} | ${pc(avg(r.map((x) => x.leakShown)))} | ${pc(avg(r.map((x) => x.leakSeg)))} | ${pc(avg(r.map((x) => x.random)))} | ${pc(avg(r.map((x) => x.blind)))} | ${pc(avg(r.map((x) => x.oracle)))} | ${f1(avg(r.map((x) => x.exhibits)))} | ${r.filter((x) => x.exhibits < 3).length} | ${f1(avg(r.map((x) => x.maxLines)))} | ${pc(avg(r.map((x) => x.signal)))} | ${f1(avg(r.map((x) => x.correlation)))} | ${f1(avg(r.map((x) => x.reference)))} | ${f1(avg(r.map((x) => x.options)))} | ${pc(avg(r.map((x) => x.benign)))} | ${pc(avg(r.map((x) => x.messy)))} | ${r.filter((x) => x.messyKinds.length).length} | ${r.filter((x) => x.review3).length} |`;
 });
 const t3 = (r: Row) => (r.meets === 1 ? 'met' : `${pc(r.meets)} of PBQs`);
-const perTemplate = rows.map((r) => `| ${r.id} | L${r.level} | ${pc(r.leakShown)} | ${pc(r.leakSeg)} | ${pc(r.random)} | ${pc(r.blind)} (${r.bestH}) | ${pc(r.oracle)} | ${f1(r.exhibits)} | ${pc(r.hasRef)} | ${f1(r.maxLines)} | ${pc(r.signal)} | ${f1(r.correlation)} | ${f1(r.reference)} | ${f1(r.options)} | ${r.variants} | ${r.structures} | ${t3(r)} |`);
+const perTemplate = rows.map((r) => `| ${r.id} | L${r.level} | ${pc(r.leakShown)} | ${pc(r.leakSeg)} | ${pc(r.random)} | ${pc(r.blind)} (${r.bestH}) | ${pc(r.oracle)} | ${f1(r.exhibits)} | ${pc(r.hasRef)} | ${f1(r.maxLines)} | ${pc(r.signal)} | ${f1(r.correlation)} | ${f1(r.reference)} | ${f1(r.options)} | ${r.variants} | ${r.structures} | ${pc(r.benign)} | ${r.messyKinds.join(', ') || '-'} (${pc(r.messy)}) | ${t3(r)} |`);
 const heur = LEVELS.map((l) => `| L${l} | ${HEURISTICS.map((h) => pc(avg(lvl(l).map((x) => x.perH[h])))).join(' | ')} |`);
 const leakEx = rows.filter((r) => r.level === 2 && r.examples.length).map((r) => `- **${r.id}**: ${r.examples.join('; ')}`);
-const knobs = LEVELS.map((l) => { const k = DIFFICULTY[l]; return `| L${l} | ${k.tasks.join('-')} | ${k.maxLogLines} | ${k.plausibleMin} |`; });
+const knobs = LEVELS.map((l) => { const k = DIFFICULTY[l]; return `| L${l} | ${k.tasks.join('-')} | ${k.targets.logLines.join('-')} | ${k.plausibleMin} |`; });
 
 const md = `# PBQ difficulty review: ${LABEL}
 
@@ -100,11 +106,14 @@ Checks are in \`shared/pbq/audit/difficulty.ts\`.
   **reference** (tasks per PBQ whose evidence cites a reference exhibit: inventory, approved tooling, allow-list,
   baseline, change record), **options** (average choices on choice tasks), **variants** (distinct variant labels over the
   seeds) and **structures** (distinct exhibit-kind and task-set combinations over the seeds).
+- **Benign share**: PBQs whose whole alert is approved activity (closed as a false positive, \`SegmentMeta.outcome\`).
+  **Messy**: PBQs showing a messy L3 scenario (\`SegmentMeta.messy\`: ambiguous evidence, a collection gap, two
+  explanations settled by a stated assumption, or a benign alert) and the distinct kinds seen per template.
 
 ## Summary by level
 
-| Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${summary.join('\n')}
 
 Score by trick (points-weighted average over templates):
@@ -113,7 +122,7 @@ Score by trick (points-weighted average over templates):
 |---|${HEURISTICS.map(() => '---').join('|')}|
 ${heur.join('\n')}
 
-Current knobs: | Level | Tasks | Max log lines | Plausible min |
+Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
 ${knobs.join('\n')}
 
@@ -129,8 +138,8 @@ ${rows.filter((r) => r.level === 2).map((r) => `- **${r.id}**: ${r.gaps.join('; 
 
 ## Per template
 
-| Template | Level | Leak (shown) | Leak (any) | Random | Blind best (trick) | Oracle | Exhibits | Has reference | Longest log | Signal | Correlation | Reference | Options | Variants | Structures | Review-3 targets |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Template | Level | Leak (shown) | Leak (any) | Random | Blind best (trick) | Oracle | Exhibits | Has reference | Longest log | Signal | Correlation | Reference | Options | Variants | Structures | Benign | Messy kinds (share) | Review-3 targets |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${perTemplate.join('\n')}
 `;
 writeFileSync(OUT, md);

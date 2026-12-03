@@ -3,7 +3,7 @@
  * look-alikes (VPN egress, a cloud proxy, approved travel with a home sync client), then the account's audit log:
  * what the attacker changed, the response order and the control that would have prevented it.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { DOC_NETS, EXT_DOMAINS, distinct, username } from '../../engines/pools';
 import { drawBaseTime, iso, parseIso, MIN, SEC } from '../../engines/time';
@@ -78,7 +78,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.decoys.includes('vpn')) { const u = dUser.vpn; const t = t0 + n.int(-60, 20) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Web mail', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(20, 40) * MIN + jit(), seq: seq++, user: fa.users[u], ip: vpnIp, loc: 'Frankfurt, DE', app: 'File storage', result: 'Success (MFA)', kind: 'vpn' }); }
   if (fa.decoys.includes('proxy')) { const u = dUser.proxy; const t = t0 + n.int(-50, 30) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Chat', result: 'Success (MFA)', kind: 'd-home' }); S.push({ t: t + n.int(15, 40) * MIN + jit(), seq: seq++, user: fa.users[u], ip: proxyIp, loc: 'Singapore, SG', app: 'Web mail', result: 'Success (MFA)', kind: 'proxy' }); }
   if (fa.decoys.includes('travel')) { const u = dUser.travel; const t = t0 + n.int(-60, 20) * MIN + jit(); S.push({ t, seq: seq++, user: fa.users[u], ip: fa.ips[7], loc: 'Tokyo, JP', app: 'Web mail', result: 'Success (MFA)', kind: 'travel' }); S.push({ t: t + n.int(20, 50) * MIN + jit(), seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: 'Sync client (desktop)', result: 'Success (token refresh)', kind: 'd-sync' }); }
-  const nNoise = Math.max(2, Math.min(k.maxLogLines - S.length - 3, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(2, Math.min(LEGACY_LOG_CAP[level] - S.length - 3, n.int(k.noise[0], k.noise[1])));
   const quiet = others.filter((x) => !fa.decoys.some((d) => dUser[d] === x));
   for (let i = 0; i < nNoise; i++) { const u = quiet.length ? n.pick(quiet) : n.pick(others.filter((x) => x !== dUser.travel)); S.push({ t: t0 + n.int(-90, 90) * MIN + jit(), seq: seq++, user: fa.users[u], ip: homeIp(u), loc: fa.home[u], app: n.pick(['Web mail', 'Chat', 'File storage']), result: 'Success (MFA)', kind: 'noise' }); }
   S.sort((a, b) => a.t - b.t || a.seq - b.seq);

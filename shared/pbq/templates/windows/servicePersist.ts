@@ -3,7 +3,7 @@
  * and change records. Find the unauthorized service (no change record, installed right after an RDP logon by an account with no approved change), its
  * installer, an unquoted service path weakness, documented look-alikes (false positives) and the eradication order.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { distinct, username } from '../../engines/pools';
 import { drawBaseTime, dt, iso, MIN, SEC } from '../../engines/time';
@@ -88,7 +88,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   E.push({ t: t0 + n.int(3, 9) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${bad.name} | File: ${bad.path} | Subject: ${fa.user}`, kind: 'bad' });
   E.push({ t: t0 + n.int(10, 14) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 7036, detail: `The ${bad.display} service entered the running state`, kind: 'bad-run' });
   fa.decoys.forEach((d) => E.push({ t: t0 - n.int(60, 600) * MIN - n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${DECOYS[d].name} | File: ${DECOYS[d].path.replace(/"/g, '')} | Subject: ${fa.admin}`, kind: d }));
-  const nNoise = Math.max(2, Math.min(k.maxLogLines - 2 - E.length, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(2, Math.min(LEGACY_LOG_CAP[level] - 2 - E.length, n.int(k.noise[0], k.noise[1])));
   // The first noise row is always a service-account network logon: its account is the installer task's routine
   // distractor, so it must be in the exhibit.
   const svcAcct = n.pick(['svc_sql', 'svc_backup', 'svc_web']);

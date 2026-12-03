@@ -1,7 +1,7 @@
 /** Results and debrief: score summary, per-task cards, walkthrough with evidence highlighting, next actions. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { conceptCard } from '../../../shared/pbq/concepts';
-import { answerText, debriefMarkdown } from '../../../shared/pbq/debriefText';
+import { answerText, debriefMarkdown, outcomeText } from '../../../shared/pbq/debriefText';
 import { DIFFICULTY } from '../../../shared/pbq/difficulty';
 import { addFlag, contentVersion, FLAG_CATEGORY_LABEL, NOTE_MAX, type FlagCategory, type Settings } from '../../../shared/pbq/lists';
 import { adaptiveSuggestion, ATTEMPTS, confidenceBuckets, AGGREGATES, weakestTopics, CONCEPT_SLOT, weakConcepts } from '../../../shared/pbq/progress';
@@ -149,6 +149,7 @@ export function Debrief({ lab, settings, setSettings, onHome, onAction }: Props)
           })}
         </section>
         <section aria-labelledby="pbq-walk-h" className="min-w-0">
+          {pbq.metas.map((m, k) => { const o = outcomeText(m); return o ? <p key={k} className="mb-3 rounded-xl border border-indigo/40 bg-indigo/5 p-2 text-sm">{o}</p> : null; })}
           <h2 id="pbq-walk-h" className="mb-2 text-lg font-semibold">Analyst walkthrough</h2>
           <ol className="mb-4 space-y-2">
             {pbq.walkthrough.map((w, k) => (

@@ -51,6 +51,28 @@ The control pool lists only controls whose function and/or type is unambiguous u
 only in the dimension it is unambiguous in (for example awareness training is used for type, not function). The
 classifications are on the "to verify" list in `docs/pbq-content-review.md`.
 
+## Alert triage, benign outcomes and messy evidence (`rules/triage.ts`, review 3)
+
+| Id | Rule |
+|---|---|
+| BN-1 | Close an alert as benign (a false positive for this detection) only when every flagged event is explained by documented, approved activity; record the reason and the supporting evidence. |
+| BN-2 | Tune a noisy detection narrowly: scope it, exclude only the approved source for its documented purpose, or adjust the threshold. Do not disable the rule or suppress every alert for the host. |
+| BN-3 | Evidence that justifies closing: the source matches an approved entry in the reference exhibit, the activity stays inside that entry's documented scope (window, target, tool), and nothing after it indicates compromise. |
+| BN-4 | Do not contain documented, approved activity (disabling the account, isolating the host or blocking an approved source). |
+| BN-5 | An approval covers only its stated scope: activity outside the window, from another host, by another account or with another tool is not covered. |
+| AN-1 | A collection gap is reported as a gap: no events while a sensor was offline is not evidence that nothing happened. |
+| AN-2 | Fill a gap from an independent source that recorded the same period and activity. |
+| AN-3 | When two explanations fit, decide by the stated governing assumption or by the evidence that tells them apart, never by which is more alarming. |
+| AN-4 | Confidence: high when independent sources agree; moderate when one source shows it and a corroborating source is missing; low when only circumstantial evidence supports it. |
+
+`bestDisposition(candidates, { benign })` keys the alert disposition (benign: close as a false positive with the reason
+recorded; otherwise escalate and contain) and names the rule each other candidate violates; `classifyTriage` reads an
+option's wording as a disposition. Benign PBQs set `SegmentMeta.outcome = 'benign'` and a `verdict` that the debrief
+shows (`outcomeText`). Benign variants are never drawn in a Mixed chain (a benign segment cannot provide a compromised
+host or an attacker address to the next segment); `tests/pbq-benign.test.ts` checks both, and `audit/tells.ts` checks
+that benign and malicious PBQs of one template share one skeleton (title, intro, exhibit titles, task list and order,
+prompts, option counts).
+
 ## Rule wording classifiers
 
 Solvers read judgment options by their wording: `classifyAction` (rules/ir.ts) maps option text to an IR action and

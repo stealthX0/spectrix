@@ -2,7 +2,7 @@
  * Web app 1: Apache/nginx combined log with SQLi, XSS and traversal attempts; status code and response size against a
  * baseline decide success; remediation vs compensating control.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { combinedLine, cells } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS } from '../../engines/pools';
 import { drawBaseTime, parseClf, SEC } from '../../engines/time';
@@ -56,7 +56,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   add(fa.base + n.int(-20, 30) * 60_000 + n.int(0, 59) * SEC, fa.users[0], `/search?q=${enc("o'brien hiking boots")}`, 200, n.int(3000, 3300), 'fp-search');
   for (let i = 0; i < fa.nScanner; i++) add(fa.base + n.int(-30, 30) * 60_000 + n.int(0, 59) * SEC, fa.scanner, n.pick(['/.git/config', '/admin/', '/phpinfo.php', '/backup.zip']), 404, fa.errSize, 'scanner', 'internal-vuln-scanner/4.2');
   const k = DIFFICULTY[level];
-  const nNoise = Math.min(k.maxLogLines - reqs.length, Math.max(n.int(k.noise[0], k.noise[1]), 9 - reqs.length));
+  const nNoise = Math.min(LEGACY_LOG_CAP[level] - reqs.length, Math.max(n.int(k.noise[0], k.noise[1]), 9 - reqs.length));
   for (let i = 0; i < nNoise; i++) {
     // The first noise lines come from the other customers, so every customer address a task offers is in the log.
     const u = i < 3 ? fa.users[(i + 1) % 3] : n.pick(fa.users);

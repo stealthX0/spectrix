@@ -3,7 +3,7 @@
  * place a new server on the zone diagram, decide which flows the design allows, find observed flows that break it
  * (documented flows that look odd are the false-positive pool), and choose admin, east-west and guest controls.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { inCidr, type Flow } from '../../engines/firewall';
 import { cells } from '../../engines/log';
 import { DOC_NETS, distinct } from '../../engines/pools';
@@ -77,7 +77,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   for (const v of fa.viols) { const x = VIOL[v]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(x.from, 1), dst: h(x.to, 2), port: x.port, proto: x.proto, count: n.int(3, 40), kind: v, site: x.from === 'guest' ? 'wifi' : 'core' }); }
   for (const d of fa.decoys) { const x = DECOY[d]; E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(x.from, 0), dst: h(x.to, 0), port: x.port, proto: x.proto, count: n.int(50, 900), kind: d, site: 'core' }); }
   const normal = [REQS[0], REQS[1], REQS[3], REQS[8]];
-  const nNoise = Math.max(3, Math.min(k.maxLogLines - E.length - 2, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(3, Math.min(LEGACY_LOG_CAP[level] - E.length - 2, n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) { const q = n.pick(normal); E.push({ t: fa.base + n.int(0, 6 * 24 * 60) * MIN + n.int(0, 59) * SEC, seq: seq++, src: h(q.from, n.int(0, 2)), dst: h(q.to, n.int(0, 2)), port: Number(q.ports.split(',')[0]), proto: q.proto, count: n.int(100, 9000), kind: 'normal', site: q.from === 'guest' ? 'wifi' : 'core' }); }
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const stamp = (e: Ob) => (fa.offset && e.site === 'wifi' ? iso(e.t, fa.offset) : iso(e.t));

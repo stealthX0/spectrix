@@ -3,7 +3,7 @@
  * what to block, find the host that contacted an actionable indicator, the Pyramid of Pain, TLP sharing limits,
  * intelligence types (strategic / operational / tactical) and source types.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { BENIGN_DOMAINS, DOC_NETS, EXT_DOMAINS, distinct, fakeHash } from '../../engines/pools';
 import { day, drawBaseTime, iso, syslog, MIN, SEC } from '../../engines/time';
@@ -86,7 +86,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (shared) for (const h of fa.sharedHosts) E.push({ t: t0 + n.int(-30, 30) * MIN, seq: seq++, host: fa.hosts[h], dest: shared.value, dns: false, kind: 'shared' });
   const stale = fa.inds.find((x) => x.role === 'stale' && x.type === 'domain');
   if (stale) E.push({ t: t0 + n.int(-30, 30) * MIN, seq: seq++, host: fa.hosts[(fa.hit + 1) % 5], dest: stale.value, dns: false, kind: 'stale' });
-  const nNoise = Math.max(6, Math.min(k.maxLogLines - E.length - 2, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(6, Math.min(LEGACY_LOG_CAP[level] - E.length - 2, n.int(k.noise[0], k.noise[1])));
   // The first five noise lines cycle through every host, so each host offered in the host task appears in Exhibit B.
   for (let i = 0; i < nNoise; i++) E.push({ t: t0 + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, host: i < fa.hosts.length ? fa.hosts[i] : n.pick(fa.hosts), dest: n.pick(BENIGN_DOMAINS), dns: level === 3 && n.chance(0.4), kind: 'noise' });
   if (level === 3) E.push({ t: t0 - 2 * SEC, seq: seq++, host: fa.hosts[fa.hit], dest: hitInd.value, dns: true, kind: 'hit' });

@@ -2,7 +2,7 @@
  * SIEM 2: C2 beaconing in flow logs. Regular intervals with jitter and similar byte counts to an undocumented external
  * address, versus documented periodic traffic (monitoring, NTP, backup heartbeat) and irregular browsing.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, dt, iso, parseIso, SEC } from '../../engines/time';
@@ -63,7 +63,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.benign.includes('monitor')) periodic(other[0].ip, fa.monIp, 8443, 'TCP', BENIGN_IV.monitor, 'monitor', 'branch', [900, 1300]);
   if (fa.benign.includes('ntp')) periodic(other[1].ip, fa.ntpIp, 123, 'UDP', BENIGN_IV.ntp, 'ntp', 'edge', [76, 76]);
   if (fa.benign.includes('backup')) periodic(other[2].ip, fa.bkpIp, 9102, 'TCP', BENIGN_IV.backup, 'backup', 'branch', [300, 500]);
-  const nNoise = Math.max(0, Math.min(k.maxLogLines - 2 - F.length, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(0, Math.min(LEGACY_LOG_CAP[level] - 2 - F.length, n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) { const h = n.pick(fa.hosts); F.push({ t: fa.base + n.int(0, Math.max(60, Math.floor((end - fa.base) / 1000))) * SEC, seq: seq++, src: h.ip, dst: n.pick(fa.cdn), port: 443, proto: 'TCP', out: n.int(2000, 40000), inn: n.int(80000, 2500000), sensor: officeOf(h.ip), kind: 'browse' }); }
   // One large upload from the beacon host to another undocumented address: bytes_out dwarfs bytes_in (exfiltration),
   // the mirror image of the CDN downloads.

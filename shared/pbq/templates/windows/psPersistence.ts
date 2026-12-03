@@ -2,7 +2,7 @@
  * Windows 1: encoded PowerShell from an Office parent, persistence (scheduled task or Run key), account creation and
  * lateral movement (type 3 logon + remote service) in a SIEM table of Windows events. Known admin activity is the FP pool.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { eventName } from '../../constants/windows';
 import { cells } from '../../engines/log';
 import { BENIGN_DOMAINS, EXT_DOMAINS, PRIVATE_NETS, distinct, username } from '../../engines/pools';
@@ -72,7 +72,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const dnsImage = benignDoms.map(() => n.pick(['msedge.exe', 'Teams.exe', 'OUTLOOK.EXE']));
   benignDoms.forEach((d, i) => push(tAt(n.int(-60, 60)), fa.ws, 'Sysmon', 22, fa.user, `DNS query: ${d} | Image: ${dnsImage[i]}`, 'dns-benign'));
   const k = DIFFICULTY[level];
-  const nNoise = Math.max(0, Math.min(k.maxLogLines - E.length, n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(0, Math.min(LEGACY_LOG_CAP[level] - E.length, n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) {
     const c = n.pick([0, 1, 2]);
     if (c === 0) push(tAt(n.int(-60, 60)), fa.ws, 'Security', 4624, fa.user, `Logon type 2 | Source: local console`, 'noise');

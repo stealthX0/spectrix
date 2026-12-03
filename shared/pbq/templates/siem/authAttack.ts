@@ -2,7 +2,7 @@
  * SIEM 1: authentication attack (brute force or password spray) followed by a success. Linux auth.log or a Windows
  * 4624/4625 SIEM table; a second exhibit shows post-authentication activity (local time with a labeled offset at L3).
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { bestContainment, classifyAction, type ActionId } from '../../rules/ir';
 import { byTime, cells, sshLine } from '../../engines/log';
 import { DOC_NETS, FIRST, LAST, PRIVATE_NETS, distinct, publicIp, username } from '../../engines/pools';
@@ -91,7 +91,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // One remote staff sign-in from an external address with no failures, so "external" alone does not decide the source.
   L.push({ t: fa.base + n.int(-40, 40) * MIN + n.int(0, 59) * SEC, seq: seq++, ok: true, user: fa.normals[1].user, ip: fa.decoyIp, method: 'publickey', logon: 10 });
   // Normal successful logons as noise.
-  const room = k.maxLogLines - L.length;
+  const room = LEGACY_LOG_CAP[level] - L.length;
   const nNoise = n.int(Math.min(room, Math.max(k.noise[0], 9 - L.length)), Math.min(room, Math.max(k.noise[1], 9 - L.length)));
   for (let i = 0; i < nNoise; i++) {
     const s = fa.normals[i % fa.normals.length];

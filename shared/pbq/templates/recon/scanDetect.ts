@@ -3,7 +3,7 @@
  * port, many hosts) from an unapproved source, among documented look-alikes: the approved vulnerability scanner,
  * monitoring health checks and backup agent connections. Also active vs passive reconnaissance and the response.
  */
-import { DIFFICULTY } from '../../difficulty';
+import { DIFFICULTY, LEGACY_LOG_CAP } from '../../difficulty';
 import { cells, iptablesLine } from '../../engines/log';
 import { DOC_NETS, PRIVATE_NETS, distinct } from '../../engines/pools';
 import { drawBaseTime, hms, iso, SEC } from '../../engines/time';
@@ -69,7 +69,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (fa.decoys.includes('vscan')) { const tgt = n.pick(fa.servers); for (const p of n.sample([22, 80, 443, 445], 3)) E.push({ t: at(), seq: seq++, src: fa.vscanIp, dst: tgt, port: p, proto: 'TCP', ok: true, kind: 'vscan' }); }
   if (fa.decoys.includes('health')) for (const d of n.sample(fa.servers, 3)) E.push({ t: at(), seq: seq++, src: fa.monIp, dst: d, port: 443, proto: 'TCP', ok: true, kind: 'health' });
   if (fa.decoys.includes('backup')) for (const d of n.sample(fa.servers, 2)) E.push({ t: at(), seq: seq++, src: fa.bkpIp, dst: d, port: 9102, proto: 'TCP', ok: true, kind: 'backup' });
-  const nNoise = Math.max(2, Math.min(k.maxLogLines - 1 - E.length - (level === 3 ? 3 : 0), n.int(k.noise[0], k.noise[1])));
+  const nNoise = Math.max(2, Math.min(LEGACY_LOG_CAP[level] - 1 - E.length - (level === 3 ? 3 : 0), n.int(k.noise[0], k.noise[1])));
   for (let i = 0; i < nNoise; i++) E.push({ t: at(), seq: seq++, src: n.pick(fa.users), dst: n.pick(fa.servers.slice(0, 3)), port: n.pick([80, 443]), proto: 'TCP', ok: true, kind: 'noise' });
   if (level === 3) for (let i = 0; i < 3; i++) E.push({ t: fa.base + (i * 4 + 2) * SEC, seq: seq++, src: fa.scanner, dst: probes[i].dst, port: probes[i].port, proto: 'TCP', ok: false, kind: 'ids', ids: true });
   E.sort((a, b) => a.t - b.t || a.seq - b.seq);
