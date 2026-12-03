@@ -178,3 +178,46 @@ messages or page errors.
   new list position from the `<ol>` semantics. Verified with the focus check, not with a real screen reader.
 - Not tested: a real screen reader (NVDA, VoiceOver, TalkBack), real touch devices and notches, Safari and Firefox
   engines, Windows high-contrast mode.
+
+## Review 3: exhibit viewer at exam-sized limits and the L2/L3 log terminal
+
+Run on 3 December 2026 against the production build (`npx vite build`), with the same harness as above: `dist/` served
+from inside the test process on 127.0.0.1 (random port, SPA fallback, `/api/*` answered 404), and Playwright with the
+preinstalled headless Chromium. The script was temporary (session scratchpad). Viewports were 412x915 and 1280x800, dark
+theme. Screenshots are in `docs/pbq-ui-screenshots/review3-*.png`.
+
+PBQs used:
+
+- **Long exhibit:** `siem-auth@7/11/3`. Exhibit A has 71 rows, including 2 header rows, so 69 data lines. That was
+  the longest exhibit of any retrofitted SIEM template at L3 in 300 seeds.
+  - **Limit:** the brief asked for 75 lines. No review-3 template produces a 75-row exhibit, because L3 logs stay in
+    the 45-75 band and siem-auth peaks at about 69 data lines. The viewer has no length-dependent code path, so 71 rows
+    stands in for 75. A real 75-line run is listed for human review.
+- **Mixed:** `win-ps@4+fw-rules@5+siem-beacon@8/7/3`, with 8 exhibits, in Exam mode.
+
+| Check | 412x915 | 1280x800 | Note |
+|---|---|---|---|
+| Every row of the 71-row exhibit renders with a line number; the last is 71 | pass | pass | |
+| Practice filter narrows to the matching lines and keeps the original line numbers | pass | pass | "20 of 71 lines match." with gaps in the numbering |
+| Marking line 60 sets "Line 60, marked"; a second tap clears it | pass | pass | |
+| L3 log terminal: `ls` lists `exhibit_a.txt` … and `grep -c` returns a count | pass | pass | new, see below |
+| Debrief "Show evidence" highlights the cited lines and puts ● on tabs with evidence | pass | pass | |
+| The log terminal is gone after submit | pass | pass | |
+| Mixed: 8 tabs; End selects the 8th tab and it is scrolled into view | pass | pass | |
+| Mixed: no horizontal page scroll with 8 tabs | pass | pass | the tab strip scrolls on its own |
+| Mixed (Exam): no line filter; marking works; the L3 log terminal is offered | pass | pass | |
+| No request to any other origin, no console errors or warnings, no page errors | pass | pass | |
+
+### Terminal over the log exhibits (new)
+
+At L2 and L3, the run view now shows a collapsed "Terminal over the log exhibits" panel under the exhibits, until you
+submit.
+
+- **What it reads:** every log, table and terminal exhibit, as `exhibit_<id>.txt`.
+- **How it is built:** it reuses `src/pages/pbq/Terminal.tsx` and `shared/pbq/terminal.ts` unchanged. The
+  `TERM_LIMITS` safety limits are kept: 300-character input, 8 pipeline stages, 400 output lines.
+- **Safety:** it is simulated and read-only. Output renders as text only, nothing is evaluated, and it makes no network
+  calls.
+- **Modes:** it is offered in every mode, like terminal tasks. The line filter stays practice-only.
+- **L1:** no terminal panel. Exhibits there are short enough to read.
+- **Cost:** PbqPage gzip went from 69.7 KB to 69.8 KB.
