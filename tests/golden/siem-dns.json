@@ -1,11 +1,11 @@
 {
  "id": "siem-dns",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "0099aa8f9f4dca29770415a8cc0eb8dacb439089cf8b5928b9468472141d8c9e",
+   "sha256": "afb103a03bb6646341600c73c254dfb41e3de60aa1a1caf1f2422534be366318",
    "title": "Suspected DNS tunneling",
    "tasks": [
     "host:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "dc907d4906700617124ecf007264dc191dcb48c7167508e6084ed3d503824fab",
+   "sha256": "0d049f327dfd31807c0fbb796445e90b968d0c5c9247d3ada926502a4bdd19a9",
    "title": "Suspected DNS tunneling",
    "tasks": [
     "host:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "c3b05b9c82f07ed63e444e886101d4738789a0130fe968e272db5d12e0034daf",
+   "sha256": "6016a52e439ec5abfac7a612847b19a6c7e548c44e5f0a6df41a2bb6f35696e2",
    "title": "Suspected DNS tunneling",
    "tasks": [
     "host:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "c1c8769a19254f71aec7596947f6068325603cc84df190ddff8f395f5a7940fc",
+   "sha256": "1bc78500cf38db84857f3d5567105cc116921139f9b02809d08fbd0d7e016082",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "4b7cfbe233c79c5467b8a3a4f6205ecbd1cad316c9e4663c62778ffa9bcbd827",
+   "sha256": "c716e972a08b9a907191e380581c3a530206ba20cfd0eebe1688f0a88e6de373",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "b5f1f40ec9eda792c4d731c3ded86d427b68c8b65f8a907f2c83c6e078f9510a",
+   "sha256": "a9f2ab7807f99b237a7854c75fc0de5d2b7c2583305d9a7bb258b4eb9bbae6f1",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "7fad1e6702f222cce1b1da03521c5c94bc0b0603cfd15ecb7d4f8e9709e99c3c",
+   "sha256": "420df9053d6ba4c03edb0b9c5ab8d2b19c2a53cdbc676a21119f3ab1ba4dca45",
    "title": "Unusual DNS query names",
    "tasks": [
     "host:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "12cc984eb468545218df9b40b03563f81ceb406bb6785a19732c07ae5ea69528",
+   "sha256": "5e55f540dc9057a07811a77b3b3c97d07fdd753d191a260d6a05b6ebbf63b16c",
    "title": "Unusual DNS query names",
    "tasks": [
     "host:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "a17fdc39e0b8dd6958368394a15586f490dffc4b4e73a806039ad3c5ee7f1a38",
+   "sha256": "6be9e89b5f9113db913fc7442f62223a22600003a2fcf7c6fb11c8c50bc54936",
    "title": "Unusual DNS query names",
    "tasks": [
     "host:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "15619db34792610d9f897ac6d30ddab321a7c551ea635e9f78f5a98d1d1e8811",
+   "sha256": "174a371ef2c721c243f5a3d3ab50b30dfdf43a57bba5b0f3d3d8b00c31f6d0c9",
    "title": "Threat hunt: data in DNS labels",
    "tasks": [
     "host:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "6e69951a6b2cb84fa73245faa130955d05a508ab476c83616bd7bd8b278690bb",
+   "sha256": "19cb9b1f24fa63ae4ecf866e02e9b54a03d7655c7365c69c9c13a9d7645efaa4",
    "title": "Threat hunt: data in DNS labels",
    "tasks": [
     "host:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "49e1786bf50674f70b78b7bc4126194f80d529816c1223d5cb21ed4389658bbe",
+   "sha256": "c05fe29a08c23a8bd0c83e69eb4e83a132e505ee99e37fbe069660990ca2a24c",
    "title": "Threat hunt: data in DNS labels",
    "tasks": [
     "host:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "022d2895163bc0c256500835ebfc3b630dc1238c7fce8d68c488b2aaf560cdbd",
+   "sha256": "36fe7526748e77b5419d8b7f3ccd6f5a309e31bafdb87f4912d9a3d3c87cf3b8",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "054bfa958c7bfe9f3dffbbe6fa228fc9361396ed485b877eaa971496bddd8e97",
+   "sha256": "80f5ed3c5b937e268583fb0cd4b9dca957a60dfc43ebbb7f31d75e226361fd7e",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "9e28a4c8c472c29ce0adee23da4200d8fd3ff88076eafaf400fc8742e9d2c603",
+   "sha256": "9c1f67ec577b890b904447f008a34c21ce2dd61c9b801046d9329818ea736b03",
    "title": "Resolver log anomaly",
    "tasks": [
     "host:single",

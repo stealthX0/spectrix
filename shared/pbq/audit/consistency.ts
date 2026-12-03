@@ -17,7 +17,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const ID_ALLOW = /^(CS0-003|CT-\d+|RR-\d+|IR-\d+|VM-\d+|TA\d{4}|T\d{4}|CVE-\d{4}-\d+|TLP|SHA-\d+|MD-5|X-[A-Za-z-]+|UTF-8|ISO-\d+|RFC-\d+|NIST-\d+|SP-\d+|A\d{2}-\d{4}|SA-\d+|IPv\d|AES-\d+|RSA-\d+|SHA\d+|PCI-DSS|COVID-\d+|HTTP-\d+|E-\d+|S-1-[\d-]+|ACL-\d+)$/;
 const ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]*\d[A-Z0-9]*\b/g;
 const IP = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?(?![\d.]*\d)/g;
-const USER = /\b(?:[a-z]+\.[a-z]+(?:\d+)?|svc_[a-z0-9_]+|[a-z]+_adm|[a-z]+_svc\d*)\b(?!\.)/g;
+const USER = /\b(?:[a-z]+\.[a-z]+(?:\d+)?|svc_[a-z0-9_]+|[a-z]+_adm|[a-z]+_svc\d*)\b(?!\.\w)/g;
 const DOMAIN = /\b(?:[a-z0-9-]+\.)+(?:test|example|invalid)\b|\b(?:[a-z0-9-]+\.)*example\.(?:com|net|org)\b/gi;
 const CLOCK = /(?<![\d:.])([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?![\d:])/g;
 const PORT = /\bport (\d{1,5})\b|\b(\d{1,5})\/(?:tcp|udp)\b/gi;

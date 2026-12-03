@@ -39,7 +39,9 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const origin = level === 1 ? 'external' : f.pick(['external', 'internal'] as const);
   const shape = f.pick<Shape>(['vertical', 'horizontal']);
   return {
-    net, servers: nums.slice(0, 10).map((x) => `${net}.${x}`), shape, origin,
+    // Servers sit on their own subnet behind fw-core (clients on net, servers on the third octet + 100), so the probes
+    // really cross the firewall between eth1 and eth2.
+    net, servers: nums.slice(0, 10).map((x) => `${net.replace(/\.(\d+)$/, (_, c: string) => `.${Number(c) + 100}`)}.${x}`), shape, origin,
     scanner: origin === 'external' ? (core?.actorIp ?? `${f.pick(DOC_NETS)}.${f.int(2, 254)}`) : `${net}.${nums[10]}`,
     sweepPort: f.pick(SWEEP), target: f.int(0, 9),
     decoys: f.sample<Decoy>(['vscan', 'health', 'backup'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
@@ -291,7 +293,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const scanDetect: PbqTemplate<Facts> = {
-  id: 'recon-scan', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
+  id: 'recon-scan', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
   concepts: ['scan-detection', 'packet-analysis', 'false-positive-triage', 'active-passive'],
   variants: ['vertical-external', 'horizontal-external', 'vertical-internal', 'horizontal-internal'], provides: [], accepts: [],
   drawFacts, build, solve,

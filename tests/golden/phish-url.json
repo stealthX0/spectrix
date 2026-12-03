@@ -1,11 +1,11 @@
 {
  "id": "phish-url",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "b80f82b21bf3484388db5bc66988b076cc083939247cd0325a18e058d0604df9",
+   "sha256": "2d8e818b85021a1d722e3abe6673d24229c3bae009b5c5096b23cd23b4223ec0",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "d3dc68f87a6fdbe52993c73802548af9803a83994aa32cf7792a7327f4361ad7",
+   "sha256": "cc8774ccc6cb47d728145b6951528e8ae2be08461300e1da5ac1cf21a1ca7d45",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "536eb2e94ba0a98b5c06d453fea3798693d527c7354915338910ac9ae6c5d7bc",
+   "sha256": "46f3d10c006ce37332c76c1b95be5dc84f0f8634fdf42f50ae9aab2d29d233ee",
    "title": "Suspicious link analysis",
    "tasks": [
     "malicious:multi",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "1857a030d24739e4a689bb57fdc6104aa500ee5069f0b7ba6419f6c15f75b01e",
+   "sha256": "a2904b449e095c1536c043ffe26150e66ca1982232e9fe282aa2665487cb97b8",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "f215c1c76a1b7bfa54b84e74fade24e08d13c16a6c45c815dcd2732f36a853a9",
+   "sha256": "463508a1ddfd013318769c3c9ad0654abdac503e4301c9353637d87ce8921a7c",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "2e365fe79ad44646315455c027a7fcbe8b1e9ef19383212343527a1c38a7a9ff",
+   "sha256": "7645700e060b33a87a2314cf00e1c6fb2dcf5e9042ea20c3a6c6c9a2cc38a18a",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "69a9109785df2918ae6c41c5d3ea9965c49e12dab676e2d7c9a2dd6221b187b6",
+   "sha256": "8fdbab870abadb66c0948d82039e47f09efd7716331289abf3458107b92721b4",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "0c802783d94c37540dc9ff92832d17f174eda5182b56d1a461054cd1c05bff33",
+   "sha256": "6ea1fb696a2150a7aa42bde8fc9ce20d1dfbc5f1d26c4133756670267e3d0336",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "16ee0c9f69160460f4bf29563ae2a58b3b75e5c0608f779a89a78b40950444b3",
+   "sha256": "5232275698c1236e1d5f7e4ace46478df7a3da8bb3c41a37ab50ef938199cfaf",
    "title": "Look-alike domains in reported mail",
    "tasks": [
     "malicious:multi",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "98c242ea13eab91d1ab9c712d9591538360d0c98dc7769a92984c54a30a223b7",
+   "sha256": "0c3c0d7b5a9457123be28b19eb7c25ddcd275622a2d81a18c5406c4e1536f3bd",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "14f9695aaca36b83c2099cdb56982e18d4f8d38cdb7fb46ca151ba65c60a8954",
+   "sha256": "33ba9bf40748afdeb3c434f6a8fbabca129a1c557a3c1daaa853e395f1ae12ef",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "a8bce4090f0c96da8cf1e67b437b279abf41840bd7e750bb20c12b82cb86aa9f",
+   "sha256": "c04b88add84de398a037ee2612040b3613612ddf45a573af1e661d7b86afdb53",
    "title": "URL triage from the report button",
    "tasks": [
     "malicious:multi",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "99d0d498757877ef82a6b0597851787b61eba0e16934c0b02f6398e029f71595",
+   "sha256": "efaddfb8974890372cc3f6e6e57b923dfe0110d4878ec136a895f185fe0b4a26",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "6d0b146544127df202ce6d2f42deb2d01f9e6893810f3d2ba4e48aa252bccd1b",
+   "sha256": "e430a09c2493663138a4448b823065b75febcdcfdf9a004077980fab87fdf5c6",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "3f2a270a70b82cfa4281bf46a4b8b543acdd565244fcd3145bd679f816c1406d",
+   "sha256": "bb2163a290273739e27dc6ab3f8cbecb117b46f63d5e3493f2474bfc70045d54",
    "title": "Where do these links really go?",
    "tasks": [
     "malicious:multi",

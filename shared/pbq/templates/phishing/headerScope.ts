@@ -123,7 +123,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   tasks.push(single({ ...tag, id: 'dmarc', exhibitRefs: ['A'], concept: 'email-auth', prompt: 'According to the Authentication-Results header in Exhibit A, why did DMARC fail?', options: dOpts, correct: spfFail ? 'd-spf' : 'd-align',
     reason: spfFail ? `The sending IP is not in ${spoofFrom}’s SPF record and there is no DKIM signature, so neither mechanism can produce an aligned pass. DMARC therefore fails.` : `DMARC needs SPF or DKIM to pass for a domain that aligns with the From header. Both passed for ${fa.relayDomain}, but the From address claims ${spoofFrom}, so there is no alignment.`,
     takeaway: 'DMARC = SPF or DKIM pass AND alignment with the visible From domain.',
-    hints: ['Compare smtp.mailfrom and header.d with header.from.', 'A pass for a different domain does not satisfy DMARC.'],
+    hints: spfFail ? ['Read the spf= and dkim= results in Authentication-Results.', 'DMARC needs at least one of SPF or DKIM to pass for the From domain.'] : ['Compare smtp.mailfrom and header.d with header.from.', 'A pass for a different domain does not satisfy DMARC.'],
     evidence: [ev('A', [arLine])], plausible: [spfFail ? 'd-align' : 'd-spfok'] }, o));
 
   // 3. who clicked (real users only)
@@ -248,7 +248,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const headerScope: PbqTemplate<Facts> = {
-  id: 'phish-headers', version: 7, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
+  id: 'phish-headers', version: 8, topic: 'phishing', domain: 'Incident Response and Management', name: 'Header analysis and campaign scoping',
   concepts: ['received-chain', 'email-auth', 'phish-scope', 'ir-lifecycle'],
   variants: ['spf-fail', 'unaligned'], provides: ['phish-credentials', 'compromised-account'], accepts: [],
   drawFacts, build, solve,

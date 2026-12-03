@@ -491,6 +491,13 @@ existing firewall log-verdict test (every flipped log verdict caught) are the me
 | 15 | fw-egress 4→5 | violations (reason) | the reason listed "mail, SMB, IRC or DNS" whatever the variant showed; the spam-host explanation said "several outside servers" even when one was shown | low | lists only the services in this variant; "outside mail servers" | no |
 | 16 | fw-egress 4→5, fw-segment 4→5, mal-ransom 4→5 | benign (multi) | "Which both appear … Select 1." | low | "Which items appear … and are also …" | no |
 | 17 | vuln-controls 1→2 | Exhibit A, intro | controls were drawn independently of the incident, so a web-plugin incident's review listed ransomware restores and reimaged laptops | medium | Exhibit A and the intro now cover the year's incident reviews, the named incident included | no |
+| 18 | phish-headers 7→8 | dmarc (hints) | in the spf-fail variant the hints said to compare header.d (absent: the message is unsigned) and that "a pass for a different domain" fails DMARC (nothing passed) | medium | variant-specific hints | no |
+| 19 | phish-url 5→6 | benign (multi) | the phantom option "Sign-in link to sso.<domain>" matched L-1's display text, so its explanation ("Exhibit A contains no …") read as false | medium | option now says "Sign-in link that goes to sso.<domain>" | no |
+| 20 | mal-static 4→5 | iocs (explanation), walkthrough, capabilities | "in every Windows executable" (absolute); the walkthrough named kernel32.dll, which no exhibit shows; "http communication" (acronym lower-cased) | low | "almost every"; generic wording; lower-case the first letter only | no |
+| 21 | siem-dns 4→5 | signals (hint 2) | "Port 53 is common to every row", but Exhibit A has no port column | low | "Port 53 is used by every DNS lookup, normal or not." | no |
+| 22 | recon-scan 4→5 | Exhibit A (internal variants) | fw-core logged IN=eth1 OUT=eth2 between hosts in the same /24, which a router or firewall would not see | medium | servers moved to their own subnet (third octet + 100) | no |
+| 23 | recon-nmap 4→5, recon-surface 4→5 | filtered, cred, fix (reasons) | reasons did not name the host the task is about, so a wrong evidence line went undetected (load-bearing evidence mutants at 94.5%); recon-surface said the zone "delegates" the name (it is a CNAME) | low | reasons name the host; "points … at" | no |
+| 24 | (audit check) shared/pbq/audit/consistency.ts | all | a user name ending a sentence ("as amara.brennan.") was not extracted as a fact, so evidence-coverage missed it | n/a | USER pattern rejects only a following ".word" | no |
 
 ### Backlog (medium and low)
 

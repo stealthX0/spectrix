@@ -196,7 +196,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'f-closed', text: 'The host answered with a reset, so nothing is listening there', why: 'A reset means closed, which Nmap reports separately from filtered.' },
       { id: 'f-down', text: 'The host itself was down during that part of the scan', why: `The same host block reports other open ports, so ${filtHost.ip} was up.` },
     ], correct: 'f-fw',
-    reason: 'Nmap reports filtered when probes are dropped or blocked so it cannot determine the state. It does not prove the service is absent: it may still be listening behind a host firewall.',
+    reason: `Nmap reports ${fport}/tcp on ${filtHost.ip} as filtered: probes were dropped or blocked, so it cannot determine the state. It does not prove the service is absent: it may still be listening behind a host firewall.`,
     takeaway: 'Filtered = no answer (blocked), not closed and not proven absent.',
     hints: [`Find ${fport}/tcp in ${filtHost.ip}’s block.`, 'How do closed and filtered differ in what the scanner received?'],
     evidence: [evFor(filtHost, fport)], plausible: ['f-closed'] }, o));
@@ -211,7 +211,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'c-banner', text: 'Trust the banner, since services always report patch levels', why: 'Banners often keep the upstream version number even after a backported fix.' },
       { id: 'c-passive', text: 'Search public DNS and certificate logs for the host instead', why: 'Passive sources do not show installed package versions on an internal server.' },
     ], correct: 'c-cred',
-    reason: 'Version banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.',
+    reason: `The scan of ${wh.ip} only shows version banners. Banners are inferred evidence and can lag behind the installed fixes (Linux distributions, for example, often backport security fixes without changing the upstream version number). A credentialed (authenticated) scan reads the installed software and settles it.`,
     takeaway: 'Banner says old, admin says patched: run a credentialed scan.',
     hints: ['What can an authenticated scan see that a network scan cannot?', 'Does a service banner always change when a fix is installed?'],
     evidence: [evFor(wh)], plausible: ['c-banner'] }, o));
@@ -271,7 +271,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

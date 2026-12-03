@@ -136,7 +136,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     ], correct: ['s-len', 's-uniq', 's-type'],
     reason: 'Tunneling tools split data into encoded chunks, so names are long, random and do not repeat, and they often ask for record types that can carry data back (TXT, NULL, CNAME). Port, rcode and the resolver used are the same for normal traffic.',
     takeaway: 'Label length, uniqueness and record type are the DNS tunneling tells.',
-    hints: ['Which properties differ from the ordinary web lookups?', 'Port 53 is common to every row.'],
+    hints: ['Which properties differ from the ordinary web lookups?', 'Port 53 is used by every DNS lookup, normal or not.'],
     evidence: [ev('A', tl)], plausible: ['s-rcode'] }, o));
 
   // Regex task: the key is whichever option's real match set over the query column is exactly the tunnel queries.
@@ -278,7 +278,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const dnsTunnel: PbqTemplate<Facts> = {
-  id: 'siem-dns', version: 4, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
+  id: 'siem-dns', version: 5, topic: 'siem', domain: 'Security Operations', name: 'DNS tunneling in resolver logs',
   concepts: ['dns-tunneling', 'regex-filtering', 'false-positive-triage', 'containment-vs-eradication'],
   variants: ['txt-hex', 'txt-b32', 'null-hex', 'null-b32', 'cname-hex', 'cname-b32'], provides: [], accepts: [],
   drawFacts, build, solve,

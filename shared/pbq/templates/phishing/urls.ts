@@ -120,7 +120,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', aL((l) => l === mis))], plausible: [`x-${plainLink.id}`] }, o));
 
   const allD: Decoy[] = ['sso', 'tracker', 'cdn'];
-  const dText: Record<Decoy, string> = { sso: `Sign-in link to sso.${fa.domain}`, tracker: 'Newsletter click-tracking link', cdn: `Logo image from ${fa.base}.cdnvendor.test` };
+  const dText: Record<Decoy, string> = { sso: `Sign-in link that goes to sso.${fa.domain}`, tracker: 'Newsletter click-tracking link', cdn: `Logo image from ${fa.base}.cdnvendor.test` };
   tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['A', 'B'], concept: 'false-positive-triage', prompt: `A look-alike rule also flagged links that use approved domains. Which flagged links are legitimate? Select ${fa.decoys.length}.`,
     options: [
       ...fa.decoys.map((d) => ({ id: `b-${d}`, text: dText[d], why: `Correct: it resolves under ${regOf(d)}, which Exhibit B approves.` })),
@@ -208,7 +208,7 @@ function solve(seg: SolverView): SolverResult {
   if (mi) keys.mismatch = { ids: mi.options.filter((op) => { const l = links.find((x) => x.id === op.text)!; return /^https?:\/\//.test(l.text) && registered(l.text) !== l.reg; }).map((op) => op.id) };
   const be = t('benign');
   if (be) keys.benign = { ids: be.options.filter((op) => {
-    const host = /^Sign-in link to (\S+)$/.exec(op.text)?.[1] ?? /^Link to (\S+)$/.exec(op.text)?.[1] ?? /from (\S+)$/.exec(op.text)?.[1];
+    const host = /^Sign-in link that goes to (\S+)$/.exec(op.text)?.[1] ?? /^Link to (\S+)$/.exec(op.text)?.[1] ?? /from (\S+)$/.exec(op.text)?.[1];
     const l = host ? links.find((x) => hostOf(x.href) === host) : /click-tracking/.test(op.text) ? links.find((x) => x.text === 'Read our newsletter') : undefined;
     return !!l && ok(l.reg);
   }).map((op) => op.id) };
@@ -217,7 +217,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const urls: PbqTemplate<Facts> = {
-  id: 'phish-url', version: 5, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
+  id: 'phish-url', version: 6, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
   concepts: ['url-analysis', 'false-positive-triage'],
   variants: ['tech-subdomain-<one or two of typo, combo, puny, redirect, short>'], provides: [], accepts: [],
   drawFacts, build, solve,

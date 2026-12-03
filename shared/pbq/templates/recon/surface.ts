@@ -112,7 +112,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
       { id: 'f-fw', text: `Block ${dang.host} on the perimeter firewall for inbound and outbound traffic`, why: 'The content would be served by the provider, outside our firewall, so a block here changes nothing.' },
       { id: 'f-waf', text: 'Add a WAF rule for the hostname', why: 'Our WAF does not sit in front of a third-party provider resource.' },
     ], correct: 'f-dns',
-    reason: 'The risk exists because our zone still delegates the name to a resource we no longer own. Removing the record (or reclaiming the resource) closes it; controls on our own network do not apply.',
+    reason: `The risk exists because our zone still points ${dang.host} at a resource we no longer own. Removing the record (or reclaiming the resource) closes it; controls on our own network do not apply.`,
     takeaway: 'Remove DNS records when you decommission what they point to.',
     hints: ['Where would a takeover site actually be hosted?', 'What links our name to the provider?'],
     evidence: [ev('A', line((x) => x.kind === 'dangle'))], plausible: ['f-cert'] }, o));
@@ -198,7 +198,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 4, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,
