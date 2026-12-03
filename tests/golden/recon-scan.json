@@ -1,11 +1,11 @@
 {
  "id": "recon-scan",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "85020f5b5e2f9d98e8f3386e6afbee1272c8fd3bd0cb7a9eb4f9d4ede957e006",
+   "sha256": "1097a1c373406272df403d72788eacba71be540df75787592f239042d33e3f6b",
    "title": "Port scan alert triage",
    "tasks": [
     "source:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "85f3569e72f32b0f16e38105a0b83fa37f5fab0ce6cedeab3b7d17ae437ed8d7",
+   "sha256": "8a9265da89fe913ec006f51b7c1c9892b55fd0b6d255d79079c89e7e0fc1bd83",
    "title": "Port scan alert triage",
    "tasks": [
     "source:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "04c49d578018cf1ca9dfbcbbba7827a4f061877e39e510105e2e961b497f2dac",
+   "sha256": "53154c3385dc62ca72fb9f32bf2f68a8e28d36a03746d2babc9bc87785b631f8",
    "title": "Port scan alert triage",
    "tasks": [
     "source:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "99ee67383db7fbbe6a56cb2d244b9b4689e4b488c65a90298d17922be5b2ebcd",
+   "sha256": "66e60d40909fa155d8872255656f8fddb83d0d4b8841f4681e6f37dc037a15be",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "5a09d6fba96265d8fba9f4990a2336735721612ab093fc8a2e0afefb1042bb33",
+   "sha256": "fb02ab09d6742dc39ab01a1b6ec70943c48fe6330574064c712e667bc59d8e45",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "ace5eb21c67e6ae70d7052fd1c243a333e2ef4151a219809a4fb2ee9c8a61c19",
+   "sha256": "3b275e74bc31f4ca99e659044f6c308068959803ce096b76bc934729f682020e",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "4e053b09899e1d190b34e78d9cb6046ed48b66520008805ded94a458234cb1ba",
+   "sha256": "89246caf969316b6533f78999c3f53356df2d0ae16711d9ebef7b26bf8b74109",
    "title": "Scanning activity in firewall logs",
    "tasks": [
     "source:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "7828a5bec4f8326a6877481469dcdcb39dc801d83aa16b78432565caef63d304",
+   "sha256": "78fa40d60474b31fd4d46a6d01ab098314595d5159c0e900ec69621829cae765",
    "title": "Scanning activity in firewall logs",
    "tasks": [
     "source:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "a58738353408bf6ab150f4e543d0044738e2f2fe4258893f3bb5b3aab9e75bac",
+   "sha256": "389f34ab4dd05545711576d7276ea2af45a50c078f24f75268367436f0f9d07d",
    "title": "Scanning activity in firewall logs",
    "tasks": [
     "source:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "2cb5ee2840fb13cf9f5e30cd1646dab592b59e5ac74846d98af2842b00946ce8",
+   "sha256": "00fbeb6932443024adce98703ecab2227a843405eab8670d1d60bfedfd115568",
    "title": "Reconnaissance detection",
    "tasks": [
     "source:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "50feb914efd0773b572f491aa1a48c8bea1d7fb0c889f94950ab5ff7aaf72998",
+   "sha256": "2e351ec36c2cd5d6c3c6daec5bda87194ce1666333f1d874b1ed426b91d3d405",
    "title": "Reconnaissance detection",
    "tasks": [
     "source:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "b90add6d3080ac12c211172f2286eed0ef5bea4450f3c25e999b52d323b9caad",
+   "sha256": "e93ed73089ee6601bf35ee8ba6f1be5890e9a285363c898212a2ca644f863f14",
    "title": "Reconnaissance detection",
    "tasks": [
     "source:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "9758c5018494e0ea35db0773f8e509bd549c54f528e6878890225a82c787c628",
+   "sha256": "de78d07e7be0bd880d3ac043ada1ff4cd43f37eca81f345dbb0e8bfa0c0cdd1f",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "923d6727b7b0c5e5bc6fec6cb8a607b91d3e07257f742b55c5bf9fb6c1ba41a4",
+   "sha256": "49526e6fd6a81f3c065325becc6d34a7560b4ffddfd5bb9e9d9d9422d4806702",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "9593ca424bb67e693dda2186106b6fe21424bfe5c7e552d7b0854f90337ee889",
+   "sha256": "35685f0c8d9ad4ef19d3eabc0e7f1c2b2e277b96295937c7d8a0f519d2ff1806",
    "title": "Who is probing the servers?",
    "tasks": [
     "source:single",

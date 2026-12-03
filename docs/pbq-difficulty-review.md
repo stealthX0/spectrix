@@ -78,3 +78,34 @@ What the baseline shows, in the learner's terms:
 | Options on a single-answer task | ≥ 4 | ≥ 5 | ≥ 6 |
 | Plausible (near-miss) distractors per PBQ | 0 | ≥ 2 | ≥ 3 |
 | Structural variants per template | ≥ 3 | ≥ 3 | ≥ 3 |
+
+## Phase 1: rules and leak fixes (3 December 2026)
+
+Full tables: [pbq-difficulty-current.md](pbq-difficulty-current.md) (`npm run pbq:difficulty`, 40 seeds).
+
+| Level | Leak (shown) before → after | Leak (any task built) before → after | Blind best before → after |
+|---|---|---|---|
+| L1 | 32% → 0% | 53% → 0% | 38% → 37% |
+| L2 | 41% → 0% | 54% → 0% | 36% → 35% |
+| L3 | 49% → 0% | 53% → 0% | 35% → 34% |
+
+What changed:
+
+- **Cross-task leaks are a guard rule.** `checkBuilt` rejects a PBQ when any task the template built (and, in a Mixed
+  chain, any shown task) names a value only another task's key carries. 16 templates were reworded so later prompts and
+  options refer to roles ("the beaconing host", "the tunnel domain", "the account that ran the encryption") instead of
+  the answer; ir-p0's custody exhibit no longer always names Patient Zero, and phish-url's technique and registered-domain
+  tasks list every link so the answer is not the only candidate.
+- **Mixed chains pick leak-free task sets.** `leakFreePicks` in `generate.ts`; 592 chain PBQs checked, none leak.
+- **Targets per level** (`DIFFICULTY[level].targets`, sized for the CySA+ exam: logs of 15-25, 30-50 and 45-75 data
+  lines) with `structureProblems`, the `role: 'reference'` exhibit marker and the `referenceExhibit` helper, and the
+  reference ablation check (`audit/ablation.ts`). The guard enforces the targets only for templates that set
+  `review3: true`; tests also hold those templates to the blind-trick limit and the ablation check.
+
+Not done in Phase 1 (moved to Phase 2): no template sets `review3` yet, so the structure gaps in
+pbq-difficulty-current.md remain (every template lacks a reference exhibit, has logs shorter than the target and too few
+options); the viewer has not been checked at 75 lines; the terminal is not yet offered on every exhibit.
+
+Phase 2 to-do: retrofit templates one topic at a time (add the reference exhibit last, lengthen the logs with noise,
+add options and near-miss distractors, make at least two tasks need the reference exhibit), set `review3`, bump the
+version and regenerate the golden snapshot; then the structural variants and the messy L3 scenarios.

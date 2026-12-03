@@ -200,10 +200,10 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const internal = fa.origin === 'internal';
   tasks.push(single({ ...tag, id: 'respond', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'scan-detection', prompt: 'What is the best next step for the scanning source?',
     options: [
-      { id: 'r-block', text: `Block ${fa.scanner} at the edge; check the open service`, why: internal ? `${fa.scanner} is inside the network, so an edge block does not affect it.` : 'Correct: stops further probing from outside and checks the one service the scanner reached.' },
-      { id: 'r-host', text: `Investigate and isolate the host at ${fa.scanner}`, why: internal ? 'Correct: an internal host scanning without approval may be compromised or misused, so investigate it.' : `${fa.scanner} is an external address; there is no internal host to isolate.` },
+      { id: 'r-block', text: 'Block the scanning source at the edge; check the open service', why: internal ? `${fa.scanner} is inside the network, so an edge block does not affect it.` : 'Correct: stops further probing from outside and checks the one service the scanner reached.' },
+      { id: 'r-host', text: 'Investigate and isolate the scanning host', why: internal ? 'Correct: an internal host scanning without approval may be compromised or misused, so investigate it.' : `${fa.scanner} is an external address; there is no internal host to isolate.` },
       { id: 'r-ignore', text: 'Close the alert: scans are routine background noise', why: 'One probe was accepted, so the scan found something; it needs follow-up.' },
-      { id: 'r-off', text: `Shut down the server at ${probes[openIdx].dst} until the review next week`, why: 'Taking a production server down is disproportionate before checking whether anything happened.' },
+      { id: 'r-off', text: 'Shut down the server the scan reached until the review next week', why: 'Taking a production server down is disproportionate before checking whether anything happened.' },
     ], correct: internal ? 'r-host' : 'r-block',
     reason: internal ? `The scanner is an internal address that Exhibit B does not list. Internal scanning without approval suggests a compromised or misused host, so it needs investigation and likely isolation.` : 'The scanner is external: blocking it at the edge stops further probing, and the accepted probe shows which service to check for follow-up activity.',
     takeaway: 'External scanner: block and check exposure. Internal scanner: investigate the host.',
@@ -237,8 +237,8 @@ const PC: Record<'syn' | 'connect' | 'closed' | 'data', string> = {
 const SHAPE_TEXT = { vertical: 'Vertical: many ports on a single host', horizontal: 'Horizontal: one port across many hosts' } as const;
 /** Response wording, read by the solver: which kind of step each option is. */
 const RESPOND_WORDING: readonly [RegExp, 'edge-block' | 'investigate' | 'ignore' | 'shutdown'][] = [
-  [/^block \S+ at the edge/i, 'edge-block'],
-  [/^investigate and isolate the host/i, 'investigate'],
+  [/^block (\S+|the scanning source) at the edge/i, 'edge-block'],
+  [/^investigate and isolate the (host|scanning host)/i, 'investigate'],
   [/^close the alert/i, 'ignore'],
   [/^shut down the server/i, 'shutdown'],
 ];
@@ -293,7 +293,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const scanDetect: PbqTemplate<Facts> = {
-  id: 'recon-scan', version: 5, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
+  id: 'recon-scan', version: 6, topic: 'recon', domain: 'Security Operations', name: 'Port scan detection in firewall logs',
   concepts: ['scan-detection', 'packet-analysis', 'false-positive-triage', 'active-passive'],
   variants: ['vertical-external', 'horizontal-external', 'vertical-internal', 'horizontal-internal'], provides: [], accepts: [],
   drawFacts, build, solve,

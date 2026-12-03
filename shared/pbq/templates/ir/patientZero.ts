@@ -66,11 +66,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // Chain of custody.
   const h = fakeHash(n, 64);
   const ts = (m: number) => iso(t0 + (180 + m) * MIN);
+  // Images from any affected hosts (memory and disk from different ones): naming Patient Zero here would answer task 1.
+  const [memHost, diskHost] = n.sample(fa.hosts, 2);
   const rows: string[][] = [
-    ['1', `Memory image of ${p0.name}`, `${fa.analyst[0]} (collected)`, ts(0), `SHA256 ${h.slice(0, 16)}`, 'Signed'],
-    ['2', `Memory image of ${p0.name}`, `${fa.analyst[0]} -> ${fa.analyst[1]}`, ts(35), `SHA256 ${fa.brk === 'hash' ? fakeHash(n, 64).slice(0, 16) : h.slice(0, 16)}`, fa.brk === 'unsigned' ? 'Not signed' : 'Signed'],
-    ['3', `Memory image of ${p0.name}`, fa.brk === 'gap' ? `(no record) -> ${fa.analyst[2]}` : `${fa.analyst[1]} -> ${fa.analyst[2]}`, ts(120), `SHA256 ${h.slice(0, 16)}`, 'Signed'],
-    ['4', `Disk image of ${p0.name}`, `${fa.analyst[0]} (collected)`, ts(60), `SHA256 ${fakeHash(n, 64).slice(0, 16)}`, 'Signed'],
+    ['1', `Memory image of ${memHost.name}`, `${fa.analyst[0]} (collected)`, ts(0), `SHA256 ${h.slice(0, 16)}`, 'Signed'],
+    ['2', `Memory image of ${memHost.name}`, `${fa.analyst[0]} -> ${fa.analyst[1]}`, ts(35), `SHA256 ${fa.brk === 'hash' ? fakeHash(n, 64).slice(0, 16) : h.slice(0, 16)}`, fa.brk === 'unsigned' ? 'Not signed' : 'Signed'],
+    ['3', `Memory image of ${memHost.name}`, fa.brk === 'gap' ? `(no record) -> ${fa.analyst[2]}` : `${fa.analyst[1]} -> ${fa.analyst[2]}`, ts(120), `SHA256 ${h.slice(0, 16)}`, 'Signed'],
+    ['4', `Disk image of ${diskHost.name}`, `${fa.analyst[0]} (collected)`, ts(60), `SHA256 ${fakeHash(n, 64).slice(0, 16)}`, 'Signed'],
   ];
   const C = { id: 'B', kind: 'table' as const, title: 'Chain of custody log', source: 'Evidence management system', ordered: false, lines: table(['#', 'Item', 'Custody', 'Time (UTC)', 'Hash', 'Signature'], rows) };
   const aLine = (role: string, host?: number) => A.lines.findIndex((l, i) => i >= 2 && E.some((e) => e.role === role && (host === undefined || e.host === host) && l.includes(fa.hosts[e.host].name) && l.includes(e.text))) + 1;
@@ -100,7 +102,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 3. IR sequencing
   const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
-  const stext: Record<string, string> = { memory: `Capture memory from ${p0.name} while it stays powered on`, isolate: 'Isolate all affected hosts', 'remove-persist': 'Remove the svcupd service and the macro payload', restore: 'Restore the hosts to service and monitor closely', lessons: 'Hold a lessons-learned review and update the playbook' };
+  const stext: Record<string, string> = { memory: 'Capture memory from each isolated host while it stays powered on', isolate: 'Isolate all affected hosts', 'remove-persist': 'Remove the svcupd service and the macro payload', restore: 'Restore the hosts to service and monitor closely', lessons: 'Hold a lessons-learned review and update the playbook' };
   tasks.push(ordering({ ...tag, id: 'sequence', exhibitRefs: ['A'], concept: 'ir-lifecycle', prompt: 'The affected hosts are still beaconing, and EDR isolation keeps a host powered on with its memory intact. Put the response steps in the correct order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
     items: steps.map((s, i) => ({ id: `s-${s}`, text: stext[s], why: `Step ${i + 1}: ${IR_ACTIONS[s].phase === 'evidence' ? 'volatile evidence from the contained host, before anything destroys it (IR-3)' : IR_ACTIONS[s].phase === 'contain' ? 'the hosts are actively beaconing: contain now; EDR isolation keeps memory intact (IR-4)' : IR_ACTIONS[s].phase === 'eradicate' ? 'eradicate before recovery (IR-2)' : IR_ACTIONS[s].phase === 'recover' ? 'recovery after the cause is removed' : 'post-incident activity last (IR-6)'}.` })),
     correctOrder: steps.map((s) => `s-${s}`),
@@ -111,7 +113,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 4. order of volatility
   const vol = o.sample([0, 1, 2, 3, 4, 5], 4).sort((a, b) => a - b).map((i) => VOLATILITY[i]);
-  tasks.push(ordering({ ...tag, id: 'volatility', exhibitRefs: ['B'], concept: 'order-of-volatility', prompt: `Order these sources from ${p0.name} by order of volatility, most volatile first.`, rules: ['IR-7'],
+  tasks.push(ordering({ ...tag, id: 'volatility', exhibitRefs: ['B'], concept: 'order-of-volatility', prompt: 'Order these sources from an affected workstation by order of volatility, most volatile first.', rules: ['IR-7'],
     items: vol.map((x, i) => ({ id: `v-${VOLATILITY.indexOf(x)}`, text: x, why: `Position ${i + 1}: ${x} ${i === 0 ? 'changes or disappears soonest' : i === vol.length - 1 ? 'is the most persistent of these' : 'sits between the others in how quickly it changes'}.` })),
     correctOrder: vol.map((x) => `v-${VOLATILITY.indexOf(x)}`),
     reason: 'Collect from the most to the least volatile (RFC 3227): registers and cache; memory with the process table and network state; temporary files; disk; remote logs; then archival media.',
@@ -135,7 +137,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     rows: [
       { id: 'pr-prep', label: 'Deploying EDR agents with isolation rights before any incident', correct: 'ph-0', why: 'Tooling and playbooks put in place in advance are preparation.' },
       { id: 'pr-det', label: 'Correlating the EDR alerts to confirm an incident and its scope', correct: 'ph-1', why: 'Confirming and scoping an incident from alerts is detection and analysis.' },
-      { id: 'pr-cer', label: `Isolating ${p0.name} and removing the svcupd service`, correct: 'ph-2', why: 'Isolation and removal of persistence fall in containment, eradication, and recovery.' },
+      { id: 'pr-cer', label: 'Isolating the affected hosts and removing the svcupd service', correct: 'ph-2', why: 'Isolation and removal of persistence fall in containment, eradication, and recovery.' },
       { id: 'pr-post', label: 'Writing the incident report and updating detection rules', correct: 'ph-3', why: 'Reports and improvements after recovery are post-incident activity.' },
     ],
     reason: 'The IR lifecycle has four phases: preparation; detection and analysis; containment, eradication, and recovery; and post-incident activity.',
@@ -193,7 +195,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 7, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
+  id: 'ir-p0', version: 8, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash', 'break-gap', 'break-unsigned', 'mixed-zones'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   drawFacts, build, solve,

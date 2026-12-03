@@ -105,11 +105,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Tick off every Exhibit A hostname that appears in Exhibit B.', 'Vendor-hosted names can still be in the inventory.'],
     evidence: [ev('A', line((x) => x.kind === 'shadow'))], plausible: ['s-dangle'] }, o));
 
-  tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A'], concept: 'attack-surface', prompt: `What fixes the risk on ${dang.host}?`,
+  tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A'], concept: 'attack-surface', prompt: 'What fixes the subdomain takeover risk?',
     options: [
       { id: 'f-dns', text: 'Delete the CNAME record from our DNS zone', why: 'Correct: without the record, nobody can serve content under our hostname, whoever claims the provider name.' },
-      { id: 'f-cert', text: `Renew the TLS certificate for ${dang.host}`, why: 'A certificate does not stop someone claiming the provider resource; the record still points there.' },
-      { id: 'f-fw', text: `Block ${dang.host} on the perimeter firewall for inbound and outbound traffic`, why: 'The content would be served by the provider, outside our firewall, so a block here changes nothing.' },
+      { id: 'f-cert', text: 'Renew the TLS certificate for the hostname at risk', why: 'A certificate does not stop someone claiming the provider resource; the record still points there.' },
+      { id: 'f-fw', text: 'Block the hostname at risk on the perimeter firewall for inbound and outbound traffic', why: 'The content would be served by the provider, outside our firewall, so a block here changes nothing.' },
       { id: 'f-waf', text: 'Add a WAF rule for the hostname', why: 'Our WAF does not sit in front of a third-party provider resource.' },
     ], correct: 'f-dns',
     reason: `The risk exists because our zone still points ${dang.host} at a resource we no longer own. Removing the record (or reclaiming the resource) closes it; controls on our own network do not apply.`,
@@ -198,7 +198,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const surface: PbqTemplate<Facts> = {
-  id: 'recon-surface', version: 6, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
+  id: 'recon-surface', version: 7, topic: 'recon', domain: 'Security Operations', name: 'Passive attack-surface review',
   concepts: ['attack-surface', 'false-positive-triage', 'active-passive'],
   variants: ['takeover-cloud', 'takeover-pages', 'takeover-cdn'], provides: [], accepts: [],
   drawFacts, build, solve,

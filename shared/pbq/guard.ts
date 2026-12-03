@@ -3,6 +3,7 @@
  * MAX_TRIES) on failure or fingerprint collision; an entered code or a replay is never re-rolled.
  */
 import { auditProblems } from './audit';
+import { crossTaskLeakProblems, structureProblems } from './audit/difficulty';
 import { assemble, buildSegments, type BuiltSegment } from './generate';
 import { deriveSeed } from './rng';
 import { solverView } from './solverView';
@@ -47,8 +48,14 @@ export function selfCheck(templates: readonly PbqTemplate[], seed: number, level
  * template's independent solver on the redacted view. The tests (including mutation tests) call this directly.
  */
 export function checkBuilt(built: readonly BuiltSegment[], pbq: GeneratedPbq, level: Level): string[] {
+  // Cross-task leaks (review 3): among the tasks shown, and among every task each template built (a PBQ shows a
+  // seeded sample, so any two of them can appear together).
   const problems = [...validatePbq(pbq), ...auditProblems(pbq)];
+  if (built.length > 1) problems.push(...crossTaskLeakProblems(pbq.tasks, pbq.artifacts));
+  // Review-3 structure targets, for templates that have been brought up to them.
+  if (built.length === 1 && built[0].template.review3) problems.push(...structureProblems(pbq, level));
   built.forEach((b) => {
+    problems.push(...crossTaskLeakProblems(b.segment.tasks, b.segment.artifacts).map((x) => `${b.template.id} ${x}`));
     let res;
     try { const v = solverView(b.segment); res = v.unmap(b.template.solve(v.view, level)); } catch (e) { problems.push(`${b.template.id} solver threw: ${e instanceof Error ? e.message : String(e)}`); return; }
     problems.push(...res.problems.map((p) => `${b.template.id} solver: ${p}`));

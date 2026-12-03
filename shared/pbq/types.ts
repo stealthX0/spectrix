@@ -147,6 +147,11 @@ export interface PbqTemplate<F = any> {
   variants: string[];
   provides: string[];
   accepts: string[];
+  /**
+   * Set once a template meets the review-3 structure targets (DIFFICULTY[level].targets): the guard then enforces them
+   * (structureProblems) and the tests check its blind-guess score and that its reference exhibit is needed.
+   */
+  review3?: boolean;
   drawFacts(rng: Streams, level: Level, core?: CoreFacts): F;
   build(facts: F, rng: Streams, level: Level): PbqSegment;
   /**

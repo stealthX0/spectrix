@@ -1,11 +1,11 @@
 {
  "id": "ir-cloud",
- "version": 8,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "56146980b58be1a4500d4515e850ffe4253d43aa8a8f93c750d47568a00f65fc",
+   "sha256": "76f233e6f23713517c79c29312cace26880dd853d44e1da1474f85566365c2af",
    "title": "Cloud account takeover",
    "tasks": [
     "account:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "5f6a9d626191e583306e12989d6508fc957d026f3bf7e3cab5f8227b8e871869",
+   "sha256": "a5771e59bf3b7ddc0cede9120a1285ba34a5c4ce817b3f0ea1c4906816718878",
    "title": "Cloud account takeover",
    "tasks": [
     "account:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "05b68b406b9a103df410a369c4fd9456832887e112bd80c21ed4ab81349bb9b7",
+   "sha256": "08fcd3867f2ddf796971644694267cc54610827b21369d4d7cf4a9486613fc12",
    "title": "Cloud account takeover",
    "tasks": [
     "account:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "28d3428a789f77903c015d589abfe3e8ab20f7c55956ca39d8ef3943635a439a",
+   "sha256": "990a04bc8c1e6dd2466eb2ce11a2ba7bcf0c504b0aad9e19eeb5433ac2d8044a",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "1f12502f14c38f916e3038e07ef1c92d4f489dbd8b09980b45502ba13eeaebd3",
+   "sha256": "d10d640575b74a9184def4b54aaffcfbea920a00d61f17e1ea88547b0ee88497",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "6e8390a257bdc3f4a102c36d61ac10dbbfee76116a32bf66ad0b58ef2b042a41",
+   "sha256": "3d8757a405d88fed14151cba5719bd0dc2bf2335817a0bf9d78ec27c7a8b8642",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "310f3367a4686d9e99abc08aebf31115970d407ff5a68a591d0de64fa11a6a5c",
+   "sha256": "72508462cbaae6266bc506e87184a56f52c54f8e5613f5a5087493b8c7f3690f",
    "title": "Impossible travel investigation",
    "tasks": [
     "account:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "9c0afec29f320cc33bf7fb61ee567497a35a35d87e21e1a3d04357f684f145b0",
+   "sha256": "92ed915a2408ce4ba3d62cce07d3080f72f452208aff296acf39456f2bbf4811",
    "title": "Impossible travel investigation",
    "tasks": [
     "account:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "1126937e10a329c5b84c6ec9443604f0ae635df9ecf14dc34fdcf89a40462d23",
+   "sha256": "1668ddb19b9ec8ace2b983ee05937dde6996a5e2c5ef59d92800c12879f4d0a7",
    "title": "Impossible travel investigation",
    "tasks": [
     "account:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "e45e8dfda074e28b2575031e4476f813df021daf4cf30303c845945704689e71",
+   "sha256": "50fb864aa808388b063dd5c2b2625b1ae325dbcb10f99d437a79b5b048218243",
    "title": "Mailbox compromise response",
    "tasks": [
     "account:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "c02f60bde83679e26a022770516238a363b3f4a5622c486ff12a271dc3c3126a",
+   "sha256": "9ef124d3db8d7b33f62e22db5949861a145ce1a9fc113e8cba5acba49980b369",
    "title": "Mailbox compromise response",
    "tasks": [
     "account:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "724aac2251dfede2c5713e4ffede80592c811d9f4f287399f3e5894bdb509df1",
+   "sha256": "fa1da1854450412c20a6fb7f859ce7218e85afd27287f5b819e9610784e53d9e",
    "title": "Mailbox compromise response",
    "tasks": [
     "account:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "d7bd0400326e64152a9931d68b3e2cbfcfcfcc769816fbd21f7d9fe00b07ea32",
+   "sha256": "4c0a388661455c7e96a6ec1108a7f4f39dea050767db0485235e0b807c030e9a",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "2e1a9ba502fd6c8a519de73f1a02d33f24ca9655159ef2a70efbfc0089a44b00",
+   "sha256": "08bf5ba1792e822339de8d917d59c7f29212cd601d0657e633a19faa180bebd8",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "2060da79fc9b0c2accb91603b51a6d8bb94d1809f42e936bd9355cb459a4ef45",
+   "sha256": "47c55d021f5b56e9ebb752d148a72d25cea6e89ec22bf2ce978eccc26a1d97e5",
    "title": "Suspicious sign-in after MFA prompts",
    "tasks": [
     "account:single",

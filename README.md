@@ -131,6 +131,8 @@ to users. Privacy is unchanged: nothing leaves the browser at runtime.
   data realism) over every template and regenerates `docs/pbq-audit-*.md`; it fails on any finding.
 - `npm run pbq:golden` regenerates golden snapshots after an intended change (bump the template version first).
 - `npm run pbq:sample` writes one sample PBQ per topic, with key and walkthrough, to `docs/pbq-samples/`.
+- `npm run pbq:difficulty` measures how easy the PBQs are: answers leaked between tasks, points earned by test-taking
+  tricks without analysis, exhibits, correlation and reference-exhibit use ([difficulty review](docs/pbq-difficulty-review.md)).
 - Audit reports: [ambiguity](docs/pbq-audit-ambiguity.md), [consistency](docs/pbq-audit-consistency.md),
   [realism](docs/pbq-audit-realism.md), [mutation](docs/pbq-audit-mutation.md),
   [objective coverage](docs/pbq-coverage-matrix.md), [difficulty](docs/pbq-difficulty-report.md),

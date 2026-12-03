@@ -1,7 +1,8 @@
 /** Task builders shared by all templates: stable ids, seeded option order, consistent shapes. */
 import type { Rng } from '../rng';
 import { topicInfo } from '../topics';
-import type { Diagram, DomainName, EvidenceRef, Option, Task, TopicId } from '../types';
+import { table } from '../text';
+import type { Artifact, Diagram, DomainName, EvidenceRef, Option, Task, TopicId } from '../types';
 
 export interface Opt { id: string; text: string; why: string }
 interface Base {
@@ -59,3 +60,13 @@ export function hotspot(b: Base & { diagram: Diagram; targets: Opt[]; correct: s
 /** 1-based line numbers of lines matching a predicate. */
 export const linesWhere = (lines: readonly string[], pred: (l: string) => boolean) => lines.flatMap((l, i) => (pred(l) ? [i + 1] : []));
 export const ev = (artifactId: string, lines: number[]): EvidenceRef => ({ artifactId, lines });
+
+/**
+ * A reference exhibit (review 3): documented context the analyst correlates the evidence against, such as an asset
+ * inventory, approved administrative tools and accounts, a change calendar or an allow-list. It should hold decoy rows
+ * that are relevant but not decisive, and some of its rows should change the naive answer (approved activity that looks
+ * malicious, an unapproved account that looks routine). Usually the last exhibit, but not always (position is not a tell).
+ */
+export function referenceExhibit(spec: { id: string; title: string; source: string; columns: string[]; rows: string[][] }): Artifact {
+  return { id: spec.id, kind: 'table', title: spec.title, source: spec.source, lines: table(spec.columns, spec.rows), ordered: false, role: 'reference' };
+}

@@ -769,3 +769,27 @@ Results after these decisions (3 December 2026):
   Microsoft Q&A community thread was found, consistent with the claim; no key depends on it) and E-b (CS0-003 1.4 actor
   categories, verified; APT, supply chain and unintentional insider are a coverage gap).
 
+
+## Difficulty review 3, phases 0 and 1 (3 December 2026)
+
+Plan and results: `docs/pbq-difficulty-review.md`. Phase 0 (commit "PBQ review 3 phase 0") added the measurement:
+`shared/pbq/audit/difficulty.ts`, `npm run pbq:difficulty`, baseline in `docs/pbq-difficulty-baseline.md`.
+
+Phase 1:
+
+- Cross-task leaks went from 41% of L2 PBQs (49% at L3) to 0% at every level. The guard now rejects them, both within a
+  template and across the shown tasks of a Mixed chain (`leakFreePicks`).
+- Version bumps (golden snapshots regenerated, manifest synced): siem-auth 6, siem-beacon 7, siem-dns 7, recon-nmap 7,
+  recon-scan 6, recon-surface 7, win-service 8, vuln-cred 7, intel-attack 7, ir-p0 8, ir-cloud 9, ir-metrics 6,
+  mal-ransom 7, phish-url 8, web-remed 6, web-idor 5, fw-rules 5. `rules/ir.ts` action wording broadened for the reworded options.
+- The deep audit found that fw-rules' "which flows are allowed" task could offer a flow to a staff address the
+  traffic log never showed (seen once the leak-free picker showed that task in a Mixed chain). The log now always
+  shows that address.
+- Bug found on the way: ir-p0's chain-of-custody exhibit always named Patient Zero as the imaged host, which gave away
+  task 1. It now samples two of the incident's hosts.
+- New: review-3 targets per level (`DIFFICULTY[level].targets`), `structureProblems`, `Artifact.role = 'reference'`,
+  `referenceExhibit()`, `PbqTemplate.review3`, reference ablation (`audit/ablation.ts`), tests in
+  `tests/pbq-difficulty.test.ts` and `tests/pbq-review3.test.ts`.
+- Checks: typecheck OK; `npm test` 2705 tests, 0 fail, 4 todo (pre-existing); `npm run audit:pbq` 4650 PBQs, 0
+  findings; `npm run audit:pbq:deep` 137400 PBQs, 0 findings; `npm run build` OK; every template passes `selfCheck`
+  on 100 seeds at each level.

@@ -11,7 +11,8 @@
  */
 import { createRng, hash32 } from '../rng';
 import { taskFraction } from '../scoring';
-import type { Artifact, GeneratedPbq, Task } from '../types';
+import { DIFFICULTY } from '../difficulty';
+import type { Artifact, GeneratedPbq, Level, Task } from '../types';
 import { factsIn, present, type Fact } from './consistency';
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -45,6 +46,13 @@ function distractorFacts(t: Task): Fact[] {
   return uniqFacts(t.options.filter((o) => !keyed.has(o.id)).flatMap((o) => factsIn(o.text))).filter((f) => !inKeyed.has(factKey(f)));
 }
 
+const leadsWithValue = (text: string) => factsIn(text).some((f) => text.trim().startsWith(f.value));
+/** A task whose options are mostly values (hosts, addresses, accounts ...): the candidate picks one or more. */
+const picksAValue = (t: Task) => t.options.filter((o) => leadsWithValue(o.text)).length >= Math.max(3, Math.ceil(t.options.length * 0.6));
+
+/** A dropdown or match task whose rows are mostly values (classify each host, control ...): a list of candidates. */
+const listsValues = (t: Task) => (t.rows?.length ?? 0) >= 3 && (t.rows ?? []).filter((r) => leadsWithValue(r.label)).length >= Math.ceil((t.rows ?? []).length * 0.6);
+
 /** Whole-option phrases worth checking verbatim (long, specific prose keys such as "Password spraying across ..."). */
 function keyPhrases(t: Task): string[] {
   if (t.type !== 'single' && t.type !== 'multi') return [];
@@ -57,39 +65,54 @@ const has = (f: Fact, text: string) => (f.kind === 'id' && /^\d+$/.test(f.value)
   : present(f, text));
 
 /**
- * Leaks between tasks of one segment (every pair, since a PBQ shows a seeded sample of the tasks a template builds).
- * Task j leaks task i's answer when it names a value that only task i's key carries and names none of task i's
- * distractor values beside it (listing every candidate, as a "classify each source" table does, is fair):
+ * Leaks between tasks (every pair a template builds, since a PBQ shows a seeded sample of them; or the shown tasks of a
+ * Mixed chain). Task j leaks task i's answer when it names a value that only task i's key carries and names none of
+ * task i's distractor values beside it (listing every candidate, as a "classify each source" table does, is fair):
  *  - in j's prompt, or
- *  - in j's options or row labels (only when task i has distractor values, i.e. it asks to pick a value; times and
- *    ports are left out here, since a timeline or port list in a later task's choices is ordinary).
- * Long prose keys are checked verbatim in j's prompt the same way. A later task may still refer to an earlier finding,
- * but neutrally ("the account you identified in Task 1").
+ *  - in j's options or row labels, when task i asks to pick a value and has distractor values, and task j is not itself
+ *    a list of values to pick from or classify. Times and ports are left out here: a timeline or a port list among a
+ *    later task's choices is ordinary.
+ * Options and rows that quote an exhibit line verbatim are skipped. Long prose keys are checked verbatim in j's prompt
+ * the same way. A later task may still refer to an earlier finding, but neutrally ("the beaconing host").
  */
-export function crossTaskLeakProblems(tasks: readonly Task[]): string[] {
-  const p: string[] = [];
+export function crossTaskLeakProblems(tasks: readonly Task[], artifacts: readonly Artifact[] = []): string[] {
+  return [...new Set(crossTaskLeaks(tasks, artifacts).map((l) => l.message))];
+}
+
+export interface Leak { message: string; /** The task whose answer is revealed. */ answer: Task; /** The task that reveals it. */ by: Task }
+
+export function crossTaskLeaks(tasks: readonly Task[], artifacts: readonly Artifact[] = []): Leak[] {
+  const p: Leak[] = [];
+  // An option or row that quotes an exhibit line verbatim repeats evidence already on screen; it reveals nothing.
+  const exhibitText = artifacts.flatMap((a) => a.lines).join('\n');
+  const quotes = (text: string) => text.length >= 20 && exhibitText.includes(text);
   for (const ti of tasks) {
     const dist = distinguishingFacts(ti);
     const phrases = keyPhrases(ti);
     if (!dist.length && !phrases.length) continue;
     const decoys = distractorFacts(ti);
+    // The options rule applies to tasks that ask the candidate to pick a value (most options lead with one). A prose
+    // action that happens to embed a value ("Disable <account> ...") is the leaking side, not the leaked one.
+    const picksValue = picksAValue(ti);
     const keyed = new Set(ti.key.ids ?? []);
     const decoyPhrases = ti.options.filter((o) => !keyed.has(o.id) && o.text.length >= 18).map((o) => o.text.toLowerCase());
     for (const tj of tasks) {
       if (tj === ti) continue;
       const stem = [tj.prompt, tj.answerHint ?? ''].join('\n');
-      const opts = [...tj.options.map((o) => o.text), ...(tj.rows ?? []).map((r) => r.label)].join('\n');
+      // A later value-pick task (another list of hosts, addresses ...) is a list of candidates, not a hint.
+      const listing = picksAValue(tj) || listsValues(tj);
+      const opts = [...tj.options.map((o) => o.text), ...(tj.rows ?? []).map((r) => r.label)].filter((x) => !quotes(x)).join('\n');
       const stemDecoy = decoys.some((f) => has(f, stem));
       const anyDecoy = stemDecoy || decoys.some((f) => has(f, opts));
       for (const f of dist) {
-        if (has(f, stem) && !stemDecoy) p.push(`leak: task ${tj.id} prompt names "${f.value}", the answer to task ${ti.id}`);
-        else if (decoys.length && f.kind !== 'time' && f.kind !== 'port' && has(f, opts) && !anyDecoy) p.push(`leak: task ${tj.id} options name "${f.value}" (the answer to task ${ti.id}) and none of ${ti.id}'s distractors`);
+        if (has(f, stem) && !stemDecoy) p.push({ answer: ti, by: tj, message: `leak: task ${tj.id} prompt names "${f.value}", the answer to task ${ti.id}` });
+        else if (picksValue && !listing && decoys.length && f.kind !== 'time' && f.kind !== 'port' && has(f, opts) && !anyDecoy) p.push({ answer: ti, by: tj, message: `leak: task ${tj.id} options name "${f.value}" (the answer to task ${ti.id}) and none of ${ti.id}'s distractors` });
       }
       const low = stem.toLowerCase();
-      for (const ph of phrases) if (low.includes(ph) && !decoyPhrases.some((d) => low.includes(d))) p.push(`leak: task ${tj.id} prompt quotes the answer to task ${ti.id} ("${ph.slice(0, 50)}")`);
+      for (const ph of phrases) if (low.includes(ph) && !decoyPhrases.some((d) => low.includes(d))) p.push({ answer: ti, by: tj, message: `leak: task ${tj.id} prompt quotes the answer to task ${ti.id} ("${ph.slice(0, 50)}")` });
     }
   }
-  return [...new Set(p)];
+  return p;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -233,7 +256,8 @@ export interface Structure {
 }
 
 export function structureOf(pbq: GeneratedPbq): Structure {
-  const logs = pbq.artifacts.filter((a) => a.kind === 'log' || a.kind === 'table');
+  // Evidence logs and tables; a reference exhibit (role set) is context, not something to filter.
+  const logs = pbq.artifacts.filter((a) => (a.kind === 'log' || a.kind === 'table') && a.role !== 'reference');
   const cited = new Set(pbq.tasks.flatMap((t) => t.evidenceRefs.flatMap((e) => e.lines.map((l) => `${e.artifactId}:${l}`))));
   const logIds = new Set(logs.map((a) => a.id));
   const citedLog = [...cited].filter((k) => logIds.has(k.split(':')[0])).length;
@@ -253,4 +277,30 @@ export function structureOf(pbq: GeneratedPbq): Structure {
     options: choice.length ? choice.reduce((s, t) => s + t.options.length, 0) / choice.length : 0,
     tasks: pbq.tasks.length,
   };
+}
+
+/**
+ * Review-3 structure rules for one single-template PBQ (DIFFICULTY[level].targets). Enforced by the guard for templates
+ * that set `review3`; the report lists them for every template. The blind-guess limit is a per-template average, so the
+ * tests check it over seeds rather than here.
+ */
+export function structureProblems(pbq: GeneratedPbq, level: Level): string[] {
+  const k = DIFFICULTY[level].targets;
+  const s = structureOf(pbq);
+  const p: string[] = [];
+  const refs = pbq.artifacts.filter((a) => a.role === 'reference');
+  if (s.exhibits < k.minExhibits) p.push(`structure: ${s.exhibits} exhibits (need ${k.minExhibits})`);
+  if (!refs.length) p.push('structure: no reference exhibit (role "reference")');
+  const refIds = new Set(refs.map((a) => a.id));
+  const spans = (t: Task) => new Set(t.evidenceRefs.filter((e) => e.lines.length).map((e) => e.artifactId));
+  const correlation = pbq.tasks.filter((t) => spans(t).size >= 2).length;
+  const reference = pbq.tasks.filter((t) => [...spans(t)].some((id) => refIds.has(id))).length;
+  if (correlation < k.minCorrelation) p.push(`structure: ${correlation} tasks need two exhibits (need ${k.minCorrelation})`);
+  if (reference < k.minReference) p.push(`structure: ${reference} tasks cite the reference exhibit (need ${k.minReference})`);
+  if (s.maxLines && (s.maxLines < k.logLines[0] || s.maxLines > k.logLines[1])) p.push(`structure: longest log has ${s.maxLines} data lines (want ${k.logLines.join('-')})`);
+  if (k.maxSignal !== undefined && s.signal > k.maxSignal) p.push(`structure: ${Math.round(s.signal * 100)}% of log lines are cited evidence (max ${Math.round(k.maxSignal * 100)}%)`);
+  for (const t of pbq.tasks) if (t.type === 'single' && t.options.length < k.minSingleOptions) p.push(`structure: task ${t.id} has ${t.options.length} options (need ${k.minSingleOptions})`);
+  const plausible = pbq.tasks.filter((t) => (t.plausible?.length ?? 0) > 0).length;
+  if (plausible < k.minPlausible) p.push(`structure: ${plausible} tasks with a near-miss distractor (need ${k.minPlausible})`);
+  return p;
 }

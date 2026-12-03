@@ -153,7 +153,8 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // Clickjacking is left out: OWASP 2021 maps CWE-1021 to Insecure Design, but A05's text also names missing security
   // headers, so two categories are defensible. For the cookie finding, Cryptographic Failures (cleartext transmission)
   // is arguable, so it is not offered as a distractor.
-  const askable = real.filter((x) => x.kind !== 'frame');
+  // Not the finding the prioritization task keys as first: naming it here would answer that task.
+  const askable = real.filter((x) => x.kind !== 'frame' && x !== first);
   const ask = askable[fa.ask % askable.length];
   const cat = F[ask.kind as Find].owasp;
   const others = o.sample(OWASP.filter((x) => x !== cat && !(ask.kind === 'cookie' && x === 'Cryptographic Failures')), 3);
@@ -246,7 +247,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const remediation: PbqTemplate<Facts> = {
-  id: 'web-remed', version: 5, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
+  id: 'web-remed', version: 6, topic: 'webapp', domain: 'Vulnerability Management', name: 'Web findings: fixes, false positives and interim controls',
   concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'],
   variants: ['vendor-sqli', 'vendor-xss', 'vendor-idor', 'vendor-csrf', 'vendor-cookie', 'vendor-ssrf', 'vendor-traversal', 'vendor-frame'], provides: [], accepts: [],
   drawFacts, build, solve,

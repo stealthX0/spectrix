@@ -13,6 +13,7 @@ import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverVie
 import { ev, multi, rowsTask, single } from '../helpers';
 
 type Tech = 'typo' | 'combo' | 'subdomain' | 'puny' | 'redirect' | 'short';
+const APPROVED_TEXT = 'Approved destination: no technique';
 const TECH_TEXT: Record<Tech, string> = { typo: 'Typosquatting', combo: 'Combosquatting (brand plus a word)', subdomain: 'Brand used as a subdomain of another domain', puny: 'Punycode look-alike', redirect: 'Open redirect on a trusted site', short: 'URL shortener hiding the target' };
 type Decoy = 'sso' | 'tracker' | 'cdn';
 
@@ -63,9 +64,13 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const techLower = (k: Tech) => (/^[A-Z]{2}/.test(TECH_TEXT[k]) ? TECH_TEXT[k] : TECH_TEXT[k].charAt(0).toLowerCase() + TECH_TEXT[k].slice(1));
   const defang = (u: string) => u.replace(/^https/, 'hxxps').replace(/\.(test|example|invalid|com|net|org)\b/g, '[.]$1');
   const sub = links.find((l) => l.kind === 'subdomain')!;
-  // The reporting tool defanged some links (alternate rows). The subdomain link, whose registered domain a task asks
-  // for, is left live so its host reads the same everywhere.
-  const shownHref = (l: Link, i: number) => (level === 3 && i % 2 === 1 && l !== sub ? defang(l.href) : l.href);
+  // The registered-domain task asks about every multi-label host: the brand-as-subdomain link and the approved links with
+  // a subdomain, so the links it names do not mark any of them as malicious.
+  const labels = (l: Link) => (/^https?:\/\/([^/?]+)/.exec(l.href)?.[1] ?? '').split('.').length;
+  const regLinks = [sub, ...links.filter((l) => (l.kind === 'sso' || l.kind === 'tracker' || l.kind === 'plain') && labels(l) >= 3)];
+  // The reporting tool defanged some links (alternate rows). The links whose registered domain a task asks for are left
+  // live so their hosts read the same everywhere.
+  const shownHref = (l: Link, i: number) => (level === 3 && i % 2 === 1 && !regLinks.includes(l) ? defang(l.href) : l.href);
   const A = { id: 'A', kind: 'table' as const, title: level === 3 ? 'Links from reported messages (some already defanged by the reporting tool)' : 'Links from reported messages', source: 'Phishing report mailbox', ordered: false,
     lines: table(['Link', 'Display text', 'Target URL'], links.map((l, i) => [l.id, l.text, shownHref(l, i)])) };
   const B = { id: 'B', kind: 'table' as const, title: 'Approved domains', source: 'Mail and web security allow list', ordered: false, lines: table(['Domain', 'Owner / use'], [
@@ -88,26 +93,29 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     hints: ['Find the last two labels of each host name.', 'For redirects, look at the url= parameter.'],
     evidence: [ev('A', aL((l) => bad.includes(l)))], plausible: good.filter((l) => l.kind === 'cdn' || l.kind === 'sso').map((l) => `m-${l.id}`).slice(0, 1) }, o));
 
-  tasks.push(rowsTask('dropdown', { ...tag, id: 'technique', exhibitRefs: ['A'], concept: 'url-analysis', prompt: 'Name the technique each malicious link uses.', choices: (Object.keys(TECH_TEXT) as Tech[]).map((t) => ({ id: `t-${t}`, text: TECH_TEXT[t] })),
-    rows: bad.map((l) => ({ id: `r-${l.id}`, label: l.id, correct: `t-${l.kind}`, why: `${l.id} (${l.reg}): ${techLower(l.kind as Tech)}.` })),
+  tasks.push(rowsTask('dropdown', { ...tag, id: 'technique', exhibitRefs: ['A'], concept: 'url-analysis', prompt: 'For each link, name the technique it uses, or mark it as going to an approved destination.', choices: [...(Object.keys(TECH_TEXT) as Tech[]).map((t) => ({ id: `t-${t}`, text: TECH_TEXT[t] })), { id: 't-none', text: APPROVED_TEXT }],
+    // Every link is a row (not only the malicious ones), so the rows do not reveal which links are malicious.
+    rows: links.map((l) => ({ id: `r-${l.id}`, label: l.id, correct: bad.includes(l) ? `t-${l.kind}` : 't-none', why: bad.includes(l) ? `${l.id} (${l.reg}): ${techLower(l.kind as Tech)}.` : `${l.id} goes to ${l.reg}, which Exhibit B approves, so no technique applies.` })),
     reason: 'Typosquats swap characters, combosquats add words, subdomain tricks put the brand on the left of someone else’s domain, punycode uses look-alike Unicode, redirects borrow a trusted site, and shorteners hide the target.',
     takeaway: 'Name the trick to explain it to users and to block it.',
     hints: ['Compare each host with the real company domain character by character.', 'Look for xn--, url= and very short paths.'],
-    evidence: [ev('A', aL((l) => bad.includes(l)))], plausible: ['t-typo'] }, o));
+    evidence: [ev('A', aL(() => true))], plausible: ['t-typo'] }, o));
 
-  const subHost = sub.href.replace('https://', '').split('/')[0];
-  const otherReg = links.find((l) => l !== sub && l.reg !== fa.domain && l.reg !== fa.ext[0])!.reg;
-  tasks.push(single({ ...tag, id: 'registered', exhibitRefs: ['A'], concept: 'url-analysis', prompt: `Which registered domain actually controls ${sub.id}?`,
-    options: [
-      { id: 'g-reg', text: fa.ext[0], why: `Correct: the host ends in ${fa.ext[0]}; everything to its left, including ${fa.domain}, is just a subdomain its owner chose.` },
-      { id: 'g-org', text: fa.domain, why: `${fa.domain} appears at the start of the host, but only as a label under someone else’s domain.` },
-      { id: 'g-other', text: otherReg, why: `${otherReg} is the registered domain of a different link in Exhibit A, not of ${sub.id}.` },
-      { id: 'g-host', text: subHost, why: `${subHost} is the full host name; its owner can create any number of names like it under the registered domain ${fa.ext[0]}.` },
-    ], correct: 'g-reg',
-    reason: `Domain names are read right to left. In ${subHost}, the registered domain is ${fa.ext[0]}; the brand on the left is decoration.`,
+  const hostOfLink = (l: Link) => l.href.replace('https://', '').split('/')[0];
+  const subHost = hostOfLink(sub);
+  // One row per link with a subdomain: the brand-as-subdomain link and every approved multi-label link, so the rows do
+  // not single out the malicious one.
+  const regRows = regLinks;
+  const regChoices = [...new Set([...regRows.map((l) => l.reg), subHost, fa.domain, ...links.map((l) => l.reg)])].slice(0, Math.max(5, regRows.length + 2));
+  tasks.push(rowsTask('dropdown', { ...tag, id: 'registered', exhibitRefs: ['A'], concept: 'url-analysis', prompt: 'Which registered domain actually controls each of these links?',
+    choices: regChoices.map((d, i) => ({ id: `g-${i}`, text: d })),
+    rows: regRows.map((l) => ({ id: `gr-${l.id}`, label: l.id, correct: `g-${regChoices.indexOf(l.reg)}`, why: l === sub
+      ? `${l.id}: the host ${subHost} ends in ${l.reg}; everything to its left, including ${fa.domain}, is just a subdomain its owner chose.`
+      : `${l.id}: the host ${hostOfLink(l)} ends in ${l.reg}; the label to its left is a subdomain under that registered domain.` })),
+    reason: `Domain names are read right to left: the registered domain is the part someone registered, the last two labels here. In ${subHost} that is ${sub.reg}; the brand on the left is decoration.`,
     takeaway: 'Read host names right to left.',
-    hints: ['Which part of the host would someone have to register?', 'Ignore everything left of the last two labels.'],
-    evidence: [ev('A', aL((l) => l === sub))], plausible: ['g-org'] }, o));
+    hints: ['Which part of each host would someone have to register?', 'Ignore everything left of the last two labels.'],
+    evidence: [ev('A', aL((l) => regRows.includes(l)))], plausible: [`g-${regChoices.indexOf(subHost)}`] }, o));
 
   // The plain company link shows its own URL as text, so spotting "a URL in the text" is not enough: compare it.
   const misOpts = [mis, plainLink, ...links.filter((l) => l !== mis && l !== plainLink).slice(0, 2)];
@@ -201,9 +209,9 @@ function solve(seg: SolverView): SolverResult {
   };
   const ma = t('malicious'); if (ma) keys.malicious = { ids: ma.options.filter((op) => bad.some((l) => l.id === op.text)).map((op) => op.id) };
   const te = t('technique');
-  if (te) keys.technique = { rows: Object.fromEntries((te.rows ?? []).map((row) => [row.id, choiceByLabel(te, TECH_TEXT[kindOf(links.find((l) => l.id === row.label)!.href)]) ?? '?'])) };
+  if (te) keys.technique = { rows: Object.fromEntries((te.rows ?? []).map((row) => { const l = links.find((x) => x.id === row.label)!; return [row.id, choiceByLabel(te, ok(l.reg) ? APPROVED_TEXT : TECH_TEXT[kindOf(l.href)]) ?? '?']; })) };
   const rg = t('registered');
-  if (rg) { const id = /controls (L-\d+)/.exec(rg.prompt)![1]; keys.registered = { ids: rg.options.filter((op) => op.text === links.find((l) => l.id === id)!.reg).map((op) => op.id) }; }
+  if (rg) keys.registered = { rows: Object.fromEntries((rg.rows ?? []).map((row) => [row.id, rg.options.find((op) => op.text === links.find((l) => l.id === row.label)!.reg)?.id ?? '?'])) };
   const mi = t('mismatch');
   if (mi) keys.mismatch = { ids: mi.options.filter((op) => { const l = links.find((x) => x.id === op.text)!; return /^https?:\/\//.test(l.text) && registered(l.text) !== l.reg; }).map((op) => op.id) };
   const be = t('benign');
@@ -217,7 +225,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const urls: PbqTemplate<Facts> = {
-  id: 'phish-url', version: 7, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
+  id: 'phish-url', version: 8, topic: 'phishing', domain: 'Incident Response and Management', name: 'Look-alike links and URL analysis',
   concepts: ['url-analysis', 'false-positive-triage'],
   variants: ['tech-subdomain-<one or two of typo, combo, puny, redirect, short>'], provides: [], accepts: [],
   drawFacts, build, solve,

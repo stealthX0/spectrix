@@ -34,11 +34,13 @@ guard for some seed; reproduce with the recorded code (`selfCheck([template], se
 | `npx tsx scripts/pbq-mutation-report.ts` | Mutation catch rate (corrupted keys, IPs, timestamps, status codes, rule ids, names, lines); writes `docs/pbq-audit-mutation.md`. |
 | `npx tsx scripts/pbq-reports.ts` | Difficulty proxies per template and level (`docs/pbq-difficulty-report.md`) and content mix (`docs/pbq-content-mix.md`). |
 | `npm run pbq:golden` | Regenerates `tests/golden/*.json` (only after an intended change and a version bump). |
+| `npm run pbq:difficulty` | Review-3 difficulty report: cross-task leaks, blind test-taking tricks, structure and each template's gaps against the review-3 targets. `-- --seeds N --out path --label text`; the living copy is `docs/pbq-difficulty-current.md` (see `docs/pbq-difficulty-review.md`). |
 
 The runtime guard (`shared/pbq/guard.ts`) runs exactly the checks the tests run on each PBQ: schema validation
 (`validate.ts`), the shared audit checks (`audit/`: time order, cross-exhibit consistency, evidence support, giveaway
-distractors, data realism) and the template's independent solver on the redacted view (`solverView.ts`), for every task
-the template built.
+distractors, data realism), cross-task leaks (`audit/difficulty.ts`: among every task the template built, and among
+the shown tasks of a Mixed chain), the review-3 structure targets for templates that set `review3`, and the template's
+independent solver on the redacted view (`solverView.ts`), for every task the template built.
 
 ## Golden snapshots
 
@@ -52,6 +54,21 @@ compares a SHA-256 of the whole generated PBQ with `tests/golden/<id>.json`.
   `npm run pbq:golden -- --template <id>` and commit the new snapshot with the change. The snapshot's readable excerpt
   (title, task ids, first exhibit line) shows reviewers what moved.
 - A shared change (engine, pool, helpers) that alters several templates needs a version bump for each of them.
+
+## Review-3 targets (difficulty)
+
+`DIFFICULTY[level].targets` (`shared/pbq/difficulty.ts`) sets what a PBQ must look like once its template is brought
+up to review 3: at least three exhibits including a reference exhibit (`referenceExhibit()` in `templates/helpers.ts`,
+`role: 'reference'`: asset inventory, approved administrative tools, change calendar, allow-list), tasks that need two
+exhibits and tasks that need the reference exhibit, exam-sized logs (data lines L1 15-25, L2 30-50, L3 45-75) where
+cited evidence is a minority, more options on single-answer tasks and more near-miss distractors. Numbers and reasons:
+`docs/pbq-difficulty-review.md`.
+
+To retrofit a template: meet the targets, then set `review3: true` on it. From then on the guard enforces
+`structureProblems` on every PBQ it generates, and `tests/pbq-review3.test.ts` also checks, over seeds, that its best
+blind trick stays under `maxBlind` and that every task citing the reference exhibit really needs it (the solver run
+again without the reference rows must fail or change its answer: `audit/ablation.ts`). `npm run pbq:difficulty` lists
+each template's remaining gaps.
 
 ## Template review checklist
 
@@ -92,6 +109,10 @@ Every new template, and every change to an existing one, must pass all of these 
 **Exam style**
 - [ ] Concise scenario; tasks ask for the best / first / most likely answer; distractors test real distinctions.
 - [ ] No giveaways in names (neutral hosts, users, files), prompt echoes or option specificity.
+- [ ] No task reveals another task's answer (`crossTaskLeakProblems`, enforced by the guard): a later prompt or option
+      refers to an earlier finding by role ("the beaconing host", "the compromised account"), never by its value, unless
+      it lists that value among the same distractors. Exhibits do not name the answer either (a custody log or a title
+      that names Patient Zero gives it away).
 - [ ] Includes "benign / no action needed" outcomes where they fit (the content-mix report tracks the share).
 - [ ] L2 is not trivially easy (difficulty report flags) and needs no knowledge the exhibits and objectives do not imply.
 

@@ -185,9 +185,11 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
 
   // 4. replacements
   const repChoices = REP_CHOICES;
+  // Service and port only: the host address would answer the insecure-services task.
+  const repLabel = (x: { h: H; p: Port }) => `${x.p.port === 445 ? 'SMBv1' : x.p.service} on ${x.p.port}/${x.p.proto}`;
   const repRows = insecure.filter((x, i, arr) => arr.findIndex((y) => y.p.port === x.p.port) === i).slice(0, 4);
   if (repRows.length >= 2) tasks.push(rowsTask('dropdown', { ...tag, id: 'replace', exhibitRefs: refs, concept: 'insecure-protocols', prompt: 'Choose the secure replacement for each insecure service.', choices: repChoices,
-    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: svcLabel(x), correct: repId(x.p.port), why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${REPLACEMENT[x.p.port]}: ${x.p.port === 445 ? 'SMBv1 is deprecated and lacks the protections of SMB 2 and 3 (SMB 3 adds encryption)' : portInfo(x.p.port)?.insecure}.` })),
+    rows: repRows.map((x, i) => ({ id: `rr-${i}`, label: repLabel(x), correct: repId(x.p.port), why: `${x.p.port === 445 ? 'SMBv1' : x.p.service} → ${REPLACEMENT[x.p.port]}: ${x.p.port === 445 ? 'SMBv1 is deprecated and lacks the protections of SMB 2 and 3 (SMB 3 adds encryption)' : portInfo(x.p.port)?.insecure}.` })),
     reason: 'Each clear-text protocol has an encrypted, authenticated successor: SSH for Telnet, SFTP/FTPS for FTP and TFTP, SNMPv3 with authentication and privacy, and SMBv3 instead of SMBv1.',
     takeaway: 'Replace, do not just filter, clear-text management protocols.',
     hints: ['Think about which protocol encrypts the same job.', 'SNMP has a version with authentication and privacy.'],
@@ -196,7 +198,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 5. filtered port meaning
   const filtHost = fa.hosts.slice(0, -1).find((h) => h.ports.some((p) => p.state === 'filtered'))!;
   const fport = filtHost.ports.find((p) => p.state === 'filtered')!.port;
-  tasks.push(single({ ...tag, id: 'filtered', exhibitRefs: refs, concept: 'nmap-reading', prompt: `What does "filtered" for ${fport}/tcp on ${filtHost.ip} tell the analyst?`,
+  tasks.push(single({ ...tag, id: 'filtered', exhibitRefs: refs, concept: 'nmap-reading', prompt: `What does "filtered" for ${fport}/tcp in the scan tell the analyst?`,
     options: [
       { id: 'f-fw', text: 'A filter dropped the probes, so the state is unknown', why: 'Correct: filtered means Nmap could not tell whether the port is open because packets were dropped.' },
       { id: 'f-auth', text: 'The service is running but requires authentication first', why: 'Authentication happens after a connection; Nmap would report the port as open.' },
@@ -211,7 +213,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 6. credentialed vs banner
   // The host with a Linux distribution banner (web or mail), else the SQL Server: both show a version string.
   const wh = fa.hosts[fa.oldBannerIdx] ?? db;
-  tasks.push(single({ ...tag, id: 'cred', exhibitRefs: refs, concept: 'vuln-false-positive', domain: 'Vulnerability Management', prompt: `The server team says ${wh.ip} is fully patched, although the version strings in the scan look old. What is the best way to confirm?`,
+  tasks.push(single({ ...tag, id: 'cred', exhibitRefs: refs, concept: 'vuln-false-positive', domain: 'Vulnerability Management', prompt: 'The server team says every server in the scan is fully patched, although some version strings look old. What is the best way to confirm?',
     options: [
       { id: 'c-cred', text: 'Run a credentialed scan of the installed packages', why: 'Correct: a credentialed scan checks the software actually installed, so fixes that did not change the banner are recognized.' },
       { id: 'c-fast', text: 'Repeat the same scan faster with -T5 to reduce noise', why: 'Timing changes speed, not what the banner says; the result would be the same.' },
@@ -268,8 +270,8 @@ function solve(seg: SolverView): SolverResult {
   const rp = t('replace');
   if (rp) keys.replace = { rows: Object.fromEntries((rp.rows ?? []).map((row) => { const port = Number(/ (\d+)\//.exec(row.label)![1]); return [row.id, choiceByLabel(rp, REPLACEMENT[port]) ?? '?']; })) };
   const ft = t('filtered')!;
-  const fm = /"filtered" for (\d+)\/tcp on (\S+) /.exec(ft.prompt)!;
-  if (!hosts.find((h) => h.ip === fm[2])?.ports.some((p) => p.port === Number(fm[1]) && p.state === 'filtered')) problems.push('filtered: port is not filtered in the scan');
+  const fm = /"filtered" for (\d+)\/tcp in the scan/.exec(ft.prompt)!;
+  if (!hosts.some((h) => h.ports.some((p) => p.port === Number(fm[1]) && p.state === 'filtered'))) problems.push('filtered: port is not filtered in the scan');
   // Nmap's state definitions: filtered = no response or an ICMP unreachable, so open or closed cannot be told.
   one('filtered', (x) => /^a filter dropped the probes/i.test(x));
   // Only an authenticated check reads what is installed rather than what the service announces.
@@ -278,7 +280,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const nmapBaseline: PbqTemplate<Facts> = {
-  id: 'recon-nmap', version: 6, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
+  id: 'recon-nmap', version: 7, topic: 'recon', domain: 'Security Operations', name: 'Nmap scan versus approved baseline',
   concepts: ['nmap-reading', 'insecure-protocols', 'rogue-service', 'vuln-false-positive'],
   variants: ['with-mail', 'no-mail', 'mixed-output'], provides: ['host-inventory'], accepts: [],
   drawFacts, build, solve,

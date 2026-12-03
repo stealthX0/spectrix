@@ -105,7 +105,7 @@ describe('structure', () => {
     assert.equal(s.hasReference, true);
     assert.equal(s.referenceLast, true);
     assert.equal(s.maxLines, 10);
-    // 3 cited lines (A:2, A:3, C:2) over 10 + 4 + 2 log/table data lines (C's first row is its header).
-    assert.ok(Math.abs(s.signal - 3 / 16) < 1e-9, String(s.signal));
+    // Signal counts evidence exhibits only (the reference exhibit is context): 2 cited lines (A:2, A:3) over 10 + 4.
+    assert.ok(Math.abs(s.signal - 2 / 14) < 1e-9, String(s.signal));
   });
 });

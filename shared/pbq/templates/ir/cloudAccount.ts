@@ -121,12 +121,12 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const home = S.find((x) => x.kind === 'victim-home')!;
   const lab = (x: S) => `${iso(x.t).slice(11, 19)} from ${x.ip}`;
   const decoyRow = S.find((x) => ['vpn', 'proxy', 'travel'].includes(x.kind))!;
-  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A'], concept: 'impossible-travel', prompt: `Which sign-in for ${victim} is the attacker’s first successful access?`,
+  tasks.push(single({ ...tag, id: 'first', exhibitRefs: ['A'], concept: 'impossible-travel', prompt: 'Which sign-in is the attacker’s first successful access to the compromised account?',
     options: [
       { id: 'f-attack', text: lab(attack), why: 'Correct: the first success from the remote address, right after the run of MFA denials.' },
       { id: 'f-deny', text: lab(deny0), why: 'This attempt was denied at MFA, so it did not give access.' },
       { id: 'f-home', text: lab(home), why: `This is ${victim}’s own sign-in from the ${fa.home[v]} office.` },
-      { id: 'f-decoy', text: lab(decoyRow), why: `This sign-in belongs to ${decoyRow.user}, not ${victim}.` },
+      { id: 'f-decoy', text: lab(decoyRow), why: `This sign-in belongs to ${decoyRow.user}, not to the compromised account (${victim}).` },
     ], correct: 'f-attack',
     reason: 'The attacker tried repeatedly until the user approved a push. Scoping starts at the first successful sign-in from the attacker’s address, which is when access began.',
     takeaway: 'Scope from the first successful unauthorized sign-in.',
@@ -161,7 +161,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     evidence: [ev('A', aL((x) => ['vpn', 'proxy', 'travel', 'd-sync'].includes(x.kind)))], plausible: ['b-victim'] }, o));
 
   const steps = lifecycleOrder(['memory', 'disable-account', 'remove-persist', 'restore', 'lessons']);
-  const st: Record<string, string> = { memory: `Export ${victim}’s sign-in and audit logs`, 'disable-account': 'Revoke all sessions, reset the password and block sign-in', 'remove-persist': 'Remove everything the attacker added to the account', restore: 'Re-enable the account with new MFA and watch it', lessons: 'Review push-MFA approvals and update the policy' };
+  const st: Record<string, string> = { memory: 'Export the compromised account’s sign-in and audit logs', 'disable-account': 'Revoke all sessions, reset the password and block sign-in', 'remove-persist': 'Remove everything the attacker added to the account', restore: 'Re-enable the account with new MFA and watch it', lessons: 'Review push-MFA approvals and update the policy' };
   tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], concept: 'ir-lifecycle', prompt: 'The attacker still holds a valid session, and revoking it changes nothing in the sign-in or audit logs. Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
     items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ 'disable-account': 'contain: cut the attacker’s sessions now (IR-4)', memory: 'preserve the logs before remediation adds noise or they age out', 'remove-persist': 'eradicate the persistence (IR-2)', restore: 'recover the account once it is clean', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
     correctOrder: steps.map((s) => `o-${s}`),
@@ -236,7 +236,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const cloudAccount: PbqTemplate<Facts> = {
-  id: 'ir-cloud', version: 8, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
+  id: 'ir-cloud', version: 9, topic: 'ir', domain: 'Incident Response and Management', name: 'Cloud account takeover and impossible travel',
   concepts: ['impossible-travel', 'false-positive-triage', 'containment-vs-eradication', 'ir-lifecycle'],
   variants: ['far-sydney', 'far-saopaulo', 'far-lagos', 'far-mumbai'], provides: [], accepts: [],
   drawFacts, build, solve,

@@ -1,11 +1,11 @@
 {
  "id": "fw-rules",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "9e769bb4f43dda8f8bda1a466fc9418bf03db8079a694308ce255c12c14868ba",
+   "sha256": "f79884b073032ccd953ca712172ecc4024fd4909e08674b1e6a5669d3468c6f5",
    "title": "App tier lost database access",
    "tasks": [
     "culprit:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "a14f102934106ac59950f77a2a965308d5f00e418856ab0322589bf3e83f18e7",
+   "sha256": "ffeb38937d58fec404153ee4558945dac8751f22af0502152005f0de4e01df4c",
    "title": "App tier lost database access",
    "tasks": [
     "culprit:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f5fbf8fd34c1b344451793c6a8116214631dc23e34c4fb9998f8b752ab749dc5",
+   "sha256": "f0664c89e9d89cbdc0b77ef00a99181870f7487372d1bf39306c362024118da5",
    "title": "App tier lost database access",
    "tasks": [
     "culprit:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "06048c9fa6488e3bac1af2edbbd8e19b1df55d517a0a17c9c1760d54b39720cf",
+   "sha256": "61a9d276127ce59aecd2e2015fa58273218e485d08be4e154291bb9ab73d932b",
    "title": "Change window broke the app",
    "tasks": [
     "culprit:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "837ee25198ba7c17cb66eef104a40fd0a83d1329e5194a09ebaf175a80b0046a",
+   "sha256": "e86cc2dcf51228e8e2622faadda03ec3dca460de4a932dc7ce494ccb9be03bd4",
    "title": "Change window broke the app",
    "tasks": [
     "culprit:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "83f2930032518a29ad9bf746079b5c047825c09d1c0850e9904a417a8e0a1eb9",
+   "sha256": "818ec0fe4ac18c0e436d304c022e36747b6a67738846739c348745d520d2ca80",
    "title": "Change window broke the app",
    "tasks": [
     "culprit:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "22c3b7096d81846d4e4c781fd4379dff62081a08a957cb591ea731e6e520ae17",
+   "sha256": "6ab62ca94770531440f8893f7d6acd1dc740f85038b0f314a0c59915fa261b05",
    "title": "Over-permissive vendor rule",
    "tasks": [
     "culprit:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "bd4caf646d1a92b0044f9502e42788e4cf0fdb44cd95cafc1b92cfa7d289860d",
+   "sha256": "a7c45750ca2e0809b27faacd8bc79e4463f4e5547622b8a2f66560024acb0ea9",
    "title": "Over-permissive vendor rule",
    "tasks": [
     "culprit:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "28429bb88b48658601635f97cdf1a4bb3fd3b76f9c78c41e0759fea0aee0e18e",
+   "sha256": "03876d717b84274fc27b053d635206af538af421b6feef9a9e2e972296210f54",
    "title": "Over-permissive vendor rule",
    "tasks": [
     "culprit:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "331281dc48e49833979b09e1b91242f31b025a2fb5af5e23600d9dc765850cf2",
+   "sha256": "b0edb656770cb5fb944281ba316b8a8a39510c39846762cdadc0958875acb3a2",
    "title": "Temporary rule left in place",
    "tasks": [
     "culprit:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "088f9edb5a4f9cf6568ffcebe4cde40392a54ddb951dfc6d2e35ec7a02f47a82",
+   "sha256": "037911a4782837fe0ddad68d62c269386797b5018bcb308abae57f82f026b2bf",
    "title": "Temporary rule left in place",
    "tasks": [
     "culprit:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "d108b5f426955991652c1677fde0a7f3d0dd7963085a6f0ac48a9bc57772f225",
+   "sha256": "2bb43f07449339dea09eea93f1a77a2061ccb0fbc3c80cd6b751961715987320",
    "title": "Temporary rule left in place",
    "tasks": [
     "culprit:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "df6eeadc149654461371249b6637a9871731b0c11d17bf868e035454aad12892",
+   "sha256": "f464233ad2616dcc8b3e9710c3c2941a4b5ee5f3bf1220c3a257dfb3ece9f59a",
    "title": "Unexpected inbound RDP",
    "tasks": [
     "culprit:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "351f50f87605599c71cb9289849e93b0777c09e5cbfe445aa9dfb61f11875fc6",
+   "sha256": "e1db604ac746c710ce8d9cd9765827abbcdfcda119acad8040a1d87522ecd899",
    "title": "Unexpected inbound RDP",
    "tasks": [
     "culprit:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "7f32c31628df0c2539b28539deb803328e1f3edfc30cfd9c428fa9fae79a43bd",
+   "sha256": "dc319811da87129e1f77ebecda4f1c4214654d906f682db86eaedc4195a482ad",
    "title": "Unexpected inbound RDP",
    "tasks": [
     "culprit:single",

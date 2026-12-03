@@ -120,7 +120,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     rows: [
       { id: 'dm-a', label: `The group tracked as ${fa.actor}`, correct: 'dm-adversary', why: 'The threat actor behind the intrusion is the adversary vertex.' },
       { id: 'dm-c', label: 'The macro document and the PowerShell loader', correct: 'dm-capability', why: 'Tools and malware used by the adversary are capabilities.' },
-      { id: 'dm-i', label: `The domain ${fa.c2}`, correct: 'dm-infrastructure', why: 'Domains and IPs used to deliver or control are infrastructure.' },
+      { id: 'dm-i', label: 'The domain the workstation beacons to', correct: 'dm-infrastructure', why: 'Domains and IPs used to deliver or control are infrastructure.' },
       { id: 'dm-v', label: `${fa.org} finance workstations`, correct: 'dm-victim', why: 'The targeted organization and its assets are the victim vertex.' },
     ],
     reason: 'Every intrusion event links an adversary, using a capability, over infrastructure, against a victim. Pivoting between vertices (for example from the C2 domain to other victims) finds related activity.',
@@ -208,7 +208,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 6, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
+  id: 'intel-attack', version: 7, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority'],
   variants: ['exfil', 'ransom'], provides: [], accepts: ['compromised-host'],
   drawFacts, build, solve,
