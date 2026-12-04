@@ -101,7 +101,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const win: [number, number] = kind === 'window' ? (() => { const e = fl(aS - f.int(10, 40)); return [e - f.int(4, 8) * 15, e] as [number, number]; })() : [fl(aS - f.int(20, 70)), ce(aE + f.int(20, 80))];
   const svc = f.pick(['svc_otinv', 'svc_otscan', 'svc_assetinv']);
   const scanners: Scanner[] = [
-    { entry: 'OT asset inventory', host: kind === 'plain' ? f.pick([...elsewhere.slice(0, 2), hosts[2].name]) : hosts[0].name, user: svc, proc: 'OTInventory.exe', win },
+    { entry: 'OT asset inventory', host: kind === 'plain' ? f.pick([elsewhere[0], hosts[2].name]) : hosts[0].name, user: svc, proc: 'OTInventory.exe', win },
     { entry: 'Vulnerability scanner', host: elsewhere[2], user: 'svc_scan', proc: 'ScanAgent.exe', win: [f.pick([60, 120, 1260]), 0] },
   ];
   scanners[1].win = [scanners[1].win[0], scanners[1].win[0] + f.pick([90, 120, 150])];
@@ -577,7 +577,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const otScan: PbqTemplate<Facts> = {
-  id: 'recon-ot', version: 1, topic: 'recon', domain: 'Vulnerability Management', name: 'OT segment scans: approved inventory, wrong window or fragile group',
+  id: 'recon-ot', version: 2, topic: 'recon', domain: 'Vulnerability Management', name: 'OT segment scans: approved inventory, wrong window or fragile group',
   concepts: ['ot-scanning', 'active-passive', 'log-correlation', 'false-positive-triage', 'alert-tuning', 'collection-gap', 'containment-vs-eradication'],
   variants: ['plc-plain', 'plc-window', 'plc-group', 'plc-benign', 'plc-gap', 'hmi-plain', 'hmi-window', 'hmi-group', 'hmi-benign', 'hmi-gap', 'remote-plain', 'remote-window', 'remote-group', 'remote-benign', 'remote-gap'],
   provides: [], accepts: [],

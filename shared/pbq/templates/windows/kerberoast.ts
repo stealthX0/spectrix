@@ -97,7 +97,7 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const win: [number, number] = kind === 'window' ? (() => { const e = fl(aS - f.int(10, 40)); return [e - f.int(4, 8) * 15, e] as [number, number]; })() : [fl(aS - f.int(20, 70)), ce(aE + f.int(20, 80))];
   const auditUser = f.pick(['svc_adaudit', 'svc_secaudit', 'svc_pwaudit']);
   const audits: Audit[] = [
-    { entry: 'AD security assessment', host: kind === 'plain' ? f.pick([...elsewhere.slice(0, 2), hosts[2].name]) : hosts[0].name, user: auditUser, proc: 'ADAssess.exe', win },
+    { entry: 'AD security assessment', host: kind === 'plain' ? f.pick([elsewhere[0], hosts[2].name]) : hosts[0].name, user: auditUser, proc: 'ADAssess.exe', win },
     { entry: 'Password policy audit', host: elsewhere[2], user: 'svc_pwcheck', proc: 'PwPolicy.exe', win: [f.pick([60, 120, 1260]), 0] },
   ];
   audits[1].win = [audits[1].win[0], audits[1].win[0] + f.pick([90, 120, 150])];
@@ -572,7 +572,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const kerberoast: PbqTemplate<Facts> = {
-  id: 'win-kerberoast', version: 1, topic: 'windows', domain: 'Security Operations', name: 'RC4 service ticket bursts: Kerberoasting, audit outside scope or approved audit',
+  id: 'win-kerberoast', version: 2, topic: 'windows', domain: 'Security Operations', name: 'RC4 service ticket bursts: Kerberoasting, audit outside scope or approved audit',
   concepts: ['kerberoasting', 'log-correlation', 'false-positive-triage', 'alert-tuning', 'collection-gap', 'containment-vs-eradication'],
   variants: ['burst-plain', 'burst-window', 'burst-tier', 'burst-benign', 'burst-gap', 'paced-plain', 'paced-window', 'paced-tier', 'paced-benign', 'paced-gap', 'mixed-plain', 'mixed-window', 'mixed-tier', 'mixed-benign', 'mixed-gap'],
   provides: [], accepts: [],

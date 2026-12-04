@@ -1,11 +1,11 @@
 {
  "id": "recon-ot",
- "version": 1,
+ "version": 2,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "7c43914327f02eb35d9bee7afb7e5b19c23ccf39dc6b5c6b21ec2e0215dd834b",
+   "sha256": "be230d314a207b4a65c15201386967badc2619aea8909c48494c1b01bae7b0e6",
    "title": "OT scan alert",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "c25825f4e99f29112887dbc4f03e183434faaf35a87ca125ec7ef832962e0bdb",
+   "sha256": "99e19f6a4c2f6eacf45ae5c1fd9ec7a4b8a89f1d93600110b4091f61d9563149",
    "title": "OT scan alert",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "672fba9c748d4f6f956806d3368ee7c468901f065aa694e816219eee7119ccc1",
+   "sha256": "6bcff3c814f48e35a37a27695ae0d19e22f75de3fe16e1f1a17ff431c13a9864",
    "title": "OT scan alert",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "4471fd98f494470b368d3625dcfeb926defd3f5659789b91f8620227db28a80f",
+   "sha256": "52bd15a3addf380f52cb3046781f51d7c263213c646faefc6093585dfedc6bb6",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "e3ca5a6158ab36d42b41c1ddb8910cfa35c792a4f485eb3d0f6fd46b84703d1f",
+   "sha256": "45211a90a5c6becb7c94a241eb821ed4d59d76b363f15f65804157024c54cdea",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "dd79ffe22b303b7dcfc7af475fe6b23b832e82f9810b722363df00580cecdcd2",
+   "sha256": "4d9d6b84ea936ecb8332d5e349ee9abb2f653d1b3e39f5d68fddfc7139527f1d",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "9293bf604ac2b6b1ea9156b16249af4bf4ebb59a3fe3f5a6220821c52b71ca15",
+   "sha256": "0a79b8946820c79d4032b31fba801985ae1872e2345b317c2010234914ef793d",
    "title": "OT-5 alert: assets contacted",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "14c90c4b4105c7a5c5d7f26d3c2fdb03db279ac09ce967ec674645fa714566eb",
+   "sha256": "ee318a2e0123dc57f997a5ce729f26fd66814dc13574f75515ff143794382d3f",
    "title": "OT-5 alert: assets contacted",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "5f422f342d5dfc310c039419b3bfb6cfb24f5b07d939c1b4c936976a2abaf8c1",
+   "sha256": "dad6c373554ae5873d4ad9e78589f7c495a93442a493955c87f3aa94d8b15cf2",
    "title": "OT-5 alert: assets contacted",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "6f198753520bb2a7e6b17683556b0bbc9e22459632ad8f4054a6e0252bed2f93",
+   "sha256": "6165018238a2b3db0e5bb9235c21bab191f5c7d9ab0d096485de6ad8c4d4643f",
    "title": "OT scan: approved inventory or not?",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "3fd703389a8bc0e6c2c25efbf2e4a2dcff2912be37a1bee2c23949915a88caa5",
+   "sha256": "cb58a1d0646968f2ef410c7450093d400fed05bbcfd4f00fd7814931997d4570",
    "title": "OT scan: approved inventory or not?",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "61b9626663913446f57228bf416a42d11d5b19aaee7e51ca9246cb84f4b09692",
+   "sha256": "50815198e4492b234cfb4f3b0c6d96d8f26e79f3c56c1314fec32abe65701c1b",
    "title": "OT scan: approved inventory or not?",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "3dbab5299eda75f4067d05fad5ccff940b6655bf4bef3f6990a34401c989150d",
+   "sha256": "37565d24ff64ba55bde276f228aeccb5c0df1782533751a0e5eb3ed272758b9b",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "94e736d167689eeb7911c1d2e34ba40543d8891fe973cb53d50b84094bc17337",
+   "sha256": "8fad87a2474c8df3b06b12c3d7f6596c6e8ea5f97a1e7f89ccc52a8660867822",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "6dbae7ce3dd350143759c859951ac286c8b8b9fd1e8b5448399eecccf6885b61",
+   "sha256": "9c7584e6df3cf44e9f6de11cbd9d642e4ba66f3ff17c50c93fddb583e677c3d1",
    "title": "Scan traffic on the OT segment",
    "tasks": [
     "verdict:single",

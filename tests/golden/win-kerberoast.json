@@ -1,11 +1,11 @@
 {
  "id": "win-kerberoast",
- "version": 1,
+ "version": 2,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "772740fe4258cb1db7eaaed60d0070d87470d6153aac971aad4b4d2b5aecd9f0",
+   "sha256": "576f267844540e9a2eeb8f2ac21c89269f72ad239951005d5c1b6cdda33df636",
    "title": "Kerberos ticket alert",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "6bd190f6b4d4e9df394d1fdf1d5e0898cd1821848fe63225ca8bc97a63426cfb",
+   "sha256": "ffcd2436d9e206c0721009159ce821b565f57889fa779d989a8f60b68b2130f4",
    "title": "Kerberos ticket alert",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "9b42e952be2fa8e9f40bc986c8fb7c8f9b1180c325a9b7b79700c09e4fd8cdba",
+   "sha256": "430d34177e81fe215440030d6dc4f1d6b08af459bb1cbd4e97c28e92561e64e1",
    "title": "Kerberos ticket alert",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "d118f2f006796cadd974ab4642635f6bad150b8d53873d2c58c58f2974a1e8c1",
+   "sha256": "b7a9aaff2de2ef0491194b00ab7e3401b72bbf8aa8696acb64c1ab51e99dcc56",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "56fd5972fd0c1dafbb2f39ea3a9057642f007a2fa4190403a6e0d63bcb263df6",
+   "sha256": "45b885835a7b6fc5eabd356a152b3c64fd7240dbc43dfd2524442aaedb7cb8aa",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "fcdc8fbc9900adf52c834cca219d5f3913177f76ac8361b1a4f4126b9ab2410a",
+   "sha256": "80c5a711369392dea5e258bdf0c22908c4c43d14bc46354cb8edc72c61808ff2",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "8a4b17b6bde693c0d39a86beb1ce2fb5216802ae21724d2fa8a44f523b1baf46",
+   "sha256": "465da66635f32913dfba66bdb0e454d90116e16e03e2525d20545707be43f900",
    "title": "KRB-3 alert: RC4 service tickets",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "4ceef9b4ab8804964a883e2242840b3266fe54fee50cdccbc48b03ddd8967bde",
+   "sha256": "55ab9a5581720a47735330657b1efe6b5b13ca6d880f43d3cf50ec704ee8c3ee",
    "title": "KRB-3 alert: RC4 service tickets",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "79241362276d40e759b68745505e0959a06c8d7be37d34055504ad4985dd9fce",
+   "sha256": "df52ac123ba6995e7a8f7ed3361eadea7eb17d118f3e067b76d083a5304be899",
    "title": "KRB-3 alert: RC4 service tickets",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "7e3a471b057a2771b7407e51f7a173ae1a65db40be4202d7ec2c60395465a495",
+   "sha256": "ad55e80a1f23235132e0e74487636536347bb50259d7324f5f8af9306e55803c",
    "title": "RC4 tickets: approved audit or not?",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "736633a11b1cbf8a3df5270cdfe7b63842c85228dbd0456f0c58d443af0b3159",
+   "sha256": "83a4015a237c9a9ca27d91ccc0fa351fda64235adf872eeec4beb91291b6dacc",
    "title": "RC4 tickets: approved audit or not?",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "8bee1cf79d0dc83fcffaf72c3a798938b637951d542a9782e7115210a41dfb65",
+   "sha256": "52130a92949f92812b9be289265877d93373a31715924fb54f1c7d9b6eeea753",
    "title": "RC4 tickets: approved audit or not?",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "377ecd9729d92f0b509f5043772b9b9c6b487f1f39001802904e46da42bb5bc2",
+   "sha256": "0bbae6b2293c4126f030981911489ea5a55bcbb6181b4b0b026f548f5b9cb6f0",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "2b363c9eda4b11620ecbec71df8d9d57cd0e8ecb4c905dcf5731335c5a53f997",
+   "sha256": "8f9010394e52512139498066aadc3f36bc8975d130a802805711753029cba657",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "2f9cdb03b55da485df45b1599b07ff5cf6ce7b15fc579346df16d99e4c25a450",
+   "sha256": "4997b297200961aaa541342a400a2c18f653ad241f4a68df578d9c0c74a9f358",
    "title": "Service ticket burst from a workstation",
    "tasks": [
     "verdict:single",
