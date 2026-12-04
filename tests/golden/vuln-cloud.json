@@ -1,0 +1,216 @@
+{
+ "id": "vuln-cloud",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "4d9b64cb0d8ea659954b140979d4a38c108c0939033d17605ded00edaae9a159",
+   "title": "Cloud posture finding",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "F-7212   dev-sandbox  us-east   svc-archive          Role trust allows any account in the organization       medium    PASS"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "0685e6433065185c466d79e8a6127b59c5c925a9a755af9a2633a5a29415aa88",
+   "title": "Cloud posture finding",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "F-6302   corp-it      us-east   svc-etl              Console user without MFA                                low       FAIL"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "2e18a2de39a24db42ffe806fffd03698b294fbf7d3a561125e5de7b2b4d93957",
+   "title": "Cloud posture finding",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "F-6072   corp-it      us-east   svc-export           Role trust allows any account in the organization       high      FAIL"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "f14227511781380d84fcdb9ec3619409c1dd1e2dc58995aec82d5bc65068d863",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "F-7260   shared-svc   eu-west   vm-api-03        Flow logs disabled for a subnet                         low       FAIL"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "b1aab6364b1b98335ab54e66cb19bb33e476c0edecca12d60f8716a70bd2f290",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "F-1364   prod-data    eu-west   ci-runner            Password policy below 14 characters                     high      PASS"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "c0769d31e377cb826a85dc793503bdea6e98e0adb50e47167a88be9dd9b97c97",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "resource:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "F-2924   prod-data    ap-south  mrg-design-files     Bucket encryption at rest disabled                      medium    FAIL"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "c82d5631bfa88e037b7026b4f88035c1769c4459ccd8d9b28753b10e14419be5",
+   "title": "CLD-12: exposure or exception?",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "F-4485   prod-web     eu-west   lcs-build-artifacts  Bucket allows anonymous public read                high      PASS"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "9fa1eda7acc4b8584e06da0f002701cc2f4a57b5b25ee9ccb8b2b1a3135ef450",
+   "title": "CLD-12: exposure or exception?",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "F-1203   corp-it      eu-west   svc-billing          Role trust allows any account in the organization  medium    FAIL"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "ae4d59504ed37c676a5559796f2301c89a405a1525f407b42c93c6087ddd8e93",
+   "title": "CLD-12: exposure or exception?",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "resource:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "F-2481   prod-web     eu-west   vm-bastion-01        Instance metadata service v1 enabled               medium    FAIL"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "d72c7eb3c6d5feab387a35332ebb111ef5536c2cd7b5faf2d75e5f81b9b1a8d5",
+   "title": "Posture scan: real exposure or approved?",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "F-6665   dev-sandbox  ap-south  cal-data-lake-raw    Bucket access logging disabled                     low       FAIL"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "3b1951a9d92017fd417cfee1263132aa3ee2420446e1860af46689d9965558ff",
+   "title": "Posture scan: real exposure or approved?",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "F-5910   corp-it      us-east   svc-deploy           Password policy below 14 characters                low       FAIL"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "ba3354b6b4c5dfe60720585e424bae4f94657f9abbe9ab12eefc7dc03ffe346a",
+   "title": "Posture scan: real exposure or approved?",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "F-6059   shared-svc   ap-south  vm-web-02            Instance metadata service v1 enabled               medium    PASS"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "e53ddba53b04d8fd1e3817cbd417897d4793bb683a7158e00e5379716679a16b",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "F-8635   dev-sandbox  us-west   vm-db-01             Instance metadata service v1 enabled                    medium    FAIL"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "780df43ea921b12c7e28ea4a388377d1efb891eab0e5f7b051d3a2adf447b9f7",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "F-5915   corp-it      ap-south  mrg-design-files     Bucket versioning disabled                              low       FAIL"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "180c1d55770026295b716bbc9bcac00b3a67aa79ccc9ba6ef9115ec78b0a2bd1",
+   "title": "Weekly cloud posture triage",
+   "tasks": [
+    "verdict:single",
+    "resource:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "F-6623   corp-it      ap-south  vm-mail-01           Flow logs disabled for a subnet                         low       PASS"
+  }
+ ]
+}
