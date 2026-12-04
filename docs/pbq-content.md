@@ -7,7 +7,7 @@ What the lab covers, how its facts were checked, and what is still open. How the
 
 Source for the objective list: `docs/cs0-003-objectives.pdf` (CompTIA CySA+ CS0-003 Exam Objectives, version 3.0). The
 objective numbers and bullet names below are taken from that document and used only for mapping; descriptions are not
-copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates) from every task each template can build
+copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates, extended to 42 in review 3, phase 4) from every task each template can build
 (`npx tsx scripts/pbq-review.ts <id>` lists them). Domain 4.0 (Reporting and Communication) is out of scope by design.
 
 Second audit (3 December 2026): the domain names and weights (33/30/20/17%) and the bullet list were re-read against
@@ -42,36 +42,36 @@ recall questions (N), or partly (~).
 | 1.1 | IAM: MFA | C | ir-cloud first / control (MFA fatigue, phishing-resistant MFA) | Y |
 | 1.1 | IAM: SSO, federation, PAM, passwordless, CASB | P | fw-segment admin (jump host, PAM-style access); ir-cloud control (FIDO2) | ~ |
 | 1.1 | Encryption: PKI, SSL inspection | — | | ~ |
-| 1.1 | Sensitive data protection: DLP, PII, CHD | P | ir-metrics comms (customer data breach) | Y |
-| 1.2 | Network: bandwidth consumption / unusual traffic spikes | P | siem-beacon exfil (bytes out) | Y |
+| 1.1 | Sensitive data protection: DLP, PII, CHD | C | ir-metrics comms (customer data breach), ir-dlp (DLP transfers of PII and card data against registered devices and approved channels) | Y |
+| 1.2 | Network: bandwidth consumption / unusual traffic spikes | P | siem-beacon exfil (bytes out), siem-resource drive (upload volume) | Y |
 | 1.2 | Network: beaconing | C | siem-beacon host/interval/signal, malware-sandbox conn | Y |
 | 1.2 | Network: irregular peer-to-peer communication | P | win-ps lateral, mal-ransom source (SMB from a client) | Y |
 | 1.2 | Network: rogue devices on the network | P | recon-nmap rogue (rogue service, not device) | Y |
-| 1.2 | Network: scans/sweeps | C | recon-scan source/shape/reached | Y |
+| 1.2 | Network: scans/sweeps | C | recon-scan source/shape/reached, siem-honeypot sweep (internal sweep across decoys) | Y |
 | 1.2 | Network: activity on unexpected ports | C | fw-egress violations/spam, recon-nmap rogue | Y |
-| 1.2 | Host: processor / memory / drive capacity consumption | — | | Y |
-| 1.2 | Host: unauthorized software, malicious processes | C | win-proc process/technique, win-service service | Y |
+| 1.2 | Host: processor / memory / drive capacity consumption | C | siem-resource host/scope/follow/class (CPU, disk writes and drive use against a job register; memory is not covered) | Y |
+| 1.2 | Host: unauthorized software, malicious processes | C | win-proc process/technique, win-service service, win-lolbin (watched binaries used outside an approved use) | Y |
 | 1.2 | Host: unauthorized changes / privileges | C | win-ps persist, win-service installer, win-ps order (account + group) | Y |
-| 1.2 | Host: data exfiltration | C | siem-beacon exfil, siem-dns, malware-sandbox (infostealer) | Y |
+| 1.2 | Host: data exfiltration | C | siem-beacon exfil, siem-dns, malware-sandbox (infostealer), ir-dlp (removable drive, web upload, external email) | Y |
 | 1.2 | Host: abnormal OS process behavior | C | win-proc parents/technique | Y |
 | 1.2 | Host: file system changes or anomalies | C | mal-ransom first/source, mal-static disguised | Y |
 | 1.2 | Host: registry changes or anomalies | C | win-ps persist (Run key variant) | Y |
 | 1.2 | Host: unauthorized scheduled tasks | C | win-ps persist (task variant), intel-actor hunt | Y |
 | 1.2 | Application: anomalous activity, application logs | C | web-attacks, web-idor client | Y |
 | 1.2 | Application: introduction of new accounts | C | win-ps order (account created), ir-cloud eradicate | Y |
-| 1.2 | Application: unexpected output / unexpected outbound communication | P | web-attacks sqli (response size), fw-egress | Y |
+| 1.2 | Application: unexpected output / unexpected outbound communication | P | web-attacks sqli (response size), fw-egress, win-lolbin (a system binary fetching from the internet) | Y |
 | 1.2 | Application: service interruption | P | fw-rules culprit (outage variant) | Y |
 | 1.2 | Other: social engineering attacks | C | phish-headers, phish-attach | Y |
 | 1.2 | Other: obfuscated links | C | phish-url malicious/technique/mismatch | Y |
 | 1.3 | Tools: packet capture (Wireshark, tcpdump) | C | recon-scan pcap (tcpdump flags) | Y |
-| 1.3 | Tools: SIEM log analysis/correlation | C | siem-auth, siem-dns regex, ir-p0 | Y |
-| 1.3 | Tools: SOAR | — | | ~ |
-| 1.3 | Tools: EDR | C | win-proc, win-ps (EDR / Sysmon style exhibits) | Y |
+| 1.3 | Tools: SIEM log analysis/correlation | C | siem-auth, siem-dns regex, ir-p0, win-kerberoast (event 4769), recon-dns (DNS query log with firewall sessions) | Y |
+| 1.3 | Tools: SOAR | C | ir-soar (playbook run log, gated actions, case-log approvals) | Y |
+| 1.3 | Tools: EDR | C | win-proc, win-ps (EDR / Sysmon style exhibits), siem-resource and siem-honeypot (EDR performance and process events) | Y |
 | 1.3 | Tools: DNS and IP reputation (WHOIS, AbuseIPDB) | P | intel-feed (feed confidence), recon-surface (passive DNS / CT) | Y |
 | 1.3 | Tools: file analysis (strings, VirusTotal) | C | mal-static iocs/hunt (strings, hash) | Y |
 | 1.3 | Tools: sandboxing (Joe Sandbox, Cuckoo) | C | malware-sandbox (generic sandbox report), mal-static dynamic | Y |
 | 1.3 | Techniques: pattern recognition, command and control | C | siem-beacon, siem-dns | Y |
-| 1.3 | Techniques: interpreting suspicious commands | C | win-ps exec/ioc (encoded PowerShell) | Y |
+| 1.3 | Techniques: interpreting suspicious commands | C | win-ps exec/ioc (encoded PowerShell), win-lolbin (certutil, bitsadmin, mshta) | Y |
 | 1.3 | Techniques: email header analysis, impersonation | C | phish-headers origin/dmarc | Y |
 | 1.3 | Techniques: SPF, DKIM, DMARC | C | phish-headers dmarc | Y |
 | 1.3 | Techniques: embedded links | C | phish-url | Y |
@@ -80,14 +80,14 @@ recall questions (N), or partly (~).
 | 1.3 | Programming/scripting: JSON, XML, Python, shell script | P | terminal tasks (siem-dns count, web-idor count: shell-style pipelines) | Y |
 | 1.3 | Programming/scripting: PowerShell | C | win-ps exec | Y |
 | 1.3 | Programming/scripting: regular expressions | C | siem-dns regex | Y |
-| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | P | intel-actor actors/motive/capability (no APT, supply chain or unintentional insider) | Y |
+| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | C | intel-actor actors/motive/capability, intel-attrib (APT, supply chain, unintentional insider by signer, register and behaviour) | Y |
 | 1.4 | TTP | C | intel-attack tactic/technique, intel-actor detect | Y |
-| 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age) | Y |
+| 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age), intel-hunt (indicator validity periods and expiry) | Y |
 | 1.4 | Collection methods and sources (open/closed source, ISACs, internal, CERT/CSIRT, deep/dark web) | C | intel-feed sources | ~ |
 | 1.4 | Threat intelligence sharing | C | intel-feed tlp | ~ |
-| 1.4 | Threat hunting: IoC collection/analysis/application, focus areas | C | intel-actor hunt, malware-sandbox hunt, intel-feed host | Y |
-| 1.4 | Threat hunting: active defense, honeypot | — | | ~ |
-| 1.5 | Standardize processes, automation, SOAR, enrichment, feed combination, API, webhooks, plugins, single pane of glass | — | | ~ |
+| 1.4 | Threat hunting: IoC collection/analysis/application, focus areas | C | intel-actor hunt, malware-sandbox hunt, intel-feed host, intel-hunt (hunt results against indicators, approved uses and retention) | Y |
+| 1.4 | Threat hunting: active defense, honeypot | C | siem-honeypot source/scope/trace/follow (decoy hosts, honeytokens, decoy shares; approved testers) | Y |
+| 1.5 | Standardize processes, automation, SOAR, enrichment, feed combination, API, webhooks, plugins, single pane of glass | P | ir-soar (enrichment and response actions through integrations; which actions are automatic and which need a person) | Y |
 
 ### 2.0 Vulnerability Management
 
@@ -100,7 +100,7 @@ recall questions (N), or partly (~).
 | 2.1 | Credentialed vs non-credentialed | C | vuln-cred localonly/whymiss/account, recon-nmap cred | Y |
 | 2.1 | Passive vs active | C | recon-scan activepassive, recon-surface sources/authorize | Y |
 | 2.1 | Static vs dynamic (reverse engineering, fuzzing) | P | mal-static (static vs dynamic analysis of malware, not of applications) | Y |
-| 2.1 | Critical infrastructure (OT, ICS, SCADA) | — | | Y |
+| 2.1 | Critical infrastructure (OT, ICS, SCADA) | C | recon-ot (scans of OT asset groups: passive-only groups, approved scanner window and tool) | Y |
 | 2.1 | Security baseline scanning | P | recon-nmap rogue (approved baseline) | Y |
 | 2.1 | Industry frameworks (PCI DSS, CIS, OWASP, ISO 27000) | P | web-remed owasp | ~ |
 | 2.2 | Output of network scanning/mapping tools (Nmap) | C | recon-nmap | Y |
@@ -108,7 +108,7 @@ recall questions (N), or partly (~).
 | 2.2 | Output of vulnerability scanners (Nessus, OpenVAS) | C | vuln-triage, vuln-cred (generic scanner tables) | Y |
 | 2.2 | Debuggers (Immunity, GDB) | — | | N |
 | 2.2 | Multipurpose (Metasploit, Recon-ng) | — | | ~ |
-| 2.2 | Cloud infrastructure assessment tools (Scout Suite, Prowler, Pacu) | — | | Y |
+| 2.2 | Cloud infrastructure assessment tools (Scout Suite, Prowler, Pacu) | C | vuln-cloud (generic posture findings table, exception register, access logs) | Y |
 | 2.3 | CVSS interpretation (AV, AC, PR, UI, scope, impact) | C | vuln-cvss metrics/remote/local/scope/bands, vuln-triage cvss | Y |
 | 2.3 | Validation: true/false positives, true/false negatives | C (FN: P) | vuln-triage fp, vuln-cred falsepos/whymiss (false negatives of the network scan); review 3: every template's anchor `verdict` has a benign variant (about 10% of L2, 10-20% of L3) where the alert is a false positive settled by the reference exhibit (BN-1/BN-3), and phish-headers clicked (scanner prefetches) | Y |
 | 2.3 | Context awareness: internal / external / isolated | C | vuln-triage first/rank | Y |
@@ -123,9 +123,9 @@ recall questions (N), or partly (~).
 | 2.4 | Injection flaws | C | web-attacks sqli/classify/fix | Y |
 | 2.4 | Cross-site request forgery | P | web-remed (CSRF variant) | Y |
 | 2.4 | Directory traversal | C | web-attacks trav | Y |
-| 2.4 | Insecure design / security misconfiguration | P | web-remed (framing, cookie), recon-surface takeover | Y |
+| 2.4 | Insecure design / security misconfiguration | P | web-remed (framing, cookie), recon-surface takeover, recon-dns (zone transfers open to unlisted clients) | Y |
 | 2.4 | End-of-life or outdated components | P | vuln-triage (outdated components), vuln-cred | Y |
-| 2.4 | Identification and authentication failures | P | siem-auth, ir-cloud | Y |
+| 2.4 | Identification and authentication failures | P | siem-auth, ir-cloud, win-kerberoast (RC4 service tickets) | Y |
 | 2.4 | Server-side request forgery | P | web-remed (SSRF variant) | Y |
 | 2.4 | Remote code execution | P | vuln-triage (RCE finding), win-proc (web shell) | Y |
 | 2.4 | Privilege escalation | C | win-service unquoted | Y |
@@ -156,7 +156,7 @@ recall questions (N), or partly (~).
 | 3.2 | Isolation | C | siem-beacon respond, win-proc respond, ir-p0 contain, fw-rules contain | Y |
 | 3.2 | Remediation, re-imaging | C | ir-p0 sequence, win-service order, mal-ransom order | Y |
 | 3.2 | Compensating controls | C | vuln-triage interim | Y |
-| 3.3 | Preparation (IR plan, tools, playbooks, tabletop, training, BC/DR) | P | ir-p0 phases (lifecycle assignment) | ~ |
+| 3.3 | Preparation (IR plan, tools, playbooks, tabletop, training, BC/DR) | P | ir-p0 phases (lifecycle assignment), ir-soar (playbook approval gates) | ~ |
 | 3.3 | Post-incident: forensic analysis, root cause analysis, lessons learned | C | ir-metrics report, ir-p0 phases | Y |
 
 ### 4.0 Reporting and Communication
@@ -172,14 +172,14 @@ data) and whether an exhibit-based task can test it.
 | Rank | Gap | Why it matters | PBQ idea | Status |
 |---|---|---|---|---|
 | 1 | 2.5 Control types (preventative, detective, corrective, compensating, managerial / operational / technical) | Frequent classification question; the brief names it | Dropdown: classify each control from an incident's remediation list | **Filled**: new template vuln-controls |
-| 2 | 1.2 Host resource consumption (CPU, memory, disk) | Common indicator scenario | EDR / performance table: pick the host whose spike matches a cryptominer or a ransomware burst | Open |
+| 2 | 1.2 Host resource consumption (CPU, memory, disk) | Common indicator scenario | EDR / performance table: pick the host whose spike matches a cryptominer or a ransomware burst | **Filled**: new template siem-resource |
 | 3 | 2.4 LFI / RFI and overflow indicators in logs | Web-log PBQs often mix LFI/RFI with traversal | Extend web-attacks with an `include=` / `?page=http://` request class | Open |
-| 4 | 2.2 Cloud assessment output (Prowler / Scout Suite style) | Cloud misconfiguration scenarios | Generic cloud posture findings table: prioritize, spot false positives | Open |
-| 5 | 2.1 OT / ICS / SCADA scanning considerations | Special-considerations questions | Choose a safe scanning approach for an OT segment (passive, scheduled, agentless) | Open |
+| 4 | 2.2 Cloud assessment output (Prowler / Scout Suite style) | Cloud misconfiguration scenarios | Generic cloud posture findings table: prioritize, spot false positives | **Filled**: new template vuln-cloud |
+| 5 | 2.1 OT / ICS / SCADA scanning considerations | Special-considerations questions | Choose a safe scanning approach for an OT segment (passive, scheduled, agentless) | **Filled**: new template recon-ot |
 | 6 | 2.5 Risk responses (accept, transfer, avoid, mitigate) | Classic classification | Dropdown per finding with a stated business constraint | **Filled**: vuln-controls risk |
-| 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | Open |
-| 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | Open |
-| 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | Open (low) |
+| 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | **Filled**: new template ir-soar (the step that needs a human, and whether its approval was valid; no ordering task) |
+| 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | **Filled**: new template siem-honeypot |
+| 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | DLP **filled**: new template ir-dlp; logging levels and SSL inspection open (low) |
 | 10 | 2.2 Debuggers, Metasploit, Recon-ng; 3.1 OSSTMM / OWASP Testing Guide; 2.4 data poisoning | Mostly recall | Not PBQ-suitable | Not planned |
 
 ### D3: comparison with CompTIA's public description of PBQs (second audit)
@@ -378,6 +378,22 @@ Sources fetched 4 December 2026:
 - [S-4] Wikipedia, *X-Originating-IP* (edited 2 November 2026): https://en.wikipedia.org/wiki/X-Originating-IP
 - [S-5] CompTIA CySA+ CS0-003 Exam Objectives, version 3.0, objectives 1.1 and 2.3: `docs/cs0-003-objectives.pdf` (the
   same text as the copies found online).
+
+### H: Review 3, Phase 4 templates (4 December 2026)
+
+Facts the new templates rely on beyond their own exhibits. Rules, thresholds, registers, product names and windows are
+stated in each scenario and are fictional. Access date 2026-12-04 for every row.
+
+| Id | Fact | Where | Source | Status | Notes |
+|---|---|---|---|---|---|
+| H-1 | Ports and names the OT monitor shows: 502 Modbus/TCP, 102 S7comm (ISO-TSAP), 44818 EtherNet/IP, 20000 DNP3 | recon-ot Exhibit A | https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.txt | verified | IANA: 102 iso-tsap; 502 mbap "Modbus Application Protocol"; 20000 dnp "DNP"; 44818 EtherNet-IP-2 "EtherNet/IP messaging". S7comm is Siemens' protocol over ISO-TSAP on 102 (the monitor's label, not IANA's). |
+| H-2 | Active scans can disrupt OT devices; OT discovery leans on passive monitoring; active scanning only with caution, tested first and scheduled | recon-ot `ot-scanning` card, register wording ("passive monitoring only (crash history)") | NIST SP 800-82r3 (September 2023), sections 6.3.2.4, C.3.4 and E.2.2-E.2.3: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-82r3.pdf | verified | E.2.3: "OT network owners should exercise extreme caution when permitting active scanning"; active scans "may cause device instability"; schedule them for planned outages. C.3.4: a ping sweep moved a robotic arm and hung a fab controller. |
+| H-3 | AXFR is the full zone transfer and runs over TCP only; servers should restrict AXFR to specific clients | recon-dns Exhibit A, `zone-transfer` card, follow and scope decoys | RFC 1035 section 4.2.1 (https://www.rfc-editor.org/rfc/rfc1035.txt); RFC 5936 sections 4 and 5 (https://www.rfc-editor.org/rfc/rfc5936.txt) | verified | RFC 1035: "UDP is not acceptable for zone transfers"; AXFR is QTYPE 252. RFC 5936: AXFR sessions use TCP; implementations "SHOULD provide means to restrict AXFR sessions to specific clients". |
+| H-4 | IXFR is the incremental transfer secondaries use for changes | recon-dns secondaries' rows, source explanations | RFC 1995 (https://www.rfc-editor.org/rfc/rfc1995.txt) | verified | IXFR transfers only the changes since a given serial. |
+| H-5 | Event 4769 records Ticket Encryption Type; 0x17 is RC4-HMAC, 0x12 AES256-CTS-HMAC-SHA1-96 | win-kerberoast Exhibit A, rule, `enc` decoy | Microsoft Learn, *4769(S, F): A Kerberos service ticket was requested* (https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769) | verified | The encryption-type table lists 0x11 AES128, 0x12 AES256, 0x17 RC4-HMAC. |
+| H-6 | Kerberoasting is ATT&CK T1558.003; detection names many 4769 requests with RC4 (0x17) | win-kerberoast card, concept | https://attack.mitre.org/techniques/T1558/003/ (ATT&CK v20.1) | verified | Title "Steal or Forge Kerberos Tickets: Kerberoasting"; the detection text names event 4769 and RC4 (type 0x17) tickets. |
+| H-7 | A honeypot is a decoy system with no production value, so any contact with it is suspect | siem-honeypot `deception` card | NIST CSRC glossary, *honeypot* (CNSSI 4009-2022, RFC 4949): https://csrc.nist.gov/glossary/term/honeypot | verified | The glossary's honeytoken page returns 404; the honeytoken wording in the card is the lab's own. |
+| H-8 | certutil can download files (T1105) and decode them (T1140); bitsadmin queues BITS jobs (T1197); mshta runs remote HTA content (T1218.005) | win-lolbin structures, `lolbins` card | https://attack.mitre.org/techniques/T1105/, https://attack.mitre.org/techniques/T1140/, https://attack.mitre.org/techniques/T1197/, https://attack.mitre.org/techniques/T1218/005/ (ATT&CK v20.1) | verified | T1105 names certutil as a download utility; T1140 names certutil -decode; T1197 names bitsadmin; T1218.005 is Mshta. |
 
 ### G: Re-check of human-review items 1-15 (4 December 2026)
 

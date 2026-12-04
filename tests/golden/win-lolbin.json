@@ -1,0 +1,216 @@
+{
+ "id": "win-lolbin",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "7c627fa9f8c9d7fb45a91eadf8f1338b6d7b42e02e2ad1106491be4825a1a47e",
+   "title": "Watched binary alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-01-20 10:44:24  WS-OPS-069  172.16.8.48   tariq.brennan  onedrive.exe   file write"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "3d60c5fc54c8c407987e77d3220eed8b40706a0348709631c6ab89e06ecfd330",
+   "title": "Watched binary alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-08-07 14:05:59  WS-ENG-049  172.16.8.48   yusuf.silva    winword.exe    network connection"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "cfb6ba2c25edcdd602212ae5b23d0a4588204178551aabd3de8093e9f865d4dd",
+   "title": "Watched binary alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-02 13:55:19  WS-ENG-049  172.16.8.202  kofi.novak      outlook.exe    file write"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "31cbcc35112fed9369d0cc57969d78cf8e51a846b9e065e452e23d14239a7a60",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-12-11 14:10:29  SRV-OPS-03   172.16.8.80   omar.rahman      outlook.exe    network connection"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "ca10be3af2aaa0b1f3f51a418ded8def4a14a8e2cffa2bb2f9e3c86878a0bacd",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-10-21 14:29:36  SRV-OPS-13   172.16.8.75   hiro.haddad   excel.exe      process start"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "0f82da01c7d5385b702403b42c34080390e4f7d0b5fd5726ae98ceb946d8de1c",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-13 09:52:38  WS-OPS-010   172.16.8.213  chen.ibrahim  explorer.exe   process start"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "7a5334a68ce52691ef772a5de112c410cd721a73b360d2399a3e570809a8abdd",
+   "title": "LOL-2 alert: network connection",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-02-05 08:45:36  SRV-DIST-20  192.168.50.224  farid.petrov  teams.exe     network connection"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "e71292a1888310076dce50531f6055b10069d0a7fc008bddd7e3517759752d86",
+   "title": "LOL-2 alert: network connection",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-24 15:11:02  WS-ENG-113   192.168.50.186  grace.brennan  onedrive.exe  network connection"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "9bfaa685a16b091218607a32685660514249a51ee9a97dd436dde5a86fd77cc0",
+   "title": "LOL-2 alert: network connection",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-09-08 11:49:35  SRV-DIST-20  192.168.50.15   kofi.moreau    onedrive.exe  network connection"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "802fde324a067ab873feb41340be314c5dbf9843d2a79801583aa22f7b15e542",
+   "title": "Living off the land: approved use or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-03-24 10:38:28  WS-FIN-064  10.40.12.228  kofi.castillo  svchost.exe   network connection"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "88aa066d0c128c12c22e763e3065fbfdbd12a28f8ae444ed987d903f88adae86",
+   "title": "Living off the land: approved use or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-03-24 12:23:35  WS-HR-116    10.40.12.228  wen.brennan   svchost.exe   network connection"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "7376277e6689fdcf9bcfcedeee1596ca3555ea66755cfaec99d5a36da2fcb05d",
+   "title": "Living off the land: approved use or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-07-11 12:13:00  SRV-APP-13   10.40.12.83   chen.novak   outlook.exe   process start"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "5f478d9b168836cef9791a4032d57f7b8eb9f13a8dd2b2240b4ee74158dcfc0a",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-10-20 11:46:37  WS-FIN-002  172.16.8.142  quinn.adeyemi   msedge.exe     file write"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "4153be1a25be08b6b7a4416aed08adec42ceb5aa61822dd3a0b5215725600d6e",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-10 12:16:31  SRV-OPS-19  172.16.8.149  yusuf.adeyemi  teams.exe      process start"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "d680f81c738dbdc5d87dd8e277007faa88f866268c925a07e9609d69fafa8c03",
+   "title": "A Windows binary went online",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-07-23 09:13:11  WS-SAL-091  172.16.8.214  yusuf.adeyemi   onedrive.exe   network connection"
+  }
+ ]
+}

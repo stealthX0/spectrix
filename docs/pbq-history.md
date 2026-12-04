@@ -1412,6 +1412,215 @@ advdead), vuln-controls gap, intel-actor (motive, gap), fw-rules culprit, mal-st
 web-attacks verdicts, web-remed (interim, waf), web-idor flaw; one web-attacks line copy; four siem-auth explanation
 facts.
 
+### Review 3, Phase 4: plan (4 December 2026)
+
+Phase 4 here means review 3's "more templates", not the first build's phase 4. Scope set by the maintainer for this
+round: only the first six topics (siem, recon, windows, vuln, intel, ir), each brought to **5 templates** (11 new:
+two each for siem, recon, windows, intel and ir, one for vuln, which has four). Firewall, malware, phishing and webapp
+are not touched in this round, so the LFI/RFI gap (webapp) stays open. The brief's target of 6 per topic is the next
+round.
+
+Order of work (highest-ranked gap first, one topic finished before the next): siem (host resource consumption, rank 2;
+honeypots, rank 8), vuln (cloud posture, rank 4), recon (OT/ICS, rank 5), ir (SOAR, rank 7), intel (1.4 actor gap),
+windows (no open gap; domain 1.0 weight).
+
+Duplicate check against existing `variants`: siem-auth (spray, brute force, service account, MFA fatigue),
+siem-beacon (EDR / DNS beacons, look-alikes), siem-dns (tunnelling), recon-nmap (baseline), recon-scan (port scans),
+recon-surface (CT / passive DNS takeover), win-proc (masquerade, LSASS dump, web shell), win-service (services),
+win-ps (encoded PowerShell, Run key, task, account), vuln-triage / cred / cvss / controls, intel-attack / feed /
+actor (nation-state, organized crime, hacktivist, intentional insider, script kiddie), ir-p0 (volatility, custody),
+ir-cloud, ir-metrics. None of the rows below repeats one of them.
+
+Every template is born at review 3 (`review3: true`, reference exhibit, `verdict` with plain, benign and L3 gap
+variants, targets at every level) and starts with `mixable: false`; joining Mixed chains is decided per template after
+it is clean, because each new chain adds about 20 seconds to the deep audit.
+
+| Topic | Id and name | CS0-003 bullets | Structural variants (3+) | Benign / L3 gap | Reference exhibit | provides / accepts | Facts to check against a source |
+|---|---|---|---|---|---|---|---|
+| siem | siem-resource: Host resource spikes: miner, encryption burst or approved job | 1.2 processor, memory and drive capacity consumption; 1.2 bandwidth; 1.3 EDR, pattern recognition | cpu (sustained CPU and outbound flows from one process: EDR performance table + firewall flow log); disk (write burst and rename counts: performance table + file-server audit); drive (free space falling while an archive grows: capacity table + process/file events) | benign: the spike is a listed job (antivirus full scan, backup, build) inside its window and on its host; gap: the performance agent stopped reporting for the host during the spike, flow log settles it | maintenance and job register (approved jobs, hosts, windows, a retired job and a job for another host as decoys) | none / none | none beyond stated rules: the rule (threshold, duration) is stated in the intro; no tool output is imitated (generic EDR table). |
+| siem | siem-honeypot: Deception alerts: internet noise or targeted access | 1.4 threat hunting: active defense, honeypot; 1.2 scans/sweeps; 1.4 IoC application | sweep (one external source touches many decoys on one port); token (an internal host uses a honeytoken account seeded only in one place); share (an internal host opens a decoy share after enumerating real ones) | benign: the approved internal scanner touches decoys inside its window (the register allows it); gap: one decoy's sensor was offline during the period | deception register (decoys, honeytokens and where each was seeded, sensors, approved scanners, a retired decoy) | none / none | Honeypot and honeytoken definitions (NIST glossary or equivalent); no tool output imitated. |
+| vuln | vuln-cloud: Cloud posture findings: real exposure or approved exception | 2.2 cloud infrastructure assessment tools; 1.1 cloud architecture; 2.3 validation (true/false positives), context awareness | storage (a public storage bucket); network (a security group open to the internet on an admin port); identity (an old access key or an account without MFA) | benign: the headline finding is covered by an approved, current exception within its scope (static website bucket, bastion from the listed vendor range); gap: the export covers only some accounts or regions, so one resource was not assessed | cloud account register and exception list (accounts, owners, environments, approved public resources, an expired exception, another account's exception) | none / none | Generic labelled findings table (no Prowler or Scout Suite format imitated); any check names that cite a benchmark are left out unless verified. |
+| recon | recon-ot: OT segment: safe scanning and unexpected scan traffic | 2.1 critical infrastructure (OT, ICS, SCADA); 2.1 special considerations (scheduling, operations, performance, sensitivity, segmentation); 2.1 passive vs active, agent vs agentless | plc (fragile controllers with a crash history: passive only); hmi (Windows HMIs and the historian: credentialed or agentless in a maintenance window); remote (a remote site over a narrow link: passive at the site, results forwarded) | benign: the scan traffic that tripped the OT IDS came from the listed engineering host in the listed window with the listed method; gap: the OT IDS mirror port was down for part of the period | OT asset and maintenance register (assets, fragility notes, windows, approved scan sources and methods, a retired scanner) | none / none | ICS ports (Modbus/TCP 502, S7comm 102, DNP3 20000, EtherNet/IP 44818) against IANA or nmap-services; guidance that active scans can disrupt OT devices (NIST SP 800-82). |
+| recon | recon-dns: DNS enumeration: zone transfers and name brute-forcing | 1.2 scans/sweeps; 2.1 asset discovery; 1.3 DNS tools | axfr (zone transfer requests, refused or allowed); brute (a burst of NXDOMAIN answers for word-list names from one source); reverse (a PTR sweep across a subnet) | benign: the transfers come from the listed secondary servers; gap: query logging was paused on one resolver | DNS server register (primaries, secondaries allowed to transfer, monitoring and scanner sources, a retired secondary) | none / none | AXFR and PTR semantics (RFC 5936, RFC 1035); generic DNS server log, labelled. |
+| ir | ir-soar: SOAR playbook: order the steps and find the human decision | 1.3 SOAR; 1.5 standardize processes, automation, enrichment, API, webhooks; 3.3 preparation (playbooks) | phishing playbook; malware-on-endpoint playbook; account-compromise playbook (each with its own run log) | benign: the playbook run closed an alert the register marks as an approved test; gap: an enrichment API timed out, so the run's "no hits" is not a result | playbook and automation register (actions allowed to run automatically, actions that need an analyst's approval, integration owners, a disabled integration) | none / none | The lab's rule that disruptive actions need human approval is stated in the register (a team convention, not a CompTIA rule). |
+| ir | ir-dlp: Data loss alerts: removable media and uploads | 1.1 sensitive data protection (DLP, PII, CHD); 1.2 data exfiltration; 3.2 scope, preservation and legal hold | usb (a copy of files with PII to an unregistered removable device); upload (an upload of card data to a personal cloud service); mail (a message with PII to a personal address) | benign: the transfer used a registered encrypted device or an approved partner channel; gap: the DLP agent was in audit-only mode or offline for the host | data-handling register (registered devices, approved channels and partners, data owners, an expired approval) | none / none | PCI DSS and PII terms as used in the objectives; no regulatory deadlines stated as fact unless verified. |
+| intel | intel-attrib: Attribution: APT, supply chain or unintentional insider | 1.4 threat actors (APT, supply chain, insider unintentional); 1.4 TTP; 3.1 Diamond Model | apt (long, quiet access with custom tooling and staged collection); supply (a signed update from a vendor's channel calls out); accident (a well-meaning employee shares data or misconfigures a share) | benign: the "beacon" is the vendor's documented update check; gap: the vendor advisory feed is behind, so supply chain cannot be confirmed yet | vendor and software register plus actor-profile criteria stated as team definitions | none / none | Actor categories against the objectives PDF (1.4); profile criteria stated in the exhibit. |
+| intel | intel-hunt: Hunt hypothesis to query and indicator expiry | 1.4 threat hunting (IoC collection, analysis, application, focus areas); 1.4 confidence (timeliness); 1.3 regular expressions / query | registry hunt (Run keys); network hunt (rare destination by process); account hunt (new service accounts) | benign: every hit is a listed, approved item; gap: the data source the hypothesis needs is retained for fewer days than the hunt window | indicator and hunt register (indicator ages, expiry, sources, approved items) | none / none | Indicator lifecycle and expiry as stated by the register (team convention). |
+| windows | win-kerberoast: Kerberos service tickets: Kerberoasting or a legacy app | 1.3 SIEM correlation; 1.2 unauthorized privileges; 2.4 identification and authentication failures | roast (one account requests RC4 tickets for many service accounts in minutes); single (one RC4 request for one service from an unusual host); audit (an approved SPN audit tool) | benign: the requests come from the listed audit host and account in the window; gap: one DC's Security log was not forwarded | service account register (SPNs, owners, legacy RC4 exceptions, approved audit tool) | none / none | Event 4769 fields and Ticket Encryption Type codes (0x17 RC4-HMAC, 0x12 AES256) from Microsoft Learn; T1558.003 (already verified, B-1). |
+| windows | win-lolbin: Living-off-the-land binaries in Sysmon events | 1.2 malicious processes; 1.3 EDR, interpreting suspicious commands | download (certutil fetching a file); proxy (mshta or regsvr32 running remote script); bits (a BITS transfer job) | benign: the command is the listed admin use (for example certutil verifying a certificate, SCCM BITS transfers); gap: Sysmon network events were filtered for the host | approved admin tooling runbook | none / none | Command lines and ATT&CK ids (T1105, T1218.005, T1218.010, T1197, T1140) against attack.mitre.org; Sysmon 1/3/11 (already verified, B-24). |
+
+Open: the vuln topic stays at five templates after this round (it had four).
+
+### Review 3, Phase 4: siem (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; siem now has five.
+
+- **siem-resource** (v1): one host meets HOST-30 (the rule, threshold and run length are stated in the intro). Three
+  structures: cpu (Exhibit B is the egress firewall session log), disk (EDR file events: a rename burst to one new
+  extension) and drive (proxy log: staging, then a large upload). The reference is the job and maintenance register
+  (approved process, hosts, daily window and target; a retired job and a job for other hosts as decoys). Kinds: plain
+  (the busy process is in no entry), host and window (BN-5), benign (BN-1, BN-3) and L3 gap (Exhibit B's export paused
+  during the spike: AN-1, AN-2). Near misses: a host one sample short of the run, a listed job busy on another metric.
+- **siem-honeypot** (v1): one internal source reaches an active decoy. Three structures: sweep (internal firewall log:
+  decoy addresses among real servers on one port), token (directory authentication log: a honeytoken account) and
+  share (file server audit log: real shares listed, then a decoy share). Decoys are known only from the deception
+  register, which also lists a retired decoy now in production use and the approved testers (host, account, process,
+  window). Exhibit B is the EDR process event table. Kinds: plain, window, actor (the listed tester host in its window
+  with an account and process its entry does not list), benign and L3 gap (the EDR upload paused during the contacts).
+  Near misses: the retired decoy (sweep, share) or a real account whose name resembles a honeytoken (token).
+
+Changes against the plan: siem-resource's disk structure uses EDR file events rather than a file-server audit, and its
+gap is a pause in Exhibit B (the correlating log) rather than in the performance agent, so the rule can still be
+applied to Exhibit A. Memory use is not modelled (CPU, disk writes and drive use only); pbq-content.md says so.
+New concept cards: `resource-consumption`, `deception`. No new facts needed a source: rules, thresholds and job
+products are stated in the scenario and are fictional.
+
+Checks after the topic: typecheck; `npm test` 2743 pass, 0 fail; `npm run test:pbq` at 300 seeds 743 pass, 0 fail
+(4 min 2 s); `audit:pbq` 4950 PBQs, 0 findings; both templates meet every target at every level in the difficulty
+report; mutation for the two templates: load-bearing 151/151 (100%), every kind 100%. Deep audit (all 34 templates, run alongside other jobs): 146,400 PBQs, 0 finding patterns, 33 min 9 s.
+Build: PbqPage 205.86 kB (70.49 kB gzip) against the 204.58 kB (70.08 kB gzip) baseline; the siem topic chunk is
+210.08 kB (71.07 kB gzip). Mixed chains: still 74 (both templates are `mixable: false`).
+
+### Review 3, Phase 4: vuln (4 December 2026)
+
+One new template, born at review 3 with `mixable: false`; vuln now has five.
+
+- **vuln-cloud** (v1): cloud posture findings, one resource failing the check that the policy in the intro names.
+  Three structures: storage (a bucket open to anonymous read; Exhibit B is the storage access log), network (a security
+  group open to the internet on an admin port; flow log) and identity (an access key older than 90 days in use; cloud
+  audit log). Exhibit A is a generic findings export (no vendor format). The reference is the exception register
+  (account, resource, check, what each exception allows, expiry), with a lookalike, an expired and an unrelated
+  exception as decoys. Kinds: plain, other (an exception for the check on another resource or account), expired,
+  benign (a current exception, and Exhibit B stays inside what it allows: BN-1, BN-3) and L3 gap (Exhibit B's delivery
+  paused for part of the day: AN-1, AN-2).
+
+New concept card: `cloud-posture`. Checks: the vuln topic was checked together with recon (below); mutation for
+vuln-cloud: load-bearing 861/861 (100%), every kind 100%.
+
+### Review 3, Phase 4: recon (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; recon now has five.
+
+- **recon-ot** (v1, then v2 the same day): one source scans an OT segment. Three structures: plc (Modbus/TCP, S7comm or
+  EtherNet/IP to controllers), hmi (SMB to operator HMIs) and remote (DNP3 to RTUs). Exhibit A is the OT monitor's
+  connection events; Exhibit B the EDR process table. The reference is the OT asset and scanner register (groups with
+  subnet, port and whether active polling is allowed; approved scanners with host, account, tool and window; a retired
+  scanner). Kinds: plain, window, group (the approved scanner reached a passive-only group), benign and L3 gap (the EDR
+  upload paused: AN-1; the conduit firewall fills it, AN-2). v2 fixes a bug found while building win-kerberoast: in
+  plain the approved scanner's host could be the retired scanner's host; it is now always a different host.
+- **recon-dns** (v1): a client asks for a full zone transfer (AXFR). Three structures by zone: corp, lab and public.
+  Exhibit A is the server's query log; Exhibit B the firewall session log in front of it (session size tells sent from
+  refused). The reference is the zone and transfer register (zones, secondaries and the zones each may pull, the
+  approved assessment and its window, a retired secondary). Kinds: plain (sent or refused), zone (a listed secondary
+  pulls a zone it is not listed for), window, benign and L3 gap (the firewall upload paused: AN-1; the server's transfer
+  log fills it, AN-2). Facts: RFC 1035 4.2.1, RFC 5936 and RFC 1995 (ledger H-3, H-4).
+
+New concept cards: `ot-scanning`, `zone-transfer`. Facts for OT ports and NIST SP 800-82r3 are ledger H-1 and H-2.
+
+Checks after the topic (vuln and recon together): typecheck; `npm test` 2788 pass, 0 fail; `npm run test:pbq` at 300
+seeds 803 pass, 0 fail (4 min 31 s; a first run picked up the unfinished win-kerberoast file and failed twice, and the
+rerun on the finished tree was clean); `audit:pbq` 5550 PBQs, 0 findings; every new template meets every target at
+every level; mutation load-bearing recon-ot 846/846, recon-dns 715/716 (99.9%; every kind at or above 95%). Build:
+PbqPage 208.47 kB (71.30 kB gzip); topic-recon 164.39 kB (55.38 kB gzip), topic-vuln 152.66 kB (51.07 kB gzip). No
+separate deep audit for this topic: the windows deep audit below covers all of these templates.
+
+### Review 3, Phase 4: windows (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; windows now has five.
+
+- **win-kerberoast** (v1, then v2 the same day): one client requests RC4 (0x17) service tickets for three or more
+  service accounts in the register's groups (rule KRB-3). Three structures: burst, paced and mixed (AES requests in
+  between, which the rule does not count). Exhibit A is event 4769; Exhibit B the EDR process table. The reference is
+  the service account and audit register (groups and whether audits may touch them; approved audits with host,
+  account, tool and window; a retired audit). Kinds: plain, window, tier (a group excluded from audits), benign and L3
+  gap (AN-1; the host's Sysmon log fills it, AN-2). v2 is the same fix as recon-ot v2. Facts: ledger H-5, H-6.
+- **win-lolbin** (v1): a watched binary opens a network connection (rule LOL-2). Three structures: certutil (T1105,
+  T1140), bits (T1197) and mshta (T1218.005). Exhibit A is the EDR event table; Exhibit B the proxy log (which URL each
+  client fetched). The reference is the watched-binary and approved-use register (approved uses with host, binary,
+  destination and window; a retired use). Kinds: plain, window, dest (the approved use reached a destination its entry
+  does not list), benign and L3 gap (the proxy log paused: AN-1; the DNS resolver log fills it, AN-2). Facts: ledger H-8.
+
+New concept cards: `kerberoasting`, `lolbins`.
+
+Checks after the topic: typecheck; `npm test` 2818 pass, 0 fail; `npm run test:pbq` at 300 seeds 818 pass, 0 fail
+(4 min 36 s); `audit:pbq` 5700 PBQs, 0 findings; every new template meets every target at every level; mutation
+load-bearing win-kerberoast 719/719, win-lolbin 805/805. Deep audit (38 templates, run alongside other jobs): 158,400 PBQs, 0 finding patterns, 35 min 33 s. Build: PbqPage 209.18 kB
+(71.54 kB gzip) against the 204.58 kB (70.08 kB gzip) baseline; topic-windows 154.69 kB (49.60 kB gzip), topic-recon
+164.38 kB (55.38 kB gzip). Mixed chains: still 74 (all new templates are `mixable: false`).
+
+### Review 3, Phase 4: intel (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; intel now has five.
+
+- **intel-attrib** (v1): one client sends repeated POST requests to one external domain (rule INT-4); who is behind it
+  is judged by the team's actor profiles. Three structures: apt (an unsigned tool, data staged in an archive first),
+  supply (a listed vendor component, signed by its vendor, calls a host its entry does not list) and accident (signed
+  sync software the user installed uploads a documents folder). Exhibit A is the proxy log; Exhibit B the EDR events
+  with the signer of each process. The reference is the vendor and actor-profile register (vendor components with
+  process, signer and update host; a retired component; the profile definitions, stated as team conventions). Kinds:
+  the three structures, benign (the component's documented update check-in) and L3 gap (the EDR upload paused: AN-1;
+  the host's Sysmon network events fill it, AN-2). Near misses: a vendor component that checks in three times, signed
+  software that is not approved, a retired component still running.
+- **intel-hunt** (v1): a broad hunt query ran over the last weeks; the analyst applies the hunt register. Three
+  structures: registry (Run key data), network (first-seen destinations) and account (local accounts created). Exhibit A
+  is the hunt result table; Exhibit B the EDR console events (which program was behind each value). The reference holds
+  the indicators with validity periods, approved uses of dual-use values (value, program, end date) and the data
+  sources with their retention. Kinds: found (no approved use names the value), offproc (approved for another
+  program), lapsed (the approved use had ended), benign and L3 gap (the console keeps fewer days than the age of the
+  hit: AN-1; the 180-day archive fills it, AN-2). Near miss: a hit on an indicator that had expired before its date.
+
+Changes against the plan: intel-hunt's structures are the planned registry, network and account hunts; its gap is
+retention as planned, but the benign kind is an approved program for a dual-use value rather than "every hit
+approved", so that one hit decides the outcome. New concept cards: `supply-chain`, `indicator-lifecycle`. No new
+facts needed a source: rules, profiles, indicators and approvals are stated in the scenario and are fictional.
+
+Checks after the topic: typecheck; `npm test` 2848 pass, 0 fail; `npm run test:pbq` at 300 seeds 848 pass, 0 fail
+(5 min 5 s); `audit:pbq` 6000 PBQs, 0 findings; both templates meet every target at every level; mutation load-bearing
+intel-attrib 643/643, intel-hunt 653/653. Deep audit (40 templates): stopped by the
+session's 30-minute background limit after the mixed chains (no findings by then); the 42-template run after ir covers
+both topics (see below). Build: PbqPage 210.61 kB (71.97 kB
+gzip); topic-intel 150.85 kB (50.30 kB gzip).
+
+### Review 3, Phase 4: ir (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; ir now has five. This completes the user's scope for
+the phase: the first six topics at five templates each (11 new templates).
+
+- **ir-dlp** (v1): one transfer fires DLP-4 (100 or more PII records or 10 or more card numbers in one transfer to a
+  removable drive, a web upload or an external email). Three structures: usb (Exhibit B is the EDR removable-device
+  log; each device belongs to one host), upload (proxy log) and mail (mail gateway log). Exhibit A is the DLP agent's
+  transfer log, which names the channel but not the destination. The reference is the data-handling register
+  (registered devices or approved channels with the data class each may carry and an end date; an ended approval and
+  a retired entry). Kinds: plain (unlisted destination), ended, class (approved for the other data class), benign and
+  L3 gap (Exhibit B paused: AN-1; the host's device history, the DNS resolver log or the mail server's message trace
+  fills it, AN-2). Near misses: a transfer just under the threshold and a large copy to an internal share.
+- **ir-soar** (v1): AUT-1 flags a playbook run that executed an action the automation register gates behind an
+  analyst's approval. Three structures (playbooks): phishing (purge from all mailboxes or block the sender domain),
+  malware (isolate a host or delete a file on all hosts) and account (disable an account or reset a password).
+  Exhibit A is the SOAR run log; Exhibit B the case log (comments, approvals, declines). The reference is the
+  automation register (each action's mode and owner; integrations and their status, one disabled). Kinds: plain (no
+  approval), late (approved after the action ran), other (another action approved), benign and L3 gap (the case log
+  export paused: AN-1; the platform's approval queue history fills it, AN-2). Near misses: an automatic action that
+  sounds disruptive, runs that stopped pending approval, and a declined request on another alert.
+
+Changes against the plan: ir-soar has no ordering task. Its benign kind is a valid approval, not an approved test
+alert, and its gap is a case-log pause, not an enrichment time-out. The planned versions would make benign and gap
+runs look different from the others (no gated action at all), which gives them away. ir-dlp's gap is a pause in
+Exhibit B rather than the DLP agent in audit-only mode, so the rule can still be applied to Exhibit A. New concept
+cards: `dlp`, `soar`. No new facts needed a source.
+
+Fix after the first deep audit: that run (42 templates, 170,400 PBQs) found one finding. ir-soar at seed 399, level 3,
+cited 15.5% of log lines against the 15% cap, because the case-log filler could pile notes onto the verdict run's
+alert, whose whole case history the verdict and scope tasks cite. **ir-soar v2** (same day) keeps that alert to at most
+three case-log entries, like a typical run; the worst L3 signal over 3000 seeds fell to 11.8% (L2 18.2%). Blind
+scores are unchanged (L2 30%, L3 25%); new golden snapshot.
+
+Checks after the topic (with ir-soar v2): typecheck; `npm test` 2878 pass, 0 fail (4 todo); `npm run test:pbq` at
+300 seeds 878 pass, 0 fail (4 min 31 s); `audit:pbq` 6300 PBQs, 0 findings; both templates meet every target at every
+level; mutation load-bearing ir-dlp 415/415, ir-soar 410/410. Deep audit (42 templates): 170,400 PBQs, 0 findings,
+mixed chains still 74 (44,400 PBQs), 36 min 16 s. Build: PbqPage 211.90 kB (72.40 kB gzip; baseline before Phase 4
+204.58 kB, 70.08 kB gzip); topic-ir 142.69 kB (46.28 kB gzip).
+
 ## Difficulty review (review 3)
 
 A learner preparing for CySA+ CS0-003 reported that L2 and L3 felt easy:
@@ -1453,7 +1662,7 @@ reports them per template and level:
 Reference exhibits are marked with `Artifact.role = 'reference'`. Until templates set it, the report recognises one by
 its title (inventory, approved, allow-list, baseline, policy, change record ...), which over-counts a little.
 
-#### Baseline (40 seeds per template and level; full tables in [pbq-difficulty-baseline.md](pbq-history.md))
+#### Baseline (40 seeds per template and level; summary below; the full tables were in the removed `pbq-difficulty-baseline.md`, see "Removed working files")
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1495,7 +1704,7 @@ What the baseline shows, in the learner's terms:
 
 ### Phase 1: rules and leak fixes (3 December 2026)
 
-Full tables: [pbq-difficulty-current.md](pbq-reports.md) (`npm run pbq:difficulty`, 40 seeds).
+Full tables: the difficulty section of [pbq-reports.md](pbq-reports.md) (`npm run pbq:difficulty`, 40 seeds).
 
 | Level | Leak (shown) before → after | Leak (any task built) before → after | Blind best before → after |
 |---|---|---|---|
@@ -1517,7 +1726,7 @@ What changed:
   `review3: true`; tests also hold those templates to the blind-trick limit and the ablation check.
 
 Not done in Phase 1 (moved to Phase 2): no template sets `review3` yet, so the structure gaps in
-pbq-difficulty-current.md remain (every template lacks a reference exhibit, has logs shorter than the target and too few
+the difficulty report remain (every template lacks a reference exhibit, has logs shorter than the target and too few
 options); the viewer has not been checked at 75 lines; the terminal is not yet offered on every exhibit.
 
 Phase 2 to-do: retrofit templates one topic at a time (add the reference exhibit last, lengthen the logs with noise,
@@ -1528,8 +1737,8 @@ version and regenerate the golden snapshot; then the structural variants and the
 
 All 31 templates set `review3`: the guard enforces the targets above on every PBQ they generate, and the tests hold
 each template to the blind-trick limit and the reference ablation. Per-topic details and per-template numbers are in
-[pbq-build-log.md](pbq-history.md) ("Review 3, Step B" entries); full tables in
-[pbq-difficulty-current.md](pbq-reports.md) (40 seeds).
+the build log in this file ("Review 3, Step B" entries); full tables in the difficulty section of
+[pbq-reports.md](pbq-reports.md) (40 seeds).
 
 | Level | Blind best before → after | Oracle | Random | Exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share |
 |---|---|---|---|---|---|---|---|---|---|---|---|

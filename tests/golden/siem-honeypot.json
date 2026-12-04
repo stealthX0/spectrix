@@ -1,0 +1,216 @@
+{
+ "id": "siem-honeypot",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "196caa551e92a2c4e083b25ce2f26d6250eb4a0bb2410ce0f51457b06430e273",
+   "title": "Deception alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-01 14:54:56  192.168.50.106  svc_web         success  Kerberos"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "f2634e858973300e10af3518d8bef589352fd8ba74360f23e67859c87ee82e4b",
+   "title": "Deception alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 10:56:55  192.168.50.48   amara.novak     success  NTLM"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "db19fd9727b7873a617635fcca5ce048b4adb1d1943b4595e72aedc584aaff2b",
+   "title": "Deception alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-23 11:58:21  192.168.50.51   zoe.haddad      success  NTLM"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "23d4cd0e1da56b0f36820f4a2d79017b7e425e2f230787ec7193f0ec40f38478",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-06-06 15:57:50  172.20.4.44   hiro.haddad   success  Kerberos"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "7657501eb998da488d0d68b282259bf7156d7caf1078dc09d55560ae5aadcdf2",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-10-06 10:53:45  172.20.4.75   lena.castillo   success  Kerberos"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "80a90b279a3d2841d280c0df677041cdeb1cf4a0e4820ea3686fda678f979b57",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-12-17 08:29:23  172.20.4.141  yusuf.ferreira  success  Kerberos"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "1b34ccd9945e730881129c8655483e309e69a7b19b6cafa849918c8152bc7f5f",
+   "title": "DEC-10 alert: decoy contact",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-09 12:54:48  172.18.22.224  172.18.22.58   445    allow   51944"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "f0565af990cc9020d3da2defaa95c82d791bf3b027a44d70f81691d3448ce0ee",
+   "title": "DEC-10 alert: decoy contact",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-05-19 09:15:44  172.18.22.186  172.18.22.114  22     allow   49881"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "5eedce5110d713f6f175ddb7c7cfdcf95f8bec9094dc13ccec9d4051e078ccc7",
+   "title": "DEC-10 alert: decoy contact",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-07 08:18:08  172.18.22.38   172.18.22.250  3389   allow   16585"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "2c56366d608add6734d8c0053bc00b951896bd6bfdd4e282c6c5431757388f14",
+   "title": "Honeypot alert: tester or intruder?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-11-12 11:33:48  10.40.12.245  10.40.12.148  443    allow   26466"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "4258d49680cba241ee2769618ddbe1110b6c7fc71bc23e05056212b65046a9b0",
+   "title": "Honeypot alert: tester or intruder?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-08-08 13:11:29  10.40.12.90   10.40.12.148  22     allow   87739"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "e67573749eccb423621c8fe50c7370f612480068e75817b6b102132083c90008",
+   "title": "Honeypot alert: tester or intruder?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-12-15 10:43:43  10.40.12.55   10.40.12.179  5985   allow   70605"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "9c323b8bf242bcdc0cc9b8cb1bb90d00bcf3d2021b134277bdcfd0984631da83",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-05 10:04:29  172.20.4.142  elif.duarte     success  Kerberos"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "6b2d25e7c895ab77abd7a2aa0fd50546aaa9acd5b9e700c8926e01b29c47baca",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-13 08:39:24  172.20.4.110  priya.brennan   success  NTLM"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "aeab425a6bd51d8c3f9e16cf154a7390ea58fd23f89f086a7dc2a7524f193cc9",
+   "title": "Decoy contact from an internal host",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-21 09:50:43  172.20.4.115  zoe.okafor      success  Kerberos"
+  }
+ ]
+}

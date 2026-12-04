@@ -1,0 +1,216 @@
+{
+ "id": "intel-hunt",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "6f908b6e393fdc58832b92ea53ebc719264411d7d28eaf76a3712f9df6d1cef8",
+   "title": "Hunt results: finding or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "next:single"
+   ],
+   "firstLine": "2025-01-14 03:56:58  WS-HR-137   172.16.8.71   train_user"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "10c904d0c88f40d2bc8c6188b6a98603b7840aa75ecb857023bc74d03060e255",
+   "title": "Hunt results: finding or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-10-22 11:18:52  WS-HR-053   172.16.8.108  field_tech"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "3a393a24fb0f75bf35a6cd1d623e7e417c971891285e1b9be905599830590f4e",
+   "title": "Hunt results: finding or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-04-27 10:06:23  SRV-APP-15  172.16.8.108  scan_user"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "9cfad19cc3c9bae36ab5b05dbdf33ccd024645e630e108cc3216afbe22f5e158",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-06-24 12:51:47  SRV-FS-03   172.16.8.161  docs.example.com"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "8344a14696d89cd7b82425220405fdd33e4f4d8c4c615c36a4360917f3102478",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-05-23 06:20:03  WS-HR-020   172.16.8.161  mail.example.org"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "8b27c972d9cd281b465d99cad215188798c6eddb5e10785bdb0a3af38e32aded",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "trace:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-10 13:27:19  SRV-FS-03   172.16.8.177  static.example.com"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "3359fc099eaa8eb2ee8513e51f86d5ec005a60e377213f937c1019c66fe2c1ee",
+   "title": "Apply the hunt register",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-20 09:50:08  WS-ENG-113  192.168.50.103  C:\\Program Files\\Halden\\VpnTray.exe"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "b96d7ce50ab5a6469cf51e52a4ab829637fffebf658ca51268c5297b51e9222f",
+   "title": "Apply the hunt register",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-21 05:12:09  WS-ENG-046  192.168.50.135  C:\\Program Files\\Quillon\\InvTray.exe"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "5af16a31a056c0e9752fc2a6c0336d7f67a8e67b00b55f2a856063d9ba8c4f42",
+   "title": "Apply the hunt register",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2024-12-08 02:44:30  WS-FIN-026  192.168.50.39   C:\\Program Files\\Nimbus\\SyncTray.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "e5c21baed5a421720fb7a50d121f9b1d5cd982abb9508a2be61a8b04ffb5e4f8",
+   "title": "HNT-6: indicators, expiry and approvals",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single"
+   ],
+   "firstLine": "2025-01-07 04:12:40  WS-ENG-051  10.40.12.213  backup_local"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "44777062265d4f9afe5ba5ff9f3a096bba7622a9554d4f28b9670e7b36b1075a",
+   "title": "HNT-6: indicators, expiry and approvals",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-05-22 12:27:07  SRV-DB-10   10.40.12.135  kiosk_user"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "1d3b027da2b7e4d9017484b8c92804d69aad39fd494300151090545b5171cb70",
+   "title": "HNT-6: indicators, expiry and approvals",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "expiry:single",
+    "scope:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-20 10:27:47  WS-FIN-064  10.40.12.245  lab_admin"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "8e023547ea6d3199a6986dfc9aa6a221364349c83255a4e1e19e89f91d89daf5",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "next:single"
+   ],
+   "firstLine": "2025-04-09 07:43:14  SRV-FS-19   172.16.8.211  scan_user"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "dd47d36e5781b97e34dffccf14a4a5305e243fd47bcb475044d7a59677ed7ac1",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-06-06 03:41:37  WS-SAL-091  172.16.8.129  field_tech"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "b50a33a08f5c2345839bfe7738a0a3fe51b466795fc4d9322826ab1e014d5b4a",
+   "title": "From hypothesis to finding",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "expiry:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-23 04:28:53  WS-OPS-018  172.16.8.160  av_display"
+  }
+ ]
+}

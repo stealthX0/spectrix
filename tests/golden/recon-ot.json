@@ -1,0 +1,216 @@
+{
+ "id": "recon-ot",
+ "version": 2,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "be230d314a207b4a65c15201386967badc2619aea8909c48494c1b01bae7b0e6",
+   "title": "OT scan alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-11-11 15:16:11  172.16.8.151  10.63.32.12  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "99e19f6a4c2f6eacf45ae5c1fd9ec7a4b8a89f1d93600110b4091f61d9563149",
+   "title": "OT scan alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 14:30:18  172.16.8.211  10.63.32.11  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "6bcff3c814f48e35a37a27695ae0d19e22f75de3fe16e1f1a17ff431c13a9864",
+   "title": "OT scan alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-26 15:20:54  172.16.8.202  10.63.32.31  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "52bd15a3addf380f52cb3046781f51d7c263213c646faefc6093585dfedc6bb6",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-08-11 14:12:02  172.16.8.191  10.61.30.42  1433   MS-SQL    new connection"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "45211a90a5c6becb7c94a241eb821ed4d59d76b363f15f65804157024c54cdea",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-02-24 15:38:52  172.16.8.232  10.61.30.59  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "4d9d6b84ea936ecb8332d5e349ee9abb2f653d1b3e39f5d68fddfc7139527f1d",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-13 08:39:36  172.16.8.239  10.61.30.30  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "0a79b8946820c79d4032b31fba801985ae1872e2345b317c2010234914ef793d",
+   "title": "OT-5 alert: assets contacted",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-09 13:09:38  192.168.50.224  10.81.34.59  1433   MS-SQL      read request"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "ee318a2e0123dc57f997a5ce729f26fd66814dc13574f75515ff143794382d3f",
+   "title": "OT-5 alert: assets contacted",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-05-02 09:14:31  192.168.50.39   10.82.6.59   44818  EtherNet/IP  read request"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "dad6c373554ae5873d4ad9e78589f7c495a93442a493955c87f3aa94d8b15cf2",
+   "title": "OT-5 alert: assets contacted",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-10 12:25:15  192.168.50.171  10.81.34.28  1433   MS-SQL    new connection"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "6165018238a2b3db0e5bb9235c21bab191f5c7d9ab0d096485de6ad8c4d4643f",
+   "title": "OT scan: approved inventory or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-07-21 09:11:01  10.40.12.222  10.87.17.44  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "cb58a1d0646968f2ef410c7450093d400fed05bbcfd4f00fd7814931997d4570",
+   "title": "OT scan: approved inventory or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-08-08 13:14:23  10.40.12.90   10.87.17.25  1433   MS-SQL    new connection"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "50815198e4492b234cfb4f3b0c6d96d8f26e79f3c56c1314fec32abe65701c1b",
+   "title": "OT scan: approved inventory or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-11-26 12:21:15  10.40.12.236  10.87.17.50  1433   MS-SQL    read request"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "37565d24ff64ba55bde276f228aeccb5c0df1782533751a0e5eb3ed272758b9b",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-26 08:26:11  172.16.8.177  10.57.36.24  1433   MS-SQL    new connection"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "8fad87a2474c8df3b06b12c3d7f6596c6e8ea5f97a1e7f89ccc52a8660867822",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-07-09 14:08:58  172.16.8.39   10.67.34.42  445    SMB       read request"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "9c7584e6df3cf44e9f6de11cbd9d642e4ba66f3ff17c50c93fddb583e677c3d1",
+   "title": "Scan traffic on the OT segment",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-23 09:56:50  172.16.8.160  10.57.36.33  1433   MS-SQL    new connection"
+  }
+ ]
+}

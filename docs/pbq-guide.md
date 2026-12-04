@@ -137,18 +137,51 @@ spaces. The terminal is hidden after submit. The Practice-only quick reference o
 
 ### Adding a template
 
-1. Create `shared/pbq/templates/<topic>/<name>.ts` exporting a `PbqTemplate`: `drawFacts` (facts stream only),
-   `build` (≥ 6 priority-ordered tasks, using the helpers in `templates/helpers.ts`), and `solve` (parse the exhibit text).
-   Use only constants from `shared/pbq/constants/` and safe data (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, RFC1918,
-   2001:db8::/32, `.test` / `.example` / `.invalid` / example.com/.net/.org).
-2. Judgment tasks: derive the key from `rules/*.ts` and cite the rule ids; every distractor must violate a rule.
-   For a typed answer worked out with the simulated terminal, use `terminalTask` (key `{ text }`, an `answerHint` such as
-   "a number", and a hint that shows a working pipeline); the solver must produce the same text from the exhibit.
-3. Give at least 4 intros and 3 contexts (phrase stream) and 2+ structural variants; honour `DIFFICULTY[level]`
-   (false-positive range, plausible distractors, mixed time zones or formats at L3 with labelled offsets).
-4. Register it in `templates/<topic>/topic-<topic>.ts` and add a matching entry to `shared/pbq/manifest.ts`.
-5. Run `PBQ_SEEDS=50 npm run test:pbq` while iterating, then `npm run test:pbq` (300 seeds) and `npm run pbq:sample`.
-   Bump `version` whenever a change alters output for an existing seed (stored drafts of the old version are discarded).
+Every new template is born at review 3. This list is the one checklist it follows; the numbers come from
+`DIFFICULTY[level].targets` ("Review-3 targets", below) and the review checklist further down.
+
+1. **Check for duplicates.** Read the `variants` of every template in the topic (and its sample in
+   `docs/pbq-samples.md`): a new template must not repeat an existing attack path, exhibit set or variant.
+2. **Shape.** Create `shared/pbq/templates/<topic>/<name>.ts` exporting a `PbqTemplate` with `review3: true`:
+   `drawFacts` (facts stream only), `build` (at least 6 priority-ordered tasks made with the helpers in
+   `templates/helpers.ts`; the first two are the anchors every PBQ keeps, and the first is `verdict`), and `solve`, an
+   independent solver that parses the exhibit text and, for correlation tasks, joins the exhibits itself. At least 4
+   intros and 3 contexts (phrase stream). Use only constants from `shared/pbq/constants/` or facts checked in the source
+   ledger, and safe data (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, RFC1918, 2001:db8::/32, `.test` / `.example` /
+   `.invalid` / example.com/.net/.org, the pools in `engines/` and `safety.ts`). Imitate a real tool's output only where
+   the format is known exactly; otherwise use a clearly labelled generic table.
+3. **Reference exhibit.** Build it with `referenceExhibit()` (`role: 'reference'`): a register, inventory, runbook,
+   allow-list or exception list with a realistic title and decoy rows (retired, expired, other-host or other-window
+   entries). Some rows must flip the naive answer (approved activity that looks malicious, an unapproved item that looks
+   routine). Put it last in most variants, not all. Every task whose evidence cites it must pass reference ablation (the
+   solver answers differently, or not at all, without its rows).
+4. **Variants.** At least 3 structural variants, each with its own attack path, log sources, exhibit set and task set.
+   The `verdict` anchor has a plain (malicious) variant, a benign variant (the reference explains every flagged event:
+   BN-1/BN-3; about 10% of L2 and 10-20% of L3; record `meta.outcome = 'benign'`, `meta.messy = 'benign'` and a
+   `meta.verdict`) and an L3 collection-gap variant (a log source paused or incomplete: "cannot tell yet", AN-1) with a
+   `gap` task naming the independent source that settles it (AN-2). Add two-explanation L3 variants where they fit,
+   settled by a stated assumption (AN-3). Benign and malicious PBQs share one skeleton (`audit/tells.ts`): same title
+   pool, intro, exhibit titles, task list, prompts and option counts.
+5. **Targets at every level.** At least 3 exhibits; tasks whose evidence spans two exhibits (L1 1, L2 2, L3 3) and
+   tasks that cite the reference (L1 1, L2 1, L3 2) in every seeded sample of shown tasks; logs and tables of L1 15-25,
+   L2 30-50, L3 45-75 data lines built from realistic background activity (mostly near-misses); cited evidence at most
+   25% (L2) and 15% (L3) of log lines; single tasks with at least 4/5/6 options; near-miss distractors (`plausible`) on
+   at least 0/2/3 tasks; dropdown and match tasks with more rows than distinct answers; the best blind trick at most 35%
+   (L2) and 30% (L3) averaged over seeds; L3 mixes time zones or formats (labelled) and sets `meta.mixedFormat`.
+6. **Keys.** One defensible answer per task. Judgment keys come from `rules/*.ts` and cite rule ids; every distractor
+   violates a named rule (add rule entries where needed and test them like the existing tables). For a typed answer
+   worked out with the simulated terminal, use `terminalTask` (key `{ text }`, an `answerHint`, a hint with a working
+   pipeline); the solver must produce the same text. No task names another task's answer: refer to roles ("the
+   beaconing host"), never values. No exhibit title names an answer.
+7. **Mixed chains.** Set `provides` / `accepts` and `mixable` where the template can join a chain (extend the
+   vocabulary only when needed, and test it). A segment that receives `CoreFacts` always draws the plain variant.
+8. **Register.** Add the template to `templates/<topic>/topic-<topic>.ts`, a matching entry to `shared/pbq/manifest.ts`,
+   concept cards for new concepts in `concepts.ts` (and quick-reference entries where they apply), and generate its
+   golden snapshot with `npm run pbq:golden -- --template <id>`.
+9. **Check.** While iterating, `npx tsx scripts/pbq-check.ts <id> --seeds 60`; before committing, the same at 300 seeds,
+   `PBQ_SEEDS=50 npm run test:pbq` and `npm run audit:pbq -- --template <id> --no-write`. Then `npm run pbq:sample`.
+   Bump `version` whenever a later change alters output for an existing seed (stored drafts of the old version are
+   discarded), and regenerate the golden snapshot.
 
 ### Tests
 
@@ -232,7 +265,7 @@ blind trick stays under `maxBlind` and that every task citing the reference exhi
 again without the reference rows must fail or change its answer: `audit/ablation.ts`). `npm run pbq:difficulty` lists
 each template's remaining gaps.
 
-All 31 templates set `review3` (December 2026). A change that keeps it must keep: the reference exhibit with decoy rows
+All 42 templates set `review3` (December 2026). A change that keeps it must keep: the reference exhibit with decoy rows
 and tasks that need it (ablation), the anchor `verdict` with its plain, benign and L3 gap variants (benign about 10% of
 L2 and 10-20% of L3; the gap variant's `gap` task), at least three structural variants, dropdown and match tasks with
 more rows than distinct answers, and no benign tells (`audit/tells.ts`: a benign PBQ shows the same titles, task list

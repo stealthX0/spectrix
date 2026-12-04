@@ -1,0 +1,216 @@
+{
+ "id": "siem-resource",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "aace3f436376f8a657e02b9c7d82d36df9c5878ad70ec206c07a28dda7fbad25",
+   "title": "Host resource consumption alert",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-01 15:15:00  WS-ENG-114  172.20.4.106  37       23          54             teams.exe"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "6736eea20d92bd6fc895cf48a029dfa4b1bb14032d2f36cc74bc1855c046371f",
+   "title": "Host resource consumption alert",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-12-08 15:20:00  WS-OPS-112  172.20.4.97   29       8           70             msedge.exe"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "34ac1ddce6acb0540bdb23d149628ad95e6e9c7031fcc66f2d5c6409d8e173e2",
+   "title": "Host resource consumption alert",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-04-15 09:50:00  WS-FIN-058  192.168.50.30   38       36          62             msedge.exe"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "e8b1ff8ff54fbf6d967e92b1038b3e87d66de3ec4a31cdad9f5dd9d463227602",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-11-21 13:25:00  WS-OPS-020  172.20.4.34   48       36          53             msedge.exe"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "b5f05cb70a87f18b15d64b9d9296970fbc065ee0e4277ce78a32cf6435da14ff",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-03-10 15:05:00  SRV-APP-09  10.60.5.148  83       22          46             ScanEngine.exe"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "f503812c6780acbbef42cc875f82ba5ec5f134a00263f5460e99615ef79b3a9d",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-17 11:40:00  WS-PAY-040  172.20.4.213  8        17          40             msedge.exe"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "43b170a09941fe0f878abb6ad5c7fbe47d51fe316b6381d4ce00718aa1d815d5",
+   "title": "HOST-30 alert: sustained load",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 11:00:00  WS-MKT-113  172.18.22.231  28       1           63             winword.exe"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "0765023d2745aca5472bcea05c9bba0221351c8253b9003721a13643942bdf0e",
+   "title": "HOST-30 alert: sustained load",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-07 11:00:00  SRV-BLD-06  10.60.5.180  36       3           56             w3wp.exe"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "375f716ea3c10bff869402bd1cbb82170f18331168781c66a58e3934c4edf7ad",
+   "title": "HOST-30 alert: sustained load",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-09-17 14:45:00  WS-SAL-046  172.18.22.24   94       10          66             wincfgsvc.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "7059e60625c94c3ef222b11588a3e8e3897b1639d5e129200a6da6cc5fb4a072",
+   "title": "Resource spike: approved job or not?",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-01-20 08:40:00  SRV-WEB-12  10.10.20.228  10       32          43             w3wp.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "1a48c0a719299173d4f4000383c98f10bf70acddc72ca7bb54430823cfaadd3b",
+   "title": "Resource spike: approved job or not?",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-03-05 13:15:00  WS-OPS-134  10.10.20.141  28       4           77             outlook.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "47a6563f3ea1f7695210603939e4e4441426f212ee3e042775ef6583162b5ecc",
+   "title": "Resource spike: approved job or not?",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-10-06 09:50:00  SRV-APP-08  10.40.12.119  18       28          43             sqlservr.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "15b82024a1046ad987dff51c27d69217b03d1f44870daef1b1ec21fb240a67ad",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-08 13:35:00  WS-HR-125   172.16.8.39   13       22          59             msedge.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "435d7501627ea8ec64b035a8c80d42c77c5056d0c1fd7aa9b493d309cef09e00",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-17 14:30:00  WS-MKT-128  172.16.8.110  38       27          76             outlook.exe"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "0b92c0daa1768fa0ffe52bc75d09b5fbb240c2d9968add200e9c34f5c8be5e7c",
+   "title": "Performance alert on one host",
+   "tasks": [
+    "verdict:single",
+    "host:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-12-18 13:45:00  SRV-APP-10  172.20.4.113  4        8           48             java.exe"
+  }
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "id": "ir-dlp",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "8d0d0985863811d5f407c536a5192b693bf388271f727c189c8799b497541cc8",
+   "title": "Data loss alert: did data leave?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "next:single"
+   ],
+   "firstLine": "2025-01-13 15:46:01  WS-OPS-137  jonas.ferreira  external email   -      -"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "d879c001f85f11fc2f7397d939b4e2210846c71288b3453869f5d9f3283e5151",
+   "title": "Data loss alert: did data leave?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-11 14:25:29  WS-PAY-101  amara.nguyen   external email   CHD    3"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "a2010829b965937aeb7ef5175aadf4f6ecf24739bca2a0a0d75b92e1f37ab5ad",
+   "title": "Data loss alert: did data leave?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-19 15:24:30  WS-PAY-069  jonas.tanaka  internal share   -      -"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "873359b47e709fe18c77eacf5aa8c3305f3aecec5c269b825bcabf964c8f9bc1",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-07-17 13:49:29  WS-HR-105   priya.adeyemi   web upload       -      -"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "f00f1340d26e6804fcba984c6ba070996a3ea7119c3524686ad559e201d7ba94",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-04-09 10:22:07  WS-HR-020   amara.ibrahim  removable drive  -      -"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "26c0c0d6273fc497cf0dc332714d185ac698d3dbe5eec2954ddb4460b0c5207d",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "trace:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-05-19 15:50:02  WS-HR-047   chen.okafor      removable drive  -      -"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "732f9c8910808154437a9238d019173448bb15736dc02c6cfee3d95e9d379901",
+   "title": "DLP-4: one transfer to check",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-11-06 08:30:45  WS-SAL-046  nadia.keller   removable drive  CHD    2"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "5c7d48a31812ed29fc59a1d6bcfb7b179f9b9ed021214b77246ae2fe31f670bf",
+   "title": "DLP-4: one transfer to check",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-24 09:38:57  WS-LEG-124  wen.ibrahim     removable drive  -      -"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "f30c5f17a37cf3eef236a418f07f5770e66737754272602e5716dbd657cd0031",
+   "title": "DLP-4: one transfer to check",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-07-10 13:07:43  WS-FIN-111  wen.ibrahim   removable drive  -      -"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "ca8336d0545a5cb98095e6257c86caf240196f9c0316afec5f16b2466608ded1",
+   "title": "Approved destination or data loss?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single"
+   ],
+   "firstLine": "2025-11-17 08:05:38  WS-FIN-027  ben.mensah     internal share   CHD    4"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "68a5d620b8a759abb6aa9261264cd22c654f3272b7506270630ce77d182818b2",
+   "title": "Approved destination or data loss?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-06-24 11:35:37  WS-LEG-058  viktor.brennan  external email   CHD    4"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "2acfff51e3816a791831e59823285a2bdb2cde501d66f30910344e9ac35b7bb4",
+   "title": "Approved destination or data loss?",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "data:single",
+    "scope:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-02 12:30:23  WS-FIN-091  yusuf.adeyemi  external email   -      -"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "8c37c06d3eb53226303b5eb5c7a219be17994d87af93c672be6b6756f0bf3ba8",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-23 09:59:36  WS-HR-125   priya.mensah     external email  PII    27"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "2f84befc8039bdee4890a8bad15394b7db301103c7763fe27312d498449d4c48",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-05-06 15:15:11  WS-OPS-118  uma.castillo   external email   PII    27"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "edf17d535572ddb1abda6f54647c9eabc709a83ebb9687867915136dbd3aa309",
+   "title": "PII or card data on the move",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "data:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-24 13:28:55  WS-OPS-118  jonas.lindqvist  external email   PII    27"
+  }
+ ]
+}
