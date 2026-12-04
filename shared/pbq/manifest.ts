@@ -31,8 +31,8 @@ export const MANIFEST: readonly ManifestEntry[] = [
   { id: 'fw-segment', version: 7, topic: 'firewall', name: 'Segmentation design and flow audit', concepts: ['segmentation', 'false-positive-triage', 'collection-gap', 'time-normalization'], provides: [], accepts: [], mixable: false },
   { id: 'mal-ransom', version: 8, topic: 'malware', name: 'Ransomware on a file server', concepts: ['ransomware', 'false-positive-triage', 'containment-vs-eradication', 'collection-gap'], provides: [], accepts: [], mixable: false },
   { id: 'mal-static', version: 6, topic: 'malware', name: 'Magic bytes, packing, imports and strings', concepts: ['static-analysis', 'ioc-extraction', 'ioc-matching', 'false-positive-triage', 'collection-gap'], provides: [], accepts: [], mixable: false },
-  { id: 'phish-attach', version: 6, topic: 'phishing', name: 'Attachment-based phishing techniques', concepts: ['attachment-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
-  { id: 'phish-url', version: 8, topic: 'phishing', name: 'Look-alike links and URL analysis', concepts: ['url-analysis', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
+  { id: 'phish-attach', version: 7, topic: 'phishing', name: 'Attachment-based phishing techniques', concepts: ['attachment-analysis', 'false-positive-triage', 'collection-gap', 'time-normalization'], provides: [], accepts: [], mixable: false },
+  { id: 'phish-url', version: 9, topic: 'phishing', name: 'Look-alike links and URL analysis', concepts: ['url-analysis', 'false-positive-triage', 'phish-scope', 'collection-gap'], provides: [], accepts: [], mixable: false },
   { id: 'web-remed', version: 6, topic: 'webapp', name: 'Web findings: fixes, false positives and interim controls', concepts: ['web-remediation', 'compensating-control', 'vuln-false-positive', 'risk-prioritization'], provides: [], accepts: [], mixable: false },
   { id: 'web-idor', version: 5, topic: 'webapp', name: 'IDOR enumeration in access logs', concepts: ['idor', 'false-positive-triage'], provides: [], accepts: [], mixable: false },
 ];

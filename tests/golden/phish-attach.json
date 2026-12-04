@@ -1,216 +1,216 @@
 {
  "id": "phish-attach",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "3c875e67b0084652179716dd6c45e176473535a1493ed5fc5f141f721573be6b",
+   "sha256": "8a6ee7373f5a06579642dc61cb3c89afc55b054b5e16bf2487ee2a6a3f517329",
    "title": "Malicious attachments review",
    "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
+    "verdict:single",
     "benign:multi",
-    "control:single"
+    "malicious:multi",
+    "inspect:single"
    ],
-   "firstLine": "2025-07-03T15:04:57Z  claims@portal-host.test         rosa.silva@meridianretail.example    Claims batch 42     Claims_Batch_42.zip"
+   "firstLine": "2025-02-24T09:18:34Z  office@meridianretail.example       grace.olsen@meridianretail.example   Agenda for Thursday          Agenda_150.docx      edge   -"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "4184169bee73dcc66333cf8b13907453751286dce64594ea11b09ec54726fc58",
+   "sha256": "693d31792c69bafc68edd89174cdbed73b608bf97ea16279b178b9502ca8206a",
    "title": "Malicious attachments review",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "malicious:multi",
     "technique:dropdown",
-    "benign:multi",
-    "evade:single",
     "control:single"
    ],
-   "firstLine": "2025-07-03T15:04:57Z  logistics@docs-drive.test           wen.castillo@meridianretail.example  Purchase order 5518 (protected)  PO_5518.zip"
+   "firstLine": "2025-11-04T11:01:03Z  facilities@pinecrest-edu.example  viktor.olsen@pinecrest-edu.example     Slides from today            Slides_126.pptx        cloud  -"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "119a5fe4470e5d12b7e63c18b7dfeba2ffba73eee84cb05efcf9a0c5291f0479",
+   "sha256": "a33364b344547170b624426a3aee4c6727dbc06a31e2e82d5b7e842cc28a517b",
    "title": "Malicious attachments review",
    "tasks": [
+    "verdict:single",
+    "first:single",
+    "benign:multi",
     "malicious:multi",
     "technique:dropdown",
-    "benign:multi",
-    "evade:single",
-    "control:single",
-    "inspect:single"
-   ],
-   "firstLine": "2025-07-03T15:04:57Z       logistics@docs-drive.test           wen.castillo@meridianretail.example  Purchase order 5518 (protected)  PO_5518.zip"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "df1db2853bc58377f649b0e93274b35666c3399af2a2dec3b25a2c519795ab84",
-   "title": "What is inside these attachments?",
-   "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
-    "benign:multi",
     "evade:single"
    ],
-   "firstLine": "2025-11-26T11:23:43Z  logistics@mail-share.example        tariq.novak@meridianretail.example   You have a secure message  Secure_Message.iso"
+   "firstLine": "2025-02-24T06:35:25   logistics@update-store.test        tariq.novak@pinecrest-edu.example   Quarterly statement          Statement_Q3.xlsm      cloud  Macro in attachment"
   },
   {
    "seed": 2,
-   "level": 2,
-   "sha256": "c3fd45eae8f3f866bc2b80166823fd30229a6db58c7642a311514b84110f46a7",
+   "level": 1,
+   "sha256": "bed52fb118626b1bfe165d0e787bbf5b0fbf828a6fa0ccbdfeb34024e139b44a",
    "title": "What is inside these attachments?",
    "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
+    "verdict:single",
     "benign:multi",
-    "evade:single",
+    "malicious:multi",
     "control:single"
    ],
-   "firstLine": "2025-11-26T11:23:43Z  logistics@mail-share.example        tariq.novak@meridianretail.example   You have a secure message       Secure_Message.iso"
+   "firstLine": "2025-01-16T09:53:37Z  office@meridianretail.example      kofi.novak@meridianretail.example     Meeting minutes                  Minutes_444.pdf       edge   -"
   },
   {
    "seed": 2,
-   "level": 3,
-   "sha256": "b5d4274fc39a283b3b878d371ad852b04c94aa6d2a90c3c7871539365a053803",
+   "level": 2,
+   "sha256": "883e5543bfc4e107d34d6e90551d9f678a2f436c33c95c8b93e15983debd340b",
    "title": "What is inside these attachments?",
    "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
+    "verdict:single",
     "benign:multi",
-    "evade:single",
-    "control:single",
-    "inspect:single"
-   ],
-   "firstLine": "2025-11-26T11:23:43Z       logistics@mail-share.example        tariq.novak@meridianretail.example   You have a secure message       Secure_Message.iso"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "cdd8345282740e7ddd604b91012370bee8974e28aa22777b7a1a8dd534f3387a",
-   "title": "Attachment-based phishing",
-   "tasks": [
     "malicious:multi",
     "technique:dropdown",
-    "control:single",
-    "inspect:single"
-   ],
-   "firstLine": "2025-02-07T12:08:23Z  billing@auth-share.invalid            ben.petrov@northwind-health.example     Shipment documents         Shipment_Docs.iso"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "7dc34ed3f176944c5212f56ba992c343dfa43f0fa122edcd978751069d3e86c7",
-   "title": "Attachment-based phishing",
-   "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
-    "benign:multi",
-    "control:single",
-    "inspect:single"
-   ],
-   "firstLine": "2025-02-07T11:31:09Z  claims@mail-center.example            omar.moreau@northwind-health.example    Claims batch 42                       Claims_Batch_42.zip"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "84a273331304d76a0f8e2209fb9209921a162a85920298e18eb6bd242dbebb15",
-   "title": "Attachment-based phishing",
-   "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
-    "benign:multi",
-    "evade:single",
-    "control:single",
-    "inspect:single"
-   ],
-   "firstLine": "2025-02-07T11:31:09Z       claims@mail-center.example            omar.moreau@northwind-health.example    Claims batch 42                       Claims_Batch_42.zip"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "5dd6bcb360621b71ac1d119ff8ac8057f1c9ce794236bf3809445778fdd12f6a",
-   "title": "Gateway trace triage",
-   "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
-    "benign:multi",
     "evade:single"
    ],
-   "firstLine": "2025-05-05T15:31:32Z  claims@portal-host.test        rosa.petrov@brightwater-cu.example    Claims batch 42            Claims_Batch_42.zip"
+   "firstLine": "2025-08-05T13:12:58Z  office@brightwater-cu.example       nadia.mensah@brightwater-cu.example    Updated forecast             Forecast_507.xlsx         cloud  -"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "0b1f3fa47af80644e43714fc7c794e485a286c06cc017daa808a43e050f88c12",
+   "title": "What is inside these attachments?",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "benign:multi",
+    "malicious:multi",
+    "technique:dropdown",
+    "evade:single"
+   ],
+   "firstLine": "2025-01-16T09:41:44Z  orders@help-verify.test             kofi.novak@brightwater-cu.example     Shift rota                   Rota_769.xlsx             edge   -"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "a65a00fedea4468070d66045a87f454cecd04a3dc9f6ff36a2b5976a5a22eb5d",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "technique:dropdown",
+    "inspect:single"
+   ],
+   "firstLine": "2025-03-20T10:00:55Z  orders@share-metrics.example          quinn.mensah@northwind-health.example   New office floor plan      Floorplan_154.png         edge   -"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "709eb8f961dba24247793808a70271ad14d161afd20f47eae3d116c0ff05fa8c",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "technique:dropdown",
+    "control:single",
+    "inspect:single"
+   ],
+   "firstLine": "2025-03-20T10:08:15Z  projects@calderfreight.example     lena.olsen@calderfreight.example     Site photos                Photo_369.jpg          cloud  -"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "6f36a75021b9055d382e7d508166d396b2a4ded5ce443f9c5163c6c9a5f0a457",
+   "title": "Attachment-based phishing",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "benign:multi",
+    "malicious:multi",
+    "technique:dropdown",
+    "evade:single"
+   ],
+   "firstLine": "2025-11-06T10:08:19   finance.ops@calderfreight.example  quinn.brennan@calderfreight.example    Remittance advice          Remittance_0412.docm   cloud  Macro in attachment"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "851a8d9ee053d1fc510b37fb90830edf882487aa35721ee46faba314f92485a7",
+   "title": "Gateway trace triage",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "malicious:multi",
+    "technique:dropdown"
+   ],
+   "firstLine": "2025-11-24T12:33:15Z  orders@auth-verify.test             amara.novak@brightwater-cu.example    Shift rota                   Rota_727.xlsx          edge   -"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "47cb2e8e0228cdc6d7422d32fad70b83cb4f7667b789b700cf56e2c0f8af06ca",
+   "sha256": "41a7997023e6a8efe019b282936c4d5eec99512c5d27311b0490ac8a4d83a8dc",
    "title": "Gateway trace triage",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "malicious:multi",
     "technique:dropdown",
-    "benign:multi",
-    "evade:single",
-    "control:single"
+    "evade:single"
    ],
-   "firstLine": "2025-05-05T15:31:32Z  accounts@media-host.invalid         quinn.brennan@brightwater-cu.example  FY budget template         Budget_Template.pdf.exe"
+   "firstLine": "2025-04-04T13:17:31Z  projects@pinecrest-edu.example     ben.duarte@pinecrest-edu.example     Agenda for Thursday       Agenda_292.docx        cloud  -"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "72462ae1026924d7069c566db8347b3ce2671a1312ee8f75dc3caba47c123c03",
+   "sha256": "c28d54ae43d79dec2bde2a560e880ff00d373b04fa8fc7568a22c336f84d080e",
    "title": "Gateway trace triage",
    "tasks": [
-    "malicious:multi",
-    "technique:dropdown",
+    "verdict:single",
+    "gap:single",
+    "first:single",
     "benign:multi",
-    "evade:single",
-    "control:single",
-    "inspect:single"
+    "malicious:multi",
+    "technique:dropdown"
    ],
-   "firstLine": "2025-05-05T15:29:13Z       tickets@update-store.test           mateo.silva@brightwater-cu.example    Your e-ticket              E-Ticket.html"
+   "firstLine": "2025-11-03T15:53:08Z  orders@cloud-center.example        kofi.olsen@pinecrest-edu.example     Slides from today              Slides_996.pptx        edge   -"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "de8db6358c62be91dfc107baca57f2802482b6a58dbb9e0eb5f80cc50dcb9c09",
+   "sha256": "b0e8ca543b0547ebed6a8d56ce16ed57663472bf2ac8e9531ef869e629e61924",
    "title": "What is inside these attachments?",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "malicious:multi",
-    "technique:dropdown",
-    "evade:single",
     "inspect:single"
    ],
-   "firstLine": "2025-11-13T16:51:08Z  office@larkspur-county.example  ines.haddad@larkspur-county.example    Meeting minutes            Minutes_0912.pdf"
+   "firstLine": "2025-01-14T08:28:34Z  office@larkspur-county.example       lena.ibrahim@larkspur-county.example   Slides from today            Slides_531.pptx       edge   -"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "596ccae970a183ad04d4335c43ae9ab4e9ec2976d50239f496a899706cb9c7b8",
+   "sha256": "46bb694df30ec47b4e907ae1945b8812467fb57f7a3fb7c9318a3df890d3d2c0",
    "title": "What is inside these attachments?",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "malicious:multi",
-    "technique:dropdown",
-    "evade:single",
     "control:single",
     "inspect:single"
    ],
-   "firstLine": "2025-11-13T17:55:35Z  office@larkspur-county.example       yusuf.okafor@larkspur-county.example   Meeting minutes            Minutes_0912.pdf"
+   "firstLine": "2025-07-01T09:47:35Z  hr@pinecrest-edu.example           jonas.keller@pinecrest-edu.example     Agenda for Thursday             Agenda_406.docx      cloud  -"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "89c4575511f38c50dd8372777cc78a07592788b2960d896949a87e9ea7b59329",
+   "sha256": "ccc81d714da76da45d5260da64d22cd52607835d8dafb39919a7f545df68cae8",
    "title": "What is inside these attachments?",
    "tasks": [
+    "verdict:single",
+    "first:single",
+    "benign:multi",
     "malicious:multi",
     "technique:dropdown",
-    "benign:multi",
-    "evade:single",
-    "control:single",
-    "inspect:single"
+    "evade:single"
    ],
-   "firstLine": "2025-11-13T16:48:13Z       tickets@cdn-center.example           hiro.petrov@larkspur-county.example    Your boarding pass         Boarding_Pass.html"
+   "firstLine": "2025-01-14T03:58:12   tickets@mail-center.example        tariq.duarte@pinecrest-edu.example   Your e-ticket                E-Ticket.html        cloud  HTML attachment"
   }
  ]
 }

@@ -1221,3 +1221,47 @@ all three; every valid chain containing malware-sandbox or siem-beacon checked o
 (`--seeds 10`) load-bearing 2102/2113 (99.5%), no malware misses; `npm run audit:pbq` 4650 PBQs, 0 findings. L1
 mal-ransom blind is 53%: the source and account tasks are answered by mention frequency at L1, which has no blind
 limit (L2 and L3 are within it).
+
+## Review 3, Step B: phishing
+
+- **phish-attach** (v7): Exhibit A is an exam-sized gateway message trace (time, sender, recipient, subject,
+  attachment, relay, gateway rule). Most of it is ordinary mail that no rule flags, and every attachment has its own
+  base name. Exhibit B is now the sandbox's report on every flagged attachment. The exception table became the
+  reference (C, mail security register): the three exceptions with their conditions, a retired payroll exception, both
+  relays' clocks, the sandbox (stored copies can be re-submitted), the isolated analysis VM and the public-scanner
+  policy. Anchor `verdict`: a user reported the flagged attachment they received. Plain (risky content and no
+  exception, IR-4, or an approved sender's attachment outside its exception: a claims archive with the password in the
+  body, an unsigned macro from finance, BN-5); benign (sender and content both match an exception, BN-1/BN-3); L3 gap
+  (the sandbox queue timed out and the message was delivered: unknown, AN-1; re-submit the stored copy, AN-2). The
+  malicious and technique tasks have one technique twice, so the dropdown has more rows than answers; from L2 an
+  encrypted archive with its password in the body comes from the approved partner. New `first` at L3: the cloud relay
+  logs unzoned local time, so the raw stamps put a near miss first. The solver now treats any encrypted archive or
+  macro as risky unless the register's exception covers sender and content, so the malicious task needs the register.
+  Evade, control and inspect have 4-6 options; evade and inspect cite the register. At L3 the control and inspect
+  tasks are not offered, so every sample keeps two tasks that need two exhibits.
+- **phish-url** (v9): new Exhibit B, an exam-sized web proxy log: who loaded which link's page, one request blocked by
+  the proxy (403, L2+), approved vendor links opened, a visit to the partner site that is not the redirect, and
+  ordinary browsing. The approved-domain table became the reference (C, web security register): company, vendors and
+  partner, the shortener (not approved), the proxy, the proxy log (at L3 its export paused for maintenance), EDR, the
+  URL sandbox and the public-scanner policy. Anchor `verdict`: the proxy raised an alert on one user's request. Plain
+  (a look-alike page followed by a form post, IR-4); benign (an approved vendor host, BN-1/BN-3); L3 gap (a short link
+  followed just before the export paused: unknown, AN-1; check the workstation's EDR network events, AN-2). New
+  `clicked` (which users loaded a page on a malicious domain; the flagged user is excluded, the blocked user is a near
+  miss). From L2 two more ordinary links (a company page and the partner's catalogue) are in Exhibit A, so the
+  registered-domain dropdown always has more rows than answers; the technique dropdown asks about every link at L1
+  and about the malicious links plus three approved ones from L2. Mismatch and handle have 4-6 options. Other users'
+  visits avoid the flagged look-alike host, so the flagged rows are the only ones with it.
+
+The E-6 test in `tests/pbq-audit2.test.ts` (claims archives and e-tickets only come from their exception's sender, no
+two attachments share a base name) passes unchanged on phish-attach v7.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| phish-attach | 41% | 27% | 25% | 44.4 | 68.0 | 6% | 20/150 |
+| phish-url | 30% | 24% | 24% | 47.9 | 70.4 | 12% | 20/150 |
+
+Checks after phishing: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500 clean for
+both; mutation (`--seeds 10`) load-bearing 2144/2155 (99.5%), no phishing misses (one phish-url verdict miss found on
+the way was fixed: the verdict explanation quoted status 200, which is on most proxy lines); `npm run audit:pbq` 4650
+PBQs, 0 findings. phish-attach's malicious task is answered by option length in about half of L2 PBQs (the
+double-extension names are long); the L2 average stays within the limit.

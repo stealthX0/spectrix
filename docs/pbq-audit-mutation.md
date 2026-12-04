@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 2102/2113 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (51/51); timestamp 100.0% (28/28); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (136/136); evidence 96.5% (300/311); fact 100.0% (632/632).
+**Load-bearing: 2144/2155 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (51/51); timestamp 100.0% (28/28); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (151/151); evidence 96.4% (295/306); fact 100.0% (664/664).
 
-**Raw (all mutants): 4208/5465 caught (77.0%).** By kind: key 100.0% (930/930); ip 56.0% (318/568); timestamp 81.5% (505/620); status 26.7% (24/90); rule 87.2% (75/86); name 54.8% (385/703); line 89.3% (793/888); evidence 58.4% (543/930); fact 97.7% (635/650).
+**Raw (all mutants): 4307/5578 caught (77.2%).** By kind: key 100.0% (930/930); ip 56.0% (318/568); timestamp 82.2% (518/630); status 26.7% (24/90); rule 87.2% (75/86); name 57.9% (418/722); line 89.9% (825/918); evidence 57.2% (532/930); fact 94.7% (667/704).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -53,8 +53,8 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | mal-ransom | 30/30 (30/30) | 15/30 | 30/30 (2/2) | – | – | 17/30 | 28/30 (6/6) | 10/30 (3/3) | 30/30 (29/29) |
 | mal-static | 30/30 (30/30) | – | – | – | – | 7/30 | 29/30 (5/5) | 23/30 (14/14) | 30/30 (30/30) |
 | phish-headers | 30/30 (30/30) | 8/30 | 29/30 | 0/30 | – | 15/30 | 26/30 | 23/30 (20/20) | 30/30 (30/30) |
-| phish-attach | 30/30 (30/30) | – | 17/20 | – | – | 14/30 | 26/30 | 19/30 | – |
-| phish-url | 30/30 (30/30) | – | – | – | – | 0/11 | – | 30/30 (24/24) | – |
+| phish-attach | 30/30 (30/30) | – | 30/30 | – | – | 19/30 | 28/30 (4/4) | 18/30 (7/7) | 3/24 (3/3) |
+| phish-url | 30/30 (30/30) | – | – | – | – | 28/30 | 30/30 (11/11) | 20/30 (12/12) | 29/30 (29/29) |
 | web-attacks | 30/30 (30/30) | 6/30 | 29/30 | 7/30 | – | 0/20 | 27/30 | 14/30 (5/5) | 22/22 (22/22) |
 | web-remed | 30/30 (30/30) | 10/21 | – | – | – | – | 13/18 (13/13) | 24/30 (14/18) | 10/10 (10/10) |
 | web-idor | 30/30 (30/30) | 15/30 | 28/30 | 17/30 | – | – | 26/30 | 10/30 | 30/30 (30/30) |
@@ -268,16 +268,19 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | phish-headers | line | `phish-headers@8/3/3` | B:6 replaced by a copy of B:7 |
 | phish-headers | evidence | `phish-headers@8/1/1` | task dmarc: evidence A:6 moved to A:1 |
 | phish-headers | evidence | `phish-headers@8/1/3` | task classify: evidence B:7 moved to B:6 |
-| phish-attach | timestamp | `phish-attach@6/2/3` | A:10: 2025-11-26T15:59:21Z       tickets@files-relay.invalid         omar.ibrahim@meridianretail.example  Your e-ticket                   E-Ticket.html => 2025-11-26T19:59:21Z       tickets@files-rela |
-| phish-attach | timestamp | `phish-attach@6/5/2` | A:8: 2025-04-25T13:30:45Z  finance.ops@pinecrest-edu.example  viktor.novak@pinecrest-edu.example   Shipment documents                    Shipment_Docs.docm => 2025-04-25T17:30:45Z  finance.ops@pinecre |
-| phish-attach | name | `phish-attach@6/1/1` | B:6: Bonus_Schedule.docm  DOCM, unsigned VBA macro with AutoOpen launching powershell.exe => Bonus_Schedule.docm  DOCM, unsigned VBA macro with AutoOpen launching powershell.exex |
-| phish-attach | name | `phish-attach@6/2/1` | C:4: claims@login-center.example         Encrypted claims archives; the password is agreed by phone, never sent by email => claims@login-center.examplex         Encrypted claims archives; the password |
-| phish-attach | line | `phish-attach@6/2/1` | C:4 replaced by a copy of C:3 |
-| phish-attach | line | `phish-attach@6/5/2` | C:4 replaced by a copy of C:5 |
-| phish-attach | evidence | `phish-attach@6/1/2` | task malicious: evidence B:9 moved to B:7 |
-| phish-attach | evidence | `phish-attach@6/1/3` | task control: evidence B:9 moved to B:2 |
-| phish-url | name | `phish-url@8/3/3` | A:5: L-3   (company logo image)                        https://northwind-health.cdnvendor.test/assets/logo.png => L-3   (company logo image)                        https://northwind-health.cdnvendor.t |
-| phish-url | name | `phish-url@8/4/1` | A:3: L-1   (company logo image)                       https://larkspur-county.cdnvendor.test/assets/logo.png => L-1   (company logo image)                       https://larkspur-county.cdnvendor.test/ |
+| phish-attach | name | `phish-attach@7/2/1` | A:22: 2025-01-16T14:27:14Z  secure@files-relay.invalid         nadia.keller@meridianretail.example   Quarterly statement (protected)  Statement_Q3.zip      edge   Encrypted attachment => 2025-01-16T14 |
+| phish-attach | name | `phish-attach@7/3/1` | B:5: Remittance_0412.docm: DOCM, unsigned VBA macro with AutoOpen launching powershell.exe => Remittance_0412.docm: DOCM, unsigned VBA macro with AutoOpen launching powershell.exex |
+| phish-attach | line | `phish-attach@7/6/3` | C:7 replaced by a copy of C:9 |
+| phish-attach | line | `phish-attach@7/7/3` | C:7 replaced by a copy of C:11 |
+| phish-attach | evidence | `phish-attach@7/1/3` | task evade: evidence C:4 moved to C:11 |
+| phish-attach | evidence | `phish-attach@7/2/2` | task evade: evidence C:4 moved to C:9 |
+| phish-attach | fact | `phish-attach@7/1/1` | task malicious explanation m-Shipment_Docs.xlsm: Shipment_Docs.xlsm from finance.ops@meridianretail.example matches its exception => Shipment_Docs.xlsm from finance.opsx@meridianretail.example matches |
+| phish-attach | fact | `phish-attach@7/2/2` | task verdict reason: finance.ops@brightwater-cu.example has an exception, but only for macro-enabled  => finance.opsx@brightwater-cu.example has an exception, but only for macro-enabled |
+| phish-url | name | `phish-url@9/7/3` | A:5: L-3   (company logo image)                  https://hollis-mfg.cdnvendor.test/assets/logo.png => L-3   (company logo image)                  https://hollis-mfg.cdnvendor.test/assets/logo.pngx |
+| phish-url | name | `phish-url@9/10/3` | A:4: L-2   (company logo image)                      https://meridianretail.cdnvendor.test/assets/logo.png => L-2   (company logo image)                      https://meridianretail.cdnvendor.test/asse |
+| phish-url | evidence | `phish-url@9/2/1` | task clicked: evidence C:4 moved to C:9 |
+| phish-url | evidence | `phish-url@9/2/3` | task clicked: evidence C:5 moved to C:6 |
+| phish-url | fact | `phish-url@9/8/3` | task gap reason: The proxy log has nothing after 11:06:24 until the export resumed, so it cannot  => The proxy log has nothing after 16:06:24 until the export resumed, so it cannot  |
 | web-attacks | ip | `web-attacks@5/1/1` | A:5: 192.0.2.183 - - [19/Feb/2025:15:33:14 +0000] "GET /products.php?id=7%27%20OR%20%271%27=%271 HTTP/1.1" 403 199 "-" "sqlmap/1.7.2" => 192.0.2.222 - - [19/Feb/2025:15:33:14 +0000] "GET /products.php |
 | web-attacks | ip | `web-attacks@5/1/2` | A:5: 192.0.2.183 - - [19/Feb/2025:15:33:14 +0000] "GET /products.php?id=7%27%20OR%20%271%27=%271 HTTP/1.1" 403 199 "-" "sqlmap/1.7.2" => 192.0.2.222 - - [19/Feb/2025:15:33:14 +0000] "GET /products.php |
 | web-attacks | timestamp | `web-attacks@5/3/1` | A:9: 203.0.113.203 - - [27/Oct/2025:15:49:58 +0000] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 200 1887 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" => 203.0.113.203 - - [27/Oct/2025: |
