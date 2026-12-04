@@ -1,0 +1,216 @@
+{
+ "id": "ir-soar",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "bd1fbdc944117128dca74f36f15af85b4497474997c3c0513610881287c8c836",
+   "title": "SOAR run review: who decided?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "next:single"
+   ],
+   "firstLine": "2025-12-15 12:04:39  RUN-4414  IDP-23991  list MFA methods      Identity provider  no hits"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "6bcb7146bae1d6e193c98bb457b9c6957e02789bd8d1a1bd367e09892fe87001",
+   "title": "SOAR run review: who decided?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-01 11:46:41  RUN-4715  IDP-28156  pull sign-in history  Identity provider  completed"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "2c80ce6354bf7781e46645df4daa7ce54b0faa4813728e102ee2186e05a28059",
+   "title": "SOAR run review: who decided?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-09-16 09:27:56  RUN-4732  IDP-29148  list MFA methods      Identity provider  no hits"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "3c25873d1aece49438b2df0c154a9e0aab5855a624ee186204762052ef73e6c3",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single"
+   ],
+   "firstLine": "2025-09-08 10:07:26  RUN-4947  EDR-21725  pull process tree         EDR           completed"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "9b9ffff23802cf57cbdabd72a4ce6e03db90ed68ab52da035ffac2f3c7e403e8",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-08-14 12:50:56  RUN-4883  EDR-29112  list open connections     EDR           no hits"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "c1fc27727935fa8fb1622acd2b75419069144d8bce36c131b92731866392c92c",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-03 08:58:44  RUN-4603  EDR-20771  pull process tree         EDR           no hits"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "6daaf148b63321bd26a83da292227b1c7e4081c73685703f48f8e65d3581a4f5",
+   "title": "AUT-1: a gated action ran",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-11-20 14:32:56  RUN-4820  PHISH-27886  URL reputation lookup     Threat intel  completed"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "26c0513d86806428cb4222b94fc754561bbd95ca3f35a27cfd2a7a1374803067",
+   "title": "AUT-1: a gated action ran",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-13 13:01:53  RUN-4842  PHISH-24416  detonate attachment       Sandbox       no hits"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "7e03a04bc742865021071e22075493323baf9dfde023b1ebc3f063288857a2ee",
+   "title": "AUT-1: a gated action ran",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-24 16:02:27  RUN-4811  PHISH-24649  detonate attachment       Sandbox       no hits"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "0653ac5cd04cf176650f5f07a17552ced5ab98c0f25a9bb06180041407dc3bc4",
+   "title": "Approved, late, or never asked?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single"
+   ],
+   "firstLine": "2025-01-06 14:07:52  RUN-4379  IDP-27634  geolocate addresses   Threat intel       completed"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "2cd721d854bb5a01478013f24cb21e9e28c4d410d9dff408788abcb84c9905b9",
+   "title": "Approved, late, or never asked?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-13 13:05:15  RUN-4784  IDP-28283  geolocate addresses   Threat intel       completed"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "77fda1f5cd916d1ce7685169fe2c870a8d474e32de74c99c5a00e207312afe9f",
+   "title": "Approved, late, or never asked?",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-07-28 16:03:59  RUN-4379  IDP-24255  list MFA methods      Identity provider  no hits"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "a7fe96c0cdc1470b6d3f53bcd01eb94ee86be9bac2f7b5b70a14cdee94e9dae9",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-12 16:16:14  RUN-4495  IDP-26474  pull sign-in history  Identity provider  no hits"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "9a5b7c698ba3e0934f50c9a290f4be3cf4b22db879a29d758c8a1017de4b47d6",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-22 11:18:19  RUN-4857  IDP-22356  list MFA methods      Identity provider  no hits"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "24f39b4a41460785b4c457838a4e1d8056cb46e5c58ae50a95ddc3dc221900de",
+   "title": "Playbook automation and the human decision",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "human:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-17 14:40:39  RUN-4495  IDP-22556  list MFA methods      Identity provider  completed"
+  }
+ ]
+}
