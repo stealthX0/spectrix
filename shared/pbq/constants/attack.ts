@@ -1,6 +1,6 @@
 /**
  * Well-known MITRE ATT&CK Enterprise tactics and techniques, checked against ATT&CK v20.1 on attack.mitre.org
- * (second audit, 3 December 2026; ledger docs/pbq-sources.md A-1..A-4). v20 renamed TA0005 to Stealth (CS0-003-era
+ * (second audit, 3 December 2026; ledger in docs/pbq-content.md, A-1..A-4; re-checked 4 December 2026). v20 renamed TA0005 to Stealth (CS0-003-era
  * material calls it Defense Evasion), added TA0112 Defense Impairment, and moved T1070.001 to T1685.005. No task offers
  * TA0005 or TA0112 as a choice or asks about T1685.005, because exam-era material names them differently.
  */

@@ -1,6 +1,6 @@
 /**
  * IR judgment rules. Keys of judgment tasks are produced by these rules; every distractor violates one of them, and the
- * explanation cites the rule id. Documented in docs/pbq-rules.md.
+ * explanation cites the rule id. Documented in docs/pbq-guide.md.
  */
 export interface Rule { id: string; text: string }
 

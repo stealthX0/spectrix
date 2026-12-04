@@ -1,33 +1,54 @@
 /**
- * Windows 2: service persistence. A service list with paths, start modes and signers, service-install events (4697)
- * and change records. Find the unauthorized service (no change record, installed right after an RDP logon by an account with no approved change), its
- * installer, an unquoted service path weakness, documented look-alikes (false positives) and the eradication order.
+ * Windows 2 (review 3): service persistence. Exhibit A is the server's service inventory, Exhibit B its Security and
+ * System events, and the reference exhibit is the month's change records (with a rejected change and a change for
+ * another server as near-misses). The alert flags every new auto-start service installed this month.
+ *
+ * Kinds, with the same title, intro, context and task list:
+ *  - plain: one new service has no change record: an unsigned binary installed by a user right after an RDP logon;
+ *  - scope (L2+): a change names the service, but for another server (BN-5);
+ *  - benign (L2 about 10%, L3 about 17%): every new service is covered by an approved change for this server, installed
+ *    by the change's implementer (BN-1);
+ *  - gap (L3): plain, but the Security log has overwritten its oldest events, so the install event and the installer of
+ *    the rogue service are gone (AN-1).
+ * Every kind also has a signed vendor agent with an unquoted path (a weakness, not an intrusion).
  */
 import { DIFFICULTY } from '../../difficulty';
 import { cells } from '../../engines/log';
 import { distinct, username } from '../../engines/pools';
-import { drawBaseTime, dt, iso, MIN, SEC } from '../../engines/time';
-import { classifyAction, lifecycleOrder, type ActionId } from '../../rules/ir';
+import { day, drawBaseTime, dt, iso, MIN, SEC } from '../../engines/time';
 import type { Streams } from '../../rng';
+import { bestDisposition, classifyTriage, type TriageId } from '../../rules/triage';
+import { choiceByLabel, optionByText } from '../../solverView';
 import { table } from '../../text';
-import type { CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult , SolverView } from '../../types';
-import { ev, multi, ordering, single } from '../helpers';
+import type { Artifact, CoreFacts, Level, PbqSegment, PbqTemplate, SolverResult, SolverView, Task } from '../../types';
+import { ev, referenceExhibit, rowsTask, single } from '../helpers';
 
-type Decoy = 'inhouse' | 'vendor' | 'monitor';
+type Kind = 'plain' | 'scope' | 'benign' | 'gap';
+type Decoy = 'inhouse' | 'vendor' | 'monitor' | 'report';
 interface Svc { name: string; display: string; start: string; acct: string; path: string; signer: string; kind: string }
 const SIGNED = 'Microsoft Windows';
+const W = (name: string, display: string, start: string, acct: string, path: string): Svc => ({ name, display, start, acct, path, signer: SIGNED, kind: 'base' });
 const BASE_SVCS: Svc[] = [
-  { name: 'wuauserv', display: 'Windows Update', start: 'Manual', acct: 'LocalSystem', path: 'C:\\Windows\\system32\\svchost.exe -k netsvcs -p', signer: SIGNED, kind: 'base' },
-  { name: 'Spooler', display: 'Print Spooler', start: 'Auto', acct: 'LocalSystem', path: 'C:\\Windows\\System32\\spoolsv.exe', signer: SIGNED, kind: 'base' },
-  { name: 'W32Time', display: 'Windows Time', start: 'Manual', acct: 'LocalService', path: 'C:\\Windows\\system32\\svchost.exe -k LocalService', signer: SIGNED, kind: 'base' },
-  { name: 'EventLog', display: 'Windows Event Log', start: 'Auto', acct: 'LocalService', path: 'C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p', signer: SIGNED, kind: 'base' },
-  { name: 'Dnscache', display: 'DNS Client', start: 'Auto', acct: 'NetworkService', path: 'C:\\Windows\\system32\\svchost.exe -k NetworkService -p', signer: SIGNED, kind: 'base' },
-  { name: 'MSSQLSERVER', display: 'SQL Server (MSSQLSERVER)', start: 'Auto', acct: 'NT Service\\MSSQLSERVER', path: '"C:\\Program Files\\Microsoft SQL Server\\MSSQL15.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe" -sMSSQLSERVER', signer: 'Microsoft Corporation', kind: 'base' },
+  W('wuauserv', 'Windows Update', 'Manual', 'LocalSystem', 'C:\\Windows\\system32\\svchost.exe -k netsvcs -p'),
+  W('Spooler', 'Print Spooler', 'Auto', 'LocalSystem', 'C:\\Windows\\System32\\spoolsv.exe'),
+  W('W32Time', 'Windows Time', 'Manual', 'LocalService', 'C:\\Windows\\system32\\svchost.exe -k LocalService'),
+  W('Dnscache', 'DNS Client', 'Auto', 'NetworkService', 'C:\\Windows\\system32\\svchost.exe -k NetworkService -p'),
+  W('LanmanServer', 'Server', 'Auto', 'LocalSystem', 'C:\\Windows\\system32\\svchost.exe -k netsvcs -p'),
+  W('LanmanWorkstation', 'Workstation', 'Auto', 'NetworkService', 'C:\\Windows\\System32\\svchost.exe -k NetworkService -p'),
+  W('BITS', 'Background Intelligent Transfer Service', 'Manual', 'LocalSystem', 'C:\\Windows\\System32\\svchost.exe -k netsvcs -p'),
+  W('Schedule', 'Task Scheduler', 'Auto', 'LocalSystem', 'C:\\Windows\\system32\\svchost.exe -k netsvcs -p'),
+  W('WinRM', 'Windows Remote Management (WS-Management)', 'Auto', 'NetworkService', 'C:\\Windows\\System32\\svchost.exe -k NetworkService -p'),
+  W('TermService', 'Remote Desktop Services', 'Manual', 'NetworkService', 'C:\\Windows\\System32\\svchost.exe -k NetworkService'),
+  W('CryptSvc', 'Cryptographic Services', 'Auto', 'NetworkService', 'C:\\Windows\\system32\\svchost.exe -k NetworkService -p'),
+  W('Winmgmt', 'Windows Management Instrumentation', 'Auto', 'LocalSystem', 'C:\\Windows\\system32\\svchost.exe -k netsvcs -p'),
+  W('WinDefend', 'Microsoft Defender Antivirus Service', 'Auto', 'LocalSystem', '"C:\\ProgramData\\Microsoft\\Windows Defender\\platform\\4.18.24090.11-0\\MsMpEng.exe"'),
+  { ...W('MSSQLSERVER', 'SQL Server (MSSQLSERVER)', 'Auto', 'NT Service\\MSSQLSERVER', '"C:\\Program Files\\Microsoft SQL Server\\MSSQL15.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe" -sMSSQLSERVER'), signer: 'Microsoft Corporation' },
 ];
 const DECOYS: Record<Decoy, Svc> = {
   inhouse: { name: 'PayrollBridge', display: 'Payroll Bridge', start: 'Auto', acct: '.\\svc_payroll', path: 'D:\\Apps\\PayrollBridge\\bridge.exe', signer: '(unsigned)', kind: 'inhouse' },
   vendor: { name: 'BkAgent', display: 'Backup Agent', start: 'Auto', acct: 'LocalSystem', path: 'C:\\ProgramData\\BackupCo\\bkagent.exe', signer: 'BackupCo Inc.', kind: 'vendor' },
   monitor: { name: 'MonAgent', display: 'Monitoring Agent', start: 'Auto', acct: 'LocalSystem', path: '"C:\\Program Files\\MonVendor\\monagent.exe"', signer: 'MonVendor Ltd', kind: 'monitor' },
+  report: { name: 'RptCollector', display: 'Report Collector', start: 'Auto', acct: 'LocalSystem', path: 'C:\\ProgramData\\RptCo\\collector.exe', signer: '(unsigned)', kind: 'report' },
 };
 /** Signed vendor agents with an unquoted path containing spaces (one per PBQ, so the answer is not one memorable name). */
 const UNQUOTED_POOL: Svc[] = [
@@ -53,221 +74,329 @@ const BAD = [
   { name: 'DataBridge', display: 'Data Bridge Service' },
 ];
 const DIRS = ['C:\\ProgramData\\SyncCache', 'C:\\Windows\\Temp', 'C:\\Users\\Public\\Libraries'];
+const ORGS = ['Meridian Retail Group', 'Calder Freight', 'Pinecrest University', 'Brightwater Credit Union'];
 
-interface Facts { host: string; bad: number; unq: number; dir: number; user: string; admin: string; decoys: Decoy[]; base: number; offset: number; ticket: number; level: Level; org: string }
+interface Facts {
+  level: Level; org: string; host: string; other: string; kind: Kind; bad: number; unq: number; dir: number; user: string; admin: string;
+  decoys: Decoy[]; base: number; offset: number; ticket: number; refFirst: boolean;
+}
 
 function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const f = r.facts;
-  const k = DIFFICULTY[level];
+  const kind: Kind = core || level === 1 ? 'plain' : level === 2 ? f.weighted<Kind>([['benign', 0.1], ['scope', 0.3], ['plain', 0.6]]) : f.weighted<Kind>([['benign', 0.17], ['gap', 0.3], ['scope', 0.2], ['plain', 0.33]]);
+  const nNew = level === 1 ? 2 : level === 2 ? 3 : 4;
   const names = distinct(2, () => username(f));
+  const role = f.pick(['APP', 'FS', 'SQL', 'PAY']);
+  const [h1, h2] = distinct(2, () => f.int(1, 12));
   return {
-    host: `SRV-${f.pick(['APP', 'FS', 'SQL', 'PAY'])}-${String(f.int(1, 12)).padStart(2, '0')}`, bad: f.int(0, BAD.length - 1), unq: f.int(0, UNQUOTED_POOL.length - 1), dir: f.int(0, DIRS.length - 1),
-    user: core?.users[0].name ?? names[0], admin: names[1], decoys: f.sample<Decoy>(['inhouse', 'vendor', 'monitor'], Math.max(1, f.int(k.falsePositives[0], k.falsePositives[1]))),
-    base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300, -240]) : 0, ticket: f.int(1000, 9999), level,
-    org: core?.org ?? f.pick(['Meridian Retail Group', 'Calder Freight', 'Pinecrest University', 'Brightwater Credit Union']),
+    level, org: core?.org ?? f.pick(ORGS), host: `SRV-${role}-${String(h1).padStart(2, '0')}`, other: `SRV-${role}-${String(h2).padStart(2, '0')}`, kind,
+    bad: f.int(0, BAD.length - 1), unq: f.int(0, UNQUOTED_POOL.length - 1), dir: f.int(0, DIRS.length - 1),
+    user: core?.users[0].name ?? names[0], admin: names[1], decoys: f.sample<Decoy>(['inhouse', 'vendor', 'monitor', 'report'], kind === 'benign' ? nNew : nNew - 1),
+    base: core?.baseTime ?? drawBaseTime(f), offset: level === 3 ? f.pick([60, 120, -300, -240]) : 0, ticket: f.int(1000, 9899), refFirst: level >= 2 && f.chance(0.25),
   };
 }
+
+const CLASS = [
+  { id: 'c-bad', text: 'New; no change covers it' },
+  { id: 'c-scope', text: 'New; a change names another server' },
+  { id: 'c-ok', text: 'New; covered by an approved change' },
+  { id: 'c-std', text: 'Standard Windows service' },
+  { id: 'c-unq', text: 'Vendor agent with an unquoted path' },
+];
+const NEXT: { id: TriageId; text: string }[] = [
+  { id: 'close-fp', text: 'Close as a false positive, cite the change records, and tune the alert for them' },
+  { id: 'escalate-contain', text: 'Escalate as an incident: isolate the server and disable the installing account' },
+  { id: 'close-no-note', text: 'Close without a note, because every new service is set to start automatically' },
+  { id: 'disable-rule', text: 'Disable the detection rule, since service installs on servers are routine work' },
+  { id: 'suppress-host', text: 'Suppress all new-service alerts from this server for the rest of the month' },
+  { id: 'keep-open', text: 'Keep the alert open and wait for the next weekly autostart diff of the server' },
+];
+const NEXT_WHY: Record<TriageId, (b: boolean) => string> = {
+  'close-fp': (b) => (b ? 'Correct (BN-1, BN-3): every new service matches an approved change for this server, installed by its implementer.' : 'Violates BN-3: one new service is not covered by an approved change for this server.'),
+  'escalate-contain': (b) => (b ? 'Violates BN-4: isolating a server for approved installs disrupts it and fixes nothing.' : 'Correct (BN-3, BN-5, IR-1): an unauthorized service is persistence; contain the server and the account.'),
+  'close-no-note': (b) => (b ? 'Violates BN-1: a false positive is closed with the change records cited.' : 'Violates BN-3: a start mode explains nothing about authorization.'),
+  'disable-rule': (b) => (b ? 'Violates BN-2: tune for the approved changes; disabling the rule blinds the SOC.' : 'Violates BN-5: the alert caught real persistence; disabling it hides the next one.'),
+  'suppress-host': (b) => (b ? 'Violates BN-2: suppressing the server also hides misuse; exclude the approved changes only.' : 'Violates BN-5: suppressing the server hides an active compromise.'),
+  'keep-open': (b) => (b ? 'Violates BN-1: the change records already explain every new service.' : 'Violates BN-3: the persistence is already in place; waiting helps the attacker.'),
+  tune: () => 'Tuning alone leaves the finding unresolved.',
+};
+const FIX = {
+  quote: 'Quote the ImagePath value of the service in the registry',
+  rename: 'Rename the service so its name no longer contains any spaces',
+  manual: 'Set the service to Manual so it no longer starts at boot',
+  account: 'Run the service as LocalService instead of LocalSystem',
+  delete: 'Delete the service, because a vendor agent cannot be fixed',
+  firewall: 'Block the vendor agent\u2019s outbound traffic at the firewall',
+} as const;
+type FixId = keyof typeof FIX;
+
+interface Ev { t: number; seq: number; id: string; detail: string; kind: string }
 
 function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const n = r.noise; const o = r.order;
   const k = DIFFICULTY[level];
+  const kind = fa.kind; const benign = kind === 'benign'; const gap = kind === 'gap';
+  const [lo, hi] = k.targets.logLines;
+  const goal = level === 1 ? n.int(lo + 2, hi - 3) : level === 2 ? n.int(lo + 6, hi - 4) : n.int(lo + 12, hi - 5);
   const b = BAD[fa.bad];
-  const UNQUOTED = UNQUOTED_POOL[fa.unq];
-  const bad: Svc = { name: b.name, display: b.display, start: 'Auto', acct: 'LocalSystem', path: `${DIRS[fa.dir]}\\${b.name.toLowerCase()}.exe`, signer: '(unsigned)', kind: 'bad' };
-  const svcs = [BASE_SVCS[5], ...n.sample(BASE_SVCS.slice(0, 5), level === 1 ? 3 : 4), UNQUOTED, bad, ...fa.decoys.map((d) => DECOYS[d])];
-  const shown = o.shuffle(svcs);
-  const A = { id: 'A', kind: 'table' as const, title: `Services on ${fa.host}`, source: 'Service inventory (name, start mode, account, path, signer)', ordered: false,
-    lines: table(['Name', 'StartMode', 'Account', 'Signer', 'PathName'], shown.map((s) => [s.name, s.start, s.acct, s.signer, s.path])) };
-  // Install events.
-  interface Ev { t: number; seq: number; id: number; detail: string; kind: string }
+  const UNQ = UNQUOTED_POOL[fa.unq];
+  const bad: Svc | undefined = benign ? undefined : { name: b.name, display: b.display, start: 'Auto', acct: 'LocalSystem', path: `${DIRS[fa.dir]}\\${b.name.toLowerCase()}.exe`, signer: '(unsigned)', kind: 'bad' };
+  const decoys = fa.decoys.map((d) => DECOYS[d]);
+  const base = n.sample(BASE_SVCS.slice(0, 13), level === 1 ? 6 : level === 2 ? 9 : 11);
+  const svcs = [BASE_SVCS[13], ...base, UNQ, ...(bad ? [bad] : []), ...decoys];
+  const shown = [...svcs].sort((x, y) => x.name.localeCompare(y.name));
+  const A: Artifact = { id: 'A', kind: 'table', ordered: false, title: `Services on ${fa.host}`, source: 'Service inventory (name, display name, start mode, account, signer, path)',
+    lines: table(['Name', 'DisplayName', 'StartMode', 'Account', 'Signer', 'PathName'], shown.map((s) => [s.name, s.display, s.start, s.acct, s.signer, s.path])) };
+
+  // Events: installs (4697) and service starts (7036) of every new service, logons, and routine service state changes.
   const E: Ev[] = [];
   let seq = 0;
   const t0 = fa.base;
-  E.push({ t: t0, seq: seq++, id: 4624, detail: `Logon type 10 (RDP) | Account: ${fa.user}`, kind: 'logon' });
-  // Own seconds for every row: the noise rows already have them, so whole-minute bad/decoy rows would stand out.
-  E.push({ t: t0 + n.int(3, 9) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${bad.name} | File: ${bad.path} | Subject: ${fa.user}`, kind: 'bad' });
-  E.push({ t: t0 + n.int(10, 14) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 7036, detail: `The ${bad.display} service entered the running state`, kind: 'bad-run' });
-  fa.decoys.forEach((d) => E.push({ t: t0 - n.int(60, 600) * MIN - n.int(0, 59) * SEC, seq: seq++, id: 4697, detail: `Service installed: ${DECOYS[d].name} | File: ${DECOYS[d].path.replace(/"/g, '')} | Subject: ${fa.admin}`, kind: d }));
-  const nNoise = Math.max(2, Math.min(k.maxLogLines - 2 - E.length, n.int(k.noise[0], k.noise[1])));
-  // The first noise row is always a service-account network logon: its account is the installer task's routine
-  // distractor, so it must be in the exhibit.
+  const add = (t: number, id: string, detail: string, kind2: string) => E.push({ t, seq: seq++, id, detail, kind: kind2 });
+  const start = t0 - n.int(5, 9) * 60 * MIN;
+  // Decoys: installed by the change implementer earlier in the day, each after its own logon.
+  const decoyT = decoys.map(() => start + n.int(20, 280) * MIN + n.int(0, 59) * SEC);
+  decoys.forEach((d, i) => {
+    add(decoyT[i] - n.int(2, 6) * MIN, '4624', `Logon type 10 (RDP) | Account: ${fa.admin}`, 'admin-logon');
+    add(decoyT[i], '4697', `Service installed: ${d.name} | File: ${d.path.replace(/"/g, '')} | Subject: ${fa.admin}`, `inst-${d.kind}`);
+    add(decoyT[i] + n.int(1, 3) * MIN + n.int(0, 59) * SEC, '7036', `The ${d.display} service entered the running state`, `run-${d.kind}`);
+  });
+  if (bad) {
+    add(t0, '4624', `Logon type 10 (RDP) | Account: ${fa.user}`, 'logon');
+    add(t0 + n.int(3, 9) * MIN + n.int(0, 59) * SEC, '4697', `Service installed: ${bad.name} | File: ${bad.path} | Subject: ${fa.user}`, 'inst-bad');
+    add(t0 + n.int(10, 14) * MIN + n.int(0, 59) * SEC, '7036', `The ${bad.display} service entered the running state`, 'run-bad');
+  }
   const svcAcct = n.pick(['svc_sql', 'svc_backup', 'svc_web']);
-  E.push({ t: t0 - n.int(30, 600) * MIN - n.int(0, 59) * SEC, seq: seq++, id: 4624, detail: `Logon type 3 | Account: ${svcAcct}`, kind: 'noise' });
-  for (let i = 1; i < nNoise; i++) {
-    // Never the Event Log service: its stop would be a defence-evasion signal (and later events could not be logged).
-    const s = n.pick(BASE_SVCS.filter((x) => x.name !== 'EventLog'));
-    E.push(n.chance(0.5)
-      ? { t: t0 + n.int(-600, 60) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 7036, detail: `The ${s.display} service entered the ${n.pick(['running', 'stopped'])} state`, kind: 'noise' }
-      : { t: t0 + n.int(-600, 60) * MIN + n.int(0, 59) * SEC, seq: seq++, id: 4624, detail: `Logon type 3 | Account: ${n.pick(['svc_sql', 'svc_backup', 'svc_web'])}`, kind: 'noise' });
+  const end = t0 + n.int(40, 90) * MIN;
+  const at = () => start + n.int(0, Math.floor((end - start) / SEC)) * SEC;
+  add(at(), '4624', `Logon type 3 | Account: ${svcAcct}`, 'noise');
+  // The user's own routine file-share logon, late in the day, in every kind (so the account is always in the exhibit).
+  add(t0 + n.int(20, 35) * MIN + n.int(0, 59) * SEC, '4624', `Logon type 3 | Account: ${fa.user}`, 'user-net');
+  const routine = shown.filter((s) => s.kind === 'base' && !['WinDefend', 'Winmgmt', 'CryptSvc'].includes(s.name));
+  while (E.length < goal - (gap ? 1 : 0)) {
+    const x = n.int(0, 9);
+    if (x < 5) add(at(), '7036', `The ${n.pick(routine).display} service entered the running state`, 'noise');
+    else if (x < 8) add(at(), '4624', `Logon type 3 | Account: ${n.pick(['svc_sql', 'svc_backup', 'svc_web'])}`, 'noise');
+    else add(at(), '4672', `Special privileges assigned to new logon | Account: ${n.pick(['SYSTEM', svcAcct])}`, 'noise');
+  }
+  // Gap: the Security log overwrote its oldest events; the rogue install (and its logon) are older than what is left.
+  let oldest = 0;
+  if (gap && bad) {
+    // Between the install and the service start, so the install is gone and the start is kept.
+    const ti = E.find((e) => e.kind === 'inst-bad')!.t; const tr = E.find((e) => e.kind === 'run-bad')!.t;
+    oldest = ti + n.int(30, Math.max(31, Math.floor((tr - ti) / SEC) - 30)) * SEC;
+    for (let i = E.length - 1; i >= 0; i--) if (E[i].t < oldest && E[i].id !== '7036') E.splice(i, 1);
+    // Keep the exhibit at its size with later routine events.
+    while (E.length < goal - 1) add(oldest + n.int(60, Math.floor((end - oldest) / SEC)) * SEC, n.chance(0.5) ? '4624' : '4672', n.chance(0.5) ? `Logon type 3 | Account: ${svcAcct}` : `Special privileges assigned to new logon | Account: SYSTEM`, 'noise');
+    add(oldest, '-', 'Oldest retained Security event (log size limit reached; older events overwritten)', 'oldest');
   }
   E.sort((a, c) => a.t - c.t || a.seq - c.seq);
-  // A service cannot enter the state it is already in: after its first noise row, each service alternates.
+  // A service cannot enter the state it is already in: after its first routine row, each service alternates.
   const lastState = new Map<string, string>();
   for (const e of E) {
     const m = e.kind === 'noise' ? /^The (.+) service entered the (running|stopped) state$/.exec(e.detail) : null;
     if (!m) continue;
     const prev = lastState.get(m[1]);
-    const state = prev === undefined ? m[2] : prev === 'running' ? 'stopped' : 'running';
+    const state = prev === undefined ? (n.chance(0.5) ? 'running' : 'stopped') : prev === 'running' ? 'stopped' : 'running';
     lastState.set(m[1], state);
     e.detail = `The ${m[1]} service entered the ${state} state`;
   }
-  const B = { id: 'B', kind: 'table' as const, title: fa.offset ? `Events from ${fa.host} (local time, offset shown)` : `Events from ${fa.host} (UTC)`, source: 'Security and System event logs',
-    lines: table(['time', 'EventID', 'detail'], E.map((e) => [fa.offset ? iso(e.t, fa.offset) : dt(e.t), String(e.id), e.detail])) };
-  const chg = [
-    ...fa.decoys.map((d, i) => [`CHG-${fa.ticket + i}`, `Install ${DECOYS[d].name} (${DECOYS[d].display}) on ${fa.host}`, fa.admin]),
-    [`CHG-${fa.ticket + 7}`, 'Monthly OS patching, all servers', fa.admin],
-  ];
-  const C = { id: 'C', kind: 'table' as const, title: 'Approved changes this month', source: 'Change management', ordered: false, lines: table(['Change', 'Description', 'Implementer'], chg) };
+  const B: Artifact = { id: '', kind: 'table', ordered: false, title: fa.offset ? `Security and System events from ${fa.host} (local time, offset shown)` : `Security and System events from ${fa.host} (UTC)`, source: 'Windows event logs',
+    lines: table(['time', 'EventID', 'detail'], E.map((e) => [fa.offset ? iso(e.t, fa.offset) : dt(e.t), e.id, e.detail])) };
+
+  // Change records: one per decoy (this server, the implementer), patching, a rejected change and (scope) the rogue
+  // service's change for another server.
+  const chgRows: string[][] = decoys.map((d, i) => [`CHG-${fa.ticket + i}`, `Install ${d.name} (${d.display}) on ${fa.host}`, fa.admin, day(decoyT[i]), 'Approved']);
+  chgRows.push([`CHG-${fa.ticket + 7}`, 'Monthly OS patching, all servers', fa.admin, day(start), 'Approved']);
+  chgRows.push([`CHG-${fa.ticket + 8}`, `Install RemoteAssist (Remote Support Agent) on ${fa.host}`, fa.admin, day(start), 'Rejected']);
+  if (kind === 'scope' && bad) chgRows.push([`CHG-${fa.ticket + 9}`, `Install ${bad.name} (${bad.display}) on ${fa.other}`, fa.admin, day(t0), 'Approved']);
+  else if (level >= 2) chgRows.push([`CHG-${fa.ticket + 9}`, `Install ${decoys[0].name} (${decoys[0].display}) on ${fa.other}`, fa.admin, day(start), 'Approved']);
+  const C = referenceExhibit({ id: '', title: 'Change records this month', source: 'Change management', columns: ['Change', 'Description', 'Implementer', 'Date', 'Status'], rows: n.shuffle(chgRows) });
+  const arts = fa.refFirst ? [A, C, B] : [A, B, C];
+  arts.forEach((a, i) => { a.id = 'ABC'[i]; });
+  const BI = B.id; const CI = C.id;
   const aL = (pred: (s: Svc) => boolean) => shown.flatMap((s, i) => (pred(s) ? [i + 3] : []));
   const bL = (pred: (e: Ev) => boolean) => E.flatMap((e, i) => (pred(e) ? [i + 3] : []));
+  const cL = (pred: (c: string[]) => boolean) => C.lines.flatMap((l, i) => (i >= 2 && pred(cells(l)) ? [i + 1] : []));
+  const cOf = (name: string, host = fa.host) => cL((c) => c[1].startsWith(`Install ${name} `) && c[1].endsWith(` on ${host}`) && c[4] === 'Approved');
+  const nOpts = level >= 2 ? 6 : 4;
   const tag = { topic: 'windows' as const };
-  const tasks = [];
-  const d0 = DECOYS[fa.decoys[0]];
-  const longBase = shown.filter((s) => s.kind === 'base').sort((x, y) => y.name.length - x.name.length)[0];
+  const tasks: Task[] = [];
+  const newSvcs = [...(bad ? [bad] : []), ...decoys];
+  const decoyNames = decoys.map((d) => d.name).join(', ');
+  const BAD_WHY = !bad ? '' : kind === 'scope' ? `Exhibit ${CI} approves ${bad.name} only for ${fa.other}, not for ${fa.host} (BN-5), and ${fa.user}, not the implementer, installed it`
+    : gap ? `no approved change in Exhibit ${CI} covers ${bad.name}, an unsigned binary in ${DIRS[fa.dir]} that entered the running state this morning`
+      : `no approved change in Exhibit ${CI} covers ${bad.name}, and ${fa.user} installed it minutes after an RDP logon`;
+  const docRefs = decoys.flatMap((d) => cOf(d.name));
 
-  tasks.push(single({ ...tag, id: 'service', exhibitRefs: ['A', 'B', 'C'], concept: 'persistence', prompt: `Which service on ${fa.host} is unauthorized persistence?`,
-    options: [
-      { id: 'v-bad', text: bad.name, why: `Correct: an unsigned binary in ${DIRS[fa.dir]}, auto-start as LocalSystem, installed by ${fa.user} right after an RDP logon, with no change record.` },
-      { id: 'v-decoy', text: d0.name, why: `${d0.name} was installed by ${fa.admin} under an approved change in Exhibit C.` },
-      { id: 'v-unq', text: UNQUOTED.name, why: `${UNQUOTED.name} is a signed vendor agent; its unquoted path is a weakness, not an intrusion.` },
-      { id: 'v-base', text: longBase.name, why: `${longBase.name} is signed by ${longBase.signer} and runs from ${/Program Files/.test(longBase.path) ? 'Program Files' : 'System32'}: a standard installed service.` },
-    ], correct: 'v-bad',
-    reason: `${bad.name} borrows a Windows-sounding name and runs an unsigned binary from ${DIRS[fa.dir]}, but what sets it apart from the approved services is that Exhibit B shows ${fa.user} installing it minutes after an RDP logon and no change in Exhibit C covers it.`,
-    takeaway: 'A new service with no change record, installed by an unexpected account, is the suspect.',
-    hints: ['Check each service’s signer and folder.', 'Which recent install has no matching change in Exhibit C?'],
-    evidence: [ev('A', aL((s) => s.kind === 'bad')), ev('B', bL((e) => e.kind === 'bad'))], plausible: ['v-decoy'] }, o));
-
-  // Distinguishing evidence only: a signal is keyed when no approved service in Exhibit A shares it. The in-house
-  // decoy is unsigned and runs from D:\Apps; the vendor decoy runs from a ProgramData subfolder. So the signature and
-  // folder signals are keyed only when no approved service shares them; the answer never rests on folder permissions.
-  const others = shown.filter((s) => s.kind !== 'bad');
-  const autoN = others.filter((s) => s.start === 'Auto').length;
-  const sysNames = others.filter((s) => s.acct === 'LocalSystem').map((s) => s.name);
-  const unsignedOk = others.find((s) => s.signer === '(unsigned)');
-  const pdOk = others.find((s) => !/^"?C:\\(Program Files|Windows\\System32)\\/i.test(s.path));
-  const sigOpts = [
-    { id: 'g-chg', text: 'No approved change covers its install', ok: true, why: 'Correct: every approved service installed this month has a change record in Exhibit C; this one has none.' },
-    { id: 'g-inst', text: 'It was installed minutes after an RDP logon by an account with no approved change', ok: true, why: `Correct: ${fa.user} installed it right after an RDP logon, while every approved install was done by ${fa.admin} under a change.` },
-    unsignedOk
-      ? { id: 'g-sign', text: 'Its binary is unsigned', ok: false, why: `${unsignedOk.name} is unsigned too and is approved, so a missing signature does not set this service apart here.` }
-      : { id: 'g-sign', text: 'Its binary is unsigned', ok: true, why: 'Correct: every other service in Exhibit A is signed; this one is not.' },
-    pdOk
-      ? { id: 'g-path', text: 'Its binary sits outside Program Files and System32', ok: false, why: `${pdOk.name} also runs from outside Program Files and System32 and is approved, so the folder alone does not set this service apart here.` }
-      : { id: 'g-path', text: 'Its binary sits outside Program Files and System32', ok: true, why: `Correct: every other service in Exhibit A runs from Program Files or System32; this one runs from ${DIRS[fa.dir]}.` },
-    { id: 'g-auto', text: 'It starts automatically', ok: false, why: `${autoN} other services in Exhibit A also start automatically.` },
-    { id: 'g-sys', text: 'It runs as LocalSystem', ok: false, why: `Approved services in Exhibit A also run as LocalSystem (${sysNames.slice(0, 3).join(', ')}).` },
+  // 1. verdict (anchor)
+  const vOpts = [
+    ...(bad ? [{ id: 'v-bad', text: bad.name, why: `Correct: ${BAD_WHY}.` }] : []),
+    { id: 'v-none', text: 'None of them', why: benign ? `Correct (BN-1): each new service (${decoyNames}) has an approved change for ${fa.host} and was installed by its implementer.` : `${bad!.name} is not covered: ${BAD_WHY}.` },
+    ...decoys.map((d) => ({ id: `v-${d.kind}`, text: d.name, why: `${d.name} was installed by ${fa.admin} under an approved change for ${fa.host}${d.signer === '(unsigned)' ? ', even though the in-house binary is unsigned' : ''}.` })),
+    { id: 'v-unq', text: UNQ.name, why: `${UNQ.name} is a signed vendor agent already on the server; its unquoted path is a weakness, not an intrusion.` },
+    { id: 'v-sql', text: BASE_SVCS[13].name, why: 'The long-standing SQL Server service, signed and installed long before this month.' },
   ];
-  tasks.push(multi({ ...tag, id: 'signals', exhibitRefs: ['A', 'B', 'C'], concept: 'persistence', prompt: `Which observations set ${bad.name} apart from the approved services on ${fa.host}? Select ${sigOpts.filter((x) => x.ok).length}.`,
-    options: sigOpts.map(({ id, text, why }) => ({ id, text, why })), correct: sigOpts.filter((x) => x.ok).map((x) => x.id),
-    reason: `Only evidence that the approved services do not share separates the rogue service from them. Start mode and account are shared${unsignedOk ? `; so is a missing signature (${unsignedOk.name})` : ''}${pdOk ? `; so is a folder outside Program Files (${pdOk.name})` : ''}. The install with no change record, by an account that made no approved change, right after an RDP logon, is what sets it apart.`,
-    takeaway: 'Key on what differs from the approved services: change record, installer, and whatever else only the suspect has.',
-    hints: ['Which properties does it share with the approved services?', 'Which properties does only this service have?'],
-    evidence: [ev('A', aL((s) => s.kind === 'bad')), ev('B', bL((e) => e.kind === 'bad' || e.kind === 'logon'))], plausible: ['g-sys'] }, o));
+  const vKey = bad ? 'v-bad' : 'v-none';
+  tasks.push(single({ ...tag, id: 'verdict', exhibitRefs: ['A', BI, CI], concept: 'persistence', rules: benign ? ['BN-1', 'BN-3'] : ['BN-3', 'BN-5'],
+    prompt: `The alert flagged the services installed on ${fa.host} this month. Which of them, if any, is unauthorized persistence?`,
+    options: o.shuffle([vOpts.find((x) => x.id === vKey)!, ...o.shuffle(vOpts.filter((x) => x.id !== vKey))].slice(0, nOpts)), correct: vKey,
+    reason: bad ? `${BAD_WHY[0].toUpperCase()}${BAD_WHY.slice(1)}. The other new services (${decoyNames}) match approved changes for ${fa.host}.` : `Every new service (${decoyNames}) matches an approved change for ${fa.host} and was installed by ${fa.admin}, the implementer: the alerts are false positives.`,
+    takeaway: 'A new service needs an approved change for this server and the expected installer.',
+    hints: [`List the 4697 and 7036 events in Exhibit ${BI} for new services.`, `Match each to an approved change for ${fa.host} in Exhibit ${CI}.`],
+    evidence: bad ? [ev('A', aL((s) => s === bad)), ev(BI, bL((e) => e.kind === (gap ? 'run-bad' : 'inst-bad'))), ev(CI, kind === 'scope' ? [...cOf(bad.name, fa.other), ...docRefs] : docRefs)] : [ev('A', aL((s) => decoys.includes(s))), ev(BI, bL((e) => e.kind.startsWith('inst-'))), ev(CI, docRefs)],
+    plausible: [bad ? `v-${decoys[0].kind}` : 'v-unq'] }, o));
 
-  tasks.push(single({ ...tag, id: 'installer', exhibitRefs: ['B'], concept: 'account-manipulation', prompt: 'Which account installed the unauthorized service, and so must be treated as compromised?',
-    options: [
-      { id: 'u-user', text: fa.user, why: `Correct: the 4697 event for ${bad.name} names ${fa.user} as the subject, right after their RDP logon.` },
-      { id: 'u-admin', text: fa.admin, why: `${fa.admin} installed the approved services under change records.` },
-      { id: 'u-sys', text: 'SYSTEM', why: 'SYSTEM runs the service, but the install event names a user as the subject.' },
-      { id: 'u-svc', text: svcAcct, why: `${svcAcct} only appears in routine network logons, not in any install event.` },
-    ], correct: 'u-user',
-    reason: `Event 4697 records who installed a service. For ${bad.name} it is ${fa.user}, who logged on over RDP minutes before, so that account must be treated as compromised until proven otherwise.`,
-    takeaway: '4697 names the installer; scope from that account.',
-    hints: [`Find the 4697 event for ${bad.name}.`, 'Read its Subject field.'],
-    evidence: [ev('B', bL((e) => e.kind === 'bad' || e.kind === 'logon'))], plausible: ['u-admin'] }, o));
+  // 2. installer (anchor; at L3 with a gap, it is the gap task)
+  const iOpts = [
+    { id: 'u-user', text: fa.user, why: gap ? `No retained event names ${fa.user} as an installer; the install is older than the oldest Security event.` : bad ? `Correct: the 4697 event for ${bad.name} names ${fa.user} as the subject, right after an RDP logon.` : `${fa.user} installed nothing this month.` },
+    { id: 'u-admin', text: fa.admin, why: benign ? `${fa.admin} installed every new service, each under an approved change, so the account did nothing unauthorized.` : `${fa.admin} installed only the services that approved changes cover.` },
+    { id: 'u-none', text: 'None: the implementer installed each one under its change', why: benign ? `Correct (BN-1): every 4697 event names ${fa.admin}, the implementer of the matching approved change.` : 'One new service has no approved change for this server.' },
+    { id: 'u-gap', text: 'Unknown: the install is older than the oldest retained event', why: gap ? `Correct (AN-1): the Security log overwrote its oldest events, and ${bad!.name} entered the running state just after the oldest retained event, so its 4697 event is gone.` : 'The install events are all still in the log.' },
+    { id: 'u-sys', text: 'SYSTEM', why: 'SYSTEM runs services, but a 4697 event names the user who installed one as the subject.' },
+    { id: 'u-svc', text: svcAcct, why: `${svcAcct} only appears in routine network logons, never as an installer.` },
+  ];
+  const iKey = gap ? 'u-gap' : benign ? 'u-none' : 'u-user';
+  tasks.push(single({ ...tag, id: 'installer', exhibitRefs: [BI, CI], concept: gap ? 'collection-gap' : 'account-manipulation', rules: gap ? ['AN-1'] : benign ? ['BN-1'] : undefined,
+    prompt: 'Which account, if any, installed a service without an approved change, and so must be treated as compromised?',
+    options: o.shuffle([iOpts.find((x) => x.id === iKey)!, ...o.shuffle(iOpts.filter((x) => x.id !== iKey))].slice(0, nOpts)), correct: iKey,
+    reason: gap ? `Event 4697 would name the installer, but the Security log reached its size limit and overwrote everything before ${fa.offset ? iso(oldest, fa.offset) : dt(oldest)}; the rogue install is older. The approved changes in Exhibit ${CI} were all implemented by ${fa.admin}, but none covers ${bad!.name}. Report the installer as unknown and recover it from another source, such as a log forwarder.`
+      : benign ? `Every 4697 event names ${fa.admin}, who implements the matching approved changes.` : `Event 4697 records who installed a service: for ${bad!.name} it is ${fa.user}, after an RDP logon. Treat that account as compromised until proven otherwise.`,
+    takeaway: gap ? 'Overwritten events are a gap: say the installer is unknown rather than guess.' : '4697 names the installer; scope from that account.',
+    hints: [`Find the 4697 events in Exhibit ${BI}.`, `Compare each subject with the implementer in Exhibit ${CI}.`],
+    evidence: gap ? [ev(BI, bL((e) => e.kind === 'oldest' || e.kind === 'run-bad')), ev(CI, docRefs)] : bad ? [ev(BI, bL((e) => e.kind === 'inst-bad' || e.kind === 'logon')), ev(CI, docRefs)] : [ev(BI, bL((e) => e.kind.startsWith('inst-'))), ev(CI, docRefs)],
+    plausible: [gap ? 'u-user' : benign ? 'u-admin' : 'u-admin'] }, o));
 
-  const quoted = shown.find((s) => s.kind === 'base' && s.path.startsWith('"'));
+  // 3. unquoted path
+  const quoted = shown.filter((s) => s.path.startsWith('"') && / /.test(s.path.split('" ')[0]) && s.kind !== 'unquoted');
+  const noSpace = shown.filter((s) => s.kind === 'base' && !s.path.startsWith('"') && !/ /.test(s.path.split(/\.exe/i)[0]));
+  const qOpts = [
+    { id: 'q-unq', text: UNQ.name, why: `Correct: the path has spaces and no quotes, so Windows tries ${unquotedCandidates(UNQ.path).slice(0, 2).join(' and ')} first.` },
+    ...quoted.map((s) => ({ id: `q-${s.name}`, text: s.name, why: `${s.name}\u2019s path has spaces but is quoted, so Windows reads it as one path.` })),
+    ...noSpace.map((s) => ({ id: `q-${s.name}`, text: s.name, why: `The executable part of ${s.name}\u2019s path has no spaces, so quoting does not matter.` })),
+    ...(bad ? [{ id: 'q-bad', text: bad.name, why: `${bad.name}\u2019s path has no spaces; its problem is that it should not exist.` }] : []),
+  ];
   tasks.push(single({ ...tag, id: 'unquoted', exhibitRefs: ['A'], concept: 'unquoted-path', prompt: 'Which service has an unquoted service path that a local user could abuse to escalate privileges?',
-    options: [
-      { id: 'q-unq', text: UNQUOTED.name, why: `Correct: the path has spaces and no quotes, so Windows tries ${unquotedCandidates(UNQUOTED.path).slice(0, 2).join(' and ')} first.` },
-      { id: 'q-quoted', text: quoted!.name, why: 'Its path has spaces but is quoted, so Windows reads it as one path.' },
-      { id: 'q-sys', text: shown.find((s) => s.kind === 'base' && !s.path.startsWith('"'))!.name, why: 'The executable part of its path has no spaces, so quoting does not matter.' },
-      { id: 'q-bad', text: bad.name, why: 'Its path has no spaces; its problem is that it should not exist.' },
-    ], correct: 'q-unq',
-    reason: 'When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here); whether a standard user can depends on the folder permissions, which by default protect the drive root and Program Files.',
+    options: o.shuffle([qOpts[0], ...qOpts.filter((x) => x.id.startsWith('q-') && quoted.some((s) => `q-${s.name}` === x.id)).slice(0, 1), ...o.shuffle(qOpts.slice(1))].filter((x, i, a) => a.indexOf(x) === i).slice(0, nOpts)), correct: 'q-unq',
+    reason: 'When a service path contains spaces and is not quoted, Windows tries each space-separated prefix as an executable. Anyone who can write one of those locations gets code run as the service account (LocalSystem here); whether a standard user can depends on the folder permissions.',
     takeaway: 'Spaces + no quotes in a service path = privilege escalation risk.',
     hints: ['Look for paths with spaces.', 'Which of those is not wrapped in quotes?'],
-    evidence: [ev('A', aL((s) => s.kind === 'unquoted'))], plausible: ['q-quoted'] }, o));
+    evidence: [ev('A', aL((s) => s.kind === 'unquoted'))], plausible: quoted.length ? [`q-${quoted[0].name}`] : ['q-unq'] }, o));
 
-  // Fillers are services that really are on the host but that no change covers, so no option is ruled out by absence.
-  const fillers = [{ s: UNQUOTED, why: `${UNQUOTED.name} is a signed vendor agent already on the host, but no change in Exhibit C covers it.` },
-    { s: BASE_SVCS[5], why: `${BASE_SVCS[5].name} is the long-standing SQL Server service; no change in Exhibit C covers it.` }];
-  tasks.push(multi({ ...tag, id: 'benign', exhibitRefs: ['A', 'C'], concept: 'false-positive-triage', prompt: `A new-service alert fires on every service install. Which services on ${fa.host} are covered by an approved change in Exhibit C, so their alerts are false positives? Select ${fa.decoys.length}.`,
-    options: [
-      ...fa.decoys.map((d) => ({ id: `b-${d}`, text: DECOYS[d].name, why: `Correct: ${DECOYS[d].name} appears in Exhibit A and an approved change in Exhibit C covers it${DECOYS[d].signer === '(unsigned)' ? ', even though the in-house binary is unsigned' : ''}.` })),
-      { id: 'b-bad', text: bad.name, why: `No change covers ${bad.name}; it is the unauthorized service.` },
-      ...fillers.slice(0, 3 - fa.decoys.length).map((x, i) => ({ id: `b-x${i}`, text: x.s.name, why: x.why })),
-    ], correct: fa.decoys.map((d) => `b-${d}`),
-    reason: 'An unsigned in-house tool or an agent in ProgramData can look suspicious, but an approved change explains it. Confirm against change records before escalating.',
-    takeaway: 'Change records turn odd-looking services into expected ones.',
-    hints: ['Find each name in Exhibit C.', 'Check that the change names this host.'],
-    evidence: [ev('A', aL((s) => fa.decoys.includes(s.kind as Decoy)))], plausible: ['b-bad'] }, o));
+  // 4. classify services (dropdown; more rows than distinct answers)
+  const clRows = [...newSvcs, UNQ, ...n.sample(base, level === 1 ? 1 : 2)].slice(0, level === 1 ? 4 : 6);
+  const clOf = (s: Svc) => (s === bad ? (kind === 'scope' ? 'c-scope' : 'c-bad') : decoys.includes(s) ? 'c-ok' : s.kind === 'unquoted' ? 'c-unq' : 'c-std');
+  const clWhy = (s: Svc) => (s === bad ? `${BAD_WHY}.` : decoys.includes(s) ? `${s.name} is new this month; an approved change for ${fa.host} covers it.` : s.kind === 'unquoted' ? `${s.name} is a signed vendor agent whose path has spaces and no quotes.` : `${s.name} is a standard service signed by ${s.signer}.`);
+  tasks.push(rowsTask('dropdown', { ...tag, id: 'class', exhibitRefs: ['A', CI], concept: 'false-positive-triage',
+    prompt: `Classify each service using Exhibit A and the change records in Exhibit ${CI}.`, choices: CLASS,
+    rows: o.shuffle(clRows).map((s, i) => ({ id: `row-${i}`, label: s.name, correct: clOf(s), why: clWhy(s) })),
+    reason: `A change covers a service only for the server it names. ${kind === 'scope' && bad ? `The change for ${bad.name} names ${fa.other}.` : 'Rejected changes approve nothing.'}`,
+    takeaway: 'Match the service and the server in the change record.',
+    hints: [`Find each service name in Exhibit ${CI}.`, 'Check the server and the status of the change.'],
+    evidence: [ev('A', aL((s) => clRows.includes(s))), ev(CI, [...new Set([...clRows.flatMap((s) => cOf(s.name)), ...(kind === 'scope' && bad ? cOf(bad.name, fa.other) : [])])])], plausible: ['c-ok'] }, o));
 
-  const steps = lifecycleOrder(['memory', 'isolate', 'remove-persist', 'restore', 'lessons']);
-  const st: Record<string, string> = { memory: `Capture memory and copy ${bad.name}’s binary with its hash`, isolate: `Isolate ${fa.host} and disable the account that installed the service`, 'remove-persist': `Stop and delete the ${bad.name} service and its binary`, restore: `Return ${fa.host} to service and watch it closely`, lessons: 'Review how the RDP access was obtained and update controls' };
-  tasks.push(ordering({ ...tag, id: 'order', exhibitRefs: ['A', 'B'], domain: 'Incident Response and Management', concept: 'containment-vs-eradication', prompt: 'Put the response steps in order.', rules: ['IR-4', 'IR-3', 'IR-2', 'IR-6'],
-    items: steps.map((s, i) => ({ id: `o-${s}`, text: st[s], why: `Step ${i + 1}: ${({ isolate: 'contain the host and the compromised account; isolation keeps memory intact (IR-4)', memory: 'volatile evidence and the sample before anything is deleted (IR-3)', 'remove-persist': 'remove the persistence (IR-2)', restore: 'recover once the cause is gone', lessons: 'lessons learned last (IR-6)' } as Record<string, string>)[s]}.` })),
-    correctOrder: steps.map((s) => `o-${s}`),
-    reason: 'Isolating the host and disabling the account stop the attacker without destroying anything; capture memory and the binary before deleting the service, which would destroy the sample; restoring before removal would leave the persistence in place.',
-    takeaway: 'Contain, capture, eradicate, recover, learn.',
-    hints: ['What is lost if the service is deleted before anything else?', 'Recovery comes after the cause is removed.'],
-    evidence: [ev('A', aL((s) => s.kind === 'bad'))] }, o));
+  // 5. disposition
+  const d = bestDisposition(NEXT.map((x) => x.id), { benign });
+  tasks.push(single({ ...tag, id: 'next', exhibitRefs: [BI, CI], concept: benign ? 'alert-tuning' : 'containment-vs-eradication', rules: benign ? ['BN-1', 'BN-2', 'BN-4'] : ['BN-3', 'BN-5', 'IR-1'],
+    prompt: `Use Exhibit ${BI} and Exhibit ${CI}. What should the analyst do with the new-service alerts?`,
+    options: o.shuffle([NEXT.find((x) => x.id === d.best)!, ...o.shuffle(NEXT.filter((x) => x.id !== d.best))].slice(0, nOpts).map((x) => ({ id: `n-${x.id}`, text: x.text, why: NEXT_WHY[x.id](benign) }))), correct: `n-${d.best}`,
+    reason: benign ? `Every new service (${decoyNames}) is covered by an approved change for ${fa.host}, so the alerts are closed as false positives with the changes cited, and the alert is tuned for them only.` : `${BAD_WHY[0].toUpperCase()}${BAD_WHY.slice(1)}. An unauthorized auto-start service is persistence: contain the server and the account, then eradicate.`,
+    takeaway: benign ? 'Close benign alerts with the evidence recorded, then tune narrowly.' : 'Contain the host and the account before removing persistence.',
+    hints: [`Decide first whether Exhibit ${CI} covers every new service.`, 'Which option follows the triage rules for that verdict?'],
+    evidence: bad ? [ev(BI, bL((e) => e.kind === (gap ? 'run-bad' : 'inst-bad'))), ev(CI, kind === 'scope' ? [...cOf(bad.name, fa.other), ...docRefs] : docRefs)] : [ev(BI, bL((e) => e.kind.startsWith('inst-'))), ev(CI, docRefs)],
+    plausible: [benign ? 'n-escalate-contain' : 'n-close-fp'] }, o));
+
+  // 6. fixing the unquoted path
+  const fWhy: Record<FixId, string> = {
+    quote: 'Correct: with the path quoted, Windows reads it as one file name and never tries the prefixes.',
+    rename: 'The service name is not the problem; the path in ImagePath is.',
+    manual: 'A manual service can still be started, and the path is still read unquoted.',
+    account: 'A lower-privileged account limits the impact but leaves the hijackable path in place.',
+    delete: 'Quoting the path fixes it; deleting a signed vendor agent breaks what it does.',
+    firewall: 'Network rules do nothing about which file Windows runs at start-up.',
+  };
+  tasks.push(single({ ...tag, id: 'fix', exhibitRefs: ['A'], concept: 'unquoted-path', prompt: `What fixes the weakness in ${UNQ.name}\u2019s configuration?`,
+    options: o.shuffle(['quote', ...o.shuffle((Object.keys(FIX) as FixId[]).filter((x) => x !== 'quote'))].slice(0, nOpts).map((x) => ({ id: `f-${x}`, text: FIX[x as FixId], why: fWhy[x as FixId] }))), correct: 'f-quote',
+    reason: `${UNQ.name}\u2019s path, ${UNQ.path}, has spaces and no quotes. Wrapping the path in quotes in the service's ImagePath value is the fix; folder permissions that stop users writing to C:\\ and Program Files are a second layer.`,
+    takeaway: 'Quote service paths; check folder permissions as defence in depth.',
+    hints: ['Which part of the configuration does Windows parse?', 'What makes Windows read a path with spaces as one file?'],
+    evidence: [ev('A', aL((s) => s.kind === 'unquoted'))], plausible: ['f-account'] }, o));
 
   const ph = r.phrase;
   return {
-    templateId: 'win-service', title: ph.pick(['Suspicious Windows service', 'Service persistence hunt', 'New service alert review', 'Server autostart review']),
-    intro: ph.pick([`EDR flagged a new auto-start service on ${fa.host}.`, `A weekly autostart diff for ${fa.host} shows new entries.`, `An analyst noticed an RDP logon to ${fa.host} from an unusual account.`, `Threat hunting for service-based persistence started with ${fa.host}.`]),
-    context: ph.pick([`${fa.org} requires a change record for every software install on servers.`, `${fa.org} signs its own tools only when they ship to customers.`, `${fa.org} lets service desk staff use RDP to reach servers.`]),
-    variant: `dir-${fa.dir}`, artifacts: [A, B, C], tasks,
+    templateId: 'win-service', title: ph.pick(['New service alert review', 'Service persistence hunt', 'Server autostart review', 'Services installed this month']),
+    intro: ph.pick([`EDR flags every new auto-start service; ${fa.host} had ${newSvcs.length} this month.`, `A monthly autostart diff for ${fa.host} shows ${newSvcs.length} new services.`, `Threat hunting for service-based persistence started with the ${newSvcs.length} new services on ${fa.host}.`]),
+    context: ph.pick([`${fa.org} requires an approved change record for every software install on a server; Exhibit ${CI} is complete for this month.`, `${fa.org} records every server install in change management (Exhibit ${CI}, complete), and signs its own tools only when they ship to customers.`]),
+    variant: `${kind}-dir-${fa.dir}`, artifacts: arts, tasks,
     walkthrough: [
-      { text: 'Scan Exhibit A for unsigned binaries and paths outside Program Files and System32.', evidenceRefs: [ev('A', aL((s) => s.kind === 'bad'))] },
-      { text: 'Match each recent install in Exhibit B to a change in Exhibit C.', evidenceRefs: [ev('B', bL((e) => e.id === 4697))] },
-      { text: `${bad.name} has no change and was installed by ${fa.user}: persistence and a compromised account.` },
-      { text: `${UNQUOTED.name} is a separate weakness: unquoted path with spaces.`, evidenceRefs: [ev('A', aL((s) => s.kind === 'unquoted'))] },
-      { text: 'Candidates lose points by flagging documented in-house or vendor services.' },
+      { text: `List the services installed this month from the 4697 and 7036 events in Exhibit ${BI}.`, evidenceRefs: [ev(BI, bL((e) => e.kind.startsWith('run-')))] },
+      { text: `Match each to an approved change for ${fa.host} in Exhibit ${CI}, and check the installer.`, evidenceRefs: [ev(CI, docRefs)] },
+      bad ? { text: `${bad.name} is the finding: ${BAD_WHY}.` } : { text: 'Every new service is covered: close the alerts with the change records cited and tune narrowly (BN-1, BN-2).' },
+      ...(gap ? [{ text: 'The Security log overwrote the rogue install: the installer is unknown (AN-1).' }] : []),
+      { text: `${UNQ.name} is a separate weakness: an unquoted path with spaces.`, evidenceRefs: [ev('A', aL((s) => s.kind === 'unquoted'))] },
+      { text: 'Common traps: flagging unsigned in-house tools that a change covers, trusting a change for another server, and guessing an installer the log no longer holds.' },
     ],
-    meta: { falsePositives: fa.decoys.length, mixedFormat: fa.offset !== 0 },
-    fingerprint: ['win-service', fa.host, bad.name, fa.user],
+    meta: { falsePositives: Math.min(k.falsePositives[1], Math.max(k.falsePositives[0], decoys.length)), mixedFormat: fa.offset !== 0,
+      outcome: benign ? 'benign' : 'malicious', messy: benign ? 'benign' : gap ? 'gap' : undefined,
+      verdict: benign ? `Every new service on ${fa.host} is covered by an approved change and was installed by its implementer.` : undefined },
+    fingerprint: [`win-service:${kind}`, fa.host, bad?.name ?? 'none', fa.user],
   };
 }
 
 function solve(seg: SolverView): SolverResult {
-  const [A, B, C] = seg.artifacts;
-  const svcs = A.lines.slice(2).map(cells).map((c) => ({ name: c[0], signer: c[3], path: c[4] }));
-  const changes = C.lines.slice(2).join('\n');
-  const writable = /^"?C:\\(ProgramData|Windows\\Temp|Users)\\/i;
-  const bad = svcs.filter((s) => s.signer === '(unsigned)' && writable.test(s.path) && !changes.includes(` ${s.name} `));
-  if (bad.length !== 1) return { keys: {}, problems: [`expected one bad service, found ${bad.length}`] };
-  const ev4697 = B.lines.slice(2).map(cells).map((c) => /Service installed: (\S+) \| File: .* \| Subject: (\S+)/.exec(c[2])).filter((m): m is RegExpExecArray => !!m);
-  const installer = ev4697.find((m) => m[1] === bad[0].name)?.[2];
-  const unq = svcs.filter((s) => !s.path.startsWith('"') && / /.test(s.path.split(/\.exe/i)[0]));
   const keys: SolverResult['keys'] = {};
-  const t = (id: string) => seg.tasks.find((x) => x.id === id);
-  const sv = t('service'); if (sv) keys.service = { ids: [sv.options.find((op) => op.text === bad[0].name)!.id] };
-  const sg = t('signals');
-  if (sg) {
-    // A signal counts only if no approved service (one an approved change covers) in Exhibit A shares it.
-    const approved = svcs.filter((s) => s !== bad[0] && changes.includes(` ${s.name} `));
-    const shared = (text: string) => /unsigned/.test(text) ? approved.some((s) => s.signer === '(unsigned)') : /outside Program Files/.test(text) ? approved.some((s) => !/^"?C:\\(Program Files|Windows\\System32)\\/i.test(s.path)) : true;
-    keys.signals = { ids: sg.options.filter((op) => /^(No approved change|It was installed minutes after an RDP logon)/.test(op.text) || ((/unsigned|outside Program Files/.test(op.text)) && !shared(op.text))).map((op) => op.id) };
-  }
-  const ins = t('installer'); if (ins) keys.installer = { ids: [ins.options.find((op) => op.text === installer)!.id] };
-  const uq = t('unquoted'); if (uq) keys.unquoted = { ids: uq.options.filter((op) => unq.some((s) => s.name === op.text)).map((op) => op.id) };
-  const be = t('benign'); if (be) keys.benign = { ids: be.options.filter((op) => svcs.some((s) => s.name === op.text) && changes.includes(` ${op.text} `)).map((op) => op.id) };
-  const od = t('order');
   const problems: string[] = [];
-  if (od) {
-    // Read each step's wording as an IR action and order the actions with the lifecycle rules (IR-2, IR-3, IR-4, IR-6).
-    const acts = od.options.map((op) => ({ id: op.id, a: classifyAction(op.text) }));
-    if (acts.some((x) => !x.a)) problems.push('order: a step does not read as a known action');
-    else keys.order = { ids: lifecycleOrder(acts.map((x) => x.a as ActionId)).map((a) => acts.find((x) => x.a === a)!.id) };
+  const A = seg.artifacts.find((a) => cells(a.lines[0] ?? '').includes('PathName'));
+  const B = seg.artifacts.find((a) => cells(a.lines[0] ?? '').includes('EventID'));
+  const C = seg.artifacts.find((a) => cells(a.lines[0] ?? '').includes('Implementer'));
+  if (!A || !B || !C) return { keys, problems: ['missing exhibits'] };
+  const chg = C.lines.slice(2).map(cells).filter((c) => c.length >= 5);
+  if (!chg.length) return { keys, problems: [`Exhibit ${C.id} has no rows`] };
+  const host = /^Services on (\S+)/.exec(A.title)?.[1] ?? '';
+  const svcs = A.lines.slice(2).map(cells).map((c) => ({ name: c[0], display: c[1], signer: c[4], path: c[5] }));
+  const ev = B.lines.slice(2).map(cells);
+  const installs = ev.flatMap((c) => { const m = /Service installed: (\S+) \| File: .* \| Subject: (\S+)/.exec(c[2] ?? ''); return m ? [{ name: m[1], subject: m[2] }] : []; });
+  const started = ev.flatMap((c) => { const m = /^The (.+) service entered the running state$/.exec(c[2] ?? ''); return m ? [m[1]] : []; });
+  // New services: those with an install event, and (when the Security log overwrote its oldest events) any service not
+  // signed by Microsoft that the System log shows entering the running state.
+  const changeFor = (name: string, h: string) => chg.find((c) => c[1].startsWith(`Install ${name} `) && c[1].endsWith(` on ${h}`) && c[4] === 'Approved');
+  const anyChange = (name: string) => chg.find((c) => c[1].startsWith(`Install ${name} `) && c[4] === 'Approved');
+  const newNames = new Set(installs.map((x) => x.name));
+  for (const s of svcs) if (!/^Microsoft /.test(s.signer) && started.includes(s.display)) newNames.add(s.name);
+  const bad = [...newNames].filter((nm) => { const c = changeFor(nm, host); const inst = installs.find((x) => x.name === nm); return !c || (inst && inst.subject !== c[2]); });
+  if (bad.length > 1) return { keys, problems: [`expected at most one unauthorized service, found ${bad.length}`] };
+  const B0 = bad[0];
+  const benign = !B0;
+  const t = (id: string) => seg.tasks.find((x) => x.id === id);
+  const byText = (id: string, text: string) => { const task = t(id); if (!task) return; const op = optionByText(task, text); if (op) keys[id] = { ids: [op] }; else problems.push(`${id}: no option "${text}"`); };
+  byText('verdict', B0 ?? 'None of them');
+  const inst = B0 ? installs.find((x) => x.name === B0) : undefined;
+  byText('installer', !B0 ? 'None: the implementer installed each one under its change' : inst ? inst.subject : 'Unknown: the install is older than the oldest retained event');
+  const unq = svcs.filter((s) => !s.path.startsWith('"') && / /.test(s.path.split(/\.exe/i)[0]));
+  if (unq.length === 1) byText('unquoted', unq[0].name); else problems.push(`unquoted: ${unq.length} candidates`);
+  // The fix for an unquoted path is quoting it (the path is what Windows parses).
+  byText('fix', FIX.quote);
+  const cl = t('class');
+  if (cl) keys.class = { rows: Object.fromEntries((cl.rows ?? []).map((row) => {
+    const s = svcs.find((x) => x.name === row.label);
+    const id = row.label === B0 ? (anyChange(row.label) ? 'c-scope' : 'c-bad') : newNames.has(row.label) ? 'c-ok' : s && unq.includes(s) ? 'c-unq' : 'c-std';
+    return [row.id, choiceByLabel(cl, CLASS.find((c) => c.id === id)!.text) ?? '?'];
+  })) };
+  const next = t('next');
+  if (next) {
+    const acts = next.options.map((x) => ({ id: x.id, a: classifyTriage(x.text) }));
+    if (acts.some((x) => !x.a)) problems.push('next: an option does not read as a disposition');
+    const dd = bestDisposition(acts.flatMap((x) => (x.a ? [x.a] : [])), { benign });
+    const hit = acts.filter((x) => x.a === dd.best);
+    if (hit.length === 1) keys.next = { ids: [hit[0].id] }; else problems.push('next: rules do not give exactly one answer');
   }
   return { keys, problems };
 }
 
 export const servicePersist: PbqTemplate<Facts> = {
-  id: 'win-service', version: 8, topic: 'windows', domain: 'Security Operations', name: 'Service persistence and unquoted paths',
-  concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'containment-vs-eradication'],
-  variants: ['dir-0', 'dir-1', 'dir-2'], provides: [], accepts: [],
+  id: 'win-service', version: 9, topic: 'windows', domain: 'Security Operations', name: 'New services: persistence, out of scope or approved',
+  concepts: ['persistence', 'account-manipulation', 'unquoted-path', 'false-positive-triage', 'alert-tuning', 'containment-vs-eradication', 'collection-gap'],
+  variants: ['plain-dir-0', 'plain-dir-1', 'plain-dir-2', 'scope-dir-0', 'scope-dir-1', 'scope-dir-2', 'benign-dir-0', 'gap-dir-0', 'gap-dir-1', 'gap-dir-2'], provides: [], accepts: [],
+  review3: true,
   drawFacts, build, solve,
 };

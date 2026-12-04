@@ -9,10 +9,10 @@
  *      longest option, at most 1/n + 0.15 of the time;
  *   5. mutation testing: at least 95% of load-bearing mutants caught per kind, and every corrupted key caught.
  *
- *   npm run audit:pbq:deep                                   1,000 seeds, 100 mutation seeds, writes docs/pbq-audit-deep.md
+ *   npm run audit:pbq:deep                                   1,000 seeds, 100 mutation seeds, writes the audit-deep section of docs/pbq-reports.md
  *   npm run audit:pbq:deep -- --seeds 200 --mutation-seeds 20 --template siem-auth --no-write
  */
-import { writeFileSync } from 'node:fs';
+import { writeReportSection } from './pbq-report-doc';
 import { drawCoreFacts } from '../shared/pbq/core';
 import { LEVELS } from '../shared/pbq/difficulty';
 import { buildSegments, generate } from '../shared/pbq/generate';
@@ -136,7 +136,7 @@ ${rows.length ? ['| Section | Template | Pattern | Count | Example |', '|---|---
 |---|---|---|
 ${mutRows.join('\n')}
 
-Load-bearing is defined in \`tests/pbq-mutants.ts\` and \`docs/pbq-audit-mutation.md\`.
+Load-bearing is defined in \`tests/pbq-mutants.ts\` and the mutation section below.
 
 ## Answer-leak statistics (single-select tasks with 4+ options, 100+ samples)
 
@@ -144,7 +144,7 @@ Load-bearing is defined in \`tests/pbq-mutants.ts\` and \`docs/pbq-audit-mutatio
 |---|---|---|---|---|
 ${leakRows.join('\n')}
 `;
-if (write) writeFileSync('docs/pbq-audit-deep.md', doc);
+if (write) writeReportSection('audit-deep', doc);
 for (const [k, f] of failing) console.log(`${k.split('|').slice(0, 2).join(' ')} ×${f.n}: ${f.example.slice(0, 220)}`);
-log(`audit:pbq:deep: ${pbqs + mixed} PBQs, ${failing.length} finding patterns${write ? ' (docs/pbq-audit-deep.md written)' : ''}`);
+log(`audit:pbq:deep: ${pbqs + mixed} PBQs, ${failing.length} finding patterns${write ? ' (docs/pbq-reports.md written)' : ''}`);
 process.exitCode = failing.length ? 1 : 0;

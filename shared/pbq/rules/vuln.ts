@@ -1,5 +1,5 @@
 /**
- * Vulnerability prioritization rules (documented in docs/pbq-rules.md). Priority is computed, not authored: the key of
+ * Vulnerability prioritization rules (documented in docs/pbq-guide.md). Priority is computed, not authored: the key of
  * every ranking task is what `priorityScore` produces.
  */
 export const VM_RULES = [

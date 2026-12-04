@@ -1,216 +1,216 @@
 {
  "id": "siem-beacon",
- "version": 7,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "a6fc49218c5fa63faf542cd67d00a7ae9b6b14f04fdbffa67649cdf2c10e7945",
-   "title": "Suspected C2 beaconing",
+   "sha256": "c6d86d4e2d3e95bb36d27f7641ac8bf88c955a84ce359cfaf1c892fc1867c0ff",
+   "title": "Periodic outbound connections alert",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
     "interval:single",
-    "block:single",
-    "exfil:single"
+    "next:single"
    ],
-   "firstLine": "2025-09-01 11:07:41  fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+   "firstLine": "2025-04-23 11:56:00  172.18.22.106  192.0.2.96      123    UDP    76         76"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "1be3f70843ba8669d56f53cf6717872e2cccb89d7194de0246708a7d5eab4017",
-   "title": "Suspected C2 beaconing",
+   "sha256": "15b0613b37978256835444917f63141cd5e639e406079dff132c380b4f35d3de",
+   "title": "Periodic outbound connections alert",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "exfil:single"
+    "next:single"
    ],
-   "firstLine": "2025-09-01 11:07:41  fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+   "firstLine": "2025-11-12 14:45:51  192.168.50.236  192.168.50.7   8443   TCP    1091       929"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "b2395782d470826fc47ed52e27811a0103427cd5bdd7eb5164c1c0d87387bb51",
-   "title": "Suspected C2 beaconing",
+   "sha256": "9c89c45ad22d0247853b4ebf3a8662124fc6df20efcea28b1687fd612912395c",
+   "title": "Periodic outbound connections alert",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "signal:single",
-    "exfil:single"
+    "proc:single",
+    "next:single"
    ],
-   "firstLine": "2025-09-01T11:07:41Z       fw-edge    172.20.4.178  192.0.2.126     443    TCP    1331       474"
+   "firstLine": "2025-11-12 14:45:22  192.168.50.236  198.51.100.9   123    UDP    76         76"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "a76d0fd2e104321117d6bab583c6c613e45b85899b7529fd4e55f581834944a6",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "cb6020c130defbef4a489025504ecd6284b9844319abf74ae604deec10458b7c",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
     "interval:single",
-    "block:single",
-    "signal:single"
+    "upload:single"
    ],
-   "firstLine": "2025-08-05 13:45:08  fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+   "firstLine": "2025-03-14 15:31:58  10.40.12.115  203.0.113.26    443    TCP    1344       593"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "03e15ae725ca1e23511a3cd9241eb561b84de516118fd9b9936a1e656c3905f4",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "2cedec61283c5ff436b47147e1b4442e4269dd88e1d04dcfb5bcac1951275494",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "signal:single"
+    "upload:single"
    ],
-   "firstLine": "2025-08-05 13:45:08  fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+   "firstLine": "2025-07-25 11:21:10  172.20.4.177  203.0.113.243   443    TCP    31996      514848"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "b1e63b33596bbecdaa87c317fec5a74a84eef0b09007f091ae4978221414607c",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "51e732d8284b58ab94641dfc54e40a5ef8eeb800b26cbd72d98856edf4909f20",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "signal:single",
-    "respond:single"
+    "proc:single",
+    "upload:single"
    ],
-   "firstLine": "2025-08-05T13:45:08Z       fw-edge    172.20.4.143  198.51.100.36  443    TCP    1106       501"
+   "firstLine": "2025-07-25 11:21:20  172.20.4.57   203.0.113.243   443    TCP    26638      177239"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "f71084822046ae62fdfd1a13b5c83554c138705cf0ca6dc9172976bd81a62b92",
-   "title": "Periodic outbound connections",
+   "sha256": "29426b0c76d6d5f5ab84d68ae2d07b15d58689f318f3246a09eefb0940fb61da",
+   "title": "NET-20 alert on the egress firewall",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
     "interval:single",
-    "benign:multi",
-    "exfil:single"
+    "next:single"
    ],
-   "firstLine": "2025-02-12 15:30:07  fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+   "firstLine": "2025-11-05 15:29:42  10.20.30.193  198.51.100.10   123    UDP    76         76"
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "a05cdfe3f88d9a11a85aa61fed7dadba4e3cccacc96da89fccf2e31ab2bcd058",
-   "title": "Periodic outbound connections",
+   "sha256": "07cab0cc66b73bcf8a34d4ace0d1f62f5ad80ba74d2f5a8953dbe93d3131c79a",
+   "title": "NET-20 alert on the egress firewall",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
     "interval:single",
-    "benign:multi",
-    "exfil:single",
-    "respond:single"
+    "upload:single",
+    "next:single"
    ],
-   "firstLine": "2025-02-12 15:30:07  fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+   "firstLine": "2025-03-24 11:46:38  172.18.22.194  203.0.113.238   443    TCP    7641       320653"
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "7ee5d34de907d87243f41b4cbc60c1863e3cc4425a6f1f81dc0e760d7d7a2cff",
-   "title": "Periodic outbound connections",
+   "sha256": "39f72530c24f0de1f72b9a553fa052692b9c3e049094a7130759bb6e4245b0ca",
+   "title": "NET-20 alert on the egress firewall",
    "tasks": [
-    "host:single",
-    "interval:single",
-    "block:single",
-    "benign:multi",
-    "exfil:single",
-    "respond:single"
+    "verdict:single",
+    "gap:single",
+    "src:single",
+    "upload:single",
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-02-12T15:30:07Z       fw-edge    10.10.20.221  192.0.2.204     443    TCP    1140       539"
+   "firstLine": "2025-03-24 11:47:21  172.18.22.91   172.18.22.4     8443   TCP    978        1176"
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "a5f9a1a7afb4b654d9f44be0be449995344ea3d497954748aaa1b85a6f8cc982",
-   "title": "Flow log anomaly review",
+   "sha256": "560f3eb0fa7456cc9dd7884748b9dd184cc795b4f67926f6854fc9ccfe985279",
+   "title": "Egress alert: steady small sessions",
    "tasks": [
-    "host:single",
-    "interval:single",
-    "block:single",
-    "benign:multi"
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "interval:single"
    ],
-   "firstLine": "2025-06-16 12:56:32  fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+   "firstLine": "2025-11-20 09:44:34  172.18.22.188  198.51.100.120  123    UDP    76         76"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "b06d61c27d0419a42cac1a7b321ee52829f40de4189a5b70516c999f955e80a0",
-   "title": "Flow log anomaly review",
+   "sha256": "c7683ed4edcf2a43b011eb2925578bda85358be4ebed928e25e41ee69f6a4373",
+   "title": "Egress alert: steady small sessions",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "signal:single"
+    "proc:single"
    ],
-   "firstLine": "2025-06-16 12:56:32  fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+   "firstLine": "2025-11-20 09:44:38  10.40.12.99   10.40.12.6      8443   TCP    985        949"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "c6214e3095381693647640f7dc8901d1855419af978006587825023a4405dd21",
-   "title": "Flow log anomaly review",
+   "sha256": "6fd961c5c9d09832d8230260e1f7ccf56852ae278f1f1b6ed40ccba4a3735c20",
+   "title": "Egress alert: steady small sessions",
    "tasks": [
-    "host:single",
+    "verdict:single",
+    "scope:single",
+    "src:single",
     "interval:single",
-    "block:single",
-    "benign:multi",
-    "signal:single",
-    "exfil:single"
+    "proc:single",
+    "upload:single"
    ],
-   "firstLine": "2025-06-16T12:56:32Z       fw-edge    10.40.12.61   198.51.100.165  443    TCP    1149       606"
+   "firstLine": "2025-11-20 09:44:20  10.40.12.99   198.51.100.120  123    UDP    76         76"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "4a604a1aaa94d705bc6a18bd631ce4c9ad73f72eaf6fea5234179ff2b0d5d9c3",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "041be13d19066d3ff319b71564b593789dbc1198a09c15c7a85efe846ff75c10",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
-    "interval:single",
-    "block:single",
-    "exfil:single"
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "next:single"
    ],
-   "firstLine": "2025-05-05 14:41:07  fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+   "firstLine": "2025-05-05 08:20:34  172.18.22.205  198.51.100.216  443    TCP    1379       591"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "5cb0ca0761eb73e053b8715e82e768e912d2bbe49b471a0799cf93bcce302de5",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "3d0d6f54e534ebdd573d23b305112b408a37d8217c702c77043b1e54fcb264c0",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
-    "interval:single",
-    "block:single",
-    "exfil:single",
-    "respond:single"
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-05-05 14:41:07  fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+   "firstLine": "2025-03-04 10:42:43  172.20.4.219  203.0.113.148   443    TCP    9553       227025"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "7744a377a43e2c5230008df09213fb0cef2cd4a59ae388cace0adc2dc5b5f12a",
-   "title": "Threat hunt: regular check-ins",
+   "sha256": "68f73976b10e0821cc1cfc76c17d900fef7dfa645ab5d2013f5802a74aadd901",
+   "title": "Beaconing alert: regular check-ins",
    "tasks": [
-    "host:single",
-    "interval:single",
-    "block:single",
-    "signal:single",
-    "exfil:single",
-    "respond:single"
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "proc:single",
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-05-05T14:41:07Z       fw-edge    192.168.50.117  198.51.100.241  443    TCP    1258       603"
+   "firstLine": "2025-03-04 10:42:08  172.20.4.125  203.0.113.160   443    TCP    31185      325072"
   }
  ]
 }

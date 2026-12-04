@@ -1,6 +1,6 @@
 /**
  * Regenerates tests/golden/<template>.json. Run ONLY after an intentional generator change, and bump the template's
- * version first (docs/pbq-maintenance.md, "Golden snapshots").   npm run pbq:golden [-- --template id]
+ * version first (docs/pbq-guide.md, "Golden snapshots").   npm run pbq:golden [-- --template id]
  */
 import { writeFileSync } from 'node:fs';
 import { TOPIC_LOADERS } from '../shared/pbq/registry';

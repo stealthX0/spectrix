@@ -16,7 +16,7 @@ export function sudoLine(t: number, host: string, user: string, cmd: string, off
 }
 
 /** Apache/nginx combined log format. */
-export function combinedLine(ip: string, t: number, method: string, path: string, status: number, size: number, ua: string, offsetMin = 0, referer = '-'): string {
+export function combinedLine(ip: string, t: number, method: string, path: string, status: number, size: number | string, ua: string, offsetMin = 0, referer = '-'): string {
   return `${ip} - - [${clf(t, offsetMin)}] "${method} ${path} HTTP/1.1" ${status} ${size} "${referer}" "${ua}"`;
 }
 

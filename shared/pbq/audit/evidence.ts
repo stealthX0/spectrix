@@ -27,19 +27,15 @@ export const CONTEXT_EVIDENCE: Record<string, readonly string[]> = {
   'malware-sandbox': ['type'],
   'phish-attach': ['control'],
   'recon-scan': ['pcap'],
-  'siem-auth': ['post'],
-  'siem-beacon': ['respond'],
-  'siem-dns': ['respond'],
   'vuln-cred': ['whymiss'],
   'vuln-cvss': ['metrics'],
   'web-remed': ['verify'],
   'win-proc': ['parents'],
-  'win-service': ['order'],
 };
 const contextTask = (pbq: GeneratedPbq, t: Task) => pbq.templateIds.some((tpl) => (CONTEXT_EVIDENCE[tpl] ?? []).some((id) => t.id === id || /^s\d+-/.test(t.id) && t.id.replace(/^s\d+-/, '') === id));
 
 const TOKEN = /[A-Za-z0-9][A-Za-z0-9._:/@-]*[A-Za-z0-9]|[A-Za-z0-9]/g;
-const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'that', 'this', 'are', 'was', 'not', 'has', 'line', 'lines', 'exhibit', 'which', 'what', 'into', 'then', 'than', 'only', 'one', 'two', 'its', 'were']);
+const STOP = new Set(['to', 'is', 'of', 'in', 'on', 'an', 'as', 'at', 'by', 'or', 'it', 'be', 'if', 'the', 'and', 'for', 'from', 'with', 'that', 'this', 'are', 'was', 'not', 'has', 'line', 'lines', 'exhibit', 'which', 'what', 'into', 'then', 'than', 'only', 'one', 'two', 'its', 'were']);
 const clean = (s: string) => s.replace(/\[\.\]/g, '.').replace(/\bhxxp/g, 'http');
 // Hyphens are dropped ("SHA-256" and "SHA256" are one token); one-digit numbers are too common to mean anything.
 const tokens = (s: string) => new Set((clean(s).match(TOKEN) ?? []).map((t) => t.toLowerCase().replace(/[.:]+$/, '').replace(/-/g, '')).filter((t) => t.length >= 2 && !STOP.has(t) && !/^\d$/.test(t)));

@@ -1,216 +1,216 @@
 {
  "id": "win-ps",
- "version": 4,
+ "version": 5,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "bf9cac741b5ec782d76f71bc2562952641df2c008b064382ea5a470575f06958",
-   "title": "Suspicious PowerShell on WS-FIN-070",
+   "sha256": "2ef75cd3f32c88f56792e29279ade54d2515e451f9ff5c3ef178da09009f892f",
+   "title": "Encoded PowerShell on WS-SAL-053",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
-    "order:order"
+    "class:dropdown",
+    "account:single"
    ],
-   "firstLine": "2025-11-07 09:12:27  WS-FIN-070  Security    4688     rosa.haddad  New process: OUTLOOK.EXE | Parent: explorer.exe"
+   "firstLine": "2025-05-01 10:49:50  WS-SAL-053  Sysmon      22       yusuf.ferreira  DNS query: cloud-check.invalid | Image: Teams.exe"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "a03821dade3efe5b454c923ae543d768d40d09b268b5d21d52bf2a252938b096",
-   "title": "Suspicious PowerShell on WS-FIN-070",
+   "sha256": "9a16e52bd641a2808ea2e14c6948ec358ef583763c7405db5cecbe73fe5a98ff",
+   "title": "Encoded PowerShell on WS-OPS-049",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order"
+    "account:single"
    ],
-   "firstLine": "2025-11-07 09:06:20  SRV-APP-05  Security    4624     svc_web      Logon type 3 | Source: SRV-APP-01"
+   "firstLine": "2025-01-13 12:52:36  WS-OPS-049  Security    4624     rosa.adeyemi  Logon type 2 | Source: local console"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f1522904e87923502c267fb7bdf388e0625f5ffe01a87d5731586541f449c25e",
-   "title": "Suspicious PowerShell on WS-FIN-070",
+   "sha256": "bbcf6a31169780e4b1b23eeffa7544d7f40024d015049407692cfe144547367c",
+   "title": "Encoded PowerShell on WS-OPS-049",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-11-07T04:06:20-05:00  SRV-APP-05  Security    4624     svc_web       Logon type 3 | Source: SRV-APP-01"
+   "firstLine": "2025-01-13T12:48:12Z       WS-OPS-049  Security    4624     rosa.adeyemi  Logon type 2 | Source: local console"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "9485027e566639106c8594f810c6b11e6ddda7ddd4e6bc674a72fbce6d39c592",
+   "sha256": "85d554556392f5997a656b6de52928f79c6a82d9e460166e26b970c7f999666a",
    "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single"
    ],
-   "firstLine": "2025-02-13 12:51:17  WS-HR-014  Security    4688     yusuf.kowalski  New process: Teams.exe | Parent: explorer.exe"
+   "firstLine": "2025-08-14 11:05:57  WS-OPS-031  Sysmon      22       jonas.novak   DNS query: statics-share.invalid | Image: Teams.exe"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "40ff08ea80a4896c765b8670bd316be9d293333b5a0c092800a86553231ff58e",
+   "sha256": "1b87386aa4ae352a882a9c2756c2f51adf22bf06916d25794cf909f29d7b008e",
    "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order"
+    "account:single"
    ],
-   "firstLine": "2025-02-13 12:44:26  WS-HR-014  Security    4624     yusuf.kowalski  Logon type 2 | Source: local console"
+   "firstLine": "2025-07-15 07:37:56  WS-HR-014   Security    4688     nadia.duarte  New process: OUTLOOK.EXE | Parent: explorer.exe"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "18dfc4323d3e8f800ff995fd4dadcd6a1db6341a9475af761293765146f3860c",
+   "sha256": "3bcce0aff4470494f06f935246575aa5cce7f4d32fcf9def89ecceb95ba8a7cb",
    "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-02-13T12:47:37Z       WS-HR-014  Security    4624     yusuf.kowalski  Logon type 2 | Source: local console"
+   "firstLine": "2025-07-15T07:37:56Z       WS-HR-014   Security    4688     nadia.duarte  New process: OUTLOOK.EXE | Parent: explorer.exe"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "b643490599ef82857ed5c405b13f63ae2d12cc71c3e675a014a3bb2dd1c90a89",
-   "title": "Macro to lateral movement",
+   "sha256": "66d7031e52d77c7ab2bc82fdeed85e9cf4bfa026b04360c9eb5e059d5e44e438",
+   "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
-    "order:order",
-    "respond:single"
+    "ioc:single",
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-06-12 07:39:16  WS-SAL-099  Sysmon      22       dana.petrov  DNS query: assets-desk.invalid | Image: Teams.exe"
+   "firstLine": "2025-01-13 12:07:18  WS-SAL-074  Sysmon      22       farid.ibrahim  DNS query: data-review.invalid | Image: Teams.exe"
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "f18b59e463e0b38cd8688d777137e00a8a969e26482517b135d5d9581c9e87ee",
-   "title": "Macro to lateral movement",
+   "sha256": "87e21534874263bd6a38163b5745dae811474e4b05627762f44ede684bfc2c4a",
+   "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
-    "order:order",
-    "respond:single"
+    "class:dropdown",
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-06-12 07:23:39  WS-SAL-099  Security    4624     dana.petrov  Logon type 2 | Source: local console"
+   "firstLine": "2025-05-14 14:06:33  WS-OPS-080  Security    4624     wen.mensah    Logon type 2 | Source: local console"
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "2bdbd8717f6fc305a5381b4c85527a8e895620bc89b1d61252046d2f3e2c2eb0",
-   "title": "Macro to lateral movement",
+   "sha256": "3ffcae59221dfe9248a8bc8054d1236b2121088c31dfc1a0bcb7a271d801325d",
+   "title": "EDR alert: encoded PowerShell",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-06-12T02:35:12-05:00  SRV-SQL-08  Security    4624     svc_sql      Logon type 3 | Source: SRV-APP-01"
+   "firstLine": "2025-05-14T14:06:33Z       WS-OPS-080  Security    4624     wen.mensah    Logon type 2 | Source: local console"
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "2cf5757b0e415baf48780c248af0f3eb861d26cfc63e726867f9535e35050b5a",
-   "title": "Investigation of elif.ibrahim's workstation",
+   "sha256": "ffdb35148267f1e93a068504856d2155174291076ae1cd506450f705771502ef",
+   "title": "Investigation of WS-FIN-012",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single"
    ],
-   "firstLine": "2025-01-22 11:28:33  WS-HR-082  Security    4688     elif.ibrahim  New process: WINWORD.EXE | Parent: explorer.exe | Cmd: WINWORD.EXE /n Invoice_0412.docm"
+   "firstLine": "2025-06-13 12:09:30  WS-FIN-012  Security    4688     zoe.haddad    New process: msedge.exe | Parent: explorer.exe"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "c162c7d2b5e8c30339f907c2378518e5447dba965a73aabaff6c1ed3d122a584",
-   "title": "Investigation of elif.ibrahim's workstation",
+   "sha256": "ef29069a2fb43acbe8d406a29fb21c4e3042e17a3ca934ddd8711d9e7338e36a",
+   "title": "Investigation of WS-FIN-065",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order"
+    "account:single"
    ],
-   "firstLine": "2025-01-22 10:42:00  WS-IT-082  Security    4720     helpdesk.ops  Account created: kofi.petrov"
+   "firstLine": "2025-06-16 13:27:01  WS-FIN-065  Sysmon      22       hiro.lindqvist  DNS query: docs-center.invalid | Image: msedge.exe"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "8b9703b630899bafdd22aa0dcdac99cbfb845dc708b8698f52debced3a8c856e",
-   "title": "Investigation of elif.ibrahim's workstation",
+   "sha256": "5188e3089ccaa7a91ecef444c823a3f0fc4c40b554a07326eba0b0e1e04173ef",
+   "title": "Investigation of WS-FIN-065",
    "tasks": [
     "exec:single",
-    "persist:multi",
+    "gap:single",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single"
    ],
-   "firstLine": "2025-01-22T05:37:50-05:00  SRV-FS-06  Security    4624     svc_sql       Logon type 3 | Source: SRV-APP-03"
+   "firstLine": "2025-06-16T15:27:01+02:00  SRV-FS-05   Security    4624     svc_sql         Logon type 3 | Source: SRV-APP-02"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "020381498627ee33779213132bd4b0f3b1d03ed2c9e58dc192725ac5ff370c88",
-   "title": "EDR alert: encoded PowerShell",
+   "sha256": "d0f3f5c3bc58634c630daa75a699ff255d9cdbd54700f7d77aa016e9d4b69639",
+   "title": "Investigation of WS-FIN-043",
    "tasks": [
     "exec:single",
-    "persist:multi",
+    "ioc:single",
     "lateral:single",
-    "respond:single"
+    "next:single"
    ],
-   "firstLine": "2025-09-24 12:08:50  WS-FIN-001  Sysmon      22       viktor.tanaka  DNS query: portal-share.invalid | Image: msedge.exe"
+   "firstLine": "2025-08-22 10:26:57  WS-FIN-043  Sysmon      22       yusuf.novak   DNS query: acct-center.invalid | Image: OUTLOOK.EXE"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "a34e39bde19690bc2d55796e1da1eb4cbabdddb555f0824610c6d9fda92efec0",
-   "title": "EDR alert: encoded PowerShell",
+   "sha256": "a394278a0f16f08fa1b256c373a353b5402a789ca3e8fa5797d2f28862f71b2d",
+   "title": "Investigation of WS-HR-094",
    "tasks": [
     "exec:single",
-    "persist:multi",
+    "ioc:single",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-09-24 11:50:40  SRV-APP-09  Security    4624     svc_sql        Logon type 3 | Source: SRV-APP-01"
+   "firstLine": "2025-11-13 08:23:17  SRV-FS-03  Security    4688     SYSTEM         New process: MsMpEng.exe | Parent: services.exe"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "1ec27815d3e60e15cf4e88c48ef6555a0c4e3ed282f7130e31586d8734fd0d8d",
-   "title": "EDR alert: encoded PowerShell",
+   "sha256": "f78bd2138805aa0b8bb404a514de9f3ff5bb662f1e8ee0a2f08b5fceb85742fb",
+   "title": "Investigation of WS-HR-094",
    "tasks": [
     "exec:single",
-    "persist:multi",
     "ioc:single",
+    "class:dropdown",
     "lateral:single",
-    "order:order",
-    "respond:single"
+    "account:single",
+    "next:single"
    ],
-   "firstLine": "2025-09-24T12:50:40+01:00  SRV-APP-09  Security    4624     svc_sql        Logon type 3 | Source: SRV-APP-01"
+   "firstLine": "2025-11-13T03:23:17-05:00  SRV-FS-03  Security    4688     SYSTEM         New process: MsMpEng.exe | Parent: services.exe"
   }
  ]
 }

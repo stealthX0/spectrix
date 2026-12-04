@@ -86,6 +86,12 @@ export interface WalkStep { text: string; evidenceRefs?: EvidenceRef[] }
 export interface SegmentMeta {
   falsePositives: number;
   mixedFormat: boolean;
+  /** Review 3: 'benign' when the whole alert turns out to be approved activity (closed as a false positive). */
+  outcome?: 'malicious' | 'benign';
+  /** Review 3: the messy L3 scenario this segment shows (see rules/triage.ts), if any. */
+  messy?: 'ambiguous' | 'gap' | 'two-explanations' | 'benign';
+  /** One or two sentences shown in the debrief: what the alert really was and the rule that settles it. */
+  verdict?: string;
 }
 
 export interface PbqSegment {

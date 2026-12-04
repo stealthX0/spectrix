@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../cysa/Overlays';
 import { ExhibitViewer } from './ExhibitViewer';
 import { QuickRef } from './QuickRef';
 import { TaskCard } from './TaskCard';
+import { Terminal } from './Terminal';
 import { Btn, LEVEL_TONE, MODE_LABEL, MODE_TONE, Modal, Tag } from './ui';
 import type { Lab } from './useLab';
 
@@ -21,6 +22,8 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
   const run = lab.run!;
   const pbq = lab.pbqs[run.index];
   const st = run.states[run.index];
+  /** Text exhibits a simulated terminal can read (log, table and terminal kinds), for the L2/L3 exhibit terminal. */
+  const logExhibits = useMemo(() => (pbq?.artifacts ?? []).filter((a) => a.kind === 'log' || a.kind === 'table' || a.kind === 'terminal'), [pbq]);
   const tasks = pbq.tasks;
   const publicTasks = useMemo(() => tasks.map(toPublicTask), [tasks]);
   const task = publicTasks[st.active] ?? publicTasks[0];
@@ -144,6 +147,13 @@ export function RunView({ lab, settings, setSettings, onExit, onOpenSettings }: 
             fontStep={settings.fontStep} onFont={onFont} wrap={settings.wrap} onWrap={onWrap} lineNumbers={settings.lineNumbers}
             allowFilter={run.mode === 'practice'} attribution={pbq.attribution}
           />
+          {pbq.level >= 2 && !st.submitted && logExhibits.length > 0 && (
+            <details className="mt-3 rounded-lg border border-line p-2">
+              <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-semibold">Terminal over the log exhibits</summary>
+              <p className="mb-2 text-sm text-muted">Simulated, read-only: grep, sort, uniq, wc and friends over every log and table exhibit. Nothing runs on a real system.</p>
+              <Terminal taskId={`pbq-${run.index}-logs`} exhibits={logExhibits} />
+            </details>
+          )}
           <label className="mt-3 block">
             <span className="text-sm font-semibold">Scratchpad</span>
             <textarea value={st.scratch} onChange={(e) => lab.dispatch({ type: 'pbq', action: { type: 'scratch', text: e.target.value } })} rows={3} className="mt-1 w-full rounded-lg border border-line2 bg-bg2 p-2 text-base text-fg" placeholder="Your notes (saved with this PBQ on this device)" />

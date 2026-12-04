@@ -1,216 +1,216 @@
 {
  "id": "vuln-cred",
- "version": 7,
+ "version": 8,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "10ceee8b6b514487ed4e677a2d4d9d98789caa2ef365c699104f165384ee6e22",
+   "sha256": "651a5d4c47f037fc1d79692e048a1abc490b6de14ae21607a42b22b0022e32cb",
    "title": "Credentialed vs non-credentialed results",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
-    "localonly:multi",
     "account:single"
    ],
-   "firstLine": "web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu"
+   "firstLine": "mail01.corp.example  -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "5b7d80bc9e39cbfe3aab60223f4e5e4cd14a0303404ec28b700b0bff56992836",
+   "sha256": "497726a78149d453ad2c500bf3e33442f4916eff543155475ffba2ef685f3488",
    "title": "Credentialed vs non-credentialed results",
    "tasks": [
+    "verdict:single",
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi",
+    "account:single"
+   ],
+   "firstLine": "app01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "9d3ae78e1a62a2bb7c22dcb3d7a0453d5e1968af60ddc9f909666c35a79761c9",
+   "title": "Credentialed vs non-credentialed results",
+   "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
     "whymiss:single",
     "account:single"
    ],
-   "firstLine": "web01.corp.example   25/tcp   Exim outdated     220 ESMTP Exim 4.95 Ubuntu"
-  },
-  {
-   "seed": 1,
-   "level": 3,
-   "sha256": "618c5288c327eba3bb648718f383d535c74bc63e89bf4feaac4704214f02e900",
-   "title": "Credentialed vs non-credentialed results",
-   "tasks": [
-    "falsepos:multi",
-    "why-fp:single",
-    "localonly:multi",
-    "whymiss:single",
-    "account:single",
-    "agent:single"
-   ],
-   "firstLine": "web01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+   "firstLine": "app01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "cbde8ec6773b7cff5fc4eb199ac6881a7d53718adbc061fd772218b7528d1a76",
-   "title": "Two scans, different answers",
+   "sha256": "8b54c669d6bb3e3dad7ec041e33b923e637c06a993eb054ad85f9602e3b3f7c6",
+   "title": "Confirming banner findings",
    "tasks": [
+    "verdict:single",
+    "falsepos:multi",
+    "why-fp:single",
+    "whymiss:single"
+   ],
+   "firstLine": "intra01.corp.example  -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "773ddcc58d405d45b9556f234c32ba3472d914e0564ea613276155036281e8bc",
+   "title": "Confirming banner findings",
+   "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
     "whymiss:single"
    ],
-   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "7c156bb4c7a022e0d3f2e78748d3fcdc3cf1061696e6b8e6b4b53a6fb92c8407",
-   "title": "Two scans, different answers",
-   "tasks": [
-    "falsepos:multi",
-    "why-fp:single",
-    "localonly:multi",
-    "whymiss:single",
-    "account:single"
-   ],
-   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+   "firstLine": "files01.corp.example  -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "f813dcc6e5082ede2a140d48dd2257c81828f4abb01ab292df10b920a08d1ca7",
-   "title": "Two scans, different answers",
+   "sha256": "5867123c6f079ea5f41e10a16b6b6f0a65e8d1ee148af3b354c6c77e247bbf62",
+   "title": "Confirming banner findings",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
     "whymiss:single",
-    "account:single",
     "agent:single"
    ],
-   "firstLine": "intra01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+   "firstLine": "files01.corp.example  -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "57f172394b962dcde81d98e5d5d614d76af1e3f36b563c4bb8c3739cd8e4b850",
+   "sha256": "31e3a2c7568176136123970cc4079543944982b73846ff1a6cbe7876b0c1ad83",
    "title": "Confirming banner findings",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
-    "why-fp:single",
-    "account:single",
-    "agent:single"
+    "localonly:multi",
+    "account:single"
    ],
-   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+   "firstLine": "app01.corp.example    -        OS identification         Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "552de4ffdb010e6b76bd0e0adbc8e122e71e2f66a193a2149df28b1d2e388f1f",
+   "sha256": "aede382eca87de68bc423d633000d212fa59f64de59cb4fd9698be6881467eb1",
    "title": "Confirming banner findings",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
-    "why-fp:single",
     "localonly:multi",
     "account:single",
     "agent:single"
    ],
-   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+   "firstLine": "app01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "6b5b857c398c7d14a878f6d0963b606e21d46c3323bce212be2d001be64496bb",
+   "sha256": "639334755b6073d001b89a5c8a6d8f2a319a1bb1d63d3823bd02e23c330bc324",
    "title": "Confirming banner findings",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
-    "whymiss:single",
     "account:single",
     "agent:single"
    ],
-   "firstLine": "mail01.corp.example   443/tcp  OpenSSL outdated       TLS stack reports OpenSSL/3.0.2"
+   "firstLine": "app01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "a3f8d466e28ba8558380ce9506da7b597b8732d945bd10ac4241ba5dabe17986",
-   "title": "Scan result validation",
+   "sha256": "4451c95dd404ef92afde7c2bb18cb55bc542f884f1ecff55945b76a8d9002389",
+   "title": "Two scans, different answers",
    "tasks": [
+    "verdict:single",
+    "falsepos:multi",
+    "why-fp:single",
+    "localonly:multi"
+   ],
+   "firstLine": "files01.corp.example  -        OS identification         Info      Linux kernel 5.x (TCP/IP fingerprint)"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "478658eed40895483c6a4aaebf8bc633d87321bc764ab1c0b7c0288d34b9b245",
+   "title": "Two scans, different answers",
+   "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
     "whymiss:single"
    ],
-   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "17ece9d638bf9ff4bb875d9e650967189475c0e5a05352fe208110f914597bd2",
-   "title": "Scan result validation",
-   "tasks": [
-    "falsepos:multi",
-    "why-fp:single",
-    "localonly:multi",
-    "whymiss:single",
-    "account:single"
-   ],
-   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+   "firstLine": "api01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "8a7b8df629e456f974a5f28874dde6ed7b03e047c1462cd5d74416fa3fbed46c",
-   "title": "Scan result validation",
+   "sha256": "716c5077aac21e66aa25e62091987ad23aec84ab813b21f02bd80bda2f3c09e5",
+   "title": "Two scans, different answers",
    "tasks": [
+    "verdict:single",
+    "gap:single",
     "falsepos:multi",
     "why-fp:single",
     "localonly:multi",
-    "whymiss:single",
-    "account:single",
-    "agent:single"
+    "whymiss:single"
    ],
-   "firstLine": "ftp01.corp.example   25/tcp   Exim outdated          220 ESMTP Exim 4.95 Ubuntu"
+   "firstLine": "api01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "5d98b648b9f6119092c4b3567cc2248a54b161253d2e42d12e50ce0b43ff8d13",
+   "sha256": "fa7c7a84cb27060de1e78f868ba434370b6d52ba2d373c7609b7e1a96a510b15",
    "title": "Two scans, different answers",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
-    "whymiss:single",
-    "agent:single"
+    "account:single"
    ],
-   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+   "firstLine": "api01.corp.example  -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "ed845c6a3e49eaf5e05d4b063f67930c3bf2426b354f74795d4cfc0304a2785d",
+   "sha256": "a6ced4f93ea65731f35c0682bbb55a88a1835cdfb45fb10fdeced5ecce2262b5",
    "title": "Two scans, different answers",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
-    "whymiss:single",
     "account:single",
     "agent:single"
    ],
-   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+   "firstLine": "ftp01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "664b756cd2c239a554c382191651595fb27021d32c026aa0901499c7700b2acc",
+   "sha256": "80ff7fe7261d0f7768906f60dde056037ef38450c8c50e0455775013e7011910",
    "title": "Two scans, different answers",
    "tasks": [
+    "verdict:single",
     "falsepos:multi",
     "why-fp:single",
-    "localonly:multi",
     "whymiss:single",
     "account:single",
     "agent:single"
    ],
-   "firstLine": "api01.corp.example  443/tcp  Apache httpd outdated  Server: Apache/2.4.52 (Ubuntu)"
+   "firstLine": "ftp01.corp.example    -        OS identification            Info      Linux kernel 5.x (TCP/IP fingerprint)"
   }
  ]
 }

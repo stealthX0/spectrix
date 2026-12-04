@@ -2,7 +2,7 @@
  * Control classification and risk-response rules (CS0-003 objective 2.5), used by the vuln-controls template. Every
  * control in the pool has one unambiguous function and/or one unambiguous type under these rules; a control whose
  * classification depends on interpretation is left out of that dimension (`fn` or `type` undefined). Documented in
- * docs/pbq-rules.md; listed in docs/pbq-content-review.md for verification against CompTIA material.
+ * docs/pbq-guide.md; the operational class for training is checked in the ledger in docs/pbq-content.md.
  */
 export const CONTROL_RULES = [
   { id: 'CT-1', text: 'Classify a control by the role it plays in this scenario. A control that stands in for a required control that cannot be applied yet is compensating, even if it also blocks or detects.' },
@@ -10,6 +10,7 @@ export const CONTROL_RULES = [
   { id: 'CT-3', text: 'Managerial controls are policies, plans and risk decisions; operational controls are carried out by people as routine work; technical controls are enforced by hardware or software.' },
   { id: 'RR-1', text: 'Accept: the risk owner documents a decision to live with the risk. Transfer: another party (insurer, provider) bears the loss. Avoid: stop the activity that creates the risk. Mitigate: add or improve controls to reduce likelihood or impact.' },
   { id: 'RR-2', text: 'Closing or ignoring a finding without a documented, approved decision is not risk acceptance; it is not a valid risk response.' },
+  { id: 'RR-3', text: 'An acceptance counts only while its exception record is approved and unexpired. An acceptance that cites a rejected, pending or expired exception, or none, is not a valid risk response (RR-2).' },
 ] as const;
 
 export type ControlFunction = 'preventative' | 'detective' | 'corrective' | 'compensating';

@@ -1,14 +1,16 @@
 /**
  * PBQ audit: runs the full self-check (schema validation, independent solvers on the redacted view, time order,
  * cross-exhibit consistency, evidence support, giveaway distractors, data realism) over every template, level and
- * seed, then regenerates the automated sections of docs/pbq-audit-*.md. Exits 1 on any finding.
+ * seed, then regenerates the audit sections of docs/pbq-reports.md. Exits 1 on any finding.
  *
  *   npm run audit:pbq                         all templates, 50 seeds per level, writes the docs
  *   npm run audit:pbq -- --template siem-auth --seeds 20 --no-write
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeReportSection, type ReportSection } from './pbq-report-doc';
 import { LEVELS } from '../shared/pbq/difficulty';
 import { selfCheck } from '../shared/pbq/guard';
+import { benignTellProblems, type TellSample } from '../shared/pbq/audit/tells';
+import { assemble, buildSegments } from '../shared/pbq/generate';
 import { TOPIC_LOADERS } from '../shared/pbq/registry';
 import { TOPIC_IDS } from '../shared/pbq/topics';
 
@@ -43,6 +45,20 @@ for (const t of templates) {
   }
 }
 
+// Benign-variant tells (review 3): benign and malicious PBQs of one template and level share one skeleton.
+const TELL_SEEDS = Math.max(seeds * 4, 120);
+for (const t of templates) for (const level of LEVELS) {
+  const samples: TellSample[] = [];
+  for (let seed = 1; seed <= TELL_SEEDS; seed++) { const built = buildSegments([t], seed, level); const pbq = assemble(built, seed, level); samples.push({ outcome: pbq.metas[0]?.outcome ?? 'malicious', pbq, built: built[0].segment.tasks.map((x) => x.id) }); }
+  for (const p of benignTellProblems(samples)) {
+    const pattern = p.replace(/"[^"]*"/g, '"…"').replace(/\d+/g, '#');
+    const k = `${t.id}|${pattern}`;
+    const r = rows.get(k) ?? { template: t.id, cat: 'validation' as Cat, pattern, count: 0, example: `${t.id}@${t.version} L${level}: ${p}` };
+    r.count++;
+    rows.set(k, r);
+  }
+}
+
 const all = [...rows.values()].sort((a, b) => (a.template < b.template ? -1 : a.template > b.template ? 1 : b.count - a.count));
 const by = (c: Cat[]) => all.filter((r) => c.includes(r.cat));
 const table = (rs: Row[]) => rs.length
@@ -66,26 +82,16 @@ Checker: \`shared/pbq/audit/realism.ts\`. Property tests run the same checks ove
 
 ${table(by(['realism']))}
 `;
-writeOrPrint('docs/pbq-audit-consistency.md', consistencyDoc);
-writeOrPrint('docs/pbq-audit-realism.md', realismDoc);
-
-// The ambiguity document is mostly the manual review; only the block between the markers is regenerated.
-const auto = `<!-- audit:auto:start -->
-### Automated checks (regenerated)
+writeOrPrint('audit-consistency', consistencyDoc);
+writeOrPrint('audit-realism', realismDoc);
+writeOrPrint('audit-solver', `# PBQ audit: answer keys (solver and validation)
 
 ${header('Solver findings mean the independent solver, reading only the rendered text with opaque option ids, did not derive exactly the stored key (or found more than one defensible answer); validation findings are schema and quality rules.')}
 
 ${table(by(['solver', 'validation']))}
-<!-- audit:auto:end -->`;
-const ambPath = 'docs/pbq-audit-ambiguity.md';
-if (write) {
-  let doc = '';
-  try { doc = readFileSync(ambPath, 'utf8'); } catch { doc = '# PBQ audit: answer-key ambiguity\n\n'; }
-  doc = /<!-- audit:auto:start -->[\s\S]*<!-- audit:auto:end -->/.test(doc) ? doc.replace(/<!-- audit:auto:start -->[\s\S]*<!-- audit:auto:end -->/, auto) : `${doc.trimEnd()}\n\n${auto}\n`;
-  writeFileSync(ambPath, doc);
-}
+`);
 
-function writeOrPrint(path: string, text: string) { if (write) writeFileSync(path, text); }
+function writeOrPrint(id: ReportSection, text: string) { if (write) writeReportSection(id, text); }
 
 const n = all.reduce((s, r) => s + r.count, 0);
 for (const r of all) console.log(`${r.template} [${r.cat}] ×${r.count}: ${r.example.slice(0, 200)}`);

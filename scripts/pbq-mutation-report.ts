@@ -1,8 +1,8 @@
 /**
  * Mutation catch-rate report (audit B2, independent audit): corrupts keys, evidence lines, evidence references and quoted
- * facts of generated PBQs and counts how many the checks catch, overall and for load-bearing mutants. Writes docs/pbq-audit-mutation.md unless --no-write.  npx tsx scripts/pbq-mutation-report.ts [--seeds 10] [--template id]
+ * facts of generated PBQs and counts how many the checks catch, overall and for load-bearing mutants. Writes the audit-mutation section of docs/pbq-reports.md unless --no-write.  npx tsx scripts/pbq-mutation-report.ts [--seeds 10] [--template id]
  */
-import { writeFileSync } from 'node:fs';
+import { writeReportSection } from './pbq-report-doc';
 import { TOPIC_LOADERS } from '../shared/pbq/registry';
 import { TOPIC_IDS } from '../shared/pbq/topics';
 import { MUTATIONS, mutationStats } from '../tests/pbq-mutants';
@@ -70,7 +70,7 @@ ${bearingMisses.join('\n') || '| – | – | – | none |'}
 |---|---|---|---|
 ${misses.join('\n') || '| – | – | – | none |'}
 `;
-if (!args.includes('--no-write')) writeFileSync('docs/pbq-audit-mutation.md', doc);
+if (!args.includes('--no-write')) writeReportSection('audit-mutation', doc);
 console.log(`mutation raw: ${all.c}/${all.a} (${pct(all.c, all.a)}); ${MUTATIONS.map((k) => `${k} ${pct(tot[k].c, tot[k].a)}`).join(', ')}`);
 console.log(`load-bearing: ${all.bc}/${all.b} (${pct(all.bc, all.b)}); ${MUTATIONS.map((k) => `${k} ${pct(tot[k].bc, tot[k].b)} (${tot[k].b})`).join(', ')}`);
 for (const m of bearingMisses.slice(0, 60)) console.log(m);

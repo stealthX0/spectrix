@@ -1,216 +1,216 @@
 {
  "id": "web-remed",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "b2e60a1480c39561f9c96ee973fadcaa280b4fa8fc43b71f4ce8b08dca99ca24",
+   "sha256": "8fceff704df6e7093006cfccc7683b3014589209eff562a6cbf8cce45f2d762b",
    "title": "Web findings remediation plan",
    "tasks": [
+    "verdict:single",
+    "waf:single",
     "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "owasp:single"
+    "verify:single"
    ],
-   "firstLine": "W-1  Server-side request forgery     /fetch                8.6   url=http://10.0.0.1/admin returns the internal admin page"
+   "firstLine": "W-1   Info      Comment in HTML source            /about                0.0   An HTML comment names the build number"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "3130cb9a6ec0a17599bde5ef5118eba2f4004eabac472083294380ee3c9cfa02",
+   "sha256": "3cce7cd32f6060165f495a8150a1c5d613c8af210241efa5ae6841b8d1f17457",
    "title": "Web findings remediation plan",
    "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single",
-    "owasp:single"
-   ],
-   "firstLine": "W-1  Server-side request forgery     /fetch                8.6   url=http://10.0.0.1/admin returns the internal admin page"
-  },
-  {
-   "seed": 1,
-   "level": 3,
-   "sha256": "55b307a99b6d07f9997a08f4e83b9ee96047d5776f480a1d46e1143ac21d7384",
-   "title": "Web findings remediation plan",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single",
-    "owasp:single",
-    "verify:single"
-   ],
-   "firstLine": "W-1  SQL injection                           /vendor-module/login  9.8   POST username=admin%27-- → 302 to /dashboard without a password"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "6a42f517a1ccb9c69ea1d2bf057b6ff2118edd2c4806c6f5e8412c4d4903eda6",
-   "title": "Which fix for which flaw?",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single"
-   ],
-   "firstLine": "W-1  Reflected cross-site scripting          /vendor-module/search  6.1   q=<script>alert(1)</script> is returned unencoded in the page"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "82b55e2edf2122e0c645d76b2b2b418961c2645020db276ed5df47b6e4a98111",
-   "title": "Which fix for which flaw?",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single",
-    "owasp:single"
-   ],
-   "firstLine": "W-1  Reflected cross-site scripting          /vendor-module/search  6.1   q=<script>alert(1)</script> is returned unencoded in the page"
-  },
-  {
-   "seed": 2,
-   "level": 3,
-   "sha256": "da35081a41953d67b7508546d8211d1de6a29b4ed428ba479a17bd76d0a0fcd5",
-   "title": "Which fix for which flaw?",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single",
-    "owasp:single",
-    "verify:single"
-   ],
-   "firstLine": "W-1  Reflected cross-site scripting          /vendor-module/search  6.1   q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "d3201690e73955f6b45dd5c67e5ca8d06b59513586c166f9d7e883d8a5000421",
-   "title": "From DAST report to fixes",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "owasp:single",
-    "verify:single"
-   ],
-   "firstLine": "W-1  Path traversal                          /download                        7.5   file=../../etc/passwd returns lines starting root:x:0:0"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "9633771e313d176dfb176d621c4d1232c3139259214f146d2f2801230b95cda1",
-   "title": "From DAST report to fixes",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "owasp:single",
-    "verify:single"
-   ],
-   "firstLine": "W-1  Cross-site request forgery              /account/email                   6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "94c546469a7413e9885ff9a2df90227d9a96e1c5c481b398d06d26c928a82677",
-   "title": "From DAST report to fixes",
-   "tasks": [
-    "fixes:dropdown",
-    "interim:single",
-    "falsepos:multi",
-    "first:single",
-    "owasp:single",
-    "verify:single"
-   ],
-   "firstLine": "W-1  Cross-site request forgery              /account/email                   6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "c7d3ed4d9cca47fe1b23094180f487591b0ffb1439b60c876318ab9a5a251125",
-   "title": "Web application scan review",
-   "tasks": [
-    "fixes:dropdown",
+    "verdict:single",
     "waf:single",
     "interim:single",
+    "first:single",
     "falsepos:multi"
    ],
-   "firstLine": "W-1  Clickjacking: frame protection missing   /api/v1/status                4.3   No X-Frame-Options on a JSON-only status endpoint"
+   "firstLine": "W-1   Info      Form field allows autocomplete          /                        0.0   The input has no autocomplete=off attribute"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "84bd773ad76bbf25d2b9a1648795e72e120973483a4db90c3da063d546fe2f75",
+   "title": "Web findings remediation plan",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "first:single",
+    "interim:single",
+    "falsepos:multi",
+    "fixes:dropdown"
+   ],
+   "firstLine": "W-1   Info      Cacheable HTTPS response                /                        0.0   Cache-Control: public, max-age=3600"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "b0ab0f3e136692a88bf227b100263eb04d3cb82826bd6fb6c1dabd67548316ea",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "fixes:dropdown",
+    "owasp:single"
+   ],
+   "firstLine": "W-1   Info      Cacheable HTTPS response                /about                   0.0   Cache-Control: public, max-age=3600"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "8922dc10712b34fcf90e631d77e27477c04dccb90411c40f455cd99991e4a005",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "interim:single",
+    "first:single",
+    "falsepos:multi"
+   ],
+   "firstLine": "W-1   Medium    Session cookie without protective flags  /                        4.3   Set-Cookie: session=…; Path=/ (no Secure, no HttpOnly)"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "0cdae73c259a56f734d23491a9ef0ab2ea542b33cd94049657361f4ec8607145",
+   "title": "Which fix for which flaw?",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "first:single",
+    "interim:single",
+    "falsepos:multi",
+    "fixes:dropdown"
+   ],
+   "firstLine": "W-1   Info      Cacheable HTTPS response                 /                        0.0   Cache-Control: public, max-age=3600"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "92dcd4805af234502b506524f9477bed23e3688a73cea34f08eed1686872bac0",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "fixes:dropdown",
+    "verify:single"
+   ],
+   "firstLine": "W-1   Medium    Session cookie without protective flags  /                             4.3   Set-Cookie: session=…; Path=/ (no Secure, no HttpOnly)"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "303ecbdf5eb59e9adfd6a07a515180998bcea302a79689418c9fa659f3989f19",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "interim:single",
+    "falsepos:multi",
+    "fixes:dropdown"
+   ],
+   "firstLine": "W-1   Info      Cacheable HTTPS response                /                     0.0   Cache-Control: public, max-age=3600"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "8c91e102eb59ebef28ef64c7901b61d3e6789355d78dc5c8bb69193e00b2d3bb",
+   "title": "From DAST report to fixes",
+   "tasks": [
+    "verdict:single",
+    "waf:single",
+    "first:single",
+    "interim:single",
+    "falsepos:multi",
+    "fixes:dropdown"
+   ],
+   "firstLine": "W-1   Info      Cacheable HTTPS response                /                     0.0   Cache-Control: public, max-age=3600"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "54cfa050622a505721fff56d5cf328b94028d3c9bfcaca42060cd353773ab7c3",
+   "title": "Web application scan review",
+   "tasks": [
+    "verdict:single",
+    "interim:single",
+    "first:single",
+    "fixes:dropdown"
+   ],
+   "firstLine": "W-1   Info      Directory listing check                  /                     0.0   No directory index returned"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "8956b6e526b2aa9489434a89f8d6a5e311584133c91644567c307d96543edd20",
+   "sha256": "bdf561a23f91dfb6ef557d8faef0a6869691255e17e70eeb1add15563bc32460",
    "title": "Web application scan review",
    "tasks": [
-    "fixes:dropdown",
+    "verdict:single",
     "waf:single",
     "interim:single",
-    "falsepos:multi",
-    "first:single"
+    "first:single",
+    "falsepos:multi"
    ],
-   "firstLine": "W-1  Cross-site request forgery               /vendor-module/account/email  6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
+   "firstLine": "W-1   Info      Directory listing check                  /                 0.0   No directory index returned"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "c38520aea21c20916ae34211d8b09c9cdd2ab8a3c41b8f32968310f83e8a3914",
+   "sha256": "b26700a6f645596dcc31901e3bf836e4b24cbfe2bd667b7637cbbbc629a4a063",
    "title": "Web application scan review",
    "tasks": [
-    "fixes:dropdown",
+    "verdict:single",
     "waf:single",
+    "first:single",
     "interim:single",
     "falsepos:multi",
-    "first:single",
-    "owasp:single"
+    "fixes:dropdown"
    ],
-   "firstLine": "W-1  Cross-site request forgery               /vendor-module/account/email  6.5   State-changing POST has no anti-CSRF token; a cross-site form changes the email"
+   "firstLine": "W-1   Info      Directory listing check                  /                 0.0   No directory index returned"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "2779b48b1787317ef867c19fd36445aa6a80e58934690f3aa702e79555e5d0a1",
+   "sha256": "12ecbd610e4f3f291d985b64b43c73167f1b92173588ac911e4afc272f2801da",
    "title": "Which fix for which flaw?",
    "tasks": [
-    "fixes:dropdown",
-    "waf:single",
+    "verdict:single",
     "interim:single",
+    "first:single",
     "owasp:single"
    ],
-   "firstLine": "W-1  Reflected cross-site scripting           /search            6.1   q=<script>alert(1)</script> is returned unencoded in the page"
+   "firstLine": "W-1   Medium    Clickjacking: frame protection missing   /account/settings  4.3   The account settings page loads inside a cross-site iframe; no X-Frame-Options or CSP frame-ancestors"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "cb94f52077ff3cd898d5b78c2e96109e34607670677388331eec819734e4a987",
+   "sha256": "6bee6ca78f720bf9cd311386999530282ec4db41f6e5d961ad7e44c684e8d7cc",
    "title": "Which fix for which flaw?",
    "tasks": [
-    "fixes:dropdown",
+    "verdict:single",
     "waf:single",
-    "interim:single",
-    "owasp:single",
-    "verify:single"
+    "first:single",
+    "falsepos:multi",
+    "fixes:dropdown"
    ],
-   "firstLine": "W-1  Reflected cross-site scripting           /search            6.1   q=<script>alert(1)</script> is returned unencoded in the page"
+   "firstLine": "W-1   Info      Content-Type options set                 /                        0.0   X-Content-Type-Options: nosniff"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "647fbc3b4e8b63ad74daea0c968ed5bb9e41c0340eb9c18e7a9a2cb1fd01a078",
+   "sha256": "fbe96279e8abce6dc289dbd35a8cb86585ec96ddc185624b7e1139398e6395b1",
    "title": "Which fix for which flaw?",
    "tasks": [
-    "fixes:dropdown",
+    "verdict:single",
     "waf:single",
-    "interim:single",
     "first:single",
-    "owasp:single",
-    "verify:single"
+    "interim:single",
+    "falsepos:multi",
+    "fixes:dropdown"
    ],
-   "firstLine": "W-1  Reflected cross-site scripting           /search            6.1   q=%3Cscript%3Ealert(1)%3C/script%3E is returned unencoded as <script>alert(1)</script>"
+   "firstLine": "W-1   Info      Cacheable HTTPS response                 /                        0.0   Cache-Control: public, max-age=3600"
   }
  ]
 }

@@ -3,7 +3,7 @@
  * host or user, a whole evidence line, an evidence reference or a fact quoted in task text in generated PBQs and check
  * that the guard's checks catch it (load-bearing mutants: at least 95% per kind). Key corruption must always be
  * caught; the overall catch rate has a floor (some evidence corruptions are semantically neutral, see
- * docs/pbq-audit-mutation.md for the measured rates and the reviewed misses).
+ * the mutation section of docs/pbq-reports.md for the measured rates and the reviewed misses).
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -54,5 +54,5 @@ describe('PBQ mutation testing', () => {
   });
 });
 
-/** Measured after the audit (see docs/pbq-audit-mutation.md); raise it when the checks get stronger. */
+/** Measured after the audit (see docs/pbq-reports.md); raise it when the checks get stronger. */
 const MUTATION_FLOOR = 0.65;

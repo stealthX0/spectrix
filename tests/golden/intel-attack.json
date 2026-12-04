@@ -1,216 +1,216 @@
 {
  "id": "intel-attack",
- "version": 7,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "1b014b07f1879ef812c64f568f1985e0bd0aeef0cddbc3939cb7e60d8d177b7f",
+   "sha256": "ce72a2e7c6dfbc04758737109e59ad46af2ac7f0df66d4b3f773099d524b7492",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
     "technique:match",
-    "killchain:order",
-    "ioc:multi"
+    "killchain:order"
    ],
-   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+   "firstLine": "2025-08-05T01:36:18Z  EDGE-FW-01  firewall      Vulnerability scanner 198.51.100.71 probed every port on the public web servers"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "26911d761f0b3c55229ef5b15ba1ae36b4572f1d88edc0fd2f073e25a169f76b",
+   "sha256": "63e77ab5acf96380049931cc436205fd7bb2bffd05293e1781f7619e5376d974",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi"
+    "priority:single",
+    "ioc:multi",
+    "technique:match"
    ],
-   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+   "firstLine": "2025-07-14T15:53:39Z  WS-FIN-07   EDR           msedge.exe started by explorer.exe"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "eb4967e7c1da0a6ed80221accfecadfd93327d8f6d0c193b930606ba786812f1",
+   "sha256": "38b4cec5292a9f91ba7c0ee05ad7530d0762967a66458be8eacea1386c8080bd",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
+    "priority:single",
     "ioc:multi",
-    "priority:single"
+    "diamond:match",
+    "technique:match"
    ],
-   "firstLine": "2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example"
+   "firstLine": "2025-06-20T12:49:16Z  WS-FIN-07   EDR           Defender signature update 7.428.612 installed"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "de8dc9b05abbb1eb6eedb0d3601edd8a8c49f2d9f1885fd0cedd0852adda606b",
+   "sha256": "38a00f62db1ff7cad633ef9460469345d5be1d12d26e09c0ec58e7c3bed78cf0",
    "title": "Framework mapping for the IR report",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
     "technique:match",
+    "killchain:order"
+   ],
+   "firstLine": "2025-02-10T06:19:20Z  EDGE-FW-01  firewall      Inbound TCP/443 to the public web servers from 198.51.100.129 allowed"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "c7b98326f8122fe7bf2702acbcdf8e96b2c08bb30278a69f800cd06fa76db9d9",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "priority:single",
+    "ioc:multi",
+    "technique:match"
+   ],
+   "firstLine": "2025-10-03T11:34:22Z  EDGE-FW-01  firewall      Outbound HTTPS from WS-FIN-04 to login-drive.invalid allowed"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "5e4c03328c615c898f6baff6105e4d24355da10912a2f0fe7139483a2243be62",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "priority:single",
+    "ioc:multi",
+    "diamond:match",
+    "technique:match"
+   ],
+   "firstLine": "2025-11-22T13:26:41Z  EDGE-FW-01  firewall      Outbound HTTPS from WS-HR-03 to mail.example.org allowed"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "96ea87cce75cf08a938f26bb3e58238dce7c1238c27edf71c571f57336bee376",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "technique:match",
+    "diamond:match"
+   ],
+   "firstLine": "2025-08-22T12:11:55Z  WS-FIN-09   EDR           Windows Update installed a driver update"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "ebfb67fedb33a8d388fc935757eb4e98ae8e0221b7e3341c0b5a2181e94baf43",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "priority:single",
+    "technique:match",
+    "killchain:order"
+   ],
+   "firstLine": "2025-01-18T10:31:00Z  WS-HR-03    EDR           OUTLOOK.EXE started by explorer.exe"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "6a7e0922d477db8114f1a96bc753bd77e864f15f52bda5fbb28e2abd9ff9ee4a",
+   "title": "Threat intel review of an active incident",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "priority:single",
+    "ioc:multi",
+    "diamond:match",
+    "technique:match"
+   ],
+   "firstLine": "2025-02-28T09:57:01Z  WS-HR-03    EDR           OUTLOOK.EXE started by explorer.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "1574fc0ab9a3f4a0bbde6c67f2c885d92023b5a7fd6cd620f2ec13fa44788c2c",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "technique:match",
+    "killchain:order"
+   ],
+   "firstLine": "2025-11-29T17:22:36Z  WS-FIN-03   EDR           A scheduled task named GoogleUpdateTaskMachineUA was created by GoogleUpdate.exe"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "a4afe44816f6e03ab525ed4f7e417be3e5e23abd41bcf898c8566306af731685",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
+    "priority:single",
+    "ioc:multi",
+    "technique:match"
+   ],
+   "firstLine": "2025-05-11T12:21:11Z  EDGE-FW-01  firewall      Inbound TCP/443 to the public web servers from 198.51.100.210 allowed"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "5304ca28698ec3d30d2ca0d0b170261d0e60e68f99338d8988a61626656decc2",
+   "title": "Intel enrichment and IOC triage",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "tactic:dropdown",
+    "priority:single",
+    "ioc:multi",
+    "diamond:match"
+   ],
+   "firstLine": "2025-08-01T12:22:06Z  EDGE-FW-01  firewall      Inbound TCP/443 to the public web servers from 198.51.100.210 allowed"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "b58b38210da391abd604a1ca5c43a086d809a604b09763d844475f29757c740e",
+   "title": "Framework mapping for the IR report",
+   "tasks": [
+    "verdict:single",
+    "tactic:dropdown",
     "killchain:order",
     "diamond:match"
    ],
-   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "1925cf84b3fb68f66cfcf838d69493384e85d8996ec26481bfcde8deb693e52c",
-   "title": "Framework mapping for the IR report",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi"
-   ],
-   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
-  },
-  {
-   "seed": 2,
-   "level": 3,
-   "sha256": "40b22f235af2f12e6b09c8a67e4ef450b5804e23363865e7485488a23ac74625",
-   "title": "Framework mapping for the IR report",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi",
-    "priority:single"
-   ],
-   "firstLine": "2025-11-23 09:52  Word launched hidden PowerShell that downloaded a script from sync-metrics.example"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "9219e5f17195c6e7b8487fff9ca4362d0c245447d4a0c1f1129b948de0de781a",
-   "title": "Threat intel review of an active incident",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "ioc:multi",
-    "priority:single"
-   ],
-   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "a28771cdd2d47618e66613a352b063033202ba9f25788925023577a416e87b16",
-   "title": "Threat intel review of an active incident",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "ioc:multi",
-    "priority:single"
-   ],
-   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "99ea2d808074e55f15809db5ef8a416ae7f464fd5892a7bd095659b1188ae565",
-   "title": "Threat intel review of an active incident",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi",
-    "priority:single"
-   ],
-   "firstLine": "2025-02-09 11:19  Word launched hidden PowerShell that downloaded a script from media-center.invalid"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "a81d1795ef1767e580d8f1ce8b862a65d54db44e228beb36e65567597c6d1afd",
-   "title": "Intel enrichment and IOC triage",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match"
-   ],
-   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "6b6385e9e5c9881ee6d16fbf85ab1fde000544ac5a8b3dc6585418a9ccbfe6f1",
-   "title": "Intel enrichment and IOC triage",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi"
-   ],
-   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
-  },
-  {
-   "seed": 1000,
-   "level": 3,
-   "sha256": "35db0ec8307c6f0ff96bd29d9d8eb8f581e9dad5c4d8a610f8e48913be325503",
-   "title": "Intel enrichment and IOC triage",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
-    "ioc:multi",
-    "priority:single"
-   ],
-   "firstLine": "2025-02-20 12:47  Word launched hidden PowerShell that downloaded a script from sync-drive.test"
-  },
-  {
-   "seed": 424242,
-   "level": 1,
-   "sha256": "1649d14c3b400efad5ab841da9c807ae31751a7d6b898bbfcd5679488833e08d",
-   "title": "Framework mapping for the IR report",
-   "tasks": [
-    "tactic:dropdown",
-    "technique:match",
-    "diamond:match",
-    "priority:single"
-   ],
-   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+   "firstLine": "2025-08-09T01:50:24Z  EDGE-FW-01  firewall      Inbound TCP/443 to the public web servers from 198.51.100.192 allowed"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "004e8c2a4020cdcd1258536283d7f99e909706b078e7e39c79d465aa2b10b77d",
+   "sha256": "3203e6ceb57b40b354583f4cc61e6033a0e33a5d3c5089818fac6c4c4005e5d6",
    "title": "Framework mapping for the IR report",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
-    "technique:match",
-    "diamond:match",
     "ioc:multi",
-    "priority:single"
+    "technique:match",
+    "killchain:order"
    ],
-   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+   "firstLine": "2025-01-03T15:55:37Z  WS-FIN-07   EDR           Defender signature update 6.436.870 installed"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "1fdea6b737980e073e152bc1fa07efc4346d99045b4c5878c50a299fb808bafc",
+   "sha256": "784d22d1447b41e9007c1f47b1554e3dc5df4b023884a1e43a570c08bb13ad10",
    "title": "Framework mapping for the IR report",
    "tasks": [
+    "verdict:single",
     "tactic:dropdown",
-    "technique:match",
-    "killchain:order",
-    "diamond:match",
+    "priority:single",
     "ioc:multi",
-    "priority:single"
+    "diamond:match",
+    "technique:match"
    ],
-   "firstLine": "2025-09-14 13:09  Word launched hidden PowerShell that downloaded a script from files-host.example"
+   "firstLine": "2025-07-08T15:48:54Z  WS-FIN-02   EDR           Defender signature update 6.436.870 installed"
   }
  ]
 }

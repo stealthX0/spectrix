@@ -86,12 +86,15 @@ for (const tpl of templates) {
         for (const t of generate([tpl], seed + level * 1_000_003, level).tasks) {
           if (t.type !== 'single' || t.options.length < 4) continue;
           const n = t.options.length;
+          // Grouped by task id and option count: a task may show more options at higher levels, and each count has
+          // its own fair share 1/n.
+          const key = `${t.id} (${n} options)`;
           const idx = t.options.findIndex((o) => o.id === t.key.ids![0]);
-          const arr = pos.get(t.id) ?? Array(n).fill(0); arr[idx]++; pos.set(t.id, arr);
+          const arr = pos.get(key) ?? Array(n).fill(0); arr[idx]++; pos.set(key, arr);
           const lens = t.options.map((o) => o.text.length);
           const max = Math.max(...lens);
-          if (lens[idx] === max && lens.filter((l) => l === max).length === 1) longest.set(t.id, (longest.get(t.id) ?? 0) + 1);
-          count.set(t.id, (count.get(t.id) ?? 0) + 1); nOpts.set(t.id, n);
+          if (lens[idx] === max && lens.filter((l) => l === max).length === 1) longest.set(key, (longest.get(key) ?? 0) + 1);
+          count.set(key, (count.get(key) ?? 0) + 1); nOpts.set(key, n);
         }
       }
       for (const [id, c] of count) {

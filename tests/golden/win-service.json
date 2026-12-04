@@ -1,216 +1,216 @@
 {
  "id": "win-service",
- "version": 8,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "7ecb0f1675fa92c77a4b0f226c358db80f55a7e718732bef8498b742d2511a64",
-   "title": "Suspicious Windows service",
+   "sha256": "19b198f13179563f9f3439800d1f19738f77c421788043c03bf8df25d548be4c",
+   "title": "New service alert review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
-    "benign:multi"
+    "unquoted:single",
+    "next:single"
    ],
-   "firstLine": "MSSQLSERVER  Auto       NT Service\\MSSQLSERVER  Microsoft Corporation  \"C:\\Program Files\\Microsoft SQL Server\\MSSQL15.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe\" -sMSSQLSERVER"
+   "firstLine": "BITS           Background Intelligent Transfer Service    Manual     LocalSystem             Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k netsvcs -p"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "53f108ac9831bbe588023833972899c485c02d928a4db1bd589a454a228a2f7b",
-   "title": "Suspicious Windows service",
+   "sha256": "92894a532670766863ef1d5343db5610475458ef5ad0ece489ee1a58a94cb990",
+   "title": "New service alert review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi"
+    "class:dropdown",
+    "next:single"
    ],
-   "firstLine": "Dnscache     Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+   "firstLine": "AcmeSync       Acme File Sync Agent                       Auto       LocalSystem             Acme Tools Ltd         C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "4b2dd5651f6e9ae90f9e12bdf504b73e2385d694f8710c5e236e026203795cac",
-   "title": "Suspicious Windows service",
+   "sha256": "788ff549832bad825824d71e1a204b8a1e114cd07b946ab0d2ce02a24ccc21c6",
+   "title": "New service alert review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "Dnscache     Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+   "firstLine": "AcmeSync       Acme File Sync Agent                       Auto       LocalSystem             Acme Tools Ltd         C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "4486be542e5d3329eae472f872e6bf282dfff76c25782799b9d2fdcebbe51ea4",
-   "title": "New service alert review",
+   "sha256": "cae4369ab00229e097c6b75835658574008ae767e7e0ff6fbcdfabdaa5d3eb89",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
-    "unquoted:single"
+    "unquoted:single",
+    "class:dropdown"
    ],
-   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+   "firstLine": "AcmeSync      Acme File Sync Agent                       Auto       LocalSystem             Acme Tools Ltd         C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "2356ab6cd17c84c451da369b42311289e344f164c4839bad4c1aa75ea5f83526",
-   "title": "New service alert review",
+   "sha256": "17c4208fa313a1ac11b9f0686dbff4304475eef7e079a1181765dc6709e48e86",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi"
+    "class:dropdown",
+    "next:single"
    ],
-   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+   "firstLine": "BkAgent            Backup Agent                               Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "65f7137bff8b3e57060f01de13a5eee01fb772c96dae6f20fd7c48d08d195f17",
-   "title": "New service alert review",
+   "sha256": "4e1a99195338ddbd11b775efbc28e014ed7a5d09b486e2053e981061c4465870",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "EventLog     Auto       LocalService            Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p"
+   "firstLine": "BkAgent            Backup Agent                               Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "ffc98857cd3a4cf52ea87c38c13f06fcea96d774cf5793fe573515902b8d7107",
+   "sha256": "9a6b9329d0bb8293b20822f733e44768159955c70dd3f61c95d6a4082b2f4c9c",
    "title": "Service persistence hunt",
    "tasks": [
-    "service:single",
-    "signals:multi",
-    "benign:multi",
-    "order:order"
+    "verdict:single",
+    "installer:single",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "Spooler        Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+   "firstLine": "BkAgent            Backup Agent                          Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "31c6b93f71d94716a0ccb30fb623a563b85ecfc89e20393e74588ca00a024138",
+   "sha256": "2145fd9006056f06393322fca6e83e2de6d3f8cccd63f1e83680ad0e32c6d0fc",
    "title": "Service persistence hunt",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
-    "benign:multi",
-    "order:order"
+    "unquoted:single",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "EventLog       Auto       LocalService            Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p"
+   "firstLine": "BkAgent            Backup Agent                          Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "662721692a952a378706b4eed64b610ce523fec76e8582766b5ef47a0b99d921",
+   "sha256": "1c323903eb153cf6a9591b5be13d958ea615bcb05becf6c8e11c7867546bbfb1",
    "title": "Service persistence hunt",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "BkAgent        Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
+   "firstLine": "BITS               Background Intelligent Transfer Service  Manual     LocalSystem             Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k netsvcs -p"
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "0532a7a7b4358c89ee6aa9f8d253ff5df4477ae7000a41e8d8e69c1b4ed501ba",
-   "title": "Server autostart review",
+   "sha256": "4194c62a8a6a643436988016389779509a76a2b066150b54f29b5f560f4c9d5e",
+   "title": "Services installed this month",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
-    "unquoted:single"
+    "unquoted:single",
+    "class:dropdown"
    ],
-   "firstLine": "W32Time        Manual     LocalService            Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k LocalService"
+   "firstLine": "BITS               Background Intelligent Transfer Service  Manual     LocalSystem             Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k netsvcs -p"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "90e5d2995f6c854530ad3194d05be6c48c01faf8812ab5fde2e61aabad7e44fa",
-   "title": "Server autostart review",
+   "sha256": "5390e26aa88a2a844a4ebad732f911da28c33e2a4ef0f948a69545ba231db314",
+   "title": "Services installed this month",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi"
+    "class:dropdown",
+    "next:single"
    ],
-   "firstLine": "Dnscache       Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+   "firstLine": "BITS               Background Intelligent Transfer Service    Manual     LocalSystem             Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k netsvcs -p"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "22cca67c4232cfce6a92e38db330c2dde5dbd6f4eb2ec7a7b57930415ccdda9e",
-   "title": "Server autostart review",
+   "sha256": "121530bfe59eed199a8f05d48a4d16d06b58a507f70d619f74e9155694f7fd04",
+   "title": "Services installed this month",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "Dnscache       Auto       NetworkService          Microsoft Windows      C:\\Windows\\system32\\svchost.exe -k NetworkService -p"
+   "firstLine": "BITS               Background Intelligent Transfer Service    Manual     LocalSystem             Microsoft Windows      C:\\Windows\\System32\\svchost.exe -k netsvcs -p"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "3953dfc88a488a6392e85f780558392961080831a5633bfce53a8d273c743918",
-   "title": "New service alert review",
+   "sha256": "22bfb59dfc62525d2ae88abf8dfa36e744ca9daff960219a03ba38dc5935a244",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
-    "unquoted:single",
-    "order:order"
+    "verdict:single",
+    "installer:single",
+    "class:dropdown",
+    "fix:single"
    ],
-   "firstLine": "Spooler      Auto       LocalSystem             Microsoft Windows      C:\\Windows\\System32\\spoolsv.exe"
+   "firstLine": "BkAgent            Backup Agent                               Auto       LocalSystem             BackupCo Inc.          C:\\ProgramData\\BackupCo\\bkagent.exe"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "c5288dac6df21c60974a959b60556a0aeb7f38fb3f10c93d003872b613eee87d",
-   "title": "New service alert review",
+   "sha256": "d80b34b468fbeed0754eb691668586399500a6b404b42147b082db65d2d7c1b3",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
-    "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "verdict:single",
+    "installer:single",
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "DocBridge    Auto       LocalSystem             DocBridge GmbH         C:\\Program Files\\Doc Bridge\\Bridge Agent\\docbridge.exe"
+   "firstLine": "AcmeSync           Acme File Sync Agent                       Auto       LocalSystem             Acme Tools Ltd         C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "32c7d65cf93e3519cca0cccf089ef96932cdf88c98a9ffd3eff34e507a91186b",
-   "title": "New service alert review",
+   "sha256": "12b7f0b69ecd1e1250b36d3117bde9209e3a1f4f1cfbcf1094a233b647278c3f",
+   "title": "Server autostart review",
    "tasks": [
-    "service:single",
-    "signals:multi",
+    "verdict:single",
     "installer:single",
     "unquoted:single",
-    "benign:multi",
-    "order:order"
+    "class:dropdown",
+    "next:single",
+    "fix:single"
    ],
-   "firstLine": "PayrollBridge  Auto       .\\svc_payroll           (unsigned)             D:\\Apps\\PayrollBridge\\bridge.exe"
+   "firstLine": "AcmeSync           Acme File Sync Agent                       Auto       LocalSystem             Acme Tools Ltd         C:\\Program Files\\Acme Tools\\Sync Agent\\acmesync.exe"
   }
  ]
 }

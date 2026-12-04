@@ -87,6 +87,22 @@ function candidatePicks(tasks: readonly Task[], n: number, seed: number, label: 
   return out;
 }
 
+/** n tasks chosen greedily to add the fewest new exhibits (ties: earlier task first), shown in their built order. */
+function compactPick(tasks: readonly Task[], n: number): Task[] {
+  const refs = (t: Task) => [...t.exhibitRefs, ...t.evidenceRefs.map((e) => e.artifactId)];
+  const seen = new Set<string>();
+  const chosen = new Set<Task>();
+  while (chosen.size < Math.min(n, tasks.length)) {
+    let best: Task | undefined; let cost = Infinity;
+    for (const t of tasks) { if (chosen.has(t)) continue; const c = new Set(refs(t).filter((r) => !seen.has(r))).size; if (c < cost) { best = t; cost = c; } }
+    chosen.add(best!); for (const r of refs(best!)) seen.add(r);
+  }
+  return tasks.filter((t) => chosen.has(t));
+}
+
+/** The most exhibits a mixed PBQ may show (validate.ts checks the same limit; LETTERS runs A to H). */
+export const MAX_MIXED_ARTIFACTS = 8;
+
 /**
  * Mixed chains share one story (the same hosts, accounts and addresses), so a task in one segment can name the answer
  * to a task in another. Picks the first combination of candidate task sets, in a fixed order, whose shown tasks leak
@@ -109,10 +125,22 @@ export function leakFreePicks(built: readonly BuiltSegment[], budget: readonly n
   };
   walk(0, []);
   combos.sort((a, b) => a.reduce((x, y) => x + y, 0) - b.reduce((x, y) => x + y, 0));
-  for (const c of combos.slice(0, 400)) {
+  // A segment shows only the exhibits its picked tasks use (see remap); a mixed PBQ holds at most MAX_MIXED_ARTIFACTS.
+  const shown = (picks: readonly Task[][]) => picks.reduce((sum, ts) => sum + new Set(ts.flatMap((t) => [...t.exhibitRefs, ...t.evidenceRefs.map((e) => e.artifactId)])).size, 0);
+  for (const c of combos) {
     const picks = c.map((k, i) => cands[i][k]);
-    if (!crossTaskLeakProblems(picks.flat(), artifacts).length) return picks;
+    if (shown(picks) <= MAX_MIXED_ARTIFACTS && !crossTaskLeakProblems(picks.flat(), artifacts).length) return picks;
   }
+  // Only when every combination above shows too many exhibits or leaks: add each segment's most compact pick (the tasks
+  // that add the fewest new exhibits, greedily) and try again. Seeds that found a pick above keep it.
+  const compact = built.map((b, i) => compactPick(b.segment.tasks, budget[i]));
+  for (const c of combos) {
+    for (let j = 0; j < cands.length; j++) {
+      const picks = c.map((k, i) => (i === j ? compact[i] : cands[i][k]));
+      if (shown(picks) <= MAX_MIXED_ARTIFACTS && !crossTaskLeakProblems(picks.flat(), artifacts).length) return picks;
+    }
+  }
+  if (shown(compact) <= MAX_MIXED_ARTIFACTS && !crossTaskLeakProblems(compact.flat(), artifacts).length) return compact;
   return cands.map((c) => c[0]);
 }
 

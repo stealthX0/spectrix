@@ -7,7 +7,7 @@ export const TAGLINE = 'Network Intelligence & CyberSec Toolkit';
  */
 export const CYSA_STUDY_ENABLED = true;
 
-/** CySA+ PBQ Lab (procedurally generated performance-based questions, all in the browser). See docs/pbq-architecture.md. */
+/** CySA+ PBQ Lab (procedurally generated performance-based questions, all in the browser). See docs/pbq-guide.md. */
 export const PBQ_LAB_ENABLED = true;
 
 export interface NavItem { to: string; label: string; icon: string; blurb: string; group: 'tools' | 'library' }

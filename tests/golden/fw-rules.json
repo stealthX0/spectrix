@@ -1,216 +1,216 @@
 {
  "id": "fw-rules",
- "version": 5,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "f79884b073032ccd953ca712172ecc4024fd4909e08674b1e6a5669d3468c6f5",
+   "sha256": "2d477a152389c44d663731ea620d77d9af0f02bdb263f7af03fd2d75b55423c0",
    "title": "App tier lost database access",
    "tasks": [
+    "verdict:single",
     "culprit:single",
-    "fix:single",
     "flows:multi",
-    "match:dropdown"
+    "contain:single"
    ],
-   "firstLine": "10  ALLOW   ANY             10.153.70.27    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.153.70.38    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "ffeb38937d58fec404153ee4558945dac8751f22af0502152005f0de4e01df4c",
-   "title": "App tier lost database access",
+   "sha256": "060b2288c39423a985816784ea26b1ba9dcc944a98a32efb5de1a9d5c248a54c",
+   "title": "RDP exposed to the internet",
    "tasks": [
+    "verdict:single",
     "culprit:single",
     "fix:single",
-    "flows:multi",
     "contain:single",
-    "match:dropdown"
+    "approved:multi"
    ],
-   "firstLine": "10  ALLOW   ANY             10.153.70.27    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.237.10.28    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f0664c89e9d89cbdc0b77ef00a99181870f7487372d1bf39306c362024118da5",
-   "title": "App tier lost database access",
+   "sha256": "d30921f98230a036782a8b48b1c1c57581a0084fba7329f1360bc7e4dc3fca42",
+   "title": "RDP exposed to the internet",
    "tasks": [
+    "verdict:single",
+    "approved:multi",
     "culprit:single",
     "fix:single",
-    "flows:multi",
-    "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
-   ],
-   "firstLine": "10  ALLOW   ANY             10.153.70.27    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "61a9d276127ce59aecd2e2015fa58273218e485d08be4e154291bb9ab73d932b",
-   "title": "Change window broke the app",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
-    "contain:single"
-   ],
-   "firstLine": "10  ALLOW   ANY             10.154.70.17    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "e86cc2dcf51228e8e2622faadda03ec3dca460de4a932dc7ce494ccb9be03bd4",
-   "title": "Change window broke the app",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
     "contain:single",
     "match:dropdown"
    ],
-   "firstLine": "10  ALLOW   ANY             10.154.70.17    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.237.10.28    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "e65e54fb91971fa23dbe8da11bc6e9ff442525bbb2990d42bfbb6c2013327d87",
+   "title": "Change window broke the app",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "flows:multi",
+    "fix:single"
+   ],
+   "firstLine": "10  ALLOW   ANY             10.154.70.20    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "58a2e0f219b1c594ffc2c633f08ae9d8628d261107cd76117342edfa4cce61fa",
+   "title": "Change window broke the app",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "fix:single",
+    "contain:single",
+    "match:dropdown"
+   ],
+   "firstLine": "10  ALLOW   ANY            10.91.80.29    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "818ec0fe4ac18c0e436d304c022e36747b6a67738846739c348745d520d2ca80",
+   "sha256": "2507c0ea1de26b289cf8a1687a63c98f5561953dfb035ce6e1059c86e0029c8a",
    "title": "Change window broke the app",
    "tasks": [
+    "verdict:single",
+    "approved:multi",
     "culprit:single",
     "fix:single",
-    "flows:multi",
-    "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
-   ],
-   "firstLine": "10  ALLOW   ANY             10.154.70.17    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "6ab62ca94770531440f8893f7d6acd1dc740f85038b0f314a0c59915fa261b05",
-   "title": "Over-permissive vendor rule",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "match:dropdown",
-    "reach:hotspot"
-   ],
-   "firstLine": "10  ALLOW   ANY            10.17.60.19    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "a7c45750ca2e0809b27faacd8bc79e4463f4e5547622b8a2f66560024acb0ea9",
-   "title": "Over-permissive vendor rule",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
-    "match:dropdown",
-    "reach:hotspot"
-   ],
-   "firstLine": "10  ALLOW   ANY            10.17.60.19    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "03876d717b84274fc27b053d635206af538af421b6feef9a9e2e972296210f54",
-   "title": "Over-permissive vendor rule",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
-    "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
-   ],
-   "firstLine": "10  ALLOW   ANY            10.17.60.19    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "b0edb656770cb5fb944281ba316b8a8a39510c39846762cdadc0958875acb3a2",
-   "title": "Temporary rule left in place",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
-    "contain:single"
-   ],
-   "firstLine": "10  ALLOW   ANY            10.73.50.30    443      TCP    Public HTTPS to web"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "037911a4782837fe0ddad68d62c269386797b5018bcb308abae57f82f026b2bf",
-   "title": "Temporary rule left in place",
-   "tasks": [
-    "culprit:single",
-    "fix:single",
-    "flows:multi",
     "contain:single",
     "match:dropdown"
    ],
-   "firstLine": "10  ALLOW   ANY            10.73.50.30    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY            10.91.80.29    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "fb18de7b48b52f9dc211af5e3641023e5bfa243e10cbfb751315bf0b623159b8",
+   "title": "SQL outage after a firewall change",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "contain:single",
+    "reach:hotspot"
+   ],
+   "firstLine": "10  ALLOW   ANY            10.17.60.12    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "3cbb721a1812f5fdb588d0145eba907ddd17abd0c4835627ee26476bd794326c",
+   "title": "SQL outage after a firewall change",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "contain:single",
+    "approved:multi",
+    "flows:multi"
+   ],
+   "firstLine": "10  ALLOW   ANY            10.53.20.38    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "e5a387f3acba5383d84bef33d41fb3c2803e2aca0a45d239a672d8434fde95c4",
+   "title": "SQL outage after a firewall change",
+   "tasks": [
+    "verdict:single",
+    "approved:multi",
+    "culprit:single",
+    "fix:single",
+    "contain:single",
+    "match:dropdown"
+   ],
+   "firstLine": "10  ALLOW   ANY            10.53.20.38    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "925e2984f35a89a97865ca83e563087d9b4b1c77812811e8263e86721718c8c0",
+   "title": "Database unreachable from app servers",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "flows:multi",
+    "fix:single"
+   ],
+   "firstLine": "10  ALLOW   ANY            10.73.50.27    443      TCP    Public HTTPS to web"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "3741fc46fe287e3d063b276e374ef64493a37b7cdf1cc46f573c1d62be127ffa",
+   "title": "Temporary rule left in place",
+   "tasks": [
+    "verdict:single",
+    "culprit:single",
+    "fix:single",
+    "contain:single",
+    "match:dropdown"
+   ],
+   "firstLine": "10  ALLOW   ANY             10.249.40.24    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "2bb43f07449339dea09eea93f1a77a2061ccb0fbc3c80cd6b751961715987320",
+   "sha256": "8e7c637410232702d649834669e8e4f63452a77e6065297bdeb8fb9500b443ed",
    "title": "Temporary rule left in place",
    "tasks": [
+    "verdict:single",
+    "gap:single",
     "culprit:single",
     "fix:single",
-    "flows:multi",
     "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
+    "match:dropdown"
    ],
-   "firstLine": "10  ALLOW   ANY            10.73.50.30    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.249.40.24    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "f464233ad2616dcc8b3e9710c3c2941a4b5ee5f3bf1220c3a257dfb3ece9f59a",
+   "sha256": "ebf949cd76bfec7cb51fbb7d3e5462aa7e1448056059e6f827c7c98a5e684630",
    "title": "Unexpected inbound RDP",
    "tasks": [
+    "verdict:single",
     "culprit:single",
     "fix:single",
-    "contain:single",
     "reach:hotspot"
    ],
-   "firstLine": "10  ALLOW   ANY             10.158.70.20    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.158.70.17    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "e1db604ac746c710ce8d9cd9765827abbcdfcda119acad8040a1d87522ecd899",
-   "title": "Unexpected inbound RDP",
+   "sha256": "ccc9e2f0fd13bb94323444814fce5094a5d125754c621d0d50de1614359ec1a8",
+   "title": "Change window broke the app",
    "tasks": [
+    "verdict:single",
     "culprit:single",
     "fix:single",
-    "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
+    "approved:multi",
+    "flows:multi"
    ],
-   "firstLine": "10  ALLOW   ANY             10.158.70.20    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.240.80.15    443      TCP    Public HTTPS to web"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "dc319811da87129e1f77ebecda4f1c4214654d906f682db86eaedc4195a482ad",
-   "title": "Unexpected inbound RDP",
+   "sha256": "5700661c7293a938981ed3c159951f28820542396489a128a71f9bbce7285f38",
+   "title": "Change window broke the app",
    "tasks": [
+    "verdict:single",
+    "approved:multi",
     "culprit:single",
     "fix:single",
-    "flows:multi",
     "contain:single",
-    "match:dropdown",
-    "reach:hotspot"
+    "match:dropdown"
    ],
-   "firstLine": "10  ALLOW   ANY             10.158.70.20    443      TCP    Public HTTPS to web"
+   "firstLine": "10  ALLOW   ANY             10.240.80.15    443      TCP    Public HTTPS to web"
   }
  ]
 }

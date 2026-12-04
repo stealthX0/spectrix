@@ -1,216 +1,216 @@
 {
  "id": "siem-auth",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "05cf36363caf9fd9c3afecb74593dee9bd69ff214bace4440d345ecebdbb8ecb",
-   "title": "Authentication anomaly on SRV-RDS-01",
+   "sha256": "ea9a54f8a223b9ce4bc0467a4fd504b6a5dc924542152ebcd5d47d537077d1df",
+   "title": "VPN sign-in alert on VPN-GW-01",
    "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "class:dropdown"
-   ],
-   "firstLine": "2025-08-12 08:07:23  SRV-RDS-01  4624       quinn.olsen    192.168.50.76           3"
-  },
-  {
-   "seed": 1,
-   "level": 2,
-   "sha256": "e77f4e3b565d8b6373d20ccdbdf6c210a6369fe7277950a74f67dfab09465c3f",
-   "title": "Authentication anomaly on SRV-RDS-01",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "next:single",
-    "class:dropdown"
-   ],
-   "firstLine": "2025-08-12 08:11:49  SRV-RDS-01  4624       grace.nguyen   192.168.50.104          10"
-  },
-  {
-   "seed": 1,
-   "level": 3,
-   "sha256": "41f67bd75a6b286f1766269d7cdf707704ab487e08f4157e118b95505ff9f6f3",
-   "title": "Authentication anomaly on SRV-RDS-01",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "next:single",
-    "time:single",
-    "class:dropdown"
-   ],
-   "firstLine": "2025-08-12 08:01:18  SRV-RDS-01  4624       grace.nguyen    192.168.50.104          10"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "e27dfba1756f8c70ac3fc74031f26269848abeb81668d34728846ab72f6f0d10",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "time:single"
-   ],
-   "firstLine": "2025-01-20 08:18:50  SRV-RDS-08  4624       nadia.novak    172.20.4.11             3"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "4987061f012b50e852124939fad6ccf2279a8320602d83eda8a1f42ab4ec1d40",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "next:single",
-    "time:single"
-   ],
-   "firstLine": "2025-01-20 08:18:50  SRV-RDS-08  4624       nadia.novak    192.0.2.158             10"
-  },
-  {
-   "seed": 2,
-   "level": 3,
-   "sha256": "a9e2610cc8b250888937539454a8e54c932a6d38a22e3b62f98af62852bd1119",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "next:single",
-    "time:single",
-    "post:multi"
-   ],
-   "firstLine": "2025-01-20 08:11:22  SRV-RDS-08  4624       ben.rahman     172.20.4.50             10"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "233d2fdbb92098921abe10e74e9d5809727f96447caf0ad5c3f175ea2b852ac5",
-   "title": "Repeated logon failures on vpn-07",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "next:single",
-    "class:dropdown"
-   ],
-   "firstLine": "Oct  2 09:10:26 vpn-07 sshd[5226]: Failed password for zoe.duarte from 172.18.22.202 port 40259 ssh2"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "7bd0f7048587053f4ed796ff7c78d03fc302fa7af38d39e47c90d4fe05ef3407",
-   "title": "Repeated logon failures on vpn-07",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "next:single",
-    "class:dropdown",
-    "post:multi"
-   ],
-   "firstLine": "Oct  2 08:44:14 vpn-07 sshd[3654]: Failed password for sam.mensah from 172.18.22.42 port 40370 ssh2"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "ae44560087d4bd51cbd60fd7368df44bbfd31f3a3979f24c9b515ec2de43ba48",
-   "title": "Repeated logon failures on vpn-07",
-   "tasks": [
-    "src:single",
-    "tech:single",
-    "acct:single",
-    "next:single",
-    "class:dropdown",
-    "post:multi"
-   ],
-   "firstLine": "Oct  2 08:40:41 vpn-07 sshd[3441]: Accepted password for sam.mensah from 172.18.22.42 port 40481 ssh2"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "c3b738e1cc8afe082347dc644a351dbe8708150acb4deade252c0d53390c160d",
-   "title": "Logon burst on jump-05",
-   "tasks": [
-    "src:single",
-    "tech:single",
+    "verdict:single",
+    "scope:single",
     "acct:single",
     "next:single"
    ],
-   "firstLine": "Mar 19 12:33:20 jump-05 sshd[4600]: Failed password for invalid user admin from 198.51.100.240 port 40000 ssh2"
+   "firstLine": "2025-07-07 14:46:18  chen.nguyen     198.51.100.176  FAIL    bad password"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "adac751fe369b363f16a9e5235afff6635e1275f3b05b8e5c7952f435ec4210d",
+   "title": "VPN sign-in alert on VPN-GW-01",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "acct:single",
+    "next:single"
+   ],
+   "firstLine": "2025-07-07 14:34:24  mateo.duarte     198.51.100.204  OK      session started"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "902692fcbe8e1e9673d438d2b107ec42fef9fd4fd30b568a4c28959162d4595e",
+   "title": "VPN sign-in alert on VPN-GW-01",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "acct:single",
+    "time:single",
+    "next:single"
+   ],
+   "firstLine": "2025-07-07 14:39:59  mateo.duarte    198.51.100.204  OK      session started"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "73c45614968ff8676da3cf756513fba7b17d6c9fee36c18fe566314fb30ea431",
+   "title": "Remote-access authentication alert",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "acct:single",
+    "post:multi"
+   ],
+   "firstLine": "2025-08-11 13:08:00  mateo.silva     198.51.100.37   FAIL    bad password"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "9b4796f33de7a5df42c50a0ef8e92fe15be905356f46581a717098d0327ae559",
+   "title": "Remote-access authentication alert",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "acct:single",
+    "post:multi"
+   ],
+   "firstLine": "2025-08-11 13:04:00  mateo.silva     198.51.100.37   FAIL    bad password"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "361fb4c1e6bbc449a86c526f89910118cb07df9a997a777b0a5179b776fa91de",
+   "title": "Remote-access authentication alert",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "acct:single",
+    "time:single",
+    "post:multi"
+   ],
+   "firstLine": "2025-08-11 12:57:47  quinn.okafor    203.0.113.140   OK      session started"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "175c2cf80f1f4356c06d82ea0c84c8c6fd8f272ce06479508eecb06d33419067",
+   "title": "Authentication alert on SRV-RDS-09",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "acct:single",
+    "next:single"
+   ],
+   "firstLine": "2025-08-20 14:00:18  4625       chen.ibrahim   172.18.22.201           3"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "1acbe72f88c5e06823f4ff859590f00ec22a74c8e25c756071ebdf14fe18ead8",
+   "title": "Authentication alert on SRV-RDS-09",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "acct:single",
+    "post:multi",
+    "next:single"
+   ],
+   "firstLine": "2025-08-20 13:51:18  4625       chen.ibrahim   172.18.22.201           3"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "9c36ff95193f8509aa2c77c1c02412fe56841960b4cef074a7f2613c459471c9",
+   "title": "Authentication alert on SRV-RDS-06",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "acct:single",
+    "post:multi",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-20 13:51:54  4624       ines_adm       192.168.50.12           10"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "d343cb27718e67c5927caf57c86357028e1f951b8cad51bea6fc3e231be14967",
+   "title": "AUTH-10 alert on SRV-RDS-07",
+   "tasks": [
+    "verdict:single",
+    "scope:single",
+    "src:single",
+    "acct:single"
+   ],
+   "firstLine": "2025-09-18 10:06:39  4625       nadia.castillo  10.40.12.237            3"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "10d2e71c0d68dbccaf9146142ee086f9efb8eecc3629d8aa695ac007e009756b",
-   "title": "Logon burst on jump-05",
+   "sha256": "11a61ba0d10fdaaaeba8349634ec465ca1bd67d6d8cfaa06d3c3361e532ad454",
+   "title": "AUTH-10 alert on SRV-RDS-07",
    "tasks": [
+    "verdict:single",
+    "scope:single",
     "src:single",
-    "tech:single",
     "acct:single",
-    "next:single",
     "time:single"
    ],
-   "firstLine": "Mar 19 12:29:23 jump-05 sshd[4363]: Accepted publickey for viktor.castillo from 10.40.12.193 port 40555 ssh2"
+   "firstLine": "2025-09-18 10:09:17  4624       grace_adm       10.10.20.7              10"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "91b1b63241c05a9f3ab706adea3e83228cfab132bb8a967c4b4baa9326b39337",
-   "title": "Logon burst on jump-05",
+   "sha256": "c773866d58cfda5e152ec1202ede9f8d3c8ba61b866b9ddf15a384e57952e6f3",
+   "title": "AUTH-10 alert on SRV-RDS-07",
    "tasks": [
+    "verdict:single",
+    "scope:single",
     "src:single",
-    "tech:single",
     "acct:single",
-    "next:single",
     "time:single",
-    "class:dropdown"
+    "post:multi"
    ],
-   "firstLine": "Mar 19 12:07:27 jump-05 sshd[3047]: Accepted password for viktor.brennan from 10.40.12.239 port 40629 ssh2"
+   "firstLine": "2025-09-18 10:09:39  4625       nadia.castillo  10.40.12.237            3"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "7fd177bd70d0ef63cf9c13ae8eca8020fcf7e84c508b9a4e82e770bfd4300839",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "sha256": "0fa6e1bb1da55fb54e0bd40fc8ce3e85cba7c7aa1cd9c6a1456e9dc65c22c7d6",
+   "title": "VPN-21 alert on VPN-GW-02",
    "tasks": [
+    "verdict:single",
+    "scope:single",
     "src:single",
-    "tech:single",
-    "acct:single",
-    "class:dropdown"
+    "next:single"
    ],
-   "firstLine": "2025-02-03 11:57:28  SRV-RDS-08  4624       wen.rahman       172.20.4.227            10"
+   "firstLine": "2025-08-20 14:05:20  kofi.tanaka     203.0.113.33    FAIL    bad password"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "683b1fafa6cedd45a838e472e2325cfb699f0417b8a7c9e808e413e195fe7e7e",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "sha256": "df2647ea30cc0bb7816666560bd83c48d21aa35336552803ae5d20c3035f8907",
+   "title": "VPN-21 alert on VPN-GW-02",
    "tasks": [
+    "verdict:single",
+    "scope:single",
     "src:single",
-    "tech:single",
-    "acct:single",
-    "class:dropdown",
-    "post:multi"
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-02-03 12:00:07  SRV-RDS-08  4624       dana.nguyen      172.20.4.230            3"
+   "firstLine": "2025-08-20 13:57:04  ines.petrov     192.0.2.105     FAIL    bad password"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "33d1dd641657f0af992538ec1d11cdf467f255ed0c25c48b7e24025f62cdb901",
-   "title": "Suspicious sign-ins to SRV-RDS-08",
+   "sha256": "3a0aa04634681f95f386a6407f3498cd18694fe24240ecb9c70a5ccde89cbcfe",
+   "title": "VPN-21 alert on VPN-GW-03",
    "tasks": [
+    "verdict:single",
+    "scope:single",
     "src:single",
-    "tech:single",
-    "acct:single",
     "time:single",
-    "class:dropdown",
-    "post:multi"
+    "next:single",
+    "class:dropdown"
    ],
-   "firstLine": "2025-02-03 11:59:33  SRV-RDS-08  4624       wen.rahman       172.20.4.227            3"
+   "firstLine": "2025-08-20 13:57:04  ines.petrov     192.0.2.105     FAIL    bad password"
   }
  ]
 }

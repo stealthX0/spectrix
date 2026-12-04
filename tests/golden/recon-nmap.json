@@ -1,216 +1,216 @@
 {
  "id": "recon-nmap",
- "version": 7,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "350d100202a271f2e8bfdec03ab846c76506367443e01ede6ce2393288435e6c",
+   "sha256": "4944711d57bb144e4d58ab3711a5ef638cd1b77269655fc862cc9048b96ae077",
    "title": "Server subnet service review",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "filtered:single"
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
+    "db:single"
    ],
-   "firstLine": "Host is up (0.0079s latency)."
+   "firstLine": "prn44.corp.example   172.18.22.90   80/tcp    open      http           HP-ChaiSOE 1.0                                                -"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "895e8a2e7d05986e6e9238cc13f2af643055a76853f92c665a1b6cd4df3568f1",
+   "sha256": "d3c63d5b820bfd398efde70151c2d22ede429f345984af2e8e2ca46c111d2f02",
    "title": "Server subnet service review",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
-    "filtered:single"
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
+    "filtered:single",
+    "db:single"
    ],
-   "firstLine": "Host is up (0.0079s latency)."
+   "firstLine": "app36.corp.example   192.168.50.8    22/tcp    open      ssh            OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)  -"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "61e92a7404c0894d70c1c84a3ffc1ef5a97cef2185be8a27cd06fa00fae22429",
+   "sha256": "9a4a4d43d67cf22a6cd313d02a7b668a29ef4c4b2d3deba6a842bea9d68dc250",
    "title": "Server subnet service review",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single",
-    "cred:single"
-   ],
-   "firstLine": "Host is up (0.0079s latency)."
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "f75a8357ff216945a642517c56d20904cc2cc857b50fde89a48eb5f687697ada",
-   "title": "Quarterly exposure scan",
-   "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
+    "cred:single",
     "replace:dropdown"
    ],
-   "firstLine": "Host is up (0.0012s latency)."
+   "firstLine": "app38.corp.example   192.168.50.6    22/tcp    open      ssh            OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)  -"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "8235ba7ce64e3953fc3263a81b61fff81498ab6c12e5a8c56bbc0a949247f6cc",
+   "title": "Scan diff alert on the server VLAN",
+   "tasks": [
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
+    "cred:single"
+   ],
+   "firstLine": "mail46.corp.example  10.40.12.45   22/tcp    open      ssh            OpenSSH 9.2p1 Debian 2 (protocol 2.0)                         -"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "54d49a0acb4eb6c933e48428ada6953385b8a09e062a4cd09c84dc7f2f7caf0c",
-   "title": "Quarterly exposure scan",
+   "sha256": "47cd6be3bfde2cfd30273b9b575155e407de0a2921217f1a46cd37ab869ec620",
+   "title": "Scan diff alert on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
-    "filtered:single"
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
+    "filtered:single",
+    "cred:single"
    ],
-   "firstLine": "Host is up (0.0012s latency)."
+   "firstLine": "prn42.corp.example  172.20.4.74   network printer      80/tcp, 23/tcp, 161/udp            Active"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "6e463ab3c814c386368be0db11bf174f1734e91a7b5fbeeb25419f199ead356b",
-   "title": "Quarterly exposure scan",
+   "sha256": "931fb9c33817ce8686ace0ffbd7f67c13fcaac1095ac40c8c347902960407538",
+   "title": "Scan diff alert on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single",
-    "cred:single"
+    "cred:single",
+    "replace:dropdown"
    ],
-   "firstLine": "Host is up (0.0012s latency)."
+   "firstLine": "app42.corp.example  172.20.4.45   application server   22/tcp, 8443/tcp                       Active"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "ba095f838f2e69ea33e1ed3c1884996f44ad525e7860926cf47b4371f097ae92",
+   "sha256": "a5885a1db685beb961234f9277d484da2236ab9db101bbaec0729fc9902bd127",
    "title": "Nmap results versus the baseline",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "filtered:single",
-    "cred:single"
+    "unapproved:single",
+    "class:dropdown",
+    "cred:single",
+    "insecure:multi"
    ],
    "firstLine": "Host is up (0.0021s latency)."
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "04ecec10cfe4806dc3856eee40a4ceab417ef0d802d11f6b353211674975c4c8",
+   "sha256": "e33ad86e27e67b17d335ab32a9d4524b8c8a7086e840503b4957e91ffd15005c",
    "title": "Nmap results versus the baseline",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
+    "unapproved:single",
+    "class:dropdown",
     "filtered:single",
-    "cred:single"
+    "db:single",
+    "replace:dropdown"
    ],
    "firstLine": "Host is up (0.0021s latency)."
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "041b8823d786604a711b60e5d89cb7a9523b2105bfb3d97ca1c20ec552afe303",
+   "sha256": "feacebd6ea3210986718c2b9753dcdab846dc937fd65f1b95ac1b374e3b7c788",
    "title": "Nmap results versus the baseline",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single",
-    "cred:single"
+    "cred:single",
+    "replace:dropdown"
    ],
    "firstLine": "Host is up (0.0021s latency)."
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "3cc5305af4cda7605aac456b9b6a314a3112c0c4c117d75d184cd2871791a8b3",
+   "sha256": "af74177d335e54f35aadea05feba0bdb0b7bc1005622fce244178db24d6288e4",
    "title": "Unexpected services on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown"
-   ],
-   "firstLine": "Host is up (0.0024s latency)."
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "f9dfddcffebd2263635f9ca0fddd9e598677261ef2bb4c88209290174b565232",
-   "title": "Unexpected services on the server VLAN",
-   "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single"
    ],
    "firstLine": "Host is up (0.0024s latency)."
   },
   {
    "seed": 1000,
-   "level": 3,
-   "sha256": "124db342d07fe6fa838e67a7a10269e8f12b5479d7b237dbd3c154e6889b14e8",
+   "level": 2,
+   "sha256": "b2d616896275140f4db5a1624d837db5930a3c0dfb49487a0497ef4777792683",
    "title": "Unexpected services on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single",
     "cred:single"
    ],
-   "firstLine": "Host is up (0.0024s latency)."
+   "firstLine": "app34.corp.example   10.40.12.14   22/tcp    open      ssh            OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)  -"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "6af05aec46bd085bdea535411a3056588eee7905f99507c1e38ba7ee665fb330",
+   "title": "Unexpected services on the server VLAN",
+   "tasks": [
+    "unapproved:single",
+    "gap:single",
+    "class:dropdown",
+    "next:single",
+    "filtered:single",
+    "cred:single"
+   ],
+   "firstLine": "app34.corp.example   10.40.12.14   22/tcp    open      ssh            OpenSSH 8.9p1 Ubuntu 3ubuntu0.6 (Ubuntu Linux; protocol 2.0)  -"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "ddc0a408f7951504164c7509417f04705018bb9b87efa583f0293c0112de6f3c",
-   "title": "Quarterly exposure scan",
+   "sha256": "6356ddf0ba3e9ad5139feee25c25ef3639d959cc7fbe3fcdb25d0e6c97c4eb21",
+   "title": "Scan diff alert on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "replace:dropdown",
-    "cred:single"
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
+    "db:single"
    ],
-   "firstLine": "Host is up (0.0057s latency)."
+   "firstLine": "adm46.corp.example   172.18.22.50   135/tcp   open      msrpc          Microsoft Windows RPC                                         -"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "2a6e9d8e4c7ad8ab88a0eafe99fa625eafee5596cb47ef1194a6313de8e5e6ab",
-   "title": "Quarterly exposure scan",
+   "sha256": "11e6593c81d1411b71b5e1bba10bc4d68fc3577f5a4e7f7155d07e3c4dce34f1",
+   "title": "Scan diff alert on the server VLAN",
    "tasks": [
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "db:single",
-    "insecure:multi",
-    "replace:dropdown",
-    "filtered:single",
-    "cred:single"
+    "replace:dropdown"
    ],
-   "firstLine": "Host is up (0.0057s latency)."
+   "firstLine": "mail46.corp.example  172.20.4.7    22/tcp    open      ssh            OpenSSH 9.2p1 Debian 2 (protocol 2.0)                         -"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "59ee59f5df3618e997576a66bacf0af8bb113cbd037560b1ec5a8bad8c09e60b",
-   "title": "Quarterly exposure scan",
+   "sha256": "1e984ef0ad749a2b191b53feaea6023321b36044f104d8ed9612382633a97f02",
+   "title": "Scan diff alert on the server VLAN",
    "tasks": [
-    "db:single",
-    "insecure:multi",
-    "rogue:single",
-    "replace:dropdown",
+    "unapproved:single",
+    "class:dropdown",
+    "next:single",
     "filtered:single",
-    "cred:single"
+    "cred:single",
+    "replace:dropdown"
    ],
-   "firstLine": "Host is up (0.0057s latency)."
+   "firstLine": "adm41.corp.example   172.20.4.36   admin workstation    135/tcp, 445/tcp, 3389/tcp             Active"
   }
  ]
 }

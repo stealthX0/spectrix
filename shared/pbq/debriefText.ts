@@ -3,7 +3,7 @@ import { conceptCard } from './concepts';
 import { contentVersion, FLAG_CATEGORY_LABEL, type FlagReport } from './lists';
 import { pctText, type PbqScore } from './scoring';
 import { topicInfo } from './topics';
-import type { Answer, GeneratedPbq, Task, TopicId } from './types';
+import type { Answer, GeneratedPbq, SegmentMeta, Task, TopicId } from './types';
 
 export function answerText(t: Task, a: Answer | undefined): string {
   const opt = (id: string) => t.options.find((o) => o.id === id)?.text ?? id;
@@ -15,6 +15,21 @@ export function answerText(t: Task, a: Answer | undefined): string {
   return a.ids.map(opt).join(t.type === 'order' ? ' > ' : ', ');
 }
 
+/**
+ * The debrief's verdict line for a segment (review 3): a benign alert is explained as a closed false positive, a messy
+ * L3 scenario names what made it messy. Undefined for an ordinary segment without a verdict.
+ */
+export function outcomeText(meta: SegmentMeta | undefined): string | undefined {
+  if (!meta?.verdict) return undefined;
+  const head = meta.outcome === 'benign'
+    ? 'Outcome: benign. The alert fired on documented, approved activity; it is closed as a false positive with the reason recorded (BN-1) and the detection is tuned (BN-2), not escalated.'
+    : meta.messy === 'gap' ? 'Outcome: malicious, with a collection gap. Part of the timeline cannot be seen in the evidence (AN-1).'
+      : meta.messy === 'two-explanations' ? 'Outcome: malicious. Two explanations fitted the evidence; the stated assumption or the distinguishing evidence decides (AN-3).'
+        : meta.messy === 'ambiguous' ? 'Outcome: malicious, with ambiguous evidence. The best-supported conclusion and its confidence follow AN-3 and AN-4.'
+          : 'Outcome: malicious.';
+  return `${head} ${meta.verdict}`;
+}
+
 export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly PbqScore[], answers: readonly Record<string, Answer>[], md = true): string {
   const h = (n: number, s: string) => (md ? `${'#'.repeat(n)} ${s}` : s.toUpperCase());
   const out: string[] = [];
@@ -22,6 +37,7 @@ export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly 
   out.push(h(1, `PBQ debrief: ${pctText(total)}`), '', 'Unofficial practice material; scores do not predict a real exam result.', '');
   pbqs.forEach((p, i) => {
     out.push(h(2, `${pbqs.length > 1 ? `PBQ ${i + 1}: ` : ''}${p.title} (${pctText(scores[i].pct)})`), `Code: ${p.code}`, '');
+    for (const m of p.metas) { const o = outcomeText(m); if (o) out.push(o, ''); }
     p.tasks.forEach((t, j) => {
       const s = scores[i].tasks[j];
       out.push(h(3, `Task ${j + 1} (${pctText(s.fraction)}${s.hintsUsed ? `, ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}): ${t.prompt}`));
@@ -38,7 +54,7 @@ export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly 
 }
 
 export function flagsMarkdown(flags: readonly FlagReport[]): string {
-  const out = ['# Reported PBQ questions', '', 'Each entry names the code that regenerates the PBQ exactly (see docs/pbq-maintenance.md).', ''];
+  const out = ['# Reported PBQ questions', '', 'Each entry names the code that regenerates the PBQ exactly (see docs/pbq-guide.md).', ''];
   // The note is free text: quote every line so it cannot add headings or break the list.
   const note = (s: string) => (s.trim() ? s.split(/\r?\n/).map((l) => `> ${l}`).join('\n') : '> (none)');
   for (const f of flags) out.push(`## ${f.code} / ${f.taskId}`, '', `- Category: ${FLAG_CATEGORY_LABEL[f.category] ?? 'Bad question'}`, `- Content version: ${f.content || contentVersion(f.code) || 'unknown'}`, `- Task: ${f.taskText}`, `- My answer: ${f.answer}`, `- Key: ${f.key}`, '', 'Note:', '', note(f.note), '');
