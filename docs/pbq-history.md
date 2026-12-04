@@ -1453,7 +1453,7 @@ reports them per template and level:
 Reference exhibits are marked with `Artifact.role = 'reference'`. Until templates set it, the report recognises one by
 its title (inventory, approved, allow-list, baseline, policy, change record ...), which over-counts a little.
 
-#### Baseline (40 seeds per template and level; full tables in [pbq-difficulty-baseline.md](pbq-history.md))
+#### Baseline (40 seeds per template and level; summary below; the full tables were in the removed `pbq-difficulty-baseline.md`, see "Removed working files")
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1495,7 +1495,7 @@ What the baseline shows, in the learner's terms:
 
 ### Phase 1: rules and leak fixes (3 December 2026)
 
-Full tables: [pbq-difficulty-current.md](pbq-reports.md) (`npm run pbq:difficulty`, 40 seeds).
+Full tables: the difficulty section of [pbq-reports.md](pbq-reports.md) (`npm run pbq:difficulty`, 40 seeds).
 
 | Level | Leak (shown) before → after | Leak (any task built) before → after | Blind best before → after |
 |---|---|---|---|
@@ -1517,7 +1517,7 @@ What changed:
   `review3: true`; tests also hold those templates to the blind-trick limit and the ablation check.
 
 Not done in Phase 1 (moved to Phase 2): no template sets `review3` yet, so the structure gaps in
-pbq-difficulty-current.md remain (every template lacks a reference exhibit, has logs shorter than the target and too few
+the difficulty report remain (every template lacks a reference exhibit, has logs shorter than the target and too few
 options); the viewer has not been checked at 75 lines; the terminal is not yet offered on every exhibit.
 
 Phase 2 to-do: retrofit templates one topic at a time (add the reference exhibit last, lengthen the logs with noise,
@@ -1528,8 +1528,8 @@ version and regenerate the golden snapshot; then the structural variants and the
 
 All 31 templates set `review3`: the guard enforces the targets above on every PBQ they generate, and the tests hold
 each template to the blind-trick limit and the reference ablation. Per-topic details and per-template numbers are in
-[pbq-build-log.md](pbq-history.md) ("Review 3, Step B" entries); full tables in
-[pbq-difficulty-current.md](pbq-reports.md) (40 seeds).
+the build log in this file ("Review 3, Step B" entries); full tables in the difficulty section of
+[pbq-reports.md](pbq-reports.md) (40 seeds).
 
 | Level | Blind best before → after | Oracle | Random | Exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share |
 |---|---|---|---|---|---|---|---|---|---|---|---|
