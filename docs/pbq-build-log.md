@@ -1322,4 +1322,37 @@ double-extension names are long); the L2 average stays within the limit.
 
 Checks after web: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; `pbq-check` over 300 seeds and the
 sweep over seeds 1-500 clean for all three; mutation (`--seeds 10`) load-bearing 220/220 for the web templates;
-`npm run audit:pbq` 4650 PBQs, 0 findings. All templates now set `review3`.
+`npm run audit:pbq` 4650 PBQs, 0 findings. (Correction: this entry first said that every template now set `review3`;
+phish-headers did not yet. It is done in the entry below.)
+
+## Review 3, Step B: phishing (phish-headers)
+
+phish-headers was missed in the phishing commit; it is brought to review 3 here.
+
+- **phish-headers** (v9): Exhibit A keeps the headers (now with an `X-Originating-IP` written by the sending side) and
+  Exhibit B the gateway trace of every recipient, including the flagged one. The proxy log is now Exhibit C at exam
+  size: the campaign's clicks and form posts, the gateway's url-scanner prefetches and ordinary browsing, spread so
+  that every recipient's name appears about as often as any other's (clickers no longer stand out by count). New
+  reference (D, mail and web security register): our MX and mailbox server, the gateway's link scanner, the DMARC
+  pilot, the proxy, the proxy log (at L3 its export paused for maintenance), EDR, and decoys (the phishing simulation
+  programme, the public-scanner policy). Anchor `verdict`: the click rule flagged a request for one recipient's link
+  token. Plain (the page loaded and the form was posted, IR-4); benign (only the gateway's scanner fetched it,
+  BN-1/BN-3; about 10% of L2, 20% of L3); L3 gap (the page loaded just before the export paused: unknown, AN-1; check
+  the workstation's EDR network events, AN-2). The origin task now offers the X-Originating-IP address and the
+  scanner's address as near misses and cites the register for which servers are ours; the DMARC options no longer
+  name domains (the From domain is on most lines of every exhibit, so naming it was a frequency and exhibit-order
+  tell), and one option names the pilot enforcement from the register. Clicked and reset leave out the flagged
+  recipient; at L3 reset also cites the trace. At L3 the classify dropdown is left out (and the ordering in the gap
+  variant), so the cited share stays under 15% and every sample keeps three tasks that need two exhibits. In Mixed
+  chains the flagged recipient is the core user whose credentials were stolen, and the variant is always plain.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| phish-headers | 47% | 31% | 22% | 48.0 | 68.8 | 10% | 31/150 |
+
+Checks: typecheck clean; `pbq-check` over 300 seeds and the sweep over seeds 1-500 clean; every valid chain that
+includes phish-headers clean over seeds 1-60; mutation (`--seeds 10`) load-bearing 79/80 (98.8%). The one miss moves the
+verdict's evidence onto another user's browsing line at the same hour: the prompt's clock time shares the hour token
+with it (the same weakness noted for web-attacks). L1 blind is 47%, mostly the origin task: the true origin address
+appears on the most lines (L1 has no blind limit). No test was rewritten. Every template now sets `review3`.
+

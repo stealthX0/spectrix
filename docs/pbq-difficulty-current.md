@@ -24,17 +24,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 23% | 27% | 48% | 3.3 | 0 | 20.0 | 19% | 2.7 | 2.4 | 4.3 | 0% | 0% | 0 | 30 |
-| L2 | 0% | 0% | 19% | 21% | 40% | 3.3 | 0 | 41.8 | 14% | 3.4 | 3.1 | 5.3 | 14% | 14% | 30 | 30 |
-| L3 | 0% | 0% | 17% | 19% | 36% | 3.3 | 0 | 64.4 | 11% | 4.3 | 4.0 | 5.9 | 17% | 39% | 30 | 30 |
+| L1 | 0% | 0% | 24% | 27% | 48% | 3.3 | 0 | 20.4 | 18% | 2.7 | 2.5 | 4.3 | 0% | 0% | 0 | 31 |
+| L2 | 0% | 0% | 19% | 20% | 39% | 3.3 | 0 | 42.9 | 13% | 3.5 | 3.2 | 5.3 | 15% | 15% | 31 | 31 |
+| L3 | 0% | 0% | 17% | 18% | 35% | 3.3 | 0 | 66.0 | 10% | 4.4 | 4.1 | 6.0 | 17% | 40% | 31 | 31 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 23% | 24% | 23% | 14% | 23% | 20% | 23% | 19% | 24% |
-| L2 | 19% | 18% | 19% | 12% | 19% | 16% | 18% | 17% | 19% |
-| L3 | 17% | 16% | 17% | 11% | 17% | 14% | 16% | 15% | 18% |
+| L1 | 24% | 24% | 23% | 14% | 23% | 20% | 23% | 20% | 24% |
+| L2 | 19% | 17% | 18% | 11% | 19% | 16% | 18% | 17% | 19% |
+| L3 | 17% | 15% | 17% | 11% | 17% | 14% | 16% | 14% | 17% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -75,7 +75,7 @@ What each template still misses against the review-3 targets (`structureProblems
 - **malware-sandbox**: none
 - **mal-ransom**: none
 - **mal-static**: none
-- **phish-headers**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
+- **phish-headers**: none
 - **phish-attach**: none
 - **phish-url**: none
 - **web-attacks**: none
@@ -161,9 +161,9 @@ What each template still misses against the review-3 targets (`structureProblems
 | mal-static | L1 | 0% | 0% | 25% | 25% (cross-task) | 45% | 3.0 | 100% | 20.9 | 9% | 2.6 | 1.6 | 4.5 | 2 | 1 | 0% | - (0%) | met |
 | mal-static | L2 | 0% | 0% | 20% | 21% (odd-format) | 39% | 3.0 | 100% | 44.3 | 6% | 3.0 | 2.1 | 5.4 | 4 | 1 | 15% | benign (15%) | met |
 | mal-static | L3 | 0% | 0% | 17% | 17% (present) | 36% | 3.0 | 100% | 67.2 | 6% | 4.2 | 3.6 | 6.2 | 6 | 2 | 18% | benign, gap (38%) | met |
-| phish-headers | L1 | 0% | 0% | 23% | 50% (frequency) | 58% | 3.0 | 0% | 9.0 | 35% | 0.5 | 0.0 | 4.1 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| phish-headers | L2 | 0% | 0% | 21% | 50% (frequency) | 55% | 3.0 | 0% | 13.4 | 48% | 0.8 | 0.0 | 4.7 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| phish-headers | L3 | 0% | 0% | 20% | 47% (frequency) | 54% | 3.0 | 0% | 18.6 | 44% | 0.9 | 0.0 | 5.1 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
+| phish-headers | L1 | 0% | 0% | 24% | 38% (frequency) | 61% | 4.0 | 100% | 20.3 | 23% | 2.6 | 2.2 | 4.1 | 2 | 1 | 0% | - (0%) | met |
+| phish-headers | L2 | 0% | 0% | 20% | 22% (frequency) | 42% | 4.0 | 100% | 48.0 | 16% | 3.1 | 2.5 | 5.1 | 4 | 1 | 10% | benign (10%) | met |
+| phish-headers | L3 | 0% | 0% | 14% | 15% (present) | 32% | 4.0 | 100% | 69.1 | 10% | 4.1 | 3.2 | 6.6 | 6 | 2 | 15% | benign, gap (45%) | met |
 | phish-attach | L1 | 0% | 0% | 26% | 32% (exhibit-order) | 57% | 3.0 | 100% | 20.2 | 10% | 2.3 | 2.0 | 4.1 | 2 | 1 | 0% | - (0%) | met |
 | phish-attach | L2 | 0% | 0% | 19% | 21% (label-overlap) | 35% | 3.0 | 100% | 44.4 | 7% | 2.5 | 2.8 | 5.1 | 3 | 1 | 15% | benign (15%) | met |
 | phish-attach | L3 | 0% | 0% | 18% | 20% (label-overlap) | 37% | 3.0 | 100% | 67.8 | 6% | 4.0 | 4.2 | 6.0 | 4 | 2 | 18% | benign, gap (38%) | met |
