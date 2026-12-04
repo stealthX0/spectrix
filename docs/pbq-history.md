@@ -1576,7 +1576,9 @@ facts needed a source: rules, profiles, indicators and approvals are stated in t
 
 Checks after the topic: typecheck; `npm test` 2848 pass, 0 fail; `npm run test:pbq` at 300 seeds 848 pass, 0 fail
 (5 min 5 s); `audit:pbq` 6000 PBQs, 0 findings; both templates meet every target at every level; mutation load-bearing
-intel-attrib 643/643, intel-hunt 653/653. Deep audit (40 templates): running; result to follow. Build: PbqPage 210.61 kB (71.97 kB
+intel-attrib 643/643, intel-hunt 653/653. Deep audit (40 templates): stopped by the
+session's 30-minute background limit after the mixed chains (no findings by then); the 42-template run after ir covers
+both topics (see below). Build: PbqPage 210.61 kB (71.97 kB
 gzip); topic-intel 150.85 kB (50.30 kB gzip).
 
 ### Review 3, Phase 4: ir (4 December 2026)
@@ -1607,7 +1609,17 @@ runs look different from the others (no gated action at all), which gives them a
 Exhibit B rather than the DLP agent in audit-only mode, so the rule can still be applied to Exhibit A. New concept
 cards: `dlp`, `soar`. No new facts needed a source.
 
-Checks after the topic: running; results to follow.
+Fix after the first deep audit: that run (42 templates, 170,400 PBQs) found one finding. ir-soar at seed 399, level 3,
+cited 15.5% of log lines against the 15% cap, because the case-log filler could pile notes onto the verdict run's
+alert, whose whole case history the verdict and scope tasks cite. **ir-soar v2** (same day) keeps that alert to at most
+three case-log entries, like a typical run; the worst L3 signal over 3000 seeds fell to 11.8% (L2 18.2%). Blind
+scores are unchanged (L2 30%, L3 25%); new golden snapshot.
+
+Checks after the topic (with ir-soar v2): typecheck; `npm test` 2878 pass, 0 fail (4 todo); `npm run test:pbq` at
+300 seeds 878 pass, 0 fail (4 min 31 s); `audit:pbq` 6300 PBQs, 0 findings; both templates meet every target at every
+level; mutation load-bearing ir-dlp 415/415, ir-soar 410/410. Deep audit (42 templates): 170,400 PBQs, 0 findings,
+mixed chains still 74 (44,400 PBQs), 36 min 16 s. Build: PbqPage 211.90 kB (72.40 kB gzip; baseline before Phase 4
+204.58 kB, 70.08 kB gzip); topic-ir 142.69 kB (46.28 kB gzip).
 
 ## Difficulty review (review 3)
 
