@@ -1451,6 +1451,103 @@ it is clean, because each new chain adds about 20 seconds to the deep audit.
 
 Open: the vuln topic stays at five templates after this round (it had four).
 
+### Review 3, Phase 4: siem (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; siem now has five.
+
+- **siem-resource** (v1): one host meets HOST-30 (the rule, threshold and run length are stated in the intro). Three
+  structures: cpu (Exhibit B is the egress firewall session log), disk (EDR file events: a rename burst to one new
+  extension) and drive (proxy log: staging, then a large upload). The reference is the job and maintenance register
+  (approved process, hosts, daily window and target; a retired job and a job for other hosts as decoys). Kinds: plain
+  (the busy process is in no entry), host and window (BN-5), benign (BN-1, BN-3) and L3 gap (Exhibit B's export paused
+  during the spike: AN-1, AN-2). Near misses: a host one sample short of the run, a listed job busy on another metric.
+- **siem-honeypot** (v1): one internal source reaches an active decoy. Three structures: sweep (internal firewall log:
+  decoy addresses among real servers on one port), token (directory authentication log: a honeytoken account) and
+  share (file server audit log: real shares listed, then a decoy share). Decoys are known only from the deception
+  register, which also lists a retired decoy now in production use and the approved testers (host, account, process,
+  window). Exhibit B is the EDR process event table. Kinds: plain, window, actor (the listed tester host in its window
+  with an account and process its entry does not list), benign and L3 gap (the EDR upload paused during the contacts).
+  Near misses: the retired decoy (sweep, share) or a real account whose name resembles a honeytoken (token).
+
+Changes against the plan: siem-resource's disk structure uses EDR file events rather than a file-server audit, and its
+gap is a pause in Exhibit B (the correlating log) rather than in the performance agent, so the rule can still be
+applied to Exhibit A. Memory use is not modelled (CPU, disk writes and drive use only); pbq-content.md says so.
+New concept cards: `resource-consumption`, `deception`. No new facts needed a source: rules, thresholds and job
+products are stated in the scenario and are fictional.
+
+Checks after the topic: typecheck; `npm test` 2743 pass, 0 fail; `npm run test:pbq` at 300 seeds 743 pass, 0 fail
+(4 min 2 s); `audit:pbq` 4950 PBQs, 0 findings; both templates meet every target at every level in the difficulty
+report; mutation for the two templates: load-bearing 151/151 (100%), every kind 100%. Deep audit (all 34 templates, run alongside other jobs): 146,400 PBQs, 0 finding patterns, 33 min 9 s.
+Build: PbqPage 205.86 kB (70.49 kB gzip) against the 204.58 kB (70.08 kB gzip) baseline; the siem topic chunk is
+210.08 kB (71.07 kB gzip). Mixed chains: still 74 (both templates are `mixable: false`).
+
+### Review 3, Phase 4: vuln (4 December 2026)
+
+One new template, born at review 3 with `mixable: false`; vuln now has five.
+
+- **vuln-cloud** (v1): cloud posture findings, one resource failing the check that the policy in the intro names.
+  Three structures: storage (a bucket open to anonymous read; Exhibit B is the storage access log), network (a security
+  group open to the internet on an admin port; flow log) and identity (an access key older than 90 days in use; cloud
+  audit log). Exhibit A is a generic findings export (no vendor format). The reference is the exception register
+  (account, resource, check, what each exception allows, expiry), with a lookalike, an expired and an unrelated
+  exception as decoys. Kinds: plain, other (an exception for the check on another resource or account), expired,
+  benign (a current exception, and Exhibit B stays inside what it allows: BN-1, BN-3) and L3 gap (Exhibit B's delivery
+  paused for part of the day: AN-1, AN-2).
+
+New concept card: `cloud-posture`. Checks: the vuln topic was checked together with recon (below); mutation for
+vuln-cloud: load-bearing 861/861 (100%), every kind 100%.
+
+### Review 3, Phase 4: recon (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; recon now has five.
+
+- **recon-ot** (v1, then v2 the same day): one source scans an OT segment. Three structures: plc (Modbus/TCP, S7comm or
+  EtherNet/IP to controllers), hmi (SMB to operator HMIs) and remote (DNP3 to RTUs). Exhibit A is the OT monitor's
+  connection events; Exhibit B the EDR process table. The reference is the OT asset and scanner register (groups with
+  subnet, port and whether active polling is allowed; approved scanners with host, account, tool and window; a retired
+  scanner). Kinds: plain, window, group (the approved scanner reached a passive-only group), benign and L3 gap (the EDR
+  upload paused: AN-1; the conduit firewall fills it, AN-2). v2 fixes a bug found while building win-kerberoast: in
+  plain the approved scanner's host could be the retired scanner's host; it is now always a different host.
+- **recon-dns** (v1): a client asks for a full zone transfer (AXFR). Three structures by zone: corp, lab and public.
+  Exhibit A is the server's query log; Exhibit B the firewall session log in front of it (session size tells sent from
+  refused). The reference is the zone and transfer register (zones, secondaries and the zones each may pull, the
+  approved assessment and its window, a retired secondary). Kinds: plain (sent or refused), zone (a listed secondary
+  pulls a zone it is not listed for), window, benign and L3 gap (the firewall upload paused: AN-1; the server's transfer
+  log fills it, AN-2). Facts: RFC 1035 4.2.1, RFC 5936 and RFC 1995 (ledger H-3, H-4).
+
+New concept cards: `ot-scanning`, `zone-transfer`. Facts for OT ports and NIST SP 800-82r3 are ledger H-1 and H-2.
+
+Checks after the topic (vuln and recon together): typecheck; `npm test` 2788 pass, 0 fail; `npm run test:pbq` at 300
+seeds 803 pass, 0 fail (4 min 31 s; a first run picked up the unfinished win-kerberoast file and failed twice, and the
+rerun on the finished tree was clean); `audit:pbq` 5550 PBQs, 0 findings; every new template meets every target at
+every level; mutation load-bearing recon-ot 846/846, recon-dns 715/716 (99.9%; every kind at or above 95%). Build:
+PbqPage 208.47 kB (71.30 kB gzip); topic-recon 164.39 kB (55.38 kB gzip), topic-vuln 152.66 kB (51.07 kB gzip). No
+separate deep audit for this topic: the windows deep audit below covers all of these templates.
+
+### Review 3, Phase 4: windows (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; windows now has five.
+
+- **win-kerberoast** (v1, then v2 the same day): one client requests RC4 (0x17) service tickets for three or more
+  service accounts in the register's groups (rule KRB-3). Three structures: burst, paced and mixed (AES requests in
+  between, which the rule does not count). Exhibit A is event 4769; Exhibit B the EDR process table. The reference is
+  the service account and audit register (groups and whether audits may touch them; approved audits with host,
+  account, tool and window; a retired audit). Kinds: plain, window, tier (a group excluded from audits), benign and L3
+  gap (AN-1; the host's Sysmon log fills it, AN-2). v2 is the same fix as recon-ot v2. Facts: ledger H-5, H-6.
+- **win-lolbin** (v1): a watched binary opens a network connection (rule LOL-2). Three structures: certutil (T1105,
+  T1140), bits (T1197) and mshta (T1218.005). Exhibit A is the EDR event table; Exhibit B the proxy log (which URL each
+  client fetched). The reference is the watched-binary and approved-use register (approved uses with host, binary,
+  destination and window; a retired use). Kinds: plain, window, dest (the approved use reached a destination its entry
+  does not list), benign and L3 gap (the proxy log paused: AN-1; the DNS resolver log fills it, AN-2). Facts: ledger H-8.
+
+New concept cards: `kerberoasting`, `lolbins`.
+
+Checks after the topic: typecheck; `npm test` 2818 pass, 0 fail; `npm run test:pbq` at 300 seeds 818 pass, 0 fail
+(4 min 36 s); `audit:pbq` 5700 PBQs, 0 findings; every new template meets every target at every level; mutation
+load-bearing win-kerberoast 719/719, win-lolbin 805/805. Deep audit (38 templates, run alongside other jobs): 158,400 PBQs, 0 finding patterns, 35 min 33 s. Build: PbqPage 209.18 kB
+(71.54 kB gzip) against the 204.58 kB (70.08 kB gzip) baseline; topic-windows 154.69 kB (49.60 kB gzip), topic-recon
+164.38 kB (55.38 kB gzip). Mixed chains: still 74 (all new templates are `mixable: false`).
+
 ## Difficulty review (review 3)
 
 A learner preparing for CySA+ CS0-003 reported that L2 and L3 felt easy:
