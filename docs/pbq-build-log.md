@@ -1380,3 +1380,12 @@ failing patterns: Mixed chains failing the guard on a few seeds out of 200, and 
 
 The fw-rules and ir-p0 changes alter only Mixed chain seeds; both are version-bumped anyway, since a chain seed that
 passed before can change. No test was rewritten.
+
+Final checks (after these fixes): typecheck clean; `npm test` 2713 pass, 0 fail; `npm run test:pbq` (300 seeds) 713 pass,
+0 fail; `npm run audit:pbq` 4650 PBQs, 0 findings; `npm run audit:pbq:deep` 137,400 PBQs (93,000 single, 44,400 in 74
+Mixed chains), no findings; every valid chain clean over seeds 1-200 at all levels; mutation (`--seeds 10`) load-bearing
+2180/2188 (99.6%), every kind at or above 95% (evidence 97.4%); `npm run build` PbqPage 204.58 kB (70.08 kB gzip).
+Mutation misses still listed (reported, not failing; deep audit, 100 seeds): evidence moves in vuln-cvss (group,
+advdead), vuln-controls gap, intel-actor (motive, gap), fw-rules culprit, mal-static, phish-headers, phish-url and
+web-attacks verdicts, web-remed (interim, waf), web-idor flaw; one web-attacks line copy; four siem-auth explanation
+facts.

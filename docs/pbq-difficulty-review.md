@@ -120,8 +120,8 @@ each template to the blind-trick limit and the reference ablation. Per-topic det
 | Level | Blind best before → after | Oracle | Random | Exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | L1 | 37% → 27% | 56% → 48% | 24% → 24% | 2.5 → 3.3 | 9.0 → 20.4 | 44% → 18% | 0.6 → 2.7 | 0.5 → 2.5 | 4.3 → 4.3 | 0% | 0% |
-| L2 | 35% → 20% | 54% → 39% | 24% → 19% | 2.5 → 3.3 | 11.9 → 42.9 | 47% → 13% | 0.7 → 3.5 | 0.6 → 3.2 | 4.4 → 5.3 | 15% | 15% |
-| L3 | 34% → 18% | 53% → 35% | 24% → 17% | 2.5 → 3.3 | 16.0 → 66.0 | 48% → 10% | 0.9 → 4.4 | 0.7 → 4.1 | 4.5 → 6.0 | 17% | 40% |
+| L2 | 35% → 20% | 54% → 39% | 24% → 19% | 2.5 → 3.3 | 11.9 → 43.0 | 47% → 13% | 0.7 → 3.5 | 0.6 → 3.2 | 4.4 → 5.3 | 15% | 15% |
+| L3 | 34% → 18% | 53% → 35% | 24% → 17% | 2.5 → 3.3 | 16.0 → 66.2 | 48% → 10% | 0.9 → 4.4 | 0.7 → 4.1 | 4.5 → 6.0 | 17% | 40% |
 
 "Blind best" is the single best trick averaged over all templates; the per-template limit (L2 35%, L3 30%) holds for
 every template. Leaks stay at 0%. Every template now has:
