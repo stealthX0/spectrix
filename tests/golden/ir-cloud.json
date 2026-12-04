@@ -1,216 +1,216 @@
 {
  "id": "ir-cloud",
- "version": 9,
+ "version": 10,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "76f233e6f23713517c79c29312cace26880dd853d44e1da1474f85566365c2af",
+   "sha256": "9284fd313d0ef31baeeec0a5cdc46f88a5a97cc558fa388ded6b146162df5663",
    "title": "Cloud account takeover",
    "tasks": [
-    "account:single",
+    "verdict:single",
+    "benign:multi",
     "first:single",
-    "eradicate:multi",
-    "order:order"
+    "control:single"
    ],
-   "firstLine": "2025-09-16T08:30:27Z  ines.petrov     198.51.100.100  London, GB     File storage  Success (MFA)"
+   "firstLine": "2025-10-13T05:27:52Z  chen.olsen     203.0.113.96   Chicago, US    Calendar               Success (MFA)"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "a5771e59bf3b7ddc0cede9120a1285ba34a5c4ce817b3f0ea1c4906816718878",
+   "sha256": "42e2c6bcda5fe947fc41cd92353fe8ba58d8c5adc1f91e04ef3afe4ab32f105c",
    "title": "Cloud account takeover",
    "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
+    "verdict:single",
     "benign:multi",
-    "order:order"
+    "eradicate:multi",
+    "first:single",
+    "control:single"
    ],
-   "firstLine": "2025-09-16T07:56:09Z  ines.petrov     198.51.100.100  London, GB     File storage  Success (MFA)"
+   "firstLine": "2025-08-18T06:28:53Z  grace.moreau    192.0.2.105  London, GB     File storage           Success (MFA)"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "08fcd3867f2ddf796971644694267cc54610827b21369d4d7cf4a9486613fc12",
+   "sha256": "bbff83cd8d29458f4c1c304812348682150bc31fcb053c5e44f883b7aa524d46",
    "title": "Cloud account takeover",
    "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
+    "verdict:single",
     "benign:multi",
-    "order:order",
-    "control:single"
-   ],
-   "firstLine": "2025-09-16T08:08:14Z  ines.petrov     198.51.100.100  London, GB     Chat          Success (MFA)"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "990a04bc8c1e6dd2466eb2ce11a2ba7bcf0c504b0aad9e19eeb5433ac2d8044a",
-   "title": "Suspicious sign-in after MFA prompts",
-   "tasks": [
-    "account:single",
-    "first:single",
     "eradicate:multi",
-    "benign:multi"
-   ],
-   "firstLine": "2025-04-03T08:15:45Z  jonas.novak     198.51.100.161  Chicago, US    Web mail      Success (MFA)"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "d10d640575b74a9184def4b54aaffcfbea920a00d61f17e1ea88547b0ee88497",
-   "title": "Suspicious sign-in after MFA prompts",
-   "tasks": [
-    "account:single",
+    "control:single",
     "first:single",
-    "eradicate:multi",
-    "benign:multi",
     "order:order"
    ],
-   "firstLine": "2025-04-03T08:15:45Z  jonas.novak     198.51.100.161  Chicago, US    Web mail      Success (MFA)"
+   "firstLine": "2025-01-16T08:15:37Z  nadia.castillo  198.51.100.213  London, GB     File storage           Success (MFA)"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "09262f6d87c415718d2f73644225223030ff995fe4b450c6d1afb8eb06e63555",
+   "title": "Suspicious sign-ins after MFA prompts",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "first:single",
+    "eradicate:multi"
+   ],
+   "firstLine": "2025-11-03T10:24:35Z  amara.tanaka    192.0.2.145  Madrid, ES     Calendar      Success (MFA)"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "4373106c817ea5c5f2461cddae0eb5b4f04069412d5aba19d2744d6332425623",
+   "title": "Suspicious sign-ins after MFA prompts",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "eradicate:multi",
+    "first:single",
+    "order:order"
+   ],
+   "firstLine": "2025-10-15T12:28:24Z  viktor.ibrahim  192.0.2.177  London, GB     Chat                   Success (MFA)"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "3d8757a405d88fed14151cba5719bd0dc2bf2335817a0bf9d78ec27c7a8b8642",
-   "title": "Suspicious sign-in after MFA prompts",
+   "sha256": "b8117722470cc81ea94fbb266407205788f53083e3a228c7f3c914fd834b7d69",
+   "title": "Suspicious sign-ins after MFA prompts",
    "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
+    "verdict:single",
     "benign:multi",
-    "order:order",
-    "control:single"
-   ],
-   "firstLine": "2025-04-03T07:32:24Z  viktor.ibrahim  198.51.100.133  Toronto, CA    Chat                   Success (MFA)"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "72508462cbaae6266bc506e87184a56f52c54f8e5613f5a5087493b8c7f3690f",
-   "title": "Impossible travel investigation",
-   "tasks": [
-    "account:single",
-    "first:single",
-    "order:order",
-    "control:single"
-   ],
-   "firstLine": "2025-02-24T14:30:41Z  uma.moreau     192.0.2.99   Chicago, US  Web mail               Success (MFA)"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "92ed915a2408ce4ba3d62cce07d3080f72f452208aff296acf39456f2bbf4811",
-   "title": "Impossible travel investigation",
-   "tasks": [
-    "account:single",
-    "first:single",
     "eradicate:multi",
-    "order:order",
-    "control:single"
-   ],
-   "firstLine": "2025-02-24T14:30:41Z  uma.moreau     192.0.2.99   Chicago, US    Web mail               Success (MFA)"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "1668ddb19b9ec8ace2b983ee05937dde6996a5e2c5ef59d92800c12879f4d0a7",
-   "title": "Impossible travel investigation",
-   "tasks": [
-    "account:single",
+    "control:single",
     "first:single",
-    "eradicate:multi",
-    "benign:multi",
-    "order:order",
-    "control:single"
-   ],
-   "firstLine": "2025-02-24T14:55:14Z  farid.ibrahim  192.0.2.10   Madrid, ES     File storage           Success (MFA)"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "50fb864aa808388b063dd5c2b2625b1ae325dbcb10f99d437a79b5b048218243",
-   "title": "Mailbox compromise response",
-   "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
-    "benign:multi"
-   ],
-   "firstLine": "2025-07-28T14:37:44Z  ben.tanaka     192.0.2.120  Toronto, CA    File storage  Success (MFA)"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "9ef124d3db8d7b33f62e22db5949861a145ce1a9fc113e8cba5acba49980b369",
-   "title": "Mailbox compromise response",
-   "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
-    "benign:multi",
     "order:order"
    ],
-   "firstLine": "2025-07-28T14:31:10Z  tariq.nguyen   192.0.2.221  Madrid, ES     File storage  Success (MFA)"
+   "firstLine": "2025-02-17T07:11:49Z  elif.haddad      192.0.2.235  London, GB     Chat                   Success (MFA)"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "a396cf423d72f7076053f0b3ca7f97dae4eaff104f3b826a927c63c3196cda2c",
+   "title": "Impossible travel investigation",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "control:single",
+    "goal:single"
+   ],
+   "firstLine": "2025-09-22T05:29:23Z  ines.tanaka   198.51.100.118  London, GB     File storage  Success (MFA)"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "6e7962319feaf301e2ca70007ba69b9f889f2d371bf442fcd668f153068d9e1d",
+   "title": "Impossible travel investigation",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "first:single",
+    "control:single",
+    "goal:single"
+   ],
+   "firstLine": "2025-06-03T12:06:03Z  uma.moreau     198.51.100.129  Chicago, US    Web mail               Success (MFA)"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "b0b8a8ad6dd6dc6f10451ca951bfc2ff7d8fcbe895425bfdc3dd28b860832f95",
+   "title": "Impossible travel investigation",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "eradicate:multi",
+    "control:single",
+    "first:single",
+    "order:order"
+   ],
+   "firstLine": "2025-07-21T12:32:11Z  uma.moreau     203.0.113.32   Toronto, CA    Web mail               Success (MFA)"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "a0059427d79d64221c30d503635c6d2177786971f7c9539780cd35f9f8a4bb21",
+   "title": "Mailbox compromise response",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "first:single",
+    "eradicate:multi"
+   ],
+   "firstLine": "2025-12-12T08:41:21Z  ines.keller     192.0.2.215  London, GB     File storage           Success (MFA)"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "681a8e3f3f2c8d8b58c9f9db6208241411082f2e899b281bc1cfb857ba891a0f",
+   "title": "Mailbox compromise response",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "eradicate:multi",
+    "first:single",
+    "order:order"
+   ],
+   "firstLine": "2025-09-15T05:36:22Z  chen.rahman    198.51.100.249  Madrid, ES     File storage           Success (MFA)"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "fa1da1854450412c20a6fb7f859ce7218e85afd27287f5b819e9610784e53d9e",
+   "sha256": "ee934e2d5a6fc386b95e96fd68355088671964b0f73bbd0c1ba5fc57a1ab7a99",
    "title": "Mailbox compromise response",
    "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
+    "verdict:single",
+    "gap:single",
     "benign:multi",
-    "order:order",
+    "eradicate:multi",
+    "first:single",
     "control:single"
    ],
-   "firstLine": "2025-07-28T14:38:51Z  ben.tanaka     192.0.2.120  Toronto, CA    Web mail               Success (MFA)"
+   "firstLine": "2025-03-19T09:39:51Z  ben.tanaka       203.0.113.240  Toronto, CA    Calendar               Success (MFA)"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "4c0a388661455c7e96a6ec1108a7f4f39dea050767db0485235e0b807c030e9a",
-   "title": "Suspicious sign-in after MFA prompts",
+   "sha256": "945a43915fd3886de3c78815b97786579bcdb52234fac889acacc64113174b5a",
+   "title": "Suspicious sign-ins after MFA prompts",
    "tasks": [
-    "account:single",
-    "first:single",
+    "verdict:single",
     "benign:multi",
-    "control:single"
+    "eradicate:multi",
+    "goal:single"
    ],
-   "firstLine": "2025-02-17T13:09:07Z  kofi.mensah  198.51.100.213  Toronto, CA    File storage           Success (MFA)"
+   "firstLine": "2025-05-12T08:19:46Z  nadia.brennan  203.0.113.153  Chicago, US    Chat                   Success (MFA)"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "08bf5ba1792e822339de8d917d59c7f29212cd601d0657e633a19faa180bebd8",
-   "title": "Suspicious sign-in after MFA prompts",
+   "sha256": "5ee5ea18b5f51905d5a71dde124546d416cbbc77f5bfa357cbe666e108f20dc3",
+   "title": "Suspicious sign-ins after MFA prompts",
    "tasks": [
-    "account:single",
-    "first:single",
+    "verdict:single",
     "benign:multi",
-    "order:order",
-    "control:single"
+    "eradicate:multi",
+    "control:single",
+    "goal:single"
    ],
-   "firstLine": "2025-02-17T13:08:39Z  elif.duarte  198.51.100.127  London, GB     Web mail               Success (MFA)"
+   "firstLine": "2025-07-07T10:27:25Z  amara.lindqvist  192.0.2.177  Chicago, US    Web mail               Success (MFA)"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "47c55d021f5b56e9ebb752d148a72d25cea6e89ec22bf2ce978eccc26a1d97e5",
-   "title": "Suspicious sign-in after MFA prompts",
+   "sha256": "6dc9bdd9ad471cdf15cb2e9328bc617a3dc5834503d39f7795cff68d54ff54d2",
+   "title": "Suspicious sign-ins after MFA prompts",
    "tasks": [
-    "account:single",
-    "first:single",
-    "eradicate:multi",
+    "verdict:single",
     "benign:multi",
-    "order:order",
-    "control:single"
+    "eradicate:multi",
+    "control:single",
+    "first:single",
+    "order:order"
    ],
-   "firstLine": "2025-02-17T13:09:44Z  elif.duarte  198.51.100.127  London, GB     Chat                   Success (MFA)"
+   "firstLine": "2025-02-17T10:18:35Z  kofi.ibrahim     198.51.100.172  Toronto, CA    Web mail               Success (MFA)"
   }
  ]
 }

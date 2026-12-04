@@ -24,17 +24,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 24% | 31% | 51% | 2.9 | 8 | 14.7 | 33% | 1.7 | 1.6 | 4.3 | 0% | 0% | 0 | 16 |
-| L2 | 0% | 0% | 21% | 27% | 46% | 2.9 | 8 | 27.4 | 31% | 2.2 | 1.9 | 4.9 | 8% | 8% | 16 | 16 |
-| L3 | 0% | 0% | 21% | 25% | 44% | 2.9 | 8 | 41.1 | 29% | 2.7 | 2.3 | 5.2 | 9% | 22% | 16 | 16 |
+| L1 | 0% | 0% | 24% | 30% | 50% | 2.9 | 6 | 15.9 | 28% | 2.0 | 1.8 | 4.3 | 0% | 0% | 0 | 19 |
+| L2 | 0% | 0% | 21% | 26% | 45% | 2.9 | 6 | 30.3 | 26% | 2.4 | 2.1 | 5.0 | 9% | 9% | 19 | 19 |
+| L3 | 0% | 0% | 20% | 24% | 42% | 3.0 | 6 | 45.9 | 25% | 3.0 | 2.7 | 5.3 | 11% | 25% | 19 | 19 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 24% | 28% | 24% | 16% | 23% | 21% | 24% | 21% | 24% |
-| L2 | 21% | 24% | 21% | 15% | 22% | 19% | 21% | 20% | 22% |
-| L3 | 21% | 22% | 20% | 15% | 21% | 18% | 20% | 19% | 21% |
+| L1 | 24% | 27% | 24% | 15% | 23% | 20% | 24% | 21% | 24% |
+| L2 | 21% | 23% | 21% | 14% | 21% | 18% | 21% | 20% | 22% |
+| L3 | 20% | 21% | 20% | 14% | 20% | 17% | 19% | 19% | 20% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -66,9 +66,9 @@ What each template still misses against the review-3 targets (`structureProblems
 - **intel-attack**: none
 - **intel-feed**: none
 - **intel-actor**: none
-- **ir-p0**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **ir-cloud**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **ir-metrics**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
+- **ir-p0**: none
+- **ir-cloud**: none
+- **ir-metrics**: none
 - **fw-rules**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **fw-egress**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **fw-segment**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
@@ -134,15 +134,15 @@ What each template still misses against the review-3 targets (`structureProblems
 | intel-actor | L1 | 0% | 0% | 23% | 23% (odd-format) | 40% | 4.0 | 100% | 19.8 | 15% | 2.7 | 2.0 | 4.0 | 2 | 1 | 0% | - (0%) | met |
 | intel-actor | L2 | 0% | 0% | 21% | 22% (odd-format) | 39% | 4.0 | 100% | 38.5 | 12% | 3.4 | 2.6 | 5.2 | 3 | 1 | 15% | benign (15%) | met |
 | intel-actor | L3 | 0% | 0% | 19% | 19% (odd-format) | 37% | 4.0 | 100% | 57.0 | 9% | 4.0 | 3.1 | 5.6 | 4 | 2 | 18% | benign, gap (38%) | met |
-| ir-p0 | L1 | 0% | 0% | 26% | 30% (frequency) | 51% | 2.0 | 0% | 6.7 | 70% | 0.0 | 0.0 | 3.8 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-p0 | L2 | 0% | 0% | 24% | 31% (frequency) | 43% | 2.0 | 0% | 9.6 | 74% | 0.0 | 0.0 | 4.1 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-p0 | L3 | 0% | 0% | 24% | 26% (frequency) | 40% | 2.0 | 0% | 10.4 | 75% | 0.0 | 0.0 | 4.2 | 1 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-cloud | L1 | 0% | 0% | 22% | 48% (frequency) | 63% | 3.0 | 0% | 12.2 | 37% | 0.0 | 0.0 | 4.2 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-cloud | L2 | 0% | 0% | 24% | 35% (frequency) | 55% | 3.0 | 0% | 17.2 | 38% | 0.0 | 0.0 | 4.3 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-cloud | L3 | 0% | 0% | 27% | 33% (longest) | 55% | 3.0 | 0% | 22.9 | 37% | 0.0 | 0.0 | 4.3 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-metrics | L1 | 0% | 0% | 24% | 25% (label-overlap) | 48% | 2.0 | 100% | 4.0 | 75% | 1.9 | 1.9 | 4.3 | 1 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-metrics | L2 | 0% | 0% | 24% | 24% (frequency) | 45% | 2.0 | 100% | 5.5 | 73% | 2.4 | 2.4 | 4.4 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| ir-metrics | L3 | 0% | 0% | 24% | 25% (label-overlap) | 45% | 2.0 | 100% | 6.5 | 62% | 2.9 | 2.9 | 4.5 | 1 | 1 | 0% | - (0%) | 0% of PBQs |
+| ir-p0 | L1 | 0% | 0% | 23% | 24% (cross-task) | 43% | 3.0 | 100% | 20.9 | 22% | 2.0 | 2.0 | 4.0 | 3 | 1 | 0% | - (0%) | met |
+| ir-p0 | L2 | 0% | 0% | 21% | 24% (cross-task) | 41% | 3.0 | 100% | 42.5 | 15% | 2.5 | 2.5 | 5.1 | 7 | 1 | 15% | benign (15%) | met |
+| ir-p0 | L3 | 0% | 0% | 18% | 20% (cross-task) | 35% | 3.0 | 100% | 66.5 | 11% | 4.0 | 5.7 | 5.9 | 3 | 2 | 18% | benign, gap (38%) | met |
+| ir-cloud | L1 | 0% | 0% | 23% | 24% (cross-task) | 46% | 3.0 | 100% | 21.1 | 12% | 3.0 | 3.0 | 4.1 | 4 | 1 | 0% | - (0%) | met |
+| ir-cloud | L2 | 0% | 0% | 19% | 19% (label-overlap) | 37% | 3.0 | 100% | 41.6 | 11% | 3.1 | 3.1 | 5.0 | 8 | 1 | 15% | benign (15%) | met |
+| ir-cloud | L3 | 0% | 0% | 17% | 17% (cross-task) | 32% | 3.0 | 100% | 62.9 | 9% | 4.0 | 4.0 | 5.7 | 11 | 2 | 18% | benign, gap (38%) | met |
+| ir-metrics | L1 | 0% | 0% | 24% | 25% (present) | 45% | 3.0 | 100% | 17.9 | 18% | 3.4 | 3.0 | 4.2 | 2 | 1 | 0% | - (0%) | met |
+| ir-metrics | L2 | 0% | 0% | 20% | 21% (present) | 37% | 3.0 | 100% | 37.6 | 12% | 3.8 | 3.7 | 5.0 | 2 | 1 | 15% | benign (15%) | met |
+| ir-metrics | L3 | 0% | 0% | 18% | 19% (present) | 32% | 3.0 | 100% | 57.6 | 11% | 4.8 | 5.7 | 5.7 | 3 | 2 | 18% | benign, gap (38%) | met |
 | fw-rules | L1 | 0% | 0% | 26% | 50% (frequency) | 59% | 3.0 | 100% | 10.8 | 44% | 1.0 | 2.8 | 5.0 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | fw-rules | L2 | 0% | 0% | 27% | 45% (frequency) | 55% | 3.0 | 100% | 13.8 | 52% | 1.0 | 3.3 | 5.2 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | fw-rules | L3 | 0% | 0% | 28% | 45% (frequency) | 53% | 3.0 | 100% | 17.3 | 54% | 1.0 | 3.9 | 5.3 | 2 | 1 | 0% | - (0%) | 0% of PBQs |

@@ -1057,3 +1057,56 @@ Tests rewritten (not loosened):
 Checks after intel: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500/600 clean;
 every valid chain containing intel-attack checked over seeds 1-40 at all levels, clean; mutation (`--seeds 10`)
 load-bearing 2003/2010 (99.7%); `npm run audit:pbq` 4650 PBQs, 0 findings.
+
+## Review 3, Step B: ir
+
+- **ir-p0** (v9): Exhibit A is an exam-sized EDR timeline (routine scans, signature updates, USB, the approved
+  scanner's port scans, PsExec under the change ticket, file-server SMB, agent heartbeat churn) across 9-13
+  workstations. New reference (C): the asset and change register, with each workstation's site and clock offset, the
+  approved jump host SRV-ADM-01 and the updater it installs, the scanner, the rollout change, the file server, the
+  firewall flow log and the evidence custodians. Look-alikes: the approved rollout (an admin logon from the jump host
+  with a service install, then 60-second check-ins to the approved updater) and a macro blocked by policy. From L2 the
+  attachment was forwarded, so two hosts ran it and lateral logons come from either; Patient Zero is the earlier in
+  UTC. At L3 the timeline shows each host's local clock without a zone (offsets only in the register), and Patient
+  Zero's site is east of the forwarded host's, so the raw readings put the wrong host first: time normalization is
+  kept and now needs the reference. Kinds (anchor `verdict`: the SOC put a host on the isolation list): plain (a
+  lateral host, reached from an infected workstation and calling the C2, BN-5); benign (a host that only took the
+  approved rollout, BN-1/BN-3); L3 gap (an SMB session from Patient Zero, then the agent's heartbeat is lost and never
+  restored: unknown, AN-1; the firewall flow log fills it, AN-2). New tasks `verdict`, `gap`, `scope` (which hosts to
+  isolate; same shape in every kind). Containment has 4-6 options (monitoring and removing the service first added),
+  custody has 4-6 entries with a fourth break (a transfer to someone who is not an authorized custodian), phases has
+  more rows than phases. Custody items are now case ids, not host names, and custody times are whole minutes.
+- **ir-cloud** (v10): the sign-in log is exam-sized (6-10 users across four offices) with a blocked password spray
+  from far away and a mistyped MFA prompt at an office as near-misses of the push-fatigue takeover. Exhibit B is the
+  tenant-wide audit log (other users register phones, consent to approved apps, add internal rules). The reference is
+  the identity register: egress points, offices, users, approved trips and how far the travel export runs, approved
+  apps. Anchor `verdict`: the identity provider flagged one user for impossible travel. Plain (that user is the
+  takeover); benign (the flagged user is a VPN, proxy or approved-travel look-alike, BN-1/BN-3); L3 gap (a Tokyo
+  sign-in with the home sync client, but travel approvals are loaded only through a date before the event: unknown,
+  AN-1; confirm with the travel desk, out of band, AN-2). The `account` task is gone (the verdict covers it); new
+  `goal` (payment fraud from the mailbox searches). Eradicate options describe each change in the analyst's words
+  (no option quotes a log line), and consent to an approved app is a decoy that needs the reference. Control has 4-6
+  options and cites the register's egress points.
+- **ir-metrics** (v7): the tracker holds a quarter's tickets (16-20, 34-42 or 54-62): real incidents in the period,
+  incidents detected in the previous quarter, false positives, duplicates and exercises. First malicious activity
+  moved to a separate exhibit (forensic findings, UTC), so time to detect and dwell need both. The reference is the
+  metrics policy: reporting period, exclusions, definitions, targets by severity, the regulator deadline, the SOC
+  tracker clock (at L3 local time with the offset only there) and the EDR isolation history. Anchor `verdict`: the
+  dashboard flagged an incident as missing its containment target. Plain (it missed, from detection); benign (it met
+  the target from detection; the dashboard counted from first activity, BN-1); L3 gap (no containment time recorded,
+  and detection to resolution is longer than the target: unknown, AN-1; the EDR isolation history fills it, AN-2). The
+  `sla` task is gone (the verdict covers it); new `notify` (the regulator deadline in the tracker's clock). The
+  stakeholder dropdown has six rows for four choices.
+
+No test was rewritten for ir: `tests/pbq-audit2.test.ts` E-1 (ir-cloud's benign task) passes unchanged with the new
+option texts (every wrong option names a location the other exhibits do not explain).
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| ir-p0 | 34% | 28% | 24% | 42.2 | 66.2 | 11% | 20/150 |
+| ir-cloud | 35% | 28% | 25% | 42.1 | 63.4 | 9% | 20/150 |
+| ir-metrics | 33% | 29% | 25% | 38.0 | 58.0 | 11% | 20/150 |
+
+Checks after ir: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500 clean for all
+three; every valid chain containing ir-p0 checked over seeds 1-40 at all levels, clean; mutation (`--seeds 10`)
+load-bearing 2007/2014 (99.7%, no ir misses); `npm run audit:pbq` 4650 PBQs, 0 findings.

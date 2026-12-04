@@ -1,216 +1,216 @@
 {
  "id": "ir-p0",
- "version": 8,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "4afb14e08fbd5e80f8ed3cd72e1a9314d80aff215dfff5f2b4fa11d5d5629e1f",
+   "sha256": "57c9764b0965317e2bb514cff73fd1bb7b1534035ed1840406b9c60d2b34ef50",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "custody:single"
+    "contain:single"
    ],
-   "firstLine": "2025-11-07T09:08:12Z  WS-FIN-189  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-02-25T09:03:54Z  WS-FIN-144  Browser download blocked by reputation filter"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "81b1a1e1362509ad2477d16c1b3ae12d4f96b955cb8a08293ed71937e3743c98",
+   "sha256": "102bf21a8de36ec8bce1fd91365bb947d99000d6282b05fc45b555a71f5411e2",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
-    "custody:single"
+    "custody:single",
+    "sequence:order"
    ],
-   "firstLine": "2025-04-10T07:18:44Z  WS-LEG-137  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-06-03T11:20:14Z  WS-HR-159   Signature update 1.393.42 applied"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "b2a032430b9dab3ff347a94ec50836dafe6c153c7d63a8edded2cccbd6cb675a",
+   "sha256": "889c0c62b626463098915466be8d6b6f784fd69677e79bfc226e40bda79c5303",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
     "custody:single",
-    "phases:dropdown"
+    "contain:single",
+    "sequence:order"
    ],
-   "firstLine": "2025-09-22T03:19:11-04:00  WS-OPS-189  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-12-19 01:06:54  WS-LEG-198  Inbound SMB session from WS-FIN-022"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "990d6725728ee29bf8e11af13e26467cf40f255615df8eb888ce4bd63ab370fe",
+   "sha256": "0c42b627e2d40f36d8ff35152b7ae6ffab1592b4896baa78df216dab322fae08",
    "title": "Incident response coordination",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order"
-   ],
-   "firstLine": "2025-02-13T13:31:33Z  WS-OPS-112  User dana.haddad opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
-  },
-  {
-   "seed": 2,
-   "level": 2,
-   "sha256": "89a986c4b02d2975015d3d86346ecd26ba7a9cc9b8a098edf706d5140c13738d",
-   "title": "Incident response coordination",
-   "tasks": [
-    "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
     "custody:single"
    ],
-   "firstLine": "2025-06-17T12:02:47Z  WS-ENG-072  PsExec used by it.admin under change CHG-2291 (approved)"
+   "firstLine": "2025-04-09T10:13:58Z  WS-PR-033   Scheduled antivirus scan completed, no detections"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "a8a5d7eca4e87a2889cb972ec5101e12ed93e894dd4a5878f8bab56ba657c8f9",
+   "title": "Incident response coordination",
+   "tasks": [
+    "verdict:single",
+    "scope:multi",
+    "p0:single",
+    "custody:single",
+    "contain:single"
+   ],
+   "firstLine": "2025-05-05T12:57:21Z  WS-SAL-072  Browser download blocked by reputation filter"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "85913ab346d92b05dd6083fdaca3b32e38450b93a41da5294b0c424ff9031f02",
+   "sha256": "e3341e983d19e2ca456c99f67b14d3d281a3e1c165f0177de0bb12b773b33181",
    "title": "Incident response coordination",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
     "custody:single",
-    "phases:dropdown"
+    "contain:single",
+    "sequence:order"
    ],
-   "firstLine": "2025-01-17T04:15:19-05:00  WS-OPS-174  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-11-21 05:36:00  WS-LEG-072  Browser download blocked by reputation filter"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "9a440ae9dbb1d9d00da84c46ed39ad55ff5b69fe1d08e79e1f6667c9a65fcc06",
+   "sha256": "e69dee6471259a528b99f7f3c6f4e2ddf26a0c3b2ef44e56812d41c6c5a6299a",
    "title": "EDR alerts across several workstations",
    "tasks": [
-    "p0:single",
+    "verdict:single",
+    "scope:multi",
     "contain:single",
-    "custody:single",
-    "phases:dropdown"
-   ],
-   "firstLine": "2025-06-12T07:22:28Z  WS-HR-043   Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "b06a15a34d8d3a2572974843fe3a5144e4863802d63f0c66bd7a4c40cc669185",
-   "title": "EDR alerts across several workstations",
-   "tasks": [
-    "p0:single",
-    "contain:single",
-    "sequence:order",
-    "custody:single",
-    "phases:dropdown"
-   ],
-   "firstLine": "2025-06-02T11:10:42Z  WS-LEG-043  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "828d62b0ab64b6488697b5a528e8f6757329a3aa7519ca3ddd940035d61d4170",
-   "title": "EDR alerts across several workstations",
-   "tasks": [
-    "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
-    "custody:single",
-    "phases:dropdown"
-   ],
-   "firstLine": "2025-12-03T06:54:30-05:00  WS-LEG-043  User lena.okafor opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "c8a5d4df7faa8e77a38661c88b060ce2549d416de89f89c02175219940d0ced3",
-   "title": "Containment and evidence handling",
-   "tasks": [
-    "p0:single",
-    "contain:single",
-    "sequence:order",
     "volatility:order"
    ],
-   "firstLine": "2025-01-22T10:36:29Z  WS-OPS-198  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-12-03T13:23:53Z  WS-LEG-157  EDR agent heartbeat lost"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "1a450e5afcc15f56284d7ad785e466a850d1ecbdb4166cd82a257ac89844b153",
+   "title": "EDR alerts across several workstations",
+   "tasks": [
+    "verdict:single",
+    "scope:multi",
+    "custody:single",
+    "sequence:order",
+    "phases:dropdown"
+   ],
+   "firstLine": "2025-07-21T12:35:39Z  WS-PR-198   Scheduled antivirus scan completed, no detections"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "2cc1ff18e9674c96af4d93724c0feacd348b457404555559348cfc547fdd781e",
+   "title": "EDR alerts across several workstations",
+   "tasks": [
+    "verdict:single",
+    "scope:multi",
+    "p0:single",
+    "custody:single",
+    "contain:single",
+    "sequence:order"
+   ],
+   "firstLine": "2025-05-26 03:12:29  WS-IT-176   Scheduled antivirus scan completed, no detections"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "6f7e41a8b63b114d57c2a708b34f10af5dd9fca552eb8d6253cc80c0c2c33b03",
+   "title": "Containment and evidence handling",
+   "tasks": [
+    "verdict:single",
+    "scope:multi",
+    "p0:single",
+    "custody:single"
+   ],
+   "firstLine": "2025-02-17T10:04:22Z  WS-MKT-062  Inbound SMB session from WS-HR-014"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "30cb97136b145fdfa723ad94a17387c84092232dac569d4b6e2f273c3dd6f26b",
+   "sha256": "fb9cb9a3317afb7f46128212a01c8d37e9b06cdfe13921698a6dd65c147b0361",
    "title": "Containment and evidence handling",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
-    "custody:single"
+    "custody:single",
+    "contain:single"
    ],
-   "firstLine": "2025-11-13T10:54:08Z  WS-OPS-062  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-07-15T07:02:06Z  WS-IT-068   Inbound SMB session from WS-OPS-188"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "e28e4eff8b045a62afdcd4bdacbfa608a1ab3e5889ccac2a38701f1c093955f8",
+   "sha256": "3a93a859640ef1ddee1a4245db0fce032d3fc9cc3cc577e352534b40a74535db",
    "title": "Containment and evidence handling",
    "tasks": [
+    "verdict:single",
+    "gap:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
     "custody:single",
-    "phases:dropdown"
+    "contain:single"
    ],
-   "firstLine": "2025-11-11T07:00:24-05:00  WS-LEG-014  PsExec used by it.admin under change CHG-2291 (approved)"
+   "firstLine": "2025-12-14 23:45:39  WS-CS-165   Inbound SMB session from WS-OPS-082"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "5074a7d76ad60219df5c0a00854ca51c18d6bf2d431c288412d9789e425d99d4",
+   "sha256": "8303ed258cdf17ebff4ba92b64b4e6f8754f27f50babd704304447de9235d7e6",
    "title": "Incident response coordination",
    "tasks": [
-    "p0:single",
-    "contain:single",
-    "volatility:order",
-    "phases:dropdown"
+    "verdict:single",
+    "scope:multi",
+    "custody:single",
+    "volatility:order"
    ],
-   "firstLine": "2025-09-24T12:50:29Z  WS-ENG-126  User yusuf.adeyemi opened macro-enabled attachment Q3_report.docm; WINWORD.EXE spawned powershell.exe"
+   "firstLine": "2025-06-09T07:14:05Z  WS-RND-088  Port scan detected (source: SRV-SCAN-01)"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "ad82796337097bb52c356f74909606af9c3cc9d3cc2b1f1e2981fde365025359",
+   "sha256": "687ccc25597d872edb563738a1b4fee33335db6967dbb76808ac6d8ef2efeee0",
    "title": "Incident response coordination",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "volatility:order",
-    "custody:single",
+    "sequence:order",
     "phases:dropdown"
    ],
-   "firstLine": "2025-12-16T14:08:55Z  WS-HR-191   Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-02-17T10:18:36Z  WS-CS-002   Browser download blocked by reputation filter"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "49237f475db7de234832b33a42c7030772be47d1117106c78243c6f8318f4de2",
+   "sha256": "c0169233e9f8bd383c01736e7a2a2f5b4d599bc09e65137e6cdac9a723addeae",
    "title": "Incident response coordination",
    "tasks": [
+    "verdict:single",
+    "scope:multi",
     "p0:single",
-    "contain:single",
-    "sequence:order",
-    "volatility:order",
     "custody:single",
-    "phases:dropdown"
+    "contain:single",
+    "sequence:order"
    ],
-   "firstLine": "2025-02-11T03:26:29-05:00  WS-SAL-126  Port scan detected (source: approved vulnerability scanner SRV-SCAN-01)"
+   "firstLine": "2025-04-11 01:46:49  WS-PR-017   Browser download blocked by reputation filter"
   }
  ]
 }

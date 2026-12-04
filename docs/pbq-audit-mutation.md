@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 2003/2010 caught (99.7%).** By kind: key 100.0% (930/930); ip 100.0% (50/50); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (143/143); evidence 97.4% (266/273); fact 100.0% (563/563).
+**Load-bearing: 2007/2014 caught (99.7%).** By kind: key 100.0% (930/930); ip 100.0% (50/50); timestamp 100.0% (24/24); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (126/126); evidence 97.5% (277/284); fact 100.0% (575/575).
 
-**Raw (all mutants): 4078/5347 caught (76.3%).** By kind: key 100.0% (930/930); ip 49.9% (282/565); timestamp 78.1% (498/638); status 26.7% (24/90); rule 83.3% (75/90); name 55.9% (363/649); line 88.6% (784/885); evidence 59.9% (557/930); fact 99.1% (565/570).
+**Raw (all mutants): 4114/5363 caught (76.7%).** By kind: key 100.0% (930/930); ip 52.6% (297/565); timestamp 80.8% (491/608); status 26.7% (24/90); rule 83.3% (75/90); name 57.5% (389/676); line 88.8% (786/885); evidence 58.5% (544/930); fact 98.1% (578/589).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -43,9 +43,9 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | intel-attack | 30/30 (30/30) | 15/30 (1/1) | 29/30 | – | – | 9/30 | 27/30 (6/6) | 20/30 (14/14) | 19/20 (19/19) |
 | intel-feed | 30/30 (30/30) | 30/30 (26/26) | 30/30 | – | – | 30/30 | 30/30 (6/6) | 21/30 (6/6) | 30/30 (30/30) |
 | intel-actor | 30/30 (30/30) | – | 28/30 | – | – | 30/30 | 30/30 (10/10) | 16/30 (11/11) | – |
-| ir-p0 | 30/30 (30/30) | – | 15/30 | – | – | 5/30 | 22/30 | 23/30 | 30/30 (30/30) |
-| ir-cloud | 30/30 (30/30) | 10/30 | 30/30 (6/6) | – | – | 14/30 | 30/30 (5/5) | 14/30 (8/8) | 29/30 (29/29) |
-| ir-metrics | 30/30 (30/30) | – | 11/30 | – | – | – | 23/30 (16/16) | 23/30 (12/12) | – |
+| ir-p0 | 30/30 (30/30) | – | 19/30 | – | – | 26/30 | 29/30 | 22/30 (14/14) | 30/30 (30/30) |
+| ir-cloud | 30/30 (30/30) | 25/30 | 30/30 (4/4) | – | – | 19/30 | 26/30 (2/2) | 12/30 (9/9) | 28/30 (28/28) |
+| ir-metrics | 30/30 (30/30) | – | – | – | – | 0/27 | 22/30 (2/2) | 13/30 (8/8) | 14/19 (13/13) |
 | fw-rules | 30/30 (30/30) | 13/30 | 29/30 | – | 26/30 | – | 27/30 | 12/30 (6/7) | 30/30 (30/30) |
 | fw-egress | 30/30 (30/30) | 6/30 | 28/30 | – | 30/30 | – | 28/30 (1/1) | 9/30 (1/1) | 29/29 (28/28) |
 | fw-segment | 30/30 (30/30) | 14/27 (5/5) | 9/24 | – | – | – | 21/27 (7/7) | 19/30 (4/4) | – |
@@ -185,27 +185,31 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | intel-actor | timestamp | `intel-actor@7/9/2` | B:37: 2025-01-07T14:53:33Z  HQ      amara.lindqvist  Design engineer         Downloaded 12 GB of design files from the PLM system => 2025-01-07T18:53:33Z  HQ      amara.lindqvist  Design engineer      |
 | intel-actor | evidence | `intel-actor@7/1/2` | task verdict: evidence B:45 moved to B:37 |
 | intel-actor | evidence | `intel-actor@7/2/1` | task insider: evidence C:6 moved to C:9 |
-| ir-p0 | timestamp | `ir-p0@8/1/3` | B:5: 3  Memory image of WS-OPS-189  (no record) -> jonas.tanaka  2025-09-22T13:24:07Z  SHA256 ca04a992f440f33d  Signed => 3  Memory image of WS-OPS-189  (no record) -> jonas.tanaka  2025-09-22T19:24:0 |
-| ir-p0 | timestamp | `ir-p0@8/2/1` | B:3: 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T16:31:33Z  SHA256 41c490038bfcc8f5  Signed => 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T20:31:3 |
-| ir-p0 | name | `ir-p0@8/1/1` | A:8: 2025-11-07T10:45:59Z  WS-OPS-137  Type 3 admin logon from WS-SAL-122, then service install svcupd => 2025-11-07T10:45:59Z  WS-OPS-144  Type 3 admin logon from WS-SAL-122, then service install svc |
-| ir-p0 | name | `ir-p0@8/1/2` | A:8: 2025-04-10T08:45:23Z  WS-FIN-122  Beacon to pay-relay.test every 60 s started => 2025-04-10T08:45:23Z  WS-FIN-129  Beacon to pay-relay.test every 60 s started |
-| ir-p0 | line | `ir-p0@8/1/3` | A:10 replaced by a copy of A:6 |
-| ir-p0 | line | `ir-p0@8/2/2` | B:6 replaced by a copy of B:5 |
-| ir-p0 | evidence | `ir-p0@8/1/2` | task p0: evidence A:11 moved to A:4 |
-| ir-p0 | evidence | `ir-p0@8/3/1` | task contain: evidence A:7 moved to A:3 |
-| ir-cloud | ip | `ir-cloud@9/2/1` | A:9: 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:26:57Z  hiro.olsen      198.51.100.231  Sao Paulo, BR  Web mail      MFA denied |
-| ir-cloud | ip | `ir-cloud@9/2/2` | A:11: 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:27:21Z  hiro.olsen      198.51.100.231  Sao Paulo, BR  Web mail      MFA denied |
-| ir-cloud | name | `ir-cloud@9/1/1` | A:11: 2025-09-16T10:34:20Z  jonas.keller    198.51.100.105  Lagos, NG      Web mail      MFA denied => 2025-09-16T10:34:20Z  jonas.kellerx    198.51.100.105  Lagos, NG      Web mail      MFA denied |
-| ir-cloud | name | `ir-cloud@9/2/1` | A:11: 2025-04-03T09:27:57Z  hiro.olsen      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied => 2025-04-03T09:27:57Z  hiro.olsenx      198.51.100.192  Sao Paulo, BR  Web mail      MFA denied |
-| ir-cloud | evidence | `ir-cloud@9/1/2` | task account: evidence A:16 moved to A:11 |
-| ir-cloud | evidence | `ir-cloud@9/1/3` | task order: evidence B:8 moved to B:3 |
-| ir-cloud | fact | `ir-cloud@9/9/2` | task eradicate explanation p-mfa: Correct: made from the attacker’s address 203.0.113.67; it lets the attacker pas => Correct: made from the attacker’s address 203.0.113.190; it lets the attacker pa |
-| ir-metrics | timestamp | `ir-metrics@6/1/2` | A:3: INC-2403  High      Resolved                2025-12-18T16:42:00Z      2025-12-18T17:29:00Z  2025-12-19T00:01:00Z  2025-12-20T20:14:00Z => INC-2403  High      Resolved                2025-12-18T21 |
-| ir-metrics | timestamp | `ir-metrics@6/1/3` | A:7: INC-2412  Medium    Resolved                2025-12-26T13:55:00Z      2025-12-27T23:21:00-05:00  2025-12-28T03:05:00-05:00  2025-12-29T13:28:00-05:00 => INC-2412  Medium    Resolved               |
-| ir-metrics | line | `ir-metrics@6/1/1` | B:2 replaced by a copy of B:5 |
-| ir-metrics | line | `ir-metrics@6/3/2` | B:3 replaced by a copy of B:5 |
-| ir-metrics | evidence | `ir-metrics@6/1/1` | task mttc: evidence A:6 moved to A:5 |
-| ir-metrics | evidence | `ir-metrics@6/1/2` | task ttd: evidence B:2 moved to B:1 |
+| ir-p0 | timestamp | `ir-p0@9/1/3` | A:23: 2025-12-19 06:19:39  WS-CS-137   User kofi.moreau opened macro-enabled attachment shipping_notice.docm; WINWORD.EXE spawned powershell.exe => 2025-12-19 11:19:39  WS-CS-137   User kofi.moreau op |
+| ir-p0 | timestamp | `ir-p0@9/2/3` | A:69: 2025-11-22 00:35:04  WS-PR-112   Periodic HTTPS connection to api-box.invalid every 60 s started => 2025-11-22 03:35:04  WS-PR-112   Periodic HTTPS connection to api-box.invalid every 60 s start |
+| ir-p0 | name | `ir-p0@9/2/2` | B:4: 2  Memory image M-38  ben.petrov -> nadia.keller   2025-05-05T19:25:00Z  SHA256 db4869bc37a07678  Not signed => 2  Memory image M-38  ben.petrovx -> nadia.keller   2025-05-05T19:25:00Z  SHA256 db |
+| ir-p0 | name | `ir-p0@9/3/3` | A:14: 2025-05-26 06:06:35  WS-LEG-182  Type 3 admin logon from WS-OPS-027, then service install svcupd => 2025-05-26 06:06:35  WS-LEG-189  Type 3 admin logon from WS-OPS-027, then service install svcu |
+| ir-p0 | line | `ir-p0@9/4/3` | A:13 replaced by a copy of A:6 |
+| ir-p0 | evidence | `ir-p0@9/3/1` | task scope: evidence A:10 moved to A:24 |
+| ir-p0 | evidence | `ir-p0@9/4/1` | task volatility: evidence B:6 moved to B:5 |
+| ir-cloud | ip | `ir-cloud@10/1/2` | B:3: 2025-08-18T03:32:55Z  yusuf.ferreira  192.0.2.32   Granted consent to RoomBook with calendar access => 2025-08-18T03:32:55Z  yusuf.ferreira  192.0.2.71   Granted consent to RoomBook with calendar |
+| ir-cloud | ip | `ir-cloud@10/4/3` | A:43: 2025-06-10T09:37:33Z  dana.haddad     203.0.113.84   Mumbai, IN     Web mail               MFA denied => 2025-06-10T09:37:33Z  dana.haddad     203.0.113.123   Mumbai, IN     Web mail             |
+| ir-cloud | name | `ir-cloud@10/1/2` | A:29: 2025-08-18T09:54:55Z  yusuf.ferreira  192.0.2.213  Sao Paulo, BR  Web mail               MFA denied => 2025-08-18T09:54:55Z  yusuf.ferreirax  192.0.2.213  Sao Paulo, BR  Web mail               M |
+| ir-cloud | name | `ir-cloud@10/3/3` | B:3: 2025-07-21T15:28:57+02:00  farid.ibrahim  203.0.113.186  Granted consent to ExpenseFlow with calendar access => 2025-07-21T15:28:57+02:00  farid.ibrahimx  203.0.113.186  Granted consent to Expens |
+| ir-cloud | line | `ir-cloud@10/1/1` | C:16 replaced by a copy of C:12 |
+| ir-cloud | line | `ir-cloud@10/4/2` | C:18 replaced by a copy of C:13 |
+| ir-cloud | evidence | `ir-cloud@10/2/1` | task benign: evidence C:3 moved to C:11 |
+| ir-cloud | evidence | `ir-cloud@10/2/2` | task first: evidence A:32 moved to A:4 |
+| ir-cloud | fact | `ir-cloud@10/3/1` | task verdict explanation v-vpn: Only 198.51.100.246 and 198.51.100.29 are egress points in Exhibit C; other addr => Only 198.51.100.133 and 198.51.100.29 are egress points in Exhibit C; other addr |
+| ir-cloud | fact | `ir-cloud@10/10/2` | walkthrough 5: In Exhibit B, everything from 192.0.2.146 on omar.adeyemi’s account must be reve => In Exhibit B, everything from 192.0.2.25 on omar.adeyemi’s account must be rever |
+| ir-metrics | name | `ir-metrics@7/1/1` | B:7: INC-2393  WS-SAL-073  2025-11-06 17:11 UTC      EDR telemetry => INC-2393  WS-SAL-080  2025-11-06 17:11 UTC      EDR telemetry |
+| ir-metrics | name | `ir-metrics@7/1/2` | B:9: INC-2575  WS-SAL-073  2026-08-05 13:11 UTC      Proxy log => INC-2575  WS-SAL-080  2026-08-05 13:11 UTC      Proxy log |
+| ir-metrics | line | `ir-metrics@7/1/1` | C:4 replaced by a copy of C:6 |
+| ir-metrics | line | `ir-metrics@7/2/2` | C:4 replaced by a copy of C:8 |
+| ir-metrics | evidence | `ir-metrics@7/2/1` | task mttc: evidence C:3 moved to C:9 |
+| ir-metrics | evidence | `ir-metrics@7/2/2` | task dwell: evidence A:5 moved to A:4 |
+| ir-metrics | fact | `ir-metrics@7/1/3` | task ttd reason: Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect => Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect |
+| ir-metrics | fact | `ir-metrics@7/2/3` | task ttd reason: Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect => Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect |
 | fw-rules | ip | `fw-rules@5/1/1` | C:3: 2025-05-05T13:42:32Z fw-core DENY TCP 10.153.10.23:40131 -> 10.153.30.38:1433 => 2025-05-05T13:42:32Z fw-core DENY TCP 10.153.10.62:40131 -> 10.153.30.38:1433 |
 | fw-rules | ip | `fw-rules@5/1/3` | C:10: 2025-05-05T13:44:04Z fw-edge ALLOW TCP 10.153.60.168:40524 -> 203.0.113.3:443 => 2025-05-05T13:44:04Z fw-edge ALLOW TCP 10.153.60.207:40524 -> 203.0.113.3:443 |
 | fw-rules | timestamp | `fw-rules@5/7/3` | C:17: 2025-04-03T10:12:37Z fw-edge ALLOW TCP 10.215.30.170:40524 -> 198.51.100.87:443 => 2025-04-03T15:12:37Z fw-edge ALLOW TCP 10.215.30.170:40524 -> 198.51.100.87:443 |
