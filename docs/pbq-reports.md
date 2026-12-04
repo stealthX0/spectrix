@@ -590,17 +590,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 24% | 27% | 49% | 3.2 | 0 | 20.0 | 18% | 2.9 | 2.6 | 4.2 | 0% | 0% | 0 | 40 |
-| L2 | 0% | 0% | 19% | 20% | 40% | 3.2 | 0 | 41.7 | 13% | 3.7 | 3.3 | 5.2 | 15% | 15% | 40 | 40 |
-| L3 | 0% | 0% | 17% | 19% | 37% | 3.3 | 0 | 64.0 | 10% | 4.6 | 4.2 | 5.9 | 17% | 42% | 40 | 40 |
+| L1 | 0% | 0% | 24% | 27% | 49% | 3.2 | 0 | 19.9 | 18% | 2.9 | 2.6 | 4.2 | 0% | 0% | 0 | 42 |
+| L2 | 0% | 0% | 19% | 20% | 40% | 3.2 | 0 | 41.5 | 12% | 3.7 | 3.3 | 5.2 | 15% | 15% | 42 | 42 |
+| L3 | 0% | 0% | 17% | 19% | 37% | 3.2 | 0 | 63.9 | 10% | 4.6 | 4.2 | 5.9 | 17% | 41% | 42 | 42 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
 | L1 | 24% | 24% | 24% | 14% | 23% | 20% | 23% | 20% | 24% |
-| L2 | 19% | 17% | 19% | 12% | 19% | 16% | 18% | 17% | 19% |
-| L3 | 17% | 15% | 17% | 11% | 17% | 14% | 17% | 16% | 18% |
+| L2 | 19% | 17% | 19% | 12% | 19% | 16% | 19% | 17% | 19% |
+| L3 | 17% | 16% | 17% | 11% | 17% | 14% | 17% | 16% | 18% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -644,6 +644,8 @@ What each template still misses against the review-3 targets (`structureProblems
 - **ir-p0**: none
 - **ir-cloud**: none
 - **ir-metrics**: none
+- **ir-dlp**: none
+- **ir-soar**: none
 - **fw-rules**: none
 - **fw-egress**: none
 - **fw-segment**: none
@@ -745,6 +747,12 @@ What each template still misses against the review-3 targets (`structureProblems
 | ir-metrics | L1 | 0% | 0% | 24% | 25% (present) | 45% | 3.0 | 100% | 17.9 | 18% | 3.4 | 3.0 | 4.2 | 2 | 1 | 0% | - (0%) | met |
 | ir-metrics | L2 | 0% | 0% | 20% | 21% (present) | 37% | 3.0 | 100% | 37.6 | 12% | 3.8 | 3.7 | 5.0 | 2 | 1 | 15% | benign (15%) | met |
 | ir-metrics | L3 | 0% | 0% | 18% | 19% (present) | 32% | 3.0 | 100% | 57.6 | 11% | 4.8 | 5.7 | 5.7 | 3 | 2 | 18% | benign, gap (38%) | met |
+| ir-dlp | L1 | 0% | 0% | 25% | 26% (odd-format) | 55% | 3.0 | 100% | 18.1 | 16% | 2.4 | 2.1 | 4.0 | 3 | 3 | 0% | - (0%) | met |
+| ir-dlp | L2 | 0% | 0% | 21% | 21% (odd-format) | 45% | 3.0 | 100% | 36.4 | 10% | 3.2 | 2.5 | 4.9 | 4 | 6 | 15% | benign (15%) | met |
+| ir-dlp | L3 | 0% | 0% | 18% | 19% (frequency) | 42% | 3.0 | 100% | 61.1 | 8% | 4.0 | 3.1 | 5.7 | 5 | 9 | 18% | benign, gap (33%) | met |
+| ir-soar | L1 | 0% | 0% | 25% | 27% (cross-task) | 53% | 3.0 | 100% | 17.7 | 17% | 3.7 | 3.3 | 3.9 | 3 | 1 | 0% | - (0%) | met |
+| ir-soar | L2 | 0% | 0% | 22% | 22% (present) | 39% | 3.0 | 100% | 36.9 | 10% | 4.7 | 4.1 | 4.7 | 4 | 2 | 15% | benign (15%) | met |
+| ir-soar | L3 | 0% | 0% | 19% | 19% (present) | 38% | 3.0 | 100% | 61.3 | 9% | 5.7 | 4.6 | 5.5 | 5 | 4 | 18% | benign, gap (33%) | met |
 | fw-rules | L1 | 0% | 0% | 27% | 32% (frequency) | 62% | 4.0 | 100% | 20.9 | 17% | 3.0 | 3.2 | 4.3 | 2 | 1 | 0% | - (0%) | met |
 | fw-rules | L2 | 0% | 0% | 18% | 19% (frequency) | 43% | 4.0 | 100% | 44.9 | 16% | 4.3 | 4.2 | 6.0 | 4 | 1 | 15% | benign (15%) | met |
 | fw-rules | L3 | 0% | 0% | 16% | 19% (frequency) | 40% | 4.0 | 100% | 67.7 | 13% | 5.7 | 4.8 | 6.8 | 6 | 2 | 18% | benign, gap (38%) | met |
