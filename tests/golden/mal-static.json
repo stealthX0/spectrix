@@ -1,216 +1,216 @@
 {
  "id": "mal-static",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "ebb44219c2c12f60eb73540d0fcc92c6800ab06d5a140e55153e30b11bb1b9f7",
+   "sha256": "027c3c8095069dca311d12c29b10ea7d7c2d4705a8c70c422338a5ad616fbe00",
    "title": "Attachment and static analysis",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
     "disguised:single",
-    "packed:single",
-    "caps:multi",
-    "hunt:single"
+    "ident:single"
    ],
-   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "12:00:43  gw-1     payroll@pay-check.test     rosa.keller     meeting_minutes.docx  f86a500b18e8       4D 5A 90 00 03 00 00 00"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "c7ed6175538fc88fdcdcea834cb759e643c5f3116103b698162550fe1988c499",
+   "sha256": "8ac89579b2634f203d7cfb6261b4cde23a1d7bc170f0616bddcb2969fb6e7328",
    "title": "Attachment and static analysis",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single"
+    "hunt:multi",
+    "disguised:single",
+    "caps:multi"
    ],
-   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "08:27:02  gw-2     orders@acct-update.example   sam.okafor     stock_report.xlsx    f415cb0a671a       50 4B 03 04 14 00 08 08"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "f98dfc167fe547485963f6b4d6cfe15d7dad7b0b7cb01cf21fc68b4c9eff5306",
+   "sha256": "2e0763fb6235ac175536e94989364939d695e51c2b3c87990d381f7e9f4c67b1",
    "title": "Attachment and static analysis",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
+    "hunt:multi",
     "disguised:single",
     "packed:single",
-    "caps:multi",
-    "iocs:multi",
-    "hunt:single",
-    "dynamic:single"
+    "ident:single"
    ],
-   "firstLine": "po_5518.pdf      702 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "07:38:25  gw-1     sales@assets-docs.test       sam.okafor      delivery_note.pdf     cbeac5632239       25 50 44 46 2D 31 2E 37"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "f17a40cdcdbf0eb89c994ee819e6e1827804d369598e4530aaeb88d00a095d4a",
+   "sha256": "393db18572321331df72e73b9074e4550724cea3f87dea8977b28f9a9e9bcd5f",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
     "disguised:single",
-    "packed:single",
-    "caps:multi",
-    "iocs:multi"
+    "caps:multi"
    ],
-   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+   "firstLine": "05:59:21  gw-2     sales@docs-link.example   nadia.novak    screenshot_44.png   3b68080317c9       89 50 4E 47 0D 0A 1A 0A"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "3245161e304872fd3da4ec6ed2bfd533c289c7f5b810a893f0f6003448bfed2e",
+   "sha256": "cd8b95be1309ba0555fd49a9c684ec9a788e1d677a498e0df52b84afe12d8017",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single"
+    "hunt:multi",
+    "disguised:single",
+    "ident:single"
    ],
-   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+   "firstLine": "05:54:14  gw-2     orders@docs-link.example        sam.haddad       credit_memo.pdf       2e0066ecc67c       25 50 44 46 2D 31 2E 37"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "2510d69a7f1aae156313c23a1618db23ec8d2a693d0fe1ec098288406f82c4a9",
+   "sha256": "ebd4e774205d40a2b0e9d8997a99c7253dbe8ada3f619ae04183aa1d94fd117d",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
+    "hunt:multi",
     "disguised:single",
     "packed:single",
-    "caps:multi",
-    "iocs:multi",
-    "hunt:single",
     "dynamic:single"
    ],
-   "firstLine": "remittance_q3.pdf  59 KB   25 50 44 46 2D 31 2E 37"
+   "firstLine": "12:18:26  gw-1     orders@docs-link.example       omar.rahman      budget_q3.xlsx       d1c0a0702b91       50 4B 03 04 14 00 08 08"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "154d3f85e81e73143c518847d9a3d3fa11a281ebe10562823d0441d947dfb9bb",
+   "sha256": "adb4611d2cfb8a51543bc1e76b28c83af082ab540aa556e54cef8d97ba036712",
    "title": "What is this file really?",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
     "disguised:single",
-    "packed:single",
-    "hunt:single",
-    "dynamic:single"
+    "ident:single"
    ],
-   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+   "firstLine": "08:08:38  gw-2     orders@files-box.example     zoe.moreau      logo_final.png      d82b91e0b2c3       89 50 4E 47 0D 0A 1A 0A"
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "d37e171058209de85ccb024950791bdfa5c3cd6e61df0539b467c3d5342315e0",
+   "sha256": "19e2cab6359c7e3eba90307954028e1a5014d68eb6c54f267fc62f82e0164230",
    "title": "What is this file really?",
    "tasks": [
+    "verdict:single",
+    "iocs:multi",
     "disguised:single",
-    "packed:single",
-    "caps:multi",
-    "hunt:single",
-    "dynamic:single"
+    "ident:single",
+    "caps:multi"
    ],
-   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+   "firstLine": "09:30:24  gw-2     billing@pay-relay.test         ines.tanaka    floorplan.png        95130f6fd07a       89 50 4E 47 0D 0A 1A 0A"
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "d736951020bccbcd891ab9ddd8d2ab94f4caf11d60e80fdaab215241b5d58f86",
+   "sha256": "d4e5278b8f008df786b8d7c4bb0ee24a23b69eb30bef70260f3af0262aef3d72",
    "title": "What is this file really?",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single",
+    "hunt:multi",
+    "disguised:single",
+    "ident:single",
     "dynamic:single"
    ],
-   "firstLine": "statement_march.pdf  481 KB  4D 5A 90 00 03 00 00 00"
+   "firstLine": "12:53:35  gw-1     sales@assets-metrics.example   chen.brennan   rota_june.xlsx        5527f7127fca       50 4B 03 04 14 00 08 08"
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "8b9c515630da2846bc3c3f62db1309d624f2a57725b7f98480456323daa00c38",
+   "sha256": "63b4c047b45d108e0477e1ad71dd414e2247e3b408095ffb81dd3325de784f49",
    "title": "Magic bytes, imports and strings",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
-    "iocs:multi"
+    "verdict:single",
+    "iocs:multi",
+    "hunt:multi",
+    "disguised:single"
    ],
-   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+   "firstLine": "05:54:39  gw-2     payroll@help-check.test     yusuf.haddad    inv_8812.pdf          aaa50731ba5a       4D 5A 90 00 03 00 00 00"
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "3b2c06cdaaf09addec7a327ad80649e08dabac277b231426d37842858d46079f",
+   "sha256": "bed5e157d05d575d4d6d79f93b06de682cce7f4c3305c8f028ef11b32d6d9250",
    "title": "Magic bytes, imports and strings",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single"
+    "hunt:multi",
+    "disguised:single",
+    "packed:single"
    ],
-   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+   "firstLine": "10:13:16  gw-1     orders@pay-store.example        kofi.adeyemi    policy_update.docx   539a63802a48       50 4B 03 04 14 00 06 00"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "43b3f6944a01324736b8c42b322ac2f3c1877431a4e6b29412b9bd4ac4b25ad2",
+   "sha256": "be44f8dc22939f4c9be9e47b16cf93f90e75ba5a012f21034047b4527c6c4ad0",
    "title": "Magic bytes, imports and strings",
    "tasks": [
+    "verdict:single",
+    "gap:single",
+    "hunt:multi",
     "disguised:single",
-    "packed:single",
-    "caps:multi",
     "iocs:multi",
-    "hunt:single",
-    "dynamic:single"
+    "packed:single"
    ],
-   "firstLine": "meeting_minutes.docx  850 KB  50 4B 03 04 14 00 06 00"
+   "firstLine": "07:59:03  gw-1     orders@pay-store.example      nadia.duarte    po_5518.pdf           9fe59a0a8124       25 50 44 46 2D 31 2E 37"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "adc2bf406f4c0ff501abb27bacec62c1974b468a4c96ee5d3c9e684be0fc9705",
+   "sha256": "5e6104114540c223b3cd53acc758e9bf5a7e4715127772b4ab429e090534c917",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
-    "disguised:single",
-    "packed:single",
+    "verdict:single",
     "iocs:multi",
-    "dynamic:single"
+    "hunt:multi",
+    "ident:single"
    ],
-   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "10:31:28  gw-2     sales@login-box.example      dana.nguyen      qr_badge.png         037e216b25dc       89 50 4E 47 0D 0A 1A 0A"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "fb54ff1d6a75be2a1502e329fda098481374f5a7f608738bad99a2f09c27e125",
+   "sha256": "a61bbfd8555c380b1b22d0fb1538201e3f042c5d939a868940ad2812492a603c",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
-    "disguised:single",
-    "packed:single",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single",
+    "hunt:multi",
+    "caps:multi",
     "dynamic:single"
    ],
-   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "10:22:11  gw-2     orders@login-box.example      priya.mensah     timesheet_w12.xlsx    3ffde2cac54c       50 4B 03 04 14 00 08 08"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "d239179c229972f53489a7f3eee4d8845a463d1855bcf3759138fe8b98dfdec3",
+   "sha256": "0361f7ea56394567dc4e9a2b16be2694334c80f805e5f9fda6026731ec5e95db",
    "title": "Static triage of a suspicious attachment",
    "tasks": [
-    "disguised:single",
-    "packed:single",
-    "caps:multi",
+    "verdict:single",
     "iocs:multi",
-    "hunt:single",
+    "hunt:multi",
+    "packed:single",
+    "ident:single",
     "dynamic:single"
    ],
-   "firstLine": "po_5518.pdf         492 KB  25 50 44 46 2D 31 2E 37"
+   "firstLine": "06:56:34  gw-2     sales@data-store.example       priya.mensah     chart_export.png      99b70675dafd       iVBORw0KGgo="
   }
  ]
 }

@@ -1,11 +1,11 @@
 {
  "id": "siem-beacon",
- "version": 8,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "387aca3d0f68873e66ad9b2ef8406806290878b0af19532a26b403cb607d81f9",
+   "sha256": "c6d86d4e2d3e95bb36d27f7641ac8bf88c955a84ce359cfaf1c892fc1867c0ff",
    "title": "Periodic outbound connections alert",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "e7fdc24314ac13e4c6c11c71c6d741cb7ee049d1afd97f33b3b80a4a2569711a",
+   "sha256": "15b0613b37978256835444917f63141cd5e639e406079dff132c380b4f35d3de",
    "title": "Periodic outbound connections alert",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "971a20a559dddd4278f8b3eff51f3fc700f2d22d2d4ff6d3de95e051c494832b",
+   "sha256": "9c89c45ad22d0247853b4ebf3a8662124fc6df20efcea28b1687fd612912395c",
    "title": "Periodic outbound connections alert",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "635bdf7a6ee4b200139ff7bc343b33620014ebed377aa163f943d237afae3cfb",
+   "sha256": "cb6020c130defbef4a489025504ecd6284b9844319abf74ae604deec10458b7c",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "604d250e5f7ab23925b0e5091be967b1837687f53c88597dc193c2dff21442cf",
+   "sha256": "2cedec61283c5ff436b47147e1b4442e4269dd88e1d04dcfb5bcac1951275494",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "77d4d06d074de2c5e99c1eeeabfbf685f2e67695b195dd41e18deee6fd7c8287",
+   "sha256": "51e732d8284b58ab94641dfc54e40a5ef8eeb800b26cbd72d98856edf4909f20",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "d38b253a78edf4eafc7a8697ec523a83494a4bbaa13977cb4029a1833b9c39ee",
+   "sha256": "29426b0c76d6d5f5ab84d68ae2d07b15d58689f318f3246a09eefb0940fb61da",
    "title": "NET-20 alert on the egress firewall",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "9c15a9b73870cb7ff8bc2f9b2e49940ffae36113f3aee8073eb7135c8c7e69b7",
+   "sha256": "07cab0cc66b73bcf8a34d4ace0d1f62f5ad80ba74d2f5a8953dbe93d3131c79a",
    "title": "NET-20 alert on the egress firewall",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "e1ec252cccbde51ef33a5a4e26c68a059bcb0549f3e014072cb026a5cf8ece54",
+   "sha256": "39f72530c24f0de1f72b9a553fa052692b9c3e049094a7130759bb6e4245b0ca",
    "title": "NET-20 alert on the egress firewall",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "557e1c67904782e0c3d52238c18dbe6cddb1438683c10be004595e768f5808b5",
+   "sha256": "560f3eb0fa7456cc9dd7884748b9dd184cc795b4f67926f6854fc9ccfe985279",
    "title": "Egress alert: steady small sessions",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "b1984684e1e4f0b50894ae4c0aa87a7e4dd8901b91b38d256fbbaf53758b692d",
+   "sha256": "c7683ed4edcf2a43b011eb2925578bda85358be4ebed928e25e41ee69f6a4373",
    "title": "Egress alert: steady small sessions",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "627e71d53f7451ade5d1f24e93b40dfaa9ef9df62f8a58f2d01db908eba8031c",
+   "sha256": "6fd961c5c9d09832d8230260e1f7ccf56852ae278f1f1b6ed40ccba4a3735c20",
    "title": "Egress alert: steady small sessions",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "3eae785630a2f1e6affaa33be613848d53aab9e0b3b476cb7621d4ed548558c0",
+   "sha256": "041be13d19066d3ff319b71564b593789dbc1198a09c15c7a85efe846ff75c10",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "6fb45d3b8144b2c08e55c18b586529912495efa97c1be96e641a663eda494e72",
+   "sha256": "3d0d6f54e534ebdd573d23b305112b408a37d8217c702c77043b1e54fcb264c0",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "d6afcb5518193a885efadb58fd6f0fc697d0b192d817d7b8c03288ba525f9dbe",
+   "sha256": "68f73976b10e0821cc1cfc76c17d900fef7dfa645ab5d2013f5802a74aadd901",
    "title": "Beaconing alert: regular check-ins",
    "tasks": [
     "verdict:single",

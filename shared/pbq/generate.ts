@@ -87,6 +87,9 @@ function candidatePicks(tasks: readonly Task[], n: number, seed: number, label: 
   return out;
 }
 
+/** The most exhibits a mixed PBQ may show (validate.ts checks the same limit; LETTERS runs A to H). */
+export const MAX_MIXED_ARTIFACTS = 8;
+
 /**
  * Mixed chains share one story (the same hosts, accounts and addresses), so a task in one segment can name the answer
  * to a task in another. Picks the first combination of candidate task sets, in a fixed order, whose shown tasks leak
@@ -109,9 +112,11 @@ export function leakFreePicks(built: readonly BuiltSegment[], budget: readonly n
   };
   walk(0, []);
   combos.sort((a, b) => a.reduce((x, y) => x + y, 0) - b.reduce((x, y) => x + y, 0));
+  // A segment shows only the exhibits its picked tasks use (see remap); a mixed PBQ holds at most MAX_MIXED_ARTIFACTS.
+  const shown = (picks: readonly Task[][]) => picks.reduce((sum, ts) => sum + new Set(ts.flatMap((t) => [...t.exhibitRefs, ...t.evidenceRefs.map((e) => e.artifactId)])).size, 0);
   for (const c of combos.slice(0, 400)) {
     const picks = c.map((k, i) => cands[i][k]);
-    if (!crossTaskLeakProblems(picks.flat(), artifacts).length) return picks;
+    if (shown(picks) <= MAX_MIXED_ARTIFACTS && !crossTaskLeakProblems(picks.flat(), artifacts).length) return picks;
   }
   return cands.map((c) => c[0]);
 }

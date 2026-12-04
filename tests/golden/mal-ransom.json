@@ -1,216 +1,216 @@
 {
  "id": "mal-ransom",
- "version": 7,
+ "version": 8,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "25fc6ce9fdba859c9f966edf7937a3160fe6c7a8857572aa1480b7fe23e8af41",
+   "sha256": "c3a5138870b7f9889a27630fa9d785962ef62bd013ead33d5c2d5acd6bb39933",
    "title": "Ransomware on the file server",
    "tasks": [
+    "verdict:single",
     "source:single",
     "account:single",
-    "first:single",
-    "vss:single"
+    "first:single"
    ],
-   "firstLine": "2025-09-01T09:59:49Z  172.20.4.178  viktor.castillo  WRITE   \\\\FS01\\Projects\\plan_b.docx"
+   "firstLine": "2025-08-18T07:37:14Z  172.20.4.171  amara.nguyen   WRITE   \\\\FS01\\HR\\payroll_q3.xlsx"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "eda03e49fece0f74e124160b1901daec6ce2be0e7e1910e34cdd57e54aab662c",
+   "sha256": "5782521dae81b6d28d8b36fb19a4f6736888edc0abce4d8c73804c5578f338d0",
    "title": "Ransomware on the file server",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "source:single",
     "account:single",
-    "first:single",
-    "benign:multi",
-    "vss:single"
+    "order:order"
    ],
-   "firstLine": "2025-09-01T09:59:49Z  172.20.4.178  viktor.castillo  WRITE   \\\\FS01\\Projects\\plan_b.docx"
+   "firstLine": "2025-12-19T07:31:44Z  172.18.22.196  jonas.tanaka   READ    \\\\FS01\\Finance\\forecast.xlsx"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "4813924be28f445a9ebe2074c3dd063fbec9226234723a37fb62fc5c3ce535ce",
+   "sha256": "991e27fb4453a00b28f6eb2dd0391b762c8a2be3627cb7f411d7ad384ab335ab",
    "title": "Ransomware on the file server",
    "tasks": [
-    "source:single",
+    "verdict:single",
+    "benign:multi",
     "account:single",
     "first:single",
-    "benign:multi",
-    "vss:single",
-    "order:order"
+    "order:order",
+    "source:single"
    ],
-   "firstLine": "2025-09-01T09:44:12Z  172.20.4.178  elif.petrov   READ    \\\\FS01\\Finance\\tender.pdf"
+   "firstLine": "2025-05-23T10:30:36Z  172.18.22.97   it.helpdesk    WRITE   \\\\FS01\\Projects\\handbook.docx"
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "d0a92f0f1c204dee643c99992ee5792e2ce8eec82a82d4868e763e7c3b92f2e4",
+   "sha256": "72e03c6403322c8f7bc3f88a38b48117c640c9a948d0ea0aa2b3a1d5e43907f6",
    "title": "Mass encryption alert",
    "tasks": [
+    "verdict:single",
     "source:single",
     "account:single",
-    "first:single",
     "benign:multi"
    ],
-   "firstLine": "2025-08-05T12:32:35Z  172.20.4.212  it.helpdesk   WRITE   \\\\FS01\\Sales\\plan_b.docx"
+   "firstLine": "2025-10-15T13:54:08Z  172.20.4.143  nadia.novak   WRITE   \\\\FS01\\Finance\\pricing.xlsx"
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "5a95f87f718779d6762589b8cdacc78bfcbb3ff41e767454023601a8912804da",
+   "sha256": "3ae67edd6e6c76c02ca651318a42035ed942027ca660d3af4fc6d82e41befc60",
    "title": "Mass encryption alert",
    "tasks": [
+    "verdict:single",
+    "benign:multi",
     "source:single",
     "account:single",
+    "first:single"
+   ],
+   "firstLine": "2025-11-21T12:04:34Z  10.40.12.185  viktor.kowalski  WRITE   \\\\FS01\\Projects\\board_minutes.docx"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "ba5249c4152a41fe7248a3f4937a3d3fac0abfcd4bde873802fd62003260d70a",
+   "title": "Mass encryption alert",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "account:single",
     "first:single",
+    "order:order",
+    "vss:single"
+   ],
+   "firstLine": "2025-08-11T12:42:49Z  10.40.12.82   it.helpdesk      READ    \\\\FS01\\Sales\\contract_v2.docx"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "2bb6da42913c212050d7b4d398e206ba9211e2b7ed87522ceafafa4bf6cd77b8",
+   "title": "Files renamed across shares",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "first:single",
+    "vss:single"
+   ],
+   "firstLine": "2025-06-12T07:34:55Z  10.10.20.49   it.helpdesk    WRITE   \\\\FS01\\Finance\\handbook.docx"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "dd7db24c998f62353c0ee0afef786c82434e557651b1e7260274939360e49aae",
+   "title": "Files renamed across shares",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "account:single",
+    "order:order",
+    "vss:single"
+   ],
+   "firstLine": "2025-05-26T09:40:59Z  10.20.30.195  it.helpdesk   WRITE   \\\\FS01\\Projects\\vendor_list.csv"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "66d4277002fbaf4385e848311be494d7a8c54834ddb372f5bd1aab0fc586e963",
+   "title": "Files renamed across shares",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "account:single",
+    "first:single",
+    "source:single",
+    "vss:single"
+   ],
+   "firstLine": "2025-05-09T11:42:57Z  10.20.30.195  it.helpdesk    READ    \\\\FS01\\Finance\\board_minutes.docx"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "8ba2ed14da271b47846e422b579782c1b4630ffbe840ec3a8e81c3efecee8fbd",
+   "title": "Ransom notes on FS01",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "account:single",
+    "benign:multi"
+   ],
+   "firstLine": "2025-07-21T10:37:28Z  10.40.12.61   it.helpdesk      WRITE   \\\\FS01\\Projects\\payroll_q3.xlsx"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "6c7bf65e65c94617288733aab4a7eab763fad454bf71d17c6ab93955fa039a81",
+   "title": "Ransom notes on FS01",
+   "tasks": [
+    "verdict:single",
+    "benign:multi",
+    "source:single",
+    "account:single",
+    "first:single"
+   ],
+   "firstLine": "2025-12-15T07:09:56Z  172.18.22.230  wen.brennan    WRITE   \\\\FS01\\Projects\\payroll_q3.xlsx"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "985a749703a4106a4af9124aaa6f124bbb1c3b7a0c9fc6c9fef1bce96ddc283a",
+   "title": "Ransom notes on FS01",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "benign:multi",
+    "account:single",
+    "first:single",
+    "order:order"
+   ],
+   "firstLine": "2025-05-14T12:43:04Z  172.18.22.188  lena.novak     WRITE   \\\\FS01\\Projects\\payroll_q3.xlsx"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "b82b0a68bab7b25c3fbfa15551fe9b0a6f180dfcc5d1c7a0e534d9cbb792334f",
+   "title": "Mass encryption alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
     "benign:multi",
     "vss:single"
    ],
-   "firstLine": "2025-08-05T12:23:48Z  172.20.4.99   amara.tanaka  READ    \\\\FS01\\Sales\\vendor_list.csv"
+   "firstLine": "2025-07-07T12:02:09Z  192.168.50.205  it.helpdesk   WRITE   \\\\FS01\\HR\\budget_2025.xlsx"
   },
   {
-   "seed": 2,
-   "level": 3,
-   "sha256": "ce2f88da2ec17293b152684e4e3b2fe187cf38543962a9008b46ed64826cca5e",
+   "seed": 424242,
+   "level": 2,
+   "sha256": "0636e7c7ae9c270c5d1334cf4aef2ee6d24fb6d50b7b0d4889d5c740b6a66fa0",
    "title": "Mass encryption alert",
    "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
+    "verdict:single",
     "benign:multi",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-08-05T12:17:59Z  172.20.4.99   amara.tanaka   READ    \\\\FS01\\Projects\\budget_2025.xlsx"
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "ff4b9c47c1f8ce7c35bbe1b4f5b9e298bd2a6392e0145266502c0a047ccee8d9",
-   "title": "Files renamed across shares",
-   "tasks": [
     "source:single",
-    "account:single",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-02-12T14:38:51Z  10.10.20.5    svc_archive  RENAME  \\\\FS01\\Projects\\old\\contract_v2.docx -> \\Archive\\2023\\contract_v2.docx.bak"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "6b2a4a7b4e8d40994baf90963adc547bcf5d0b53a043b7b1e808f14a4c99d096",
-   "title": "Files renamed across shares",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-02-12T14:38:51Z  10.10.20.5    svc_archive  RENAME  \\\\FS01\\Projects\\old\\contract_v2.docx -> \\Archive\\2023\\contract_v2.docx.bak"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "f48e98413a46c9cc493b63479649a98b3719b088b3b1be629777445c1390a4a7",
-   "title": "Files renamed across shares",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
-    "benign:multi",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-02-12T14:01:43Z  10.10.20.195  farid.tanaka  WRITE   \\\\FS01\\Projects\\audit_notes.docx"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "4123bfa2b4e1ce80104c42e706e936d29d71b4295894f6ce6b9fb0a99bf3248b",
-   "title": "Ransom notes on FS01",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
-    "benign:multi"
-   ],
-   "firstLine": "2025-06-16T11:39:50Z  10.40.12.88   it.helpdesk  WRITE   \\\\FS01\\Finance\\roadmap.pptx"
-  },
-  {
-   "seed": 1000,
-   "level": 2,
-   "sha256": "069667af523895f663552856f1bf883c2ad57193812093c09dd0bd2b212a8fec",
-   "title": "Ransom notes on FS01",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
-    "benign:multi",
+    "order:order",
     "vss:single"
    ],
-   "firstLine": "2025-06-16T11:29:10Z  10.40.12.239  ines.keller     WRITE   \\\\FS01\\Sales\\vendor_list.csv"
-  },
-  {
-   "seed": 1000,
-   "level": 3,
-   "sha256": "ebe4bd71bb1d316748430fbd40f13a1de478a42c0edd0f9dc9f3e0f3494b5bb9",
-   "title": "Ransom notes on FS01",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
-    "benign:multi",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-06-16T11:31:48Z  10.40.12.239  ines.keller   WRITE   \\\\FS01\\Legal\\forecast.xlsx"
-  },
-  {
-   "seed": 424242,
-   "level": 1,
-   "sha256": "3dfac64cdba5923f947a015f794921eceaeab9c704836b4813f587fc8eb3be92",
-   "title": "Mass encryption alert",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "benign:multi",
-    "order:order"
-   ],
-   "firstLine": "2025-05-05T13:45:08Z  192.168.50.117  it.helpdesk    WRITE   \\\\FS01\\Projects\\plan_b.docx"
-  },
-  {
-   "seed": 424242,
-   "level": 2,
-   "sha256": "9c0abdedfb7c64ddc254473e48a222af91a784cbd702b49235c77fc5f319bd96",
-   "title": "Mass encryption alert",
-   "tasks": [
-    "source:single",
-    "account:single",
-    "benign:multi",
-    "vss:single",
-    "order:order"
-   ],
-   "firstLine": "2025-05-05T13:13:24Z  192.168.50.231  quinn.ibrahim   WRITE   \\\\FS01\\Legal\\handbook.docx"
+   "firstLine": "2025-04-11T09:16:38Z  172.18.22.60   it.helpdesk     WRITE   \\\\FS01\\HR\\budget_2025.xlsx"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "55ebe96f70429ab542fc02e8df32dbb4e6e7c885d661b5cba2eea5e53c45ed8b",
+   "sha256": "2e1b45ca4edb9ab8995f9fc5ab2c31d89dc86d169531e8549d9ec98030e475b8",
    "title": "Mass encryption alert",
    "tasks": [
-    "source:single",
-    "account:single",
-    "first:single",
+    "verdict:single",
     "benign:multi",
-    "vss:single",
-    "order:order"
+    "account:single",
+    "order:order",
+    "source:single",
+    "vss:single"
    ],
-   "firstLine": "2025-05-05T13:14:58Z  192.168.50.6    svc_av         READ    \\\\FS01\\Projects\\plan_b.docx"
+   "firstLine": "2025-12-02T09:36:50Z  172.18.22.60   it.helpdesk     WRITE   \\\\FS01\\Projects\\audit_notes.docx"
   }
  ]
 }

@@ -1163,3 +1163,61 @@ all three; every valid chain containing fw-rules checked over seeds 1-25, clean;
 2063/2074 (99.5%); `npm run audit:pbq` 4650 PBQs, 0 findings. Miss: fw-rules `culprit` evidence can still be moved to
 another log line undetected (5 cases). The cause is port tokens (443, 1433, 3389) in the rule labels and explanations,
 which match most log lines; this miss was there before v6.
+
+## Review 3, Step B: malware
+
+- **malware-sandbox** (v5): the DNS resolver log is exam-sized and records each answer, and the resolver sinkholed the
+  C2 domain partway through the window. New reference (C, SOC register): the analysis VM, the threat-intel platform
+  that resolves every new IOC, the two connectivity-check services, the DNS sinkhole (when it started answering, and
+  with what), EDR and the resolver log. Anchor `verdict`: DNS monitoring flagged a host for lookups of the C2 domain.
+  Plain (a workstation that got the live C2 address several times: escalate, IR-4); benign (the threat-intel platform,
+  BN-1/BN-3); L3 gap (one lookup after the sinkhole, answered by it: unknown, AN-1; sweep the host with EDR for the
+  sandbox's host IOCs, AN-2). The hunt excludes the flagged host and includes the analysis VM and a look-alike mirror
+  domain as near misses. Type, persistence, key connection and response have 4-6 options (worm and rootkit added to
+  the types; the connectivity-check lookup replaces the old DNS-only persistence distractor); the IOC task now needs
+  the register (the sinkhole and the analysis VM are our own addresses, the connectivity checks are never blocked).
+- **mal-ransom** (v8): the SMB audit log is exam-sized, with two busy clients whose ordinary reads and writes keep
+  mention counts from pointing at the encrypting client; the archive job, the approved migration and (L3) the
+  antivirus scan run earlier than the encryption, so the earliest rename is a near miss. New exhibit C (the
+  mass-file-change alert queue, alerts MFC-x) and new reference D (FS01 operations register: the archive and antivirus
+  service accounts, the migration change, the Legal share's audit gap, the offline backups and the EDR clock). Anchor
+  `verdict`: how to handle one MFC alert. Plain (the encrypting client); benign (the approved migration, BN-1/BN-3);
+  L3 gap (the Legal share, counted from volume statistics because it is not audited: unknown, AN-1; list the share and
+  check its file extensions, AN-2). Decoys are fixed by level (L1 migration, L2 + archive, L3 + antivirus). Source,
+  account, first, VSS and benign have 4-6 options.
+- **mal-static** (v6): Exhibit A is now an exam-sized mail-gateway attachment log (time, gateway, sender, recipient,
+  file, SHA-256 prefix, first 8 bytes) instead of a four-row header table. It holds one multi-attachment message with
+  the disguised executable, renamed copies of the sample to other mailboxes (from two senders at L2+), approved
+  installers from the software-distribution sender, a supplier file with the same name as a copy (L2+), an ordinary
+  image from the campaign sender (L3) and supplier mail. At L3 the branch gateway logs first bytes base64-encoded.
+  New reference (C, SOC register): both gateways, the distribution sender with its approved hash prefixes, a supplier,
+  the analysis VM, quarantine, EDR file search, the connectivity check and the public-scanner policy. Anchor `verdict`:
+  the gateway held an attachment for one mailbox. Plain (the sample's hash under another name: escalate, IR-4); benign
+  (an approved installer from the registered sender, BN-1/BN-3); L3 gap (the scan timed out, so no hash or bytes:
+  unknown, AN-1; hash the quarantined copy, AN-2). New `hunt` (which mailboxes received the sample, by hash; the
+  flagged mailbox is excluded), the old identifier question is now `ident` (needs the register's EDR entry), and
+  `dynamic` needs the register's analysis VM and scanner policy. The IOC task needs the register for the connectivity
+  check. Packed, ident and dynamic have 4-6 options. At L3 the capability task is not offered, so every sample of
+  tasks keeps two register citations. The disguised-file prompt names the message by its attachment count, and the
+  explanations write magic numbers as 0x4D5A, so the cited row is the only one that matches the task.
+
+Other changes in this step:
+
+- `shared/pbq/generate.ts`: mixed chains pick tasks so that at most `MAX_MIXED_ARTIFACTS` (8, letters A-H) exhibits
+  are shown. The chain malware-sandbox + fw-rules + siem-beacon needed nine before.
+- **siem-beacon** (v9): both process tasks list the register in `exhibitRefs`, because their options can quote it; in
+  a chain that left the register out, an option named an exhibit that was not shown.
+- mal-ransom's gap explanations say "FS01's log" instead of "the audit log": "audit" also appears on the alert rows
+  counted from the SMB audit, so a moved evidence reference went unnoticed.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| malware-sandbox | 34% | 24% | 20% | 43.4 | 68.0 | 6% | 20/150 |
+| mal-ransom | 53% | 26% | 24% | 45.0 | 67.9 | 10% | 20/150 |
+| mal-static | 34% | 28% | 25% | 44.5 | 67.7 | 6% | 20/150 |
+
+Checks after malware: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500 clean for
+all three; every valid chain containing malware-sandbox or siem-beacon checked over seeds 1-15, clean; mutation
+(`--seeds 10`) load-bearing 2102/2113 (99.5%), no malware misses; `npm run audit:pbq` 4650 PBQs, 0 findings. L1
+mal-ransom blind is 53%: the source and account tasks are answered by mention frequency at L1, which has no blind
+limit (L2 and L3 are within it).

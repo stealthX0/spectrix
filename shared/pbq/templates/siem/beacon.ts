@@ -448,6 +448,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   // 6. the process (EDR) or the name (DNS) behind the flagged sessions
   if (fam === 'edr') {
     const flagProc = benign || kind === 'twoexp' ? agentPath(fa) : fa.beaconPath;
+    // Options may quote the register as well as the log, so the task lists both (exhibitRefs) and a chain keeps both.
     const shownText = [L.lines.join('\n'), R.lines.join('\n')].join('\n');
     const pool = [flagProc, agentPath(fa), ...o.shuffle([fa.beaconPath, BKPAGENT, MONAGENT, BROWSER, SVCHOST, UPDATER])].filter((x, i, a) => a.indexOf(x) === i && shownText.includes(x));
     const why = (p: string) => p === flagProc ? `Correct: every ${LI} row for ${h0.ip} to ${fa.flag.ip}:443 names this process.`
@@ -460,7 +461,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
               : p === fa.beaconPath ? `${NAME_OF_PROC(p)} at this path ${bRows.some((x) => x.a === p) ? 'made the large upload, not the periodic sessions' : 'does not appear in Exhibit ' + LI}.`
                 : `No row in Exhibit ${LI} shows this path; it only resembles the agent's install folder.`;
     const opts = cap(flagProc, pool.filter((x) => x !== flagProc), 4);
-    tasks.push(single({ ...tag, id: 'proc', exhibitRefs: ['A', LI], concept: 'log-correlation',
+    tasks.push(single({ ...tag, id: 'proc', exhibitRefs: ['A', LI, RI], concept: 'log-correlation',
       prompt: `Which process on the flagged source opened the sessions that fired the rule (Exhibit ${LI})?`, options: opts.map((p, i) => ({ id: i === 0 ? 'p-key' : `p-${i}`, text: p, why: why(p) })), correct: 'p-key',
       reason: `Exhibit ${LI} records the process behind each connection: the rows for ${h0.ip} to ${fa.flag.ip}:443 name ${flagProc}.`,
       takeaway: 'Join the flow to the endpoint record by host address, destination and port, not by time alone.',
@@ -472,7 +473,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
     const why = (d: string) => d === fa.flag.name ? `Correct: Exhibit ${LI} shows ${h0.ip} resolving ${d} to ${fa.flag.ip}, the flagged destination.`
       : bRows.some((x) => x.a === d) ? `${d} resolves to ${bRows.find((x) => x.a === d)!.b}, not to the flagged destination.` : `No query for ${d} appears in Exhibit ${LI}.`;
     const opts = cap(fa.flag.name, pool.filter((x) => x !== fa.flag.name), 4);
-    tasks.push(single({ ...tag, id: 'proc', exhibitRefs: ['A', LI], concept: 'log-correlation',
+    tasks.push(single({ ...tag, id: 'proc', exhibitRefs: ['A', LI, RI], concept: 'log-correlation',
       prompt: `Which name did the flagged source resolve to the destination of the sessions that fired the rule (Exhibit ${LI})?`, options: opts.map((d, i) => ({ id: i === 0 ? 'p-key' : `p-${i}`, text: d, why: why(d) })), correct: 'p-key',
       reason: `The resolver log maps names to addresses: ${h0.ip} resolved ${fa.flag.name} to ${fa.flag.ip} just before its sessions to that address.`,
       takeaway: 'Name the destination from the resolver log before you check it against an allow-list kept by name.',
@@ -732,7 +733,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const beacon: PbqTemplate<Facts> = {
-  id: 'siem-beacon', version: 8, topic: 'siem', domain: 'Security Operations', name: 'Beaconing alerts: C2, lookalike or approved telemetry',
+  id: 'siem-beacon', version: 9, topic: 'siem', domain: 'Security Operations', name: 'Beaconing alerts: C2, lookalike or approved telemetry',
   concepts: ['beaconing', 'data-exfiltration', 'log-correlation', 'false-positive-triage', 'alert-tuning', 'collection-gap', 'containment-vs-eradication'],
   variants: ['edr-beacon', 'edr-benign', 'edr-gap', 'edr-twoexp', 'dns-beacon', 'dns-lookalike', 'dns-benign'],
   provides: ['compromised-host', 'attacker-ip'], accepts: ['compromised-host'],

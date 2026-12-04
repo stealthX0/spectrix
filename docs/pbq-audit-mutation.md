@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 2063/2074 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (51/51); timestamp 100.0% (29/29); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (131/131); evidence 96.4% (294/305); fact 100.0% (603/603).
+**Load-bearing: 2102/2113 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (51/51); timestamp 100.0% (28/28); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (136/136); evidence 96.5% (300/311); fact 100.0% (632/632).
 
-**Raw (all mutants): 4198/5402 caught (77.7%).** By kind: key 100.0% (930/930); ip 57.4% (326/568); timestamp 82.4% (506/614); status 26.7% (24/90); rule 87.2% (75/86); name 57.5% (389/676); line 89.4% (794/888); evidence 59.0% (549/930); fact 97.6% (605/620).
+**Raw (all mutants): 4208/5465 caught (77.0%).** By kind: key 100.0% (930/930); ip 56.0% (318/568); timestamp 81.5% (505/620); status 26.7% (24/90); rule 87.2% (75/86); name 54.8% (385/703); line 89.3% (793/888); evidence 58.4% (543/930); fact 97.7% (635/650).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -49,9 +49,9 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | fw-rules | 30/30 (30/30) | 12/30 (3/3) | 30/30 | – | 30/30 | – | 25/30 (3/3) | 12/30 (10/15) | 29/30 (29/29) |
 | fw-egress | 30/30 (30/30) | 28/30 | 30/30 (3/3) | – | 26/26 | – | 29/30 (3/3) | 16/30 (9/9) | 30/30 (30/30) |
 | fw-segment | 30/30 (30/30) | 22/30 (3/3) | 21/30 (2/2) | – | – | – | 30/30 (7/7) | 17/30 (9/9) | 27/30 (27/27) |
-| malware-sandbox | 30/30 (30/30) | 17/30 | 24/24 | – | – | 11/30 | 24/30 | 17/30 (6/6) | 30/30 (30/30) |
-| mal-ransom | 30/30 (30/30) | 15/30 | 30/30 (3/3) | – | – | 25/30 | 29/30 (2/2) | 16/30 (8/8) | 30/30 (30/30) |
-| mal-static | 30/30 (30/30) | – | – | – | – | 3/3 | 27/30 (4/4) | 17/30 (1/1) | – |
+| malware-sandbox | 30/30 (30/30) | 9/30 | 23/30 | – | – | 11/30 | 22/30 | 11/30 (4/4) | 30/30 (30/30) |
+| mal-ransom | 30/30 (30/30) | 15/30 | 30/30 (2/2) | – | – | 17/30 | 28/30 (6/6) | 10/30 (3/3) | 30/30 (29/29) |
+| mal-static | 30/30 (30/30) | – | – | – | – | 7/30 | 29/30 (5/5) | 23/30 (14/14) | 30/30 (30/30) |
 | phish-headers | 30/30 (30/30) | 8/30 | 29/30 | 0/30 | – | 15/30 | 26/30 | 23/30 (20/20) | 30/30 (30/30) |
 | phish-attach | 30/30 (30/30) | – | 17/20 | – | – | 14/30 | 26/30 | 19/30 | – |
 | phish-url | 30/30 (30/30) | – | – | – | – | 0/11 | – | 30/30 (24/24) | – |
@@ -85,16 +85,16 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | siem-auth | name | `siem-auth@7/1/3` | A:37: 2025-07-07 15:28:18  chen.nguyen     198.51.100.129  FAIL    bad password => 2025-07-07 15:28:18  chen.nguyenx     198.51.100.129  FAIL    bad password |
 | siem-auth | evidence | `siem-auth@7/2/2` | task acct: evidence A:28 moved to A:4 |
 | siem-auth | evidence | `siem-auth@7/3/1` | task scope: evidence A:16 moved to A:24 |
-| siem-beacon | ip | `siem-beacon@8/1/1` | C:5: Software update service                                              secure-verify.invalid  172.18.22.10-172.18.22.250   443/TCP   every 3600 s => Software update service                          |
-| siem-beacon | ip | `siem-beacon@8/1/2` | A:39: 2025-11-12 15:32:47  192.168.50.97   198.51.100.45  443    TCP    1363       473 => 2025-11-12 15:32:47  192.168.50.136   198.51.100.45  443    TCP    1363       473 |
-| siem-beacon | timestamp | `siem-beacon@8/2/1` | B:10: 2025-03-14 16:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 => 2025-03-14 21:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 |
-| siem-beacon | timestamp | `siem-beacon@8/6/3` | B:17: 2025-02-21T14:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 => 2025-02-21T17:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 |
-| siem-beacon | name | `siem-beacon@8/1/2` | C:7: Orbisoft telemetry agent (C:\Program Files\Orbisoft\HealthSvc.exe)  acct-relay.test           192.168.50.100-192.168.50.140  443/TCP   every 900 s => Orbisoft telemetry agent (C:\Program Files\Or |
-| siem-beacon | name | `siem-beacon@8/3/3` | B:17: 2025-03-24T14:25:37+02:00  WS-MKT-195  172.18.22.195  [sensor] agent reconnected; backlog not recovered       - => 2025-03-24T14:25:37+02:00  WS-MKT-202  172.18.22.195  [sensor] agent reconnecte |
-| siem-beacon | line | `siem-beacon@8/9/2` | B:10 replaced by a copy of B:11 |
-| siem-beacon | evidence | `siem-beacon@8/1/2` | task verdict: evidence A:39 moved to A:37 |
-| siem-beacon | evidence | `siem-beacon@8/4/3` | task src: evidence A:37 moved to A:16 |
-| siem-beacon | fact | `siem-beacon@8/1/3` | walkthrough 1: Apply the rule to Exhibit A: only 192.168.50.97 to 198.51.100.45:443 has 6 or mo => Apply the rule to Exhibit A: only 192.168.50.250 to 198.51.100.45:443 has 6 or m |
+| siem-beacon | ip | `siem-beacon@9/1/1` | C:5: Software update service                                              secure-verify.invalid  172.18.22.10-172.18.22.250   443/TCP   every 3600 s => Software update service                          |
+| siem-beacon | ip | `siem-beacon@9/1/2` | A:39: 2025-11-12 15:32:47  192.168.50.97   198.51.100.45  443    TCP    1363       473 => 2025-11-12 15:32:47  192.168.50.136   198.51.100.45  443    TCP    1363       473 |
+| siem-beacon | timestamp | `siem-beacon@9/2/1` | B:10: 2025-03-14 16:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 => 2025-03-14 21:25:43  10.40.12.228  docs-review.invalid  A     192.0.2.177 |
+| siem-beacon | timestamp | `siem-beacon@9/6/3` | B:17: 2025-02-21T14:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 => 2025-02-21T17:58:03+02:00  10.20.30.59   login-relay.invalid   A     203.0.113.62 |
+| siem-beacon | name | `siem-beacon@9/1/2` | C:7: Orbisoft telemetry agent (C:\Program Files\Orbisoft\HealthSvc.exe)  acct-relay.test           192.168.50.100-192.168.50.140  443/TCP   every 900 s => Orbisoft telemetry agent (C:\Program Files\Or |
+| siem-beacon | name | `siem-beacon@9/3/3` | B:17: 2025-03-24T14:25:37+02:00  WS-MKT-195  172.18.22.195  [sensor] agent reconnected; backlog not recovered       - => 2025-03-24T14:25:37+02:00  WS-MKT-202  172.18.22.195  [sensor] agent reconnecte |
+| siem-beacon | line | `siem-beacon@9/9/2` | B:10 replaced by a copy of B:11 |
+| siem-beacon | evidence | `siem-beacon@9/1/2` | task verdict: evidence A:39 moved to A:37 |
+| siem-beacon | evidence | `siem-beacon@9/4/3` | task src: evidence A:37 moved to A:16 |
+| siem-beacon | fact | `siem-beacon@9/1/3` | walkthrough 1: Apply the rule to Exhibit A: only 192.168.50.97 to 198.51.100.45:443 has 6 or mo => Apply the rule to Exhibit A: only 192.168.50.250 to 198.51.100.45:443 has 6 or m |
 | siem-dns | ip | `siem-dns@9/1/3` | B:4: 2025-09-22T11:43:41+01:00  192.168.50.97   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h => 2025-09-22T11:43:41+01:00  192.168.50.136   00-1a-2b-cf-75-29  WS-ENG-142  ASSIGN   lease 2h |
 | siem-dns | ip | `siem-dns@9/2/1` | C:4: hashcheck.av-intel.invalid       Endpoint protection file reputation: file hashes as labels              10.40.12.76-10.40.12.180  A => hashcheck.av-intel.invalid       Endpoint protection file r |
 | siem-dns | timestamp | `siem-dns@9/5/1` | A:20: 2025-04-17 12:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvvbfv5kr.acct-box.invalid          TXT   NOERROR => 2025-04-17 18:22:34  10.10.20.60   qz43ssp5opw2i3pm4pisqcxxw5rtqpxlwchvv |
@@ -234,25 +234,29 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | fw-segment | evidence | `fw-segment@7/3/2` | task admin: evidence B:9 moved to B:8 |
 | fw-segment | fact | `fw-segment@7/2/1` | walkthrough 1: Look up 10.41.94.159 in Exhibit D: no exception, so escalate the breach. => Look up 10.41.94.39 in Exhibit D: no exception, so escalate the breach. |
 | fw-segment | fact | `fw-segment@7/6/3` | task first reason: Exhibit D says core-fw records UTC and wlc-hq office local time (UTC+01:00). Sub => Exhibit D says core-fw records UTC and wlc-hq office local time (UTC+06:00). Sub |
-| malware-sandbox | ip | `malware-sandbox@4/1/3` | B:8: 2025-12-22 11:10:04 client 172.20.4.171 (WS-HR-171) query A pay-share.invalid => 2025-12-22 11:10:04 client 172.20.4.210 (WS-HR-171) query A pay-share.invalid |
-| malware-sandbox | ip | `malware-sandbox@4/2/2` | B:3: 2025-11-26 11:29:03 client 172.20.4.99 (WS-FIN-099) query A share-check.test => 2025-11-26 11:29:03 client 172.20.4.138 (WS-FIN-099) query A share-check.test |
-| malware-sandbox | name | `malware-sandbox@4/1/2` | A:8: Created C:\Users\Public\syncagent.exe (SHA256 6c031b7c68ca9049a7889fdf326a15c9ed4894d1017c9937736719eeadcdfe25) => Created C:\Users\Public\syncagent.exex (SHA256 6c031b7c68ca9049a7889fdf326a15c9e |
-| malware-sandbox | name | `malware-sandbox@4/1/3` | A:17: TCP 198.51.100.217:443 GET /static/p.bin  sent 1 KB, received 277 KB => TCP 198.51.100.217:443 GET /static/p.binx  sent 1 KB, received 277 KB |
-| malware-sandbox | line | `malware-sandbox@4/2/1` | A:8 replaced by a copy of A:19 |
-| malware-sandbox | line | `malware-sandbox@4/5/3` | A:8 replaced by a copy of A:19 |
-| malware-sandbox | evidence | `malware-sandbox@4/1/1` | task ioc: evidence A:12 moved to A:1 |
-| malware-sandbox | evidence | `malware-sandbox@4/1/2` | task type: evidence A:17 moved to A:18 |
-| mal-ransom | ip | `mal-ransom@7/1/1` | A:11: 2025-09-01T11:07:50Z  172.20.4.139  tariq.nguyen     CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt => 2025-09-01T11:07:50Z  172.20.4.217  tariq.nguyen     CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt |
-| mal-ransom | ip | `mal-ransom@7/1/3` | A:5: 2025-09-01T09:51:31Z  172.20.4.228  zoe.kowalski  RENAME  \\FS01\Projects\Alpha\plan_b.docx -> \Projects\Archive-Alpha\plan_b.docx => 2025-09-01T09:51:31Z  172.20.4.17  zoe.kowalski  RENAME  \\FS |
-| mal-ransom | name | `mal-ransom@7/2/1` | A:5: 2025-08-05T12:47:32Z  172.20.4.99   amara.tanaka  RENAME  \\FS01\Projects\Alpha\tender.pdf -> \Projects\Archive-Alpha\tender.pdf => 2025-08-05T12:47:32Z  172.20.4.99   amara.tanakax  RENAME  \\FS |
-| mal-ransom | name | `mal-ransom@7/6/3` | A:6: 2025-02-11T13:00:13Z  172.20.4.5    svc_archive     RENAME  \\FS01\Sales\old\roadmap.pptx -> \Archive\2023\roadmap.pptx.bak => 2025-02-11T13:00:13Z  172.20.4.5    svc_archive     RENAME  \\FS01\S |
-| mal-ransom | line | `mal-ransom@7/2/1` | B:3 replaced by a copy of B:4 |
-| mal-ransom | evidence | `mal-ransom@7/1/2` | task source: evidence A:18 moved to A:20 |
-| mal-ransom | evidence | `mal-ransom@7/2/1` | task account: evidence B:3 moved to B:5 |
-| mal-static | line | `mal-static@5/2/3` | B:5 replaced by a copy of B:15 |
-| mal-static | line | `mal-static@5/8/1` | B:1 replaced by a copy of B:9 |
-| mal-static | evidence | `mal-static@5/1/2` | task disguised: evidence A:4 moved to A:6 |
-| mal-static | evidence | `mal-static@5/2/2` | task iocs: evidence B:13 moved to B:9 |
+| malware-sandbox | ip | `malware-sandbox@5/1/1` | C:7: DNS sinkhole      Control                api-docs.test answered with 172.20.4.44 from 2025-10-08 10:30:44 UTC; nothing reaches the C2 after that => DNS sinkhole      Control                api-do |
+| malware-sandbox | ip | `malware-sandbox@5/1/2` | B:11: 2025-01-13 14:59:03 client 172.18.22.178 (WS-MKT-330) query A api-review.invalid -> 192.0.2.198 => 2025-01-13 14:59:03 client 172.18.22.217 (WS-MKT-330) query A api-review.invalid -> 192.0.2.198 |
+| malware-sandbox | timestamp | `malware-sandbox@5/1/2` | C:7: DNS sinkhole      Control                api-review.invalid answered with 172.18.22.137 from 2025-01-13 16:45:26 UTC; nothing reaches the C2 after that => DNS sinkhole      Control                |
+| malware-sandbox | timestamp | `malware-sandbox@5/4/1` | C:7: DNS sinkhole      Control                files-service.test answered with 192.168.50.20 from 2025-05-26 15:18:01 UTC; nothing reaches the C2 after that => DNS sinkhole      Control                |
+| malware-sandbox | name | `malware-sandbox@5/1/2` | A:11: Set HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SyncAgent = C:\Users\Public\svhelper.exe => Set HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SyncAgent = C:\Users\Public\svhelper.exe |
+| malware-sandbox | name | `malware-sandbox@5/2/2` | C:7: DNS sinkhole      Control                data-service.example answered with 10.40.12.87 from 2025-04-08 11:41:53 UTC; nothing reaches the C2 after that => DNS sinkhole      Control                |
+| malware-sandbox | line | `malware-sandbox@5/2/3` | C:7 replaced by a copy of C:9 |
+| malware-sandbox | line | `malware-sandbox@5/3/1` | C:7 replaced by a copy of C:8 |
+| malware-sandbox | evidence | `malware-sandbox@5/1/1` | task type: evidence A:19 moved to A:1 |
+| malware-sandbox | evidence | `malware-sandbox@5/1/3` | task conn: evidence A:18 moved to A:9 |
+| mal-ransom | ip | `mal-ransom@8/1/1` | A:14: 2025-08-18T09:05:57Z  172.20.4.228  grace.nguyen   CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt => 2025-08-18T09:05:57Z  172.20.4.17  grace.nguyen   CREATE  \\FS01\Projects\HOW_TO_RESTORE.txt |
+| mal-ransom | ip | `mal-ransom@8/1/3` | A:11: 2025-05-23T10:44:36Z  172.18.22.5    svc_archive    RENAME  \\FS01\HR\old\audit_notes.docx -> \Archive\2023\audit_notes.docx.bak => 2025-05-23T10:44:36Z  172.18.22.83    svc_archive    RENAME  \ |
+| mal-ransom | name | `mal-ransom@8/1/1` | B:4: 2025-08-18T09:03:55Z  WS-OPS-980: cmd.exe /c vssadmin delete shadows /all /quiet => 2025-08-18T09:03:55Z  WS-OPS-987: cmd.exe /c vssadmin delete shadows /all /quiet |
+| mal-ransom | name | `mal-ransom@8/1/2` | A:6: 2025-12-19T07:40:50Z  172.18.22.139  rosa.novak     RENAME  \\FS01\Projects\Alpha\forecast.xlsx -> \Projects\Archive-Alpha\forecast.xlsx => 2025-12-19T07:40:50Z  172.18.22.139  rosa.novakx     RE |
+| mal-ransom | line | `mal-ransom@8/4/3` | D:7 replaced by a copy of D:6 |
+| mal-ransom | line | `mal-ransom@8/7/2` | D:7 replaced by a copy of D:8 |
+| mal-ransom | evidence | `mal-ransom@8/1/3` | task order: evidence A:55 moved to A:30 |
+| mal-ransom | evidence | `mal-ransom@8/2/1` | task source: evidence A:15 moved to A:17 |
+| mal-static | name | `mal-static@6/1/2` | A:45: 13:14:10  gw-2     payroll@share-hub.test       chen.olsen     inv_8812.pdf         18e859b20253       4D 5A 90 00 03 00 00 00 => 13:14:10  gw-2     payroll@share-hub.testx       chen.olsen      |
+| mal-static | name | `mal-static@6/1/3` | A:41: 09:58:20  gw-2     billing@share-hub.test       zoe.kowalski    contract_v2.pdf       500b18e859b2       TVqQAAMAAAA= => 09:58:20  gw-2     billing@share-hub.testx       zoe.kowalski    contract |
+| mal-static | line | `mal-static@6/2/3` | B:6 replaced by a copy of B:16 |
+| mal-static | evidence | `mal-static@6/3/1` | task iocs: evidence B:12 moved to B:14 |
+| mal-static | evidence | `mal-static@6/3/2` | task ident: evidence C:9 moved to C:8 |
 | phish-headers | ip | `phish-headers@8/1/1` | C:1: 2025-03-03 14:17:00 172.18.22.212 rosa.ibrahim GET https://share-center.invalid/reset?u=rosa.ibrahim 200 4526 "Mozilla/5.0" => 2025-03-03 14:17:00 172.18.22.251 rosa.ibrahim GET https://share-cen |
 | phish-headers | ip | `phish-headers@8/1/3` | A:6: Authentication-Results: mx03.meridianretail.example; spf=fail (sender IP is 203.0.113.203) smtp.mailfrom=meridianretail.example; dkim=none (message not signed); dmarc=fail (p=quarantine) header.f |
 | phish-headers | timestamp | `phish-headers@8/10/1` | C:9: 2025-01-06 16:37:50 172.20.4.122 quinn.novak POST https://data-update.example/reset/submit 302 570 "Mozilla/5.0" => 2025-01-06 20:37:50 172.20.4.122 quinn.novak POST https://data-update.example/r |

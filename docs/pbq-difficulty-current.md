@@ -24,17 +24,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 23% | 29% | 49% | 3.0 | 6 | 17.0 | 26% | 2.2 | 1.9 | 4.3 | 0% | 0% | 0 | 22 |
-| L2 | 0% | 0% | 20% | 24% | 43% | 3.0 | 6 | 33.2 | 23% | 2.7 | 2.3 | 5.1 | 11% | 11% | 22 | 22 |
-| L3 | 0% | 0% | 19% | 22% | 40% | 3.1 | 6 | 50.7 | 21% | 3.4 | 2.9 | 5.5 | 12% | 29% | 22 | 22 |
+| L1 | 0% | 0% | 23% | 28% | 48% | 3.1 | 4 | 18.0 | 24% | 2.4 | 2.1 | 4.3 | 0% | 0% | 0 | 25 |
+| L2 | 0% | 0% | 20% | 22% | 41% | 3.1 | 4 | 36.3 | 21% | 3.0 | 2.6 | 5.2 | 12% | 12% | 25 | 25 |
+| L3 | 0% | 0% | 18% | 21% | 38% | 3.2 | 4 | 55.6 | 19% | 3.8 | 3.3 | 5.7 | 14% | 33% | 25 | 25 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 23% | 26% | 23% | 15% | 22% | 20% | 23% | 20% | 24% |
-| L2 | 20% | 21% | 20% | 13% | 20% | 18% | 19% | 19% | 21% |
-| L3 | 19% | 19% | 19% | 13% | 19% | 16% | 18% | 17% | 19% |
+| L1 | 23% | 25% | 23% | 15% | 22% | 20% | 22% | 19% | 24% |
+| L2 | 20% | 19% | 19% | 13% | 19% | 17% | 18% | 18% | 20% |
+| L3 | 18% | 18% | 18% | 12% | 18% | 16% | 17% | 16% | 19% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -72,9 +72,9 @@ What each template still misses against the review-3 targets (`structureProblems
 - **fw-rules**: none
 - **fw-egress**: none
 - **fw-segment**: none
-- **malware-sandbox**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **mal-ransom**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **mal-static**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target
+- **malware-sandbox**: none
+- **mal-ransom**: none
+- **mal-static**: none
 - **phish-headers**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **phish-attach**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **phish-url**: fewer exhibits than the target; too few options on a single-answer task; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
@@ -152,15 +152,15 @@ What each template still misses against the review-3 targets (`structureProblems
 | fw-segment | L1 | 0% | 0% | 23% | 23% (label-overlap) | 42% | 4.0 | 100% | 20.8 | 16% | 2.9 | 3.7 | 4.4 | 3 | 1 | 0% | - (0%) | met |
 | fw-segment | L2 | 0% | 0% | 22% | 23% (exhibit-order) | 42% | 4.0 | 100% | 43.8 | 14% | 3.5 | 4.7 | 5.1 | 6 | 1 | 15% | benign (15%) | met |
 | fw-segment | L3 | 0% | 0% | 17% | 18% (label-overlap) | 36% | 4.0 | 100% | 70.7 | 10% | 5.0 | 5.7 | 6.0 | 9 | 2 | 18% | benign, gap (38%) | met |
-| malware-sandbox | L1 | 0% | 0% | 22% | 28% (longest) | 50% | 2.0 | 0% | 9.0 | 13% | 0.0 | 0.0 | 5.0 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| malware-sandbox | L2 | 0% | 0% | 23% | 27% (longest) | 51% | 2.0 | 0% | 11.5 | 23% | 0.0 | 0.0 | 4.9 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| malware-sandbox | L3 | 0% | 0% | 23% | 26% (longest) | 51% | 2.0 | 0% | 16.8 | 18% | 0.0 | 0.0 | 4.8 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-ransom | L1 | 0% | 0% | 25% | 62% (frequency) | 83% | 3.0 | 100% | 15.7 | 55% | 1.0 | 0.0 | 4.1 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-ransom | L2 | 0% | 0% | 24% | 53% (frequency) | 79% | 3.0 | 100% | 21.1 | 55% | 1.0 | 0.0 | 4.1 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-ransom | L3 | 0% | 0% | 26% | 50% (frequency) | 79% | 3.0 | 100% | 31.4 | 60% | 1.0 | 0.0 | 4.2 | 4 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-static | L1 | 0% | 0% | 25% | 33% (exhibit-order) | 55% | 2.0 | 0% | 4.0 | 25% | 0.0 | 0.0 | 4.3 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-static | L2 | 0% | 0% | 24% | 32% (exhibit-order) | 53% | 2.0 | 0% | 4.0 | 25% | 0.0 | 0.0 | 4.5 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
-| mal-static | L3 | 0% | 0% | 24% | 29% (exhibit-order) | 50% | 2.0 | 0% | 4.0 | 25% | 0.0 | 0.0 | 4.7 | 6 | 1 | 0% | - (0%) | 0% of PBQs |
+| malware-sandbox | L1 | 0% | 0% | 20% | 23% (longest) | 51% | 3.0 | 100% | 20.4 | 9% | 2.2 | 2.2 | 5.0 | 4 | 1 | 0% | - (0%) | met |
+| malware-sandbox | L2 | 0% | 0% | 17% | 17% (label-overlap) | 39% | 3.0 | 100% | 43.5 | 9% | 3.6 | 3.6 | 6.3 | 8 | 1 | 15% | benign (15%) | met |
+| malware-sandbox | L3 | 0% | 0% | 14% | 14% (cross-task) | 33% | 3.0 | 100% | 67.6 | 6% | 4.4 | 4.4 | 7.2 | 11 | 2 | 18% | benign, gap (38%) | met |
+| mal-ransom | L1 | 0% | 0% | 25% | 51% (frequency) | 67% | 4.0 | 100% | 20.5 | 18% | 2.4 | 1.5 | 4.1 | 4 | 1 | 0% | - (0%) | met |
+| mal-ransom | L2 | 0% | 0% | 18% | 18% (cross-task) | 38% | 4.0 | 100% | 44.6 | 12% | 3.7 | 2.5 | 5.0 | 8 | 1 | 15% | benign (15%) | met |
+| mal-ransom | L3 | 0% | 0% | 19% | 20% (cross-task) | 32% | 4.0 | 100% | 67.9 | 10% | 4.5 | 3.0 | 5.7 | 10 | 2 | 18% | benign, gap (38%) | met |
+| mal-static | L1 | 0% | 0% | 25% | 25% (cross-task) | 45% | 3.0 | 100% | 20.9 | 9% | 2.6 | 1.6 | 4.5 | 2 | 1 | 0% | - (0%) | met |
+| mal-static | L2 | 0% | 0% | 20% | 21% (odd-format) | 39% | 3.0 | 100% | 44.3 | 6% | 3.0 | 2.1 | 5.4 | 4 | 1 | 15% | benign (15%) | met |
+| mal-static | L3 | 0% | 0% | 17% | 17% (present) | 36% | 3.0 | 100% | 67.2 | 6% | 4.2 | 3.6 | 6.2 | 6 | 2 | 18% | benign, gap (38%) | met |
 | phish-headers | L1 | 0% | 0% | 23% | 50% (frequency) | 58% | 3.0 | 0% | 9.0 | 35% | 0.5 | 0.0 | 4.1 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | phish-headers | L2 | 0% | 0% | 21% | 50% (frequency) | 55% | 3.0 | 0% | 13.4 | 48% | 0.8 | 0.0 | 4.7 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
 | phish-headers | L3 | 0% | 0% | 20% | 47% (frequency) | 54% | 3.0 | 0% | 18.6 | 44% | 0.9 | 0.0 | 5.1 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
