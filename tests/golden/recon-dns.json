@@ -1,0 +1,216 @@
+{
+ "id": "recon-dns",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "92d7b168f7a8a08d20e0c69777a482ec87d8eeabfe2f00b6fdeb51a58e609f03",
+   "title": "Zone transfer alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 10:07:23  172.16.8.13    UDP    www.pinecrest-edu.example           SRV"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "25d4a37b4a8688bb654087cd61ecc4b16c8b65e3ba7296d6313515a6234c5ff5",
+   "title": "Zone transfer alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 10:07:06  172.16.8.206   UDP    vpn.corp.pinecrest-edu.example       AAAA"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "4f65760374e4bb8f1619cdc2a802ab978d6634ea1e7424d5c827f669d57beab2",
+   "title": "Zone transfer alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-26 10:08:05  172.16.8.206   UDP    www.pinecrest-edu.example            SRV"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "0223578ed94be27ae70e204776ef8b615bfb8686af90c87eb5f9b27db7d99b15",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-02-03 09:23:14  192.168.50.199  UDP    portal.corp.brightwater-cu.example   AAAA"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "9221b8ec354942cda9276fa725a6b1fc9f4d1f8d8bf02947f65a65d48bbc1f76",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-02-03 09:19:47  192.168.50.229  UDP    git.lab.brightwater-cu.example       A"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "d70ee1ed6f57035c93e2b15de52b75440f30dfca9f673c71dc781f603a3b4d9c",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-03 09:19:25  192.168.50.229  UDP    www.brightwater-cu.example           A"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "265e7d7de1ec4ab881a0aeff1e7918e92798e414a80a522e82f45576194bf502",
+   "title": "DNS-7 alert: AXFR request",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-10-09 09:48:44  10.60.5.13      UDP    corp.calderfreight.example        SOA"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "f81a0315fe038deebb4aa9a9acc62d23eb91876fb69d07564016de7acd8c138c",
+   "title": "DNS-7 alert: AXFR request",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-07 15:00:19  10.20.30.53    UDP    mail.lab.calderfreight.example   AAAA"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "3950b1731844d074534fc4083379ebf989631b6536bf276cd7bc2bc2e6d139ac",
+   "title": "DNS-7 alert: AXFR request",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-07 15:01:24  192.0.2.8      UDP    calderfreight.example              SOA"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "7f416efe45147479cb1f53008281fb9dbbb3613dff7b1dd8fa1e7a04b93b39e7",
+   "title": "AXFR: approved secondary or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-10-10 15:21:26  192.0.2.137   UDP    mail.pinecrest-edu.example         SRV"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "daadd1e00567808fa26bb1dc36c556e859232355f5d1333f5d829616bb8a381c",
+   "title": "AXFR: approved secondary or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-10-10 15:21:10  10.20.30.19   UDP    wiki.pinecrest-edu.example           MX"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "6ceac9c09021c1846a0469548135bff2f5d7829c15544f4b4ee7bbeadf04faff",
+   "title": "AXFR: approved secondary or not?",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-10 15:23:35  10.20.30.247  UDP    build.corp.pinecrest-edu.example     SRV"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "660825dcc2fa5d2eb229a4c76567b87c47f6fba404b7e4b52d10fd84a4233733",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-11-17 15:07:52  10.40.12.69    UDP    portal.pinecrest-edu.example       SRV"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "1f45534b9b58011ef7229404d5b5a2068dfe11d47fd90b5b8099b985ac51c448",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-11-17 15:07:51  10.40.12.64    UDP    mail.corp.pinecrest-edu.example    AAAA"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "7558786a31c7dae49127e991ae611a28431b5d5f75f234f09dfc2081fb2ea9e3",
+   "title": "Full zone transfer from the DNS server",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-11-17 15:07:35  10.40.12.133   UDP    intranet.pinecrest-edu.example       A"
+  }
+ ]
+}
