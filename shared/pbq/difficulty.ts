@@ -56,13 +56,6 @@ export const DIFFICULTY: Record<Level, DifficultyKnobs> = {
   },
 };
 
-/**
- * Noise cap that templates not yet brought up to review 3 still use to size their logs, so their existing seeds stay
- * unchanged. It is not a validation limit: validation uses `targets.logLines` only (one source of truth). Remove it
- * once every template sets `review3`.
- */
-export const LEGACY_LOG_CAP: Record<Level, number> = { 1: 25, 2: 25, 3: 40 };
-
 export const LEVELS: readonly Level[] = [1, 2, 3];
 export const isLevel = (n: unknown): n is Level => n === 1 || n === 2 || n === 3;
 export const knobs = (l: Level) => DIFFICULTY[l];

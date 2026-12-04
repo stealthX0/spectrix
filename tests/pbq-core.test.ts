@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createRng, splitStreams, isSeed, mulberry32 } from '../shared/pbq/rng';
 import { article, joinList, plural, pluralize, sentence, sentenceCase, table, withArticle } from '../shared/pbq/text';
-import { DIFFICULTY, LEGACY_LOG_CAP, LEVELS } from '../shared/pbq/difficulty';
+import { DIFFICULTY, LEVELS } from '../shared/pbq/difficulty';
 import { parseCode, serialize } from '../shared/pbq/code';
 import { readParams } from '../shared/pbq/params';
 import { HINT_COST, isAnswered, scorePbq, scoreTask, taskFraction } from '../shared/pbq/scoring';
@@ -75,7 +75,9 @@ describe('difficulty knobs', () => {
     assert.deepEqual(DIFFICULTY[2].tasks, [4, 5]); assert.ok(DIFFICULTY[2].falsePositives[0] >= 1); assert.ok(DIFFICULTY[2].plausibleMin >= 1);
     assert.deepEqual(DIFFICULTY[2].targetMinutes, [8, 12]);
     assert.deepEqual(DIFFICULTY[3].tasks, [5, 6]); assert.ok(DIFFICULTY[3].falsePositives[0] >= 2); assert.ok(DIFFICULTY[3].mixedFormat);
-    for (const l of LEVELS) assert.ok(DIFFICULTY[l].targets.logLines[1] <= 75 && LEGACY_LOG_CAP[l] <= DIFFICULTY[l].targets.logLines[1]);
+    // Exam-sized logs: each level's range is well-formed, at most 75 lines, and starts above the level below it.
+    for (const l of LEVELS) { const [lo, hi] = DIFFICULTY[l].targets.logLines; assert.ok(lo <= hi && hi <= 75); }
+    for (const l of [2, 3] as const) assert.ok(DIFFICULTY[l].targets.logLines[0] > DIFFICULTY[(l - 1) as 1 | 2].targets.logLines[0]);
   });
 });
 

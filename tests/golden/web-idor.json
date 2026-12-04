@@ -1,216 +1,216 @@
 {
  "id": "web-idor",
- "version": 5,
+ "version": 6,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "7db18572caee90b876ba9d7e7291502db7bb6ef851d9667d4c131a3a293d434e",
+   "sha256": "4af847302f13ca42815b9ecd6976079a510cfcb90970e953a9d4cf6d816978f4",
    "title": "Invoice API enumeration",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
     "count:terminal",
     "fix:single"
    ],
-   "firstLine": "198.51.100.241 - - [22/Sep/2025:08:24:33 +0000] \"GET /api/invoices/11135 HTTP/1.1\" 200 2738 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "198.51.100.241 - - [25/Mar/2025:09:52:25 +0000] \"POST /login HTTP/1.1\" 302 0 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "6c240117bafb665b99fcf70547afce4f7f756a61d6c54410cb9b967a8a327856",
+   "sha256": "3054be7c5860535dd20b97238305aae5da5939543b0c217c7c723c0e03631efd",
    "title": "Invoice API enumeration",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
+    "count:terminal",
     "fix:single"
    ],
-   "firstLine": "203.0.113.101 - - [13/Jan/2025:08:41:41 +0000] \"GET /api/invoices?page=1 HTTP/1.1\" 200 8600 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "192.0.2.29 - - [08/Dec/2025:14:29:35 +0000] \"GET /api/invoices?page=2 HTTP/1.1\" 200 5990 \"-\" \"BillingApp/4.2 (iOS)\""
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "a646b4e266eea024dbec1a5f6afbe78dfaf2c35e770986a698eec610e01008b3",
+   "sha256": "70b9c921f5550deb6c4a9892c62cf4cb793ea963039f82b42b1c65a9b08a6293",
    "title": "Invoice API enumeration",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
-    "fix:single",
-    "detect:single"
+    "flaw:single",
+    "detect:single",
+    "fix:single"
    ],
-   "firstLine": "203.0.113.90 - - [18/Feb/2025:12:09:30 +0000] \"GET /static/app.css HTTP/1.1\" 200 3054 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.5 - - [08/Dec/2025:14:27:21 +0000] \"GET / HTTP/1.1\" 200 7943 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 2,
    "level": 1,
-   "sha256": "1d18ddd5d5cab665adcece49957b47b6cb41cc1430c0e9d8f9de0e85fc0a0736",
+   "sha256": "6063cfaedad5cdb603d7422a9671996165f2db7662a680386657efcffff42904",
    "title": "Sequential requests to the billing API",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
     "count:terminal",
-    "benign:multi"
+    "flaw:single"
    ],
-   "firstLine": "198.51.100.93 - - [15/Jul/2025:08:37:19 +0000] \"GET /api/invoices/13034 HTTP/1.1\" 200 3012 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "198.51.100.93 - - [17/Jul/2025:12:52:25 +0000] \"GET /api/invoices/15014 HTTP/1.1\" 200 2608 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 2,
    "level": 2,
-   "sha256": "ad8e02dce74bcdb4933dc2b4aa33e762e6957e4c5a740ed7e080c3662f934402",
+   "sha256": "df56eed5ee840e42046d9c9c65e01bf2583d0183232faf272348e81fe7cdb0d6",
    "title": "Sequential requests to the billing API",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
+    "benign:multi",
     "count:terminal",
+    "flaw:single"
+   ],
+   "firstLine": "198.51.100.143 - - [17/Jul/2025:12:52:25 +0000] \"GET /api/invoices/17690 HTTP/1.1\" 200 2608 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "cb109b69249acb278c20e30738601cf4e0142e8edc6f5835b99848427ed4d51d",
+   "title": "Sequential requests to the billing API",
+   "tasks": [
+    "verdict:single",
+    "owner:single",
+    "benign:multi",
+    "flaw:single",
+    "detect:single",
+    "fix:single"
+   ],
+   "firstLine": "192.0.2.36 - - [17/Jul/2025:12:52:14 +0000] \"GET /static/app.css HTTP/1.1\" 200 785 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "90b8e22a2fb797c74e496784e7d8827fda1c943cd33f57a6256f5c6b498febe8",
+   "title": "Customers seeing each other’s data?",
+   "tasks": [
+    "verdict:single",
+    "owner:single",
     "benign:multi",
     "fix:single"
    ],
-   "firstLine": "192.0.2.44 - - [17/Jan/2025:09:41:49 +0000] \"GET /blog/page/1 HTTP/1.1\" 200 11640 \"-\" \"ExampleBot/2.1 (+https://www.example.com/bot)\""
-  },
-  {
-   "seed": 2,
-   "level": 3,
-   "sha256": "bf04335ba01e7f02c347736860cd77490edf4d2fbe0efa66a6ec900f5df6b42d",
-   "title": "Sequential requests to the billing API",
-   "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
-    "benign:multi",
-    "fix:single",
-    "detect:single"
-   ],
-   "firstLine": "203.0.113.43 - - [19/Feb/2025:15:08:21 +0100] \"GET /api/invoices?page=1 HTTP/1.1\" 200 6682 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
-  },
-  {
-   "seed": 3,
-   "level": 1,
-   "sha256": "ef53e3c8c76c56912f00905bb1d9406807efd8804b0f34a9ad67243eca9faced",
-   "title": "Customers seeing each other’s data?",
-   "tasks": [
-    "client:single",
-    "flaw:single",
-    "fix:single",
-    "detect:single"
-   ],
-   "firstLine": "203.0.113.200 - - [03/Dec/2025:11:54:34 +0000] \"GET /account HTTP/1.1\" 200 6787 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.200 - - [21/Mar/2025:13:49:03 +0000] \"GET /api/invoices/19788 HTTP/1.1\" 200 2306 \"-\" \"BillingApp/4.2 (Windows)\""
   },
   {
    "seed": 3,
    "level": 2,
-   "sha256": "068d637812627213db55daeab0a6ca4b5233ac08efafaec28eb7cde7e0bd5749",
+   "sha256": "f9fac71672738e18a66ed54f809e24cbc76e9ae38b4c4ada45bea24df71f78f6",
    "title": "Customers seeing each other’s data?",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
     "count:terminal",
     "fix:single",
     "detect:single"
    ],
-   "firstLine": "203.0.113.200 - - [24/Jun/2025:12:07:57 +0000] \"GET /static/app.css HTTP/1.1\" 200 2212 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "192.0.2.232 - - [06/Jan/2025:14:45:12 +0000] \"GET /api/invoices/17087 HTTP/1.1\" 404 112 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 3,
    "level": 3,
-   "sha256": "1e5249cbeec22a885cf8e3fab96fec218d8bf09b5a93dd8819ba7f1346113127",
+   "sha256": "84f11d78ac889ced1f1faf6150c9414ea86a48c939e9f316ffeb1caf953e6760",
    "title": "Customers seeing each other’s data?",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
-    "fix:single",
-    "detect:single"
+    "flaw:single",
+    "detect:single",
+    "fix:single"
    ],
-   "firstLine": "192.0.2.55 - - [04/Jul/2025:15:56:08 +0000] \"GET /api/invoices/16997 HTTP/1.1\" 200 3389 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "172.18.22.9 - - [06/Jan/2025:14:44:05 +0000] \"GET /health HTTP/1.1\" 200 17 \"-\" \"monitor-probe/1.0\""
   },
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "ad898fc5bf5fcf1e4d7a1cf1dcc8905ad2ec5e52125892ee85d9505c1f4f74c2",
+   "sha256": "893160aa260f3de559ec3282933859f1cea87a96956521c72cf0e70e19f06b80",
    "title": "Broken access control in the logs",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
     "count:terminal",
     "benign:multi"
    ],
-   "firstLine": "192.0.2.253 - - [11/Nov/2025:12:32:09 +0000] \"GET /api/invoices/13129 HTTP/1.1\" 200 4059 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "192.0.2.253 - - [15/Dec/2025:10:40:02 +0000] \"GET /api/invoices/12873 HTTP/1.1\" 200 2740 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "fc485af7656fadfedc334ef8d9c0b342e7e2a50b18bccd80e2b737ac892416f0",
+   "sha256": "0cf94ac854ffeccdb0e5cf302d84434e8640fc432e372b3765084b1c0800ee5d",
    "title": "Broken access control in the logs",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
-    "fix:single"
+    "count:terminal",
+    "flaw:single"
    ],
-   "firstLine": "192.0.2.240 - - [14/Jul/2025:15:33:05 +0000] \"GET / HTTP/1.1\" 200 8663 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.80 - - [08/Jul/2025:13:35:40 +0000] \"GET /api/invoices/10766 HTTP/1.1\" 200 2740 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "c6cc3045bef4ed4f71aa8677155e9ea9061aa11ca0a8524f62ea02bea90bd750",
+   "sha256": "257d927e097ebf6acf528b3f014fa63fce1f99c7db708051290d6c55566317a0",
    "title": "Broken access control in the logs",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "gap:single",
+    "owner:single",
     "benign:multi",
-    "fix:single",
+    "flaw:single",
     "detect:single"
    ],
-   "firstLine": "192.0.2.240 - - [15/Dec/2025:15:58:59 +0000] \"GET /account HTTP/1.1\" 200 4496 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.122 - - [08/Jul/2025:08:34:42 -0500] \"GET /api/invoices?page=1 HTTP/1.1\" 200 7137 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "e33d59643069b0fe1c83fbed546c9b2289c2ac552c7e8e7cfad03cdc13bf25fc",
+   "sha256": "aee52c44f8f6809e1b4e92da83b33d44ac8ced445280352b187d466d361beefe",
    "title": "Sequential requests to the billing API",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "benign:multi",
-    "detect:single"
+    "verdict:single",
+    "owner:single",
+    "count:terminal",
+    "fix:single"
    ],
-   "firstLine": "198.51.100.243 - - [13/Nov/2025:09:23:26 +0000] \"GET /api/invoices/11270 HTTP/1.1\" 200 4028 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.230 - - [19/May/2025:12:23:34 +0000] \"GET /api/invoices/16645 HTTP/1.1\" 200 3438 \"-\" \"BillingApp/4.2 (Windows)\""
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "702fa41f0c7336adec84d5e843d857a919af30f56923725f4467abab02f622bb",
+   "sha256": "07e0b11e3ee7c95f5568c267a3fcc1208e0ab1d92241c721efff5f6c5265b929",
    "title": "Sequential requests to the billing API",
    "tasks": [
-    "client:single",
-    "flaw:single",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
     "fix:single",
     "detect:single"
    ],
-   "firstLine": "198.51.100.233 - - [11/Feb/2025:08:46:43 +0000] \"GET /blog/page/1 HTTP/1.1\" 200 10221 \"-\" \"ExampleBot/2.1 (+https://www.example.com/bot)\""
+   "firstLine": "198.51.100.241 - - [15/Sep/2025:10:29:30 +0000] \"GET / HTTP/1.1\" 200 4373 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "8d39f11e279e38b5446c80cedae1b662b985a48891151021d962031b6496bed9",
+   "sha256": "a9a38f9fd3cb298d1ff89fb71e9cc0f997f3d31691af373971f366b4e9b96c34",
    "title": "Sequential requests to the billing API",
    "tasks": [
-    "client:single",
-    "flaw:single",
-    "count:terminal",
+    "verdict:single",
+    "owner:single",
     "benign:multi",
-    "fix:single",
-    "detect:single"
+    "flaw:single",
+    "detect:single",
+    "fix:single"
    ],
-   "firstLine": "203.0.113.48 - - [21/Feb/2025:13:07:38 +0000] \"GET /account HTTP/1.1\" 200 8871 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
+   "firstLine": "203.0.113.141 - - [15/Sep/2025:11:30:54 +0100] \"GET /api/invoices/13985 HTTP/1.1\" 200 4001 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\""
   }
  ]
 }

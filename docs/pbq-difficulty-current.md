@@ -24,17 +24,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 23% | 28% | 49% | 3.2 | 3 | 19.1 | 23% | 2.5 | 2.2 | 4.3 | 0% | 0% | 0 | 27 |
-| L2 | 0% | 0% | 19% | 22% | 40% | 3.2 | 3 | 38.9 | 18% | 3.2 | 2.7 | 5.3 | 13% | 13% | 27 | 27 |
-| L3 | 0% | 0% | 18% | 20% | 37% | 3.2 | 3 | 59.6 | 16% | 4.0 | 3.5 | 5.8 | 15% | 35% | 27 | 27 |
+| L1 | 0% | 0% | 23% | 27% | 48% | 3.3 | 0 | 20.0 | 19% | 2.7 | 2.4 | 4.3 | 0% | 0% | 0 | 30 |
+| L2 | 0% | 0% | 19% | 21% | 40% | 3.3 | 0 | 41.8 | 14% | 3.4 | 3.1 | 5.3 | 14% | 14% | 30 | 30 |
+| L3 | 0% | 0% | 17% | 19% | 36% | 3.3 | 0 | 64.4 | 11% | 4.3 | 4.0 | 5.9 | 17% | 39% | 30 | 30 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 23% | 25% | 23% | 14% | 22% | 20% | 23% | 20% | 24% |
-| L2 | 19% | 19% | 19% | 12% | 19% | 16% | 18% | 18% | 20% |
-| L3 | 18% | 17% | 17% | 12% | 18% | 15% | 17% | 15% | 18% |
+| L1 | 23% | 24% | 23% | 14% | 23% | 20% | 23% | 19% | 24% |
+| L2 | 19% | 18% | 19% | 12% | 19% | 16% | 18% | 17% | 19% |
+| L3 | 17% | 16% | 17% | 11% | 17% | 14% | 16% | 15% | 18% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -78,9 +78,9 @@ What each template still misses against the review-3 targets (`structureProblems
 - **phish-headers**: too few options on a single-answer task; no reference exhibit; fewer exhibits than the target; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
 - **phish-attach**: none
 - **phish-url**: none
-- **web-attacks**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **web-remed**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
-- **web-idor**: too few options on a single-answer task; fewer exhibits than the target; no reference exhibit; too few tasks that use the reference exhibit; log length outside the target; logs are mostly signal
+- **web-attacks**: none
+- **web-remed**: none
+- **web-idor**: none
 
 ## Per template
 
@@ -170,12 +170,12 @@ What each template still misses against the review-3 targets (`structureProblems
 | phish-url | L1 | 0% | 0% | 18% | 20% (exhibit-order) | 41% | 3.0 | 100% | 20.4 | 29% | 2.8 | 2.1 | 4.7 | 1 | 1 | 0% | - (0%) | met |
 | phish-url | L2 | 0% | 0% | 16% | 16% (frequency) | 32% | 3.0 | 100% | 48.2 | 20% | 3.3 | 2.9 | 6.1 | 2 | 1 | 15% | benign (15%) | met |
 | phish-url | L3 | 0% | 0% | 16% | 17% (cross-task) | 34% | 3.0 | 100% | 70.8 | 13% | 4.0 | 4.2 | 6.7 | 3 | 2 | 18% | benign, gap (38%) | met |
-| web-attacks | L1 | 0% | 0% | 23% | 33% (frequency) | 45% | 2.0 | 0% | 11.2 | 39% | 0.4 | 0.0 | 4.1 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| web-attacks | L2 | 0% | 0% | 22% | 23% (label-overlap) | 41% | 2.0 | 0% | 15.6 | 34% | 0.7 | 0.0 | 4.2 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| web-attacks | L3 | 0% | 0% | 22% | 22% (odd-format) | 42% | 2.0 | 0% | 20.1 | 30% | 0.9 | 0.0 | 4.2 | 2 | 1 | 0% | - (0%) | 0% of PBQs |
-| web-remed | L1 | 0% | 0% | 21% | 27% (prompt-overlap) | 55% | 2.0 | 0% | 5.5 | 88% | 1.2 | 0.0 | 5.2 | 8 | 2 | 0% | - (0%) | 0% of PBQs |
-| web-remed | L2 | 0% | 0% | 21% | 26% (prompt-overlap) | 53% | 2.0 | 0% | 6.0 | 89% | 1.3 | 0.0 | 5.0 | 8 | 2 | 0% | - (0%) | 0% of PBQs |
-| web-remed | L3 | 0% | 0% | 21% | 24% (label-overlap) | 53% | 2.0 | 0% | 6.5 | 93% | 1.4 | 0.0 | 4.8 | 8 | 2 | 0% | - (0%) | 0% of PBQs |
-| web-idor | L1 | 0% | 0% | 23% | 41% (exhibit-order) | 56% | 2.0 | 0% | 14.4 | 53% | 1.4 | 0.0 | 4.0 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| web-idor | L2 | 0% | 0% | 21% | 35% (exhibit-order) | 51% | 2.0 | 0% | 21.1 | 53% | 1.7 | 0.0 | 4.0 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
-| web-idor | L3 | 0% | 0% | 23% | 33% (frequency) | 49% | 2.0 | 0% | 30.2 | 59% | 1.9 | 0.0 | 4.0 | 3 | 1 | 0% | - (0%) | 0% of PBQs |
+| web-attacks | L1 | 0% | 0% | 25% | 27% (exhibit-order) | 52% | 3.0 | 100% | 20.6 | 14% | 2.8 | 2.8 | 4.0 | 1 | 1 | 0% | - (0%) | met |
+| web-attacks | L2 | 0% | 0% | 22% | 22% (exhibit-order) | 42% | 3.0 | 100% | 44.7 | 13% | 3.1 | 3.1 | 4.9 | 2 | 1 | 15% | benign (15%) | met |
+| web-attacks | L3 | 0% | 0% | 19% | 19% (odd-format) | 36% | 3.0 | 100% | 69.3 | 10% | 4.1 | 4.1 | 5.7 | 3 | 2 | 18% | benign, gap (38%) | met |
+| web-remed | L1 | 0% | 0% | 24% | 24% (odd-format) | 45% | 3.0 | 100% | 18.9 | 24% | 1.5 | 1.9 | 4.3 | 1 | 4 | 0% | - (0%) | met |
+| web-remed | L2 | 0% | 0% | 17% | 18% (odd-format) | 40% | 3.0 | 100% | 42.9 | 17% | 3.3 | 3.3 | 5.4 | 2 | 1 | 15% | benign (15%) | met |
+| web-remed | L3 | 0% | 0% | 15% | 14% (odd-format) | 28% | 3.0 | 100% | 67.3 | 13% | 4.2 | 4.2 | 6.3 | 3 | 1 | 18% | benign, gap (38%) | met |
+| web-idor | L1 | 0% | 0% | 23% | 23% (label-overlap) | 46% | 3.0 | 100% | 21.4 | 24% | 3.3 | 3.7 | 4.1 | 1 | 1 | 0% | - (0%) | met |
+| web-idor | L2 | 0% | 0% | 17% | 18% (present) | 38% | 3.0 | 100% | 44.2 | 17% | 4.2 | 4.7 | 5.0 | 2 | 1 | 15% | benign (15%) | met |
+| web-idor | L3 | 0% | 0% | 17% | 17% (odd-format) | 33% | 3.0 | 100% | 69.2 | 11% | 5.0 | 5.7 | 5.8 | 3 | 2 | 18% | benign, gap (38%) | met |

@@ -1265,3 +1265,61 @@ both; mutation (`--seeds 10`) load-bearing 2144/2155 (99.5%), no phishing misses
 the way was fixed: the verdict explanation quoted status 200, which is on most proxy lines); `npm run audit:pbq` 4650
 PBQs, 0 findings. phish-attach's malicious task is answered by option length in about half of L2 PBQs (the
 double-extension names are long); the L2 average stays within the limit.
+
+## Review 3, Step B: web
+
+- **web-attacks** (v6): Exhibit A is an exam-sized combined log (no longer capped by `LEGACY_LOG_CAP`): the SQL
+  injection chain (quote error, WAF block, UNION extraction), XSS and traversal from a second source, a time-based
+  blind probe (SLEEP, ordinary size), a source blocked once, a UNION query for the payments table, the test vendor's
+  probes, the approved scanner, a customer's apostrophe search and a large but normal PDF download. New Exhibit B is
+  the WAF's alert list (time, client, rule, Blocked or Logged; the img-tag XSS matched no rule). The baseline table
+  became the reference (C, web team runbook): normal sizes per page, the error and block pages, which WAF rules block,
+  the approved scanner, an authorized penetration test with its window, the log sources (at L3 web2 logs local time
+  and, for twenty minutes, logged "-" as the size) and the database audit log. Anchor `verdict`: the WAF's SQL
+  injection alert for one source. Plain (the UNION query came back about three product pages long, IR-4; from L2
+  sometimes the test vendor after its window closed, BN-5); benign (the vendor inside its window, nothing returned,
+  BN-1/BN-3); L3 gap (the UNION query was answered by web2 while it logged no sizes: unknown, AN-1; check the database
+  audit log, AN-2). The flagged source and the extraction's source are left out of the hostile-sources task, which
+  always offers the scanner and, when it is not flagged, the vendor inside its window as near misses. The sqli task
+  names lines only (the source address was a cross-task tell), the classify dropdown has five or six rows for four
+  categories, and sqli, trav, fix and xss have 4-6 options.
+- **web-remed** (v7): Exhibit A is an exam-sized DAST export (ID, severity, finding, path, CVSS, evidence) sorted by
+  path, with informational rows; one finding class appears on two paths, so the fix dropdown has more rows than
+  answers. Three false-positive shapes now: encoded output, a frame header missing on a path the register calls
+  JSON-only, and a traversal whose body is the not-found page the register describes. The application notes are now
+  Exhibit B, and the new reference (C, AppSec register) holds the vendor component, the JSON API, the file service's
+  not-found page, the WAF, the scanner allow-list, the DAST retest process, the exception policy and decoys (CDN, bug
+  bounty). Anchor `verdict`: the scanner's summary leads with one finding: real (plain), a false positive (benign,
+  BN-1), or the WAF-blocked probe (L3 gap: unconfirmed, AN-1; the `waf` task, retest with the scanner allow-listed, is
+  its second anchor). The WAF row is in every L2 and L3 export. First, falsepos, interim and verify cite the register;
+  interim has six options (two of each violation), first offers informational rows as near misses, the OWASP task
+  leaves out the cookie and vendor findings (two categories would be defensible). The earlier interim and OWASP
+  mutation misses are gone.
+- **web-idor** (v6): Exhibit A is an exam-sized access log with three invoice walkers: the enumerating client (signs
+  in, fetches its own invoice, walks the next IDs), the flagged client, and a business account working through its
+  own bills (always one expected sequence). New Exhibit B is the billing lookup (account, type, where and when it
+  signed in, invoices owned, including the owners of every exposed invoice and a business account with no sign-in
+  since the export began). The API notes became the reference (C, API register): the access rule, own-list paging,
+  business accounts, the health monitor, the crawler, the sign-in export's start, the API audit log, web2's local time
+  at L3, and decoys (rate limit, privacy deadline). Anchor `verdict`: the sequential-request rule fired on the flagged
+  client. Plain (its personal account owns none of the invoices it got, IR-4); benign (its business account owns all
+  of them, BN-1/BN-3); L3 gap (it signed in before the export starts, so its account is unknown: AN-1; check the API
+  audit log, AN-2). New `owner` (whose invoice came back on a given line: A and B). `count` (terminal) stays at L1 and
+  L2; at L3 it would push the cited share past 15%. Flaw, fix and detect have 4-6 options; the detection is now
+  "fetches invoices it does not own", since sequential IDs alone fire on business accounts and paging.
+- `LEGACY_LOG_CAP` is removed from `shared/pbq/difficulty.ts`: no template uses it. **Rewritten test**:
+  `tests/pbq-core.test.ts` asserted `LEGACY_LOG_CAP[l] <= targets.logLines[1]`. It now asserts that each level's log
+  range is well-formed and at most 75 lines, and that each level's range starts above the level below it.
+- `combinedLine` (`shared/pbq/engines/log.ts`) accepts a string size, so a log can show "-" for a missing size.
+- The E-10 test (`tests/pbq-audit2.test.ts`: the WAF row is never keyed as a false positive, the `waf` task is present
+  exactly when the WAF row is, and the WAF row is never offered as the first fix) passes unchanged on web-remed v7.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| web-attacks | 36% | 29% | 25% | 44.5 | 69.0 | 10% | 20/150 |
+| web-remed | 33% | 24% | 19% | 42.9 | 67.4 | 12% | 20/150 |
+| web-idor | 34% | 25% | 23% | 44.4 | 68.9 | 11% | 20/150 |
+
+Checks after web: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; `pbq-check` over 300 seeds and the
+sweep over seeds 1-500 clean for all three; mutation (`--seeds 10`) load-bearing 220/220 for the web templates;
+`npm run audit:pbq` 4650 PBQs, 0 findings. All templates now set `review3`.
