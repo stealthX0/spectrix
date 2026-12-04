@@ -1,0 +1,216 @@
+{
+ "id": "intel-attrib",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "bf7c5fe1207d916cf54280ce8cec95c61ea14fe7eecd21a98f8b47b161345d32",
+   "title": "Callback alert: who is behind it?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-02 14:04:55  192.168.50.230  GET     time.example.com     /api/v1/feed    5913"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "0f408970a91ae42088a42a097b8cca0eeb4484fa24b69ff1cb16ba7dd8710d55",
+   "title": "Callback alert: who is behind it?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-04 12:14:15  192.168.50.17   GET     time.example.com     /api/v1/feed    5913"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "c0b82dd707f95928fc138858d1e249102c00b35961d41f61ab91839b131c6496",
+   "title": "Callback alert: who is behind it?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-02 09:21:38  192.168.50.11   GET     update.example.net  /news           696"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "6edf474acc53e956099a3e7a7704f43cfa5eaf4b304ab3fd5237bb3ae5f0c982",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-08-22 11:00:00  10.40.12.161  GET     docs.example.com    /index.html     10261"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "21b652f63089e7c3a642180e1b93328d66852bdf7b88a9e4ab6f7abdca9c6c1d",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-02-21 14:51:41  10.40.12.48   GET     portal.example.net    /               5177"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "2cfddb1080040cec7258820db4f4458f0fa7fe8b09a0b688cd5d30d8e2919483",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-10-10 08:23:31  10.40.12.177  GET     portal.example.net     /               5177"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "21dfa53d7946c37109f8b407f00092c3f4a265084772a00c5af2a9b8e2b56520",
+   "title": "INT-4 alert: repeated POST requests",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-09-26 08:11:08  10.20.30.53   POST    docs-store.example  /cdn/check      306"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "f6b167748d8de9000d7d16279dfe829244aa56071c1884fd59b73f6040487c02",
+   "title": "INT-4 alert: repeated POST requests",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-09-04 10:56:11  10.20.30.35   POST    portal.example.net    /login          3706"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "17993b4ea5781bc1d10d8045dc7b3850604510644cb5650c688fadf0343f0f45",
+   "title": "INT-4 alert: repeated POST requests",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-17 14:44:25  10.20.30.228  GET     portal.example.net  /news           10794"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "affb2f3b990922c2153914b1debfab2042f08575df5f053b7f995ae2e0d921b8",
+   "title": "APT, supply chain or a mistake?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-01-20 09:15:58  192.168.50.119  POST    sync-hub.test       /api/status     891"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "c1e62b4c2d971b5cbcb8359ac97b6b4b74d033c0e037c8534e298cdd844e5bb1",
+   "title": "APT, supply chain or a mistake?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-11-05 15:36:28  192.168.50.140  GET     time.example.com       /index.html     5359"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "29c5167bac36fe5c8d2b2a3a0e95ec6907c4ed937877f83c738db4d22d7ea7c4",
+   "title": "APT, supply chain or a mistake?",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-08-14 11:35:40  192.168.50.236  GET     time.example.com     /index.html     5359"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "49a8b681e78685bcefba88a26c2c70aa5d74740c0ea5521e88c7f0f46688dcfb",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-04-14 08:47:56  192.168.50.64   GET     mail.example.org      /static/app.js  474"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "9379e061aec807796349b35866a6c3d349ea962c698c8e0a2a07c3ece9be52f1",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-07-21 09:18:41  192.168.50.154  GET     portal.example.net  /               10968"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "b8534f6ec9981eb58ad63d604950760f3f4b02649f3c4ea688807ddcf60d2c3e",
+   "title": "Attribute a callback pattern",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-07 15:31:00  192.168.50.39   GET     update.example.net  /static/app.js  5957"
+  }
+ ]
+}
