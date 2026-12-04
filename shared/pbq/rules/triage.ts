@@ -1,7 +1,7 @@
 /**
  * Alert triage rules (review 3, phase 3): closing a benign alert, tuning a detection, and reasoning with messy evidence
  * (a collection gap, two explanations, a confidence level). Keys of judgment tasks come from these rules; every
- * distractor violates one of them, and its explanation cites the rule id. Documented in docs/pbq-rules.md.
+ * distractor violates one of them, and its explanation cites the rule id. Documented in docs/pbq-guide.md.
  */
 import type { Rule } from './ir';
 

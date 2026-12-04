@@ -119,27 +119,24 @@ each topic's templates load as their own small chunk. Every PBQ shows at least t
 (register, inventory, runbook or exception list) that some tasks cannot be answered without; logs are exam-sized (about
 20, 40 or 65 lines by level); and from L2 an alert can turn out to be approved activity, while at L3 a log source may
 have a gap, so "cannot tell yet" can be the right call. Unofficial practice material, not affiliated with or endorsed by
-CompTIA. See [docs/pbq-architecture.md](docs/pbq-architecture.md), [docs/pbq-rules.md](docs/pbq-rules.md),
-[docs/pbq-maintenance.md](docs/pbq-maintenance.md) and [docs/pbq-samples/](docs/pbq-samples/README.md).
+CompTIA. PBQ docs: [guide](docs/pbq-guide.md) (architecture, maintenance, rule tables, manual QA),
+[content](docs/pbq-content.md) (objective coverage, source ledger, open questions), [reports](docs/pbq-reports.md)
+(generated audit and difficulty reports), [samples](docs/pbq-samples.md) and [history](docs/pbq-history.md).
 
 **Limits.** The lab is unofficial practice for performance-based style tasks only: it does not cover the Reporting and
-Communication domain or multiple-choice recall, and its scores do not predict a real exam result. A second
-review checked its technical facts against primary sources ([docs/pbq-sources.md](docs/pbq-sources.md)) and its UI in a
-real browser ([docs/pbq-ui-verification.md](docs/pbq-ui-verification.md)); what it could not confirm is listed in
-[docs/pbq-human-review-2.md](docs/pbq-human-review-2.md). The page's "How to use this lab" dialog states these limits
+Communication domain or multiple-choice recall, and its scores do not predict a real exam result. Its technical
+facts were checked against primary sources and its UI in a real browser; the source ledger and the questions that stay
+open are in [docs/pbq-content.md](docs/pbq-content.md). The page's "How to use this lab" dialog states these limits
 to users. Privacy is unchanged: nothing leaves the browser at runtime.
 
 - `npm run test:pbq` runs the PBQ suites (`PBQ_SEEDS=50` for a quick run; default 300 seeds per template and level).
 - `npm run audit:pbq` runs the reliability audit (independent solvers on a redacted view, cross-exhibit consistency,
-  data realism) over every template and regenerates `docs/pbq-audit-*.md`; it fails on any finding.
+  data realism) over every template and regenerates its sections of `docs/pbq-reports.md`; it fails on any finding.
 - `npm run pbq:golden` regenerates golden snapshots after an intended change (bump the template version first).
-- `npm run pbq:sample` writes one sample PBQ per topic, with key and walkthrough, to `docs/pbq-samples/`.
+- `npm run pbq:sample` writes one sample PBQ per topic, with key and walkthrough, to `docs/pbq-samples.md`.
 - `npm run pbq:difficulty` measures how easy the PBQs are: answers leaked between tasks, points earned by test-taking
-  tricks without analysis, exhibits, correlation and reference-exhibit use ([difficulty review](docs/pbq-difficulty-review.md)).
-- Audit reports: [ambiguity](docs/pbq-audit-ambiguity.md), [consistency](docs/pbq-audit-consistency.md),
-  [realism](docs/pbq-audit-realism.md), [mutation](docs/pbq-audit-mutation.md),
-  [objective coverage](docs/pbq-coverage-matrix.md), [difficulty](docs/pbq-difficulty-report.md),
-  [content mix](docs/pbq-content-mix.md).
+  tricks without analysis, exhibits, correlation and reference-exhibit use (report in `docs/pbq-reports.md`).
+- `npm run audit:pbq:deep` runs the long audit (about 25 minutes) and writes its section of `docs/pbq-reports.md`.
 
 ## Investigation Graph
 

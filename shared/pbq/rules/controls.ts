@@ -2,7 +2,7 @@
  * Control classification and risk-response rules (CS0-003 objective 2.5), used by the vuln-controls template. Every
  * control in the pool has one unambiguous function and/or one unambiguous type under these rules; a control whose
  * classification depends on interpretation is left out of that dimension (`fn` or `type` undefined). Documented in
- * docs/pbq-rules.md; listed in docs/pbq-content-review.md for verification against CompTIA material.
+ * docs/pbq-guide.md; the operational class for training is checked in the ledger in docs/pbq-content.md.
  */
 export const CONTROL_RULES = [
   { id: 'CT-1', text: 'Classify a control by the role it plays in this scenario. A control that stands in for a required control that cannot be applied yet is compensating, even if it also blocks or detects.' },

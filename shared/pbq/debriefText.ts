@@ -54,7 +54,7 @@ export function debriefMarkdown(pbqs: readonly GeneratedPbq[], scores: readonly 
 }
 
 export function flagsMarkdown(flags: readonly FlagReport[]): string {
-  const out = ['# Reported PBQ questions', '', 'Each entry names the code that regenerates the PBQ exactly (see docs/pbq-maintenance.md).', ''];
+  const out = ['# Reported PBQ questions', '', 'Each entry names the code that regenerates the PBQ exactly (see docs/pbq-guide.md).', ''];
   // The note is free text: quote every line so it cannot add headings or break the list.
   const note = (s: string) => (s.trim() ? s.split(/\r?\n/).map((l) => `> ${l}`).join('\n') : '> (none)');
   for (const f of flags) out.push(`## ${f.code} / ${f.taskId}`, '', `- Category: ${FLAG_CATEGORY_LABEL[f.category] ?? 'Bad question'}`, `- Content version: ${f.content || contentVersion(f.code) || 'unknown'}`, `- Task: ${f.taskText}`, `- My answer: ${f.answer}`, `- Key: ${f.key}`, '', 'Note:', '', note(f.note), '');

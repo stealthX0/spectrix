@@ -1,8 +1,10 @@
 /**
  * Difficulty review (review 3): cross-task leaks, blind-heuristic scores and structure per template and level.
- * Writes docs/pbq-difficulty-current.md.   npx tsx scripts/pbq-difficulty.ts [--seeds 40] [--out path] [--label "Baseline"]
+ * Writes the difficulty-current section of docs/pbq-reports.md, or a standalone file with --out.
+ *   npx tsx scripts/pbq-difficulty.ts [--seeds 40] [--out path] [--label "Baseline"]
  */
 import { writeFileSync } from 'node:fs';
+import { REPORTS_DOC, writeReportSection } from './pbq-report-doc';
 import { blindScores, crossTaskLeakProblems, HEURISTICS, structureOf, structureProblems, type Heuristic } from '../shared/pbq/audit/difficulty';
 import { DIFFICULTY, LEVELS } from '../shared/pbq/difficulty';
 import { assemble, buildSegments } from '../shared/pbq/generate';
@@ -13,7 +15,7 @@ import type { Level, PbqTemplate } from '../shared/pbq/types';
 const args = process.argv.slice(2);
 const arg = (k: string, d: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const N = Number(arg('--seeds', '40'));
-const OUT = arg('--out', 'docs/pbq-difficulty-current.md');
+const OUT = arg('--out', '');
 const LABEL = arg('--label', 'Current');
 const templates: PbqTemplate[] = (await Promise.all(TOPIC_IDS.map((t) => TOPIC_LOADERS[t]()))).flatMap((m) => m.templates);
 
@@ -142,6 +144,6 @@ ${rows.filter((r) => r.level === 2).map((r) => `- **${r.id}**: ${r.gaps.join('; 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${perTemplate.join('\n')}
 `;
-writeFileSync(OUT, md);
-console.log(`wrote ${OUT}`);
+if (OUT) writeFileSync(OUT, md); else writeReportSection('difficulty-current', md);
+console.log(`wrote ${OUT || REPORTS_DOC}`);
 for (const s of summary) console.log(s);

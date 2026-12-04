@@ -1,8 +1,225 @@
-# PBQ verification ledger (second audit)
+# PBQ content: objective coverage, sources and open questions
+
+What the lab covers, how its facts were checked, and what is still open. How the lab works and how to maintain it:
+`docs/pbq-guide.md`. Generated reports: `docs/pbq-reports.md`. History of the build and audits: `docs/pbq-history.md`.
+
+## Objective coverage (CS0-003)
+
+Source for the objective list: `docs/cs0-003-objectives.pdf` (CompTIA CySA+ CS0-003 Exam Objectives, version 3.0). The
+objective numbers and bullet names below are taken from that document and used only for mapping; descriptions are not
+copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates) from every task each template can build
+(`npx tsx scripts/pbq-review.ts <id>` lists them). Domain 4.0 (Reporting and Communication) is out of scope by design.
+
+Second audit (3 December 2026): the domain names and weights (33/30/20/17%) and the bullet list were re-read against
+the same PDF (ledger D-1); no template or task was added or removed in this audit, so the mapping rows stand. The
+help page's exam statements were re-checked against CompTIA material (ledger D-1 to D-6); the unverifiable "scaled"
+claim was removed. Lab topics outside the objectives: none found. Every topic maps to a 1.x, 2.x or 3.x bullet, and
+ir-metrics' stakeholder-communication context touches 4.2 only as background.
+
+Review 3 (4 December 2026): the 1.1 time-synchronization, 2.3 validation and 3.2 data-and-log-analysis rows were
+updated for the Phase 2 and 3 retrofit (time normalization in five more templates; false-positive triage and
+collection gaps in every template). No row lost coverage.
+
+Legend: **C** covered (a task needs the skill), **P** partial (appears in exhibits, explanations or one distractor, or
+only a narrow case), **—** gap. "PBQ-suitable" says whether the bullet suits an exhibit-based task (Y), suits only
+recall questions (N), or partly (~).
+
+### 1.0 Security Operations
+
+| Obj. | Bullet | Cov. | Templates / tasks | PBQ-suitable |
+|---|---|---|---|---|
+| 1.1 | Log ingestion: time synchronization | C | siem-auth time (L3 offsets), ir-p0 p0 (mixed zones), ir-metrics (mixed zones), fw-egress first (L3: fw-dc in site local time), fw-segment first (L3: Wi-Fi controller in office local time), phish-attach first (L3: cloud relay in local time), web-attacks and web-idor (L3: web2 logs local time; the reference states each clock) | Y |
+| 1.1 | Log ingestion: logging levels | — | | ~ |
+| 1.1 | OS concepts: Windows Registry | P | win-ps persist (Run key, Sysmon 13) | Y |
+| 1.1 | OS concepts: system hardening | P | win-service unquoted, recon-nmap insecure/replace | Y |
+| 1.1 | OS concepts: file structure / configuration file locations | P | win-proc (System32 paths) | Y |
+| 1.1 | OS concepts: system processes | C | win-proc process / parents | Y |
+| 1.1 | OS concepts: hardware architecture | — | | N |
+| 1.1 | Infrastructure: serverless, virtualization, containerization | — | | ~ |
+| 1.1 | Network architecture: on-premises / cloud / hybrid | P | ir-cloud (cloud identity), fw-* (on-premises) | ~ |
+| 1.1 | Network architecture: network segmentation | C | fw-segment place/flows/violations/eastwest, fw-rules contain | Y |
+| 1.1 | Network architecture: zero trust, SASE, SDN | P | fw-segment eastwest (micro-segmentation) | ~ |
+| 1.1 | IAM: MFA | C | ir-cloud first / control (MFA fatigue, phishing-resistant MFA) | Y |
+| 1.1 | IAM: SSO, federation, PAM, passwordless, CASB | P | fw-segment admin (jump host, PAM-style access); ir-cloud control (FIDO2) | ~ |
+| 1.1 | Encryption: PKI, SSL inspection | — | | ~ |
+| 1.1 | Sensitive data protection: DLP, PII, CHD | P | ir-metrics comms (customer data breach) | Y |
+| 1.2 | Network: bandwidth consumption / unusual traffic spikes | P | siem-beacon exfil (bytes out) | Y |
+| 1.2 | Network: beaconing | C | siem-beacon host/interval/signal, malware-sandbox conn | Y |
+| 1.2 | Network: irregular peer-to-peer communication | P | win-ps lateral, mal-ransom source (SMB from a client) | Y |
+| 1.2 | Network: rogue devices on the network | P | recon-nmap rogue (rogue service, not device) | Y |
+| 1.2 | Network: scans/sweeps | C | recon-scan source/shape/reached | Y |
+| 1.2 | Network: activity on unexpected ports | C | fw-egress violations/spam, recon-nmap rogue | Y |
+| 1.2 | Host: processor / memory / drive capacity consumption | — | | Y |
+| 1.2 | Host: unauthorized software, malicious processes | C | win-proc process/technique, win-service service | Y |
+| 1.2 | Host: unauthorized changes / privileges | C | win-ps persist, win-service installer, win-ps order (account + group) | Y |
+| 1.2 | Host: data exfiltration | C | siem-beacon exfil, siem-dns, malware-sandbox (infostealer) | Y |
+| 1.2 | Host: abnormal OS process behavior | C | win-proc parents/technique | Y |
+| 1.2 | Host: file system changes or anomalies | C | mal-ransom first/source, mal-static disguised | Y |
+| 1.2 | Host: registry changes or anomalies | C | win-ps persist (Run key variant) | Y |
+| 1.2 | Host: unauthorized scheduled tasks | C | win-ps persist (task variant), intel-actor hunt | Y |
+| 1.2 | Application: anomalous activity, application logs | C | web-attacks, web-idor client | Y |
+| 1.2 | Application: introduction of new accounts | C | win-ps order (account created), ir-cloud eradicate | Y |
+| 1.2 | Application: unexpected output / unexpected outbound communication | P | web-attacks sqli (response size), fw-egress | Y |
+| 1.2 | Application: service interruption | P | fw-rules culprit (outage variant) | Y |
+| 1.2 | Other: social engineering attacks | C | phish-headers, phish-attach | Y |
+| 1.2 | Other: obfuscated links | C | phish-url malicious/technique/mismatch | Y |
+| 1.3 | Tools: packet capture (Wireshark, tcpdump) | C | recon-scan pcap (tcpdump flags) | Y |
+| 1.3 | Tools: SIEM log analysis/correlation | C | siem-auth, siem-dns regex, ir-p0 | Y |
+| 1.3 | Tools: SOAR | — | | ~ |
+| 1.3 | Tools: EDR | C | win-proc, win-ps (EDR / Sysmon style exhibits) | Y |
+| 1.3 | Tools: DNS and IP reputation (WHOIS, AbuseIPDB) | P | intel-feed (feed confidence), recon-surface (passive DNS / CT) | Y |
+| 1.3 | Tools: file analysis (strings, VirusTotal) | C | mal-static iocs/hunt (strings, hash) | Y |
+| 1.3 | Tools: sandboxing (Joe Sandbox, Cuckoo) | C | malware-sandbox (generic sandbox report), mal-static dynamic | Y |
+| 1.3 | Techniques: pattern recognition, command and control | C | siem-beacon, siem-dns | Y |
+| 1.3 | Techniques: interpreting suspicious commands | C | win-ps exec/ioc (encoded PowerShell) | Y |
+| 1.3 | Techniques: email header analysis, impersonation | C | phish-headers origin/dmarc | Y |
+| 1.3 | Techniques: SPF, DKIM, DMARC | C | phish-headers dmarc | Y |
+| 1.3 | Techniques: embedded links | C | phish-url | Y |
+| 1.3 | Techniques: file analysis, hashing | C | mal-static hunt, ir-p0 custody (hash) | Y |
+| 1.3 | Techniques: user behavior analysis (abnormal account activity, impossible travel) | C | ir-cloud account/first, intel-actor insider | Y |
+| 1.3 | Programming/scripting: JSON, XML, Python, shell script | P | terminal tasks (siem-dns count, web-idor count: shell-style pipelines) | Y |
+| 1.3 | Programming/scripting: PowerShell | C | win-ps exec | Y |
+| 1.3 | Programming/scripting: regular expressions | C | siem-dns regex | Y |
+| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | P | intel-actor actors/motive/capability (no APT, supply chain or unintentional insider) | Y |
+| 1.4 | TTP | C | intel-attack tactic/technique, intel-actor detect | Y |
+| 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age) | Y |
+| 1.4 | Collection methods and sources (open/closed source, ISACs, internal, CERT/CSIRT, deep/dark web) | C | intel-feed sources | ~ |
+| 1.4 | Threat intelligence sharing | C | intel-feed tlp | ~ |
+| 1.4 | Threat hunting: IoC collection/analysis/application, focus areas | C | intel-actor hunt, malware-sandbox hunt, intel-feed host | Y |
+| 1.4 | Threat hunting: active defense, honeypot | — | | ~ |
+| 1.5 | Standardize processes, automation, SOAR, enrichment, feed combination, API, webhooks, plugins, single pane of glass | — | | ~ |
+
+### 2.0 Vulnerability Management
+
+| Obj. | Bullet | Cov. | Templates / tasks | PBQ-suitable |
+|---|---|---|---|---|
+| 2.1 | Asset discovery: map scans, device fingerprinting | C | recon-nmap db (service/OS identification), recon-surface | Y |
+| 2.1 | Special considerations (scheduling, operations, performance, sensitivity, segmentation, regulatory) | P | vuln-cred agent (laptops off-site), vuln-triage interim (change freeze) | Y |
+| 2.1 | Internal vs external scanning | P | recon-scan (external/internal variants) | Y |
+| 2.1 | Agent vs agentless | C | vuln-cred agent | Y |
+| 2.1 | Credentialed vs non-credentialed | C | vuln-cred localonly/whymiss/account, recon-nmap cred | Y |
+| 2.1 | Passive vs active | C | recon-scan activepassive, recon-surface sources/authorize | Y |
+| 2.1 | Static vs dynamic (reverse engineering, fuzzing) | P | mal-static (static vs dynamic analysis of malware, not of applications) | Y |
+| 2.1 | Critical infrastructure (OT, ICS, SCADA) | — | | Y |
+| 2.1 | Security baseline scanning | P | recon-nmap rogue (approved baseline) | Y |
+| 2.1 | Industry frameworks (PCI DSS, CIS, OWASP, ISO 27000) | P | web-remed owasp | ~ |
+| 2.2 | Output of network scanning/mapping tools (Nmap) | C | recon-nmap | Y |
+| 2.2 | Output of web application scanners (Burp, ZAP, Arachni, Nikto) | C | web-remed (generic web scanner findings, false positives) | Y |
+| 2.2 | Output of vulnerability scanners (Nessus, OpenVAS) | C | vuln-triage, vuln-cred (generic scanner tables) | Y |
+| 2.2 | Debuggers (Immunity, GDB) | — | | N |
+| 2.2 | Multipurpose (Metasploit, Recon-ng) | — | | ~ |
+| 2.2 | Cloud infrastructure assessment tools (Scout Suite, Prowler, Pacu) | — | | Y |
+| 2.3 | CVSS interpretation (AV, AC, PR, UI, scope, impact) | C | vuln-cvss metrics/remote/local/scope/bands, vuln-triage cvss | Y |
+| 2.3 | Validation: true/false positives, true/false negatives | C (FN: P) | vuln-triage fp, vuln-cred falsepos/whymiss (false negatives of the network scan); review 3: every template's anchor `verdict` has a benign variant (about 10% of L2, 10-20% of L3) where the alert is a false positive settled by the reference exhibit (BN-1/BN-3), and phish-headers clicked (scanner prefetches) | Y |
+| 2.3 | Context awareness: internal / external / isolated | C | vuln-triage first/rank | Y |
+| 2.3 | Exploitability / weaponization | C | vuln-triage (exploited in the wild), vuln-cvss group | Y |
+| 2.3 | Asset value | C | vuln-triage rank (criticality) | Y |
+| 2.3 | Zero-day | — | | ~ |
+| 2.4 | Cross-site scripting (reflected, persistent) | C | web-attacks xss, web-remed fixes | Y |
+| 2.4 | Overflow vulnerabilities (buffer, integer, heap, stack) | — | | ~ |
+| 2.4 | Data poisoning | — | | N |
+| 2.4 | Broken access control | C | web-idor, web-remed (IDOR variant) | Y |
+| 2.4 | Cryptographic failures | P | vuln-triage (weak TLS finding), web-remed (cookie flags) | Y |
+| 2.4 | Injection flaws | C | web-attacks sqli/classify/fix | Y |
+| 2.4 | Cross-site request forgery | P | web-remed (CSRF variant) | Y |
+| 2.4 | Directory traversal | C | web-attacks trav | Y |
+| 2.4 | Insecure design / security misconfiguration | P | web-remed (framing, cookie), recon-surface takeover | Y |
+| 2.4 | End-of-life or outdated components | P | vuln-triage (outdated components), vuln-cred | Y |
+| 2.4 | Identification and authentication failures | P | siem-auth, ir-cloud | Y |
+| 2.4 | Server-side request forgery | P | web-remed (SSRF variant) | Y |
+| 2.4 | Remote code execution | P | vuln-triage (RCE finding), win-proc (web shell) | Y |
+| 2.4 | Privilege escalation | C | win-service unquoted | Y |
+| 2.4 | LFI / RFI | — | | Y |
+| 2.5 | Compensating control | C | vuln-triage interim/plan, web-remed interim, vuln-controls interim/interimfn | Y |
+| 2.5 | Control types (managerial, operational, technical, preventative, detective, responsive, corrective) | C (responsive: —) | vuln-controls function/type/gap (new) | Y |
+| 2.5 | Patching and configuration management (testing, implementation, rollback, validation) | P | web-remed verify (retest) | Y |
+| 2.5 | Maintenance windows, exceptions | C | vuln-triage interim (freeze, exception record), vuln-controls risk (exception) | Y |
+| 2.5 | Risk management principles (accept, transfer, avoid, mitigate) | C | vuln-controls risk (new), vuln-triage plan | Y |
+| 2.5 | Policies, governance, SLOs; prioritization and escalation | P | ir-metrics sla (containment target) | Y |
+| 2.5 | Attack surface management (edge/passive discovery, controls testing, pentest, bug bounty, reduction) | C | recon-surface | Y |
+| 2.5 | Secure coding best practices (input validation, output encoding, session management, parameterized queries) | C | web-remed fixes, web-attacks fix/xss | Y |
+| 2.5 | Secure SDLC, threat modeling | — | | ~ |
+
+### 3.0 Incident Response and Management
+
+| Obj. | Bullet | Cov. | Templates / tasks | PBQ-suitable |
+|---|---|---|---|---|
+| 3.1 | Cyber kill chains | C | intel-attack killchain | Y |
+| 3.1 | Diamond Model of Intrusion Analysis | C | intel-attack diamond | Y |
+| 3.1 | MITRE ATT&CK | C | intel-attack tactic/technique | Y |
+| 3.1 | OSSTMM, OWASP Testing Guide | — | | N |
+| 3.2 | Detection and analysis: IoC | C | malware-sandbox ioc, mal-static iocs, win-ps ioc | Y |
+| 3.2 | Evidence acquisition: chain of custody, validating data integrity | C | ir-p0 custody | Y |
+| 3.2 | Evidence acquisition: preservation, legal hold | P | ir-p0 volatility, phish-headers order (preserve message) | Y |
+| 3.2 | Data and log analysis | C | ir-p0 p0, ir-cloud; review 3: every template's L3 gap variant (a log source paused, missing a host or recording no sizes: the verdict is "cannot tell yet" (AN-1) and a `gap` task names the independent source that settles it (AN-2)) | Y |
+| 3.2 | Containment, eradication and recovery: scope, impact | C | phish-headers clicked/reset/classify, malware-sandbox hunt | Y |
+| 3.2 | Isolation | C | siem-beacon respond, win-proc respond, ir-p0 contain, fw-rules contain | Y |
+| 3.2 | Remediation, re-imaging | C | ir-p0 sequence, win-service order, mal-ransom order | Y |
+| 3.2 | Compensating controls | C | vuln-triage interim | Y |
+| 3.3 | Preparation (IR plan, tools, playbooks, tabletop, training, BC/DR) | P | ir-p0 phases (lifecycle assignment) | ~ |
+| 3.3 | Post-incident: forensic analysis, root cause analysis, lessons learned | C | ir-metrics report, ir-p0 phases | Y |
+
+### 4.0 Reporting and Communication
+
+Out of scope by design (see the lab's "How to use this lab"). ir-metrics touches incident metrics and stakeholder
+communication (4.2 territory) only as context for incident response tasks.
+
+### Gaps ranked by likely exam relevance and PBQ suitability
+
+Ranking judgement: how often the topic appears in CS0-003 study material as a scenario (our estimate, not CompTIA
+data) and whether an exhibit-based task can test it.
+
+| Rank | Gap | Why it matters | PBQ idea | Status |
+|---|---|---|---|---|
+| 1 | 2.5 Control types (preventative, detective, corrective, compensating, managerial / operational / technical) | Frequent classification question; the brief names it | Dropdown: classify each control from an incident's remediation list | **Filled**: new template vuln-controls |
+| 2 | 1.2 Host resource consumption (CPU, memory, disk) | Common indicator scenario | EDR / performance table: pick the host whose spike matches a cryptominer or a ransomware burst | Open |
+| 3 | 2.4 LFI / RFI and overflow indicators in logs | Web-log PBQs often mix LFI/RFI with traversal | Extend web-attacks with an `include=` / `?page=http://` request class | Open |
+| 4 | 2.2 Cloud assessment output (Prowler / Scout Suite style) | Cloud misconfiguration scenarios | Generic cloud posture findings table: prioritize, spot false positives | Open |
+| 5 | 2.1 OT / ICS / SCADA scanning considerations | Special-considerations questions | Choose a safe scanning approach for an OT segment (passive, scheduled, agentless) | Open |
+| 6 | 2.5 Risk responses (accept, transfer, avoid, mitigate) | Classic classification | Dropdown per finding with a stated business constraint | **Filled**: vuln-controls risk |
+| 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | Open |
+| 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | Open |
+| 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | Open (low) |
+| 10 | 2.2 Debuggers, Metasploit, Recon-ng; 3.1 OSSTMM / OWASP Testing Guide; 2.4 data poisoning | Mostly recall | Not PBQ-suitable | Not planned |
+
+### D3: comparison with CompTIA's public description of PBQs (second audit)
+
+Sources: CompTIA "Performance-based questions explained" and "Approach to performance-based testing" (ledger D-5, D-6),
+public pages only, read 3 December 2026. Paraphrased: CySA+ uses simulation PBQs, restricted approximations of a tool
+or environment (firewall, network diagram, terminal, operating system). They save work when the candidate moves on, can
+be skipped and revisited, have a reset button, allow several responses or paths, and score different approaches with
+partial credit. CompTIA picks knowledge-based or performance-based items per objective rather than using one style.
+
+| Aspect | CompTIA (public) | This lab | Difference |
+|---|---|---|---|
+| Form | Simulated tool or environment | Simulated exhibits (logs, scans, headers, rule tables, diagrams, terminal transcript) with selection, ordering, matching, hotspot and dropdown tasks | Close in spirit. The lab mostly asks the candidate to read and decide; it rarely asks them to operate a tool (e.g. edit a rule). |
+| Several valid paths | Allowed; scoring handles different approaches | One keyed answer set per task; where several answers are right the task asks for a defined correct set ("select all that apply") or the exhibit states the governing policy | Stricter than CompTIA's description, by decision (see below). |
+| Partial credit | Yes | Per-task points across a PBQ; multi-select, dropdown and ordering tasks score per item | Similar. |
+| Skip and return; work saved | Yes | Navigator, flags, drafts that survive a refresh | Matches. |
+| Reset | A reset button covers the whole item | Reset per task, and "Reset PBQ" for the whole item, both with confirmation | Matches, plus per-task reset. |
+| Mix with multiple choice | The exam mixes both | PBQ-style only, stated on the help page | Deliberate scope. |
+| Timing | The objectives give 165 minutes for the whole exam (D-2) | No timers by design | Deliberate; the lab does not state a per-PBQ time. |
+
+Decisions (3 December 2026, after the Phase E review):
+
+1. Operate-the-tool tasks (for example filtering or grepping a log in a simulated terminal, or editing one firewall
+   rule row scored by the rule simulator) are in the backlog (`docs/pbq-history.md`), not implemented yet.
+2. Two defensible answers are not accepted. A task that could be read two ways is given a defined correct set or a
+   stated policy instead (vuln-controls v4, vuln-triage v5).
+3. Whole-PBQ reset with confirmation is implemented ("Reset PBQ" in the run bar).
+
+Objective 1.4 gap: intel-actor uses nation-state, organized crime, hacktivist, intentional insider and script kiddie.
+APT, supply chain and unintentional insider are listed in the objectives but not exercised (ledger E-b).
+3. A whole-PBQ "Reset all tasks" control next to the per-task reset, matching the simulation reset CompTIA describes.
+4. Keep the help page free of exam numbers the lab does not need. If any are added later, cite the objectives PDF
+   (D-2), not memory.
+
+## Source ledger
 
 One row per checked claim. Result is one of: verified, corrected, removed, unverified (source unavailable),
 conflicting sources. Notes are short paraphrases, not quotations. Access date for every row is 2026-12-03 unless the
-row says otherwise. Item ids: A-n (Phase A, changes made by earlier passes), B-n (Phase B inventory).
+row says otherwise. Item ids: A-n (Phase A, changes made by earlier passes), B-n (Phase B inventory). "Human list n" is item n
+of the human-review packet, which was folded into this document on 4 December 2026 (results: sections F and G).
 
 | Id | Claim (short) | Where used | Source URL | Accessed | Result | Note |
 |---|---|---|---|---|---|---|
@@ -74,7 +291,7 @@ row says otherwise. Item ids: A-n (Phase A, changes made by earlier passes), B-n
 | B-57 | iptables LOG line: IN= OUT= SRC= DST= LEN= … TTL= … PROTO= SPT= DPT= … SYN, shown with some fields trimmed | engines/log.ts iptablesLine, recon-scan Exhibit A (labelled "some fields trimmed") | https://raw.githubusercontent.com/torvalds/linux/master/net/netfilter/nf_log_syslog.c | 2026-12-03 | verified (trimmed, labelled) | Kernel source prints SRC/DST, then LEN TOS PREC TTL ID, PROTO, SPT/DPT, WINDOW RES, the flag names, URGP. The lab keeps the real order and drops TOS, PREC, ID, WINDOW, RES and URGP, and the exhibit says so. |
 | B-58 | tcpdump one-line TCP output: Flags [S], [S.], [.], [R], [R.], [P.]; ", seq …, ack …, win …, options [mss …], length N" | recon-scan Exhibit C, pcap task reason | https://raw.githubusercontent.com/the-tcpdump-group/tcpdump/master/print-tcp.c | 2026-12-03 | verified | print-tcp.c maps S=SYN, R=RST, P=PUSH, .=ACK and prints Flags, seq, ack, win, options and length in that order. |
 
-## B3: convention-dependent answers
+### B3: convention-dependent answers
 
 Compared with the CS0-003 objectives (docs/cs0-003-objectives.pdf, July 2022 edition) and NIST SP 800-61 Rev. 2.
 
@@ -98,7 +315,7 @@ Compared with the CS0-003 objectives (docs/cs0-003-objectives.pdf, July 2022 edi
 Not confirmed (for the human list): isolation-before-memory order, training as operational, the three intelligence
 levels, dwell time, the phishing response order, first-match evaluation.
 
-## B4: log-format realism
+### B4: log-format realism
 
 | Format | Used in | Result | Source |
 |---|---|---|---|
@@ -111,7 +328,7 @@ levels, dwell time, the phishing response order, first-match evaluation.
 | RFC 5322 headers, Received chain, Authentication-Results | phish-headers | confirmed | A-6, B-30 |
 | Windows event display, Sysmon, firewall tables, proxy logs, cloud audit, EDR, sandbox reports | win-*, siem-*, fw-*, ir-cloud, malware-* | already clearly labelled generic SIEM/console tables (no product imitation), so nothing to switch | content review, "Output formats imitated" |
 
-## D: objectives and exam facts (help page)
+### D: objectives and exam facts (help page)
 
 | Id | Claim (short) | Where used | Source | Accessed | Result | Note (paraphrase) |
 |---|---|---|---|---|---|---|
@@ -123,20 +340,20 @@ levels, dwell time, the phishing response order, first-match evaluation.
 | D-6 | CompTIA mixes knowledge-based and performance-based items by objective, rather than one style only | D3 comparison | https://www.comptia.org/en-us/resources/test-policies/exam-development/approach-to-performance-based-testing/ | 2026-12-03 | verified | Item type is chosen from the job-task analysis for each objective. |
 | D-7 | help.comptia.org PBQ article | D3 | https://help.comptia.org/hc/en-us/articles/13923899954196-What-is-a-performance-based-question | 2026-12-03 | unverified (source unavailable) | HTTP 403 from the site; D-5 covers the same ground. |
 
-## E: Phase E decisions (3 December 2026)
+### E: Phase E decisions (3 December 2026)
 
 | Id | Claim (short) | Where used | Source URL | Accessed | Result | Note |
 |---|---|---|---|---|---|---|
 | E-a | ProgramData subfolders inherit an ACL that lets standard users create and write files | win-service (earlier reason text only) | https://learn.microsoft.com/en-us/answers/questions/1841814/cannot-load-file-from-c-programdata-folder | 2026-12-03 | unverified (no Microsoft documentation found) | Only a community Q&A thread was found; its icacls output shows BUILTIN\Users with inherited create and write rights on a ProgramData subfolder, which is consistent with the claim. No Microsoft Learn page states the default. win-service v7 no longer keys or explains anything with this claim. |
 | E-b | Threat actor categories used by intel-actor (nation-state, organized crime, hacktivist, insider, script kiddie) appear in CS0-003 | intel-actor | docs/cs0-003-objectives.pdf (objective 1.4) | 2026-12-03 | verified | Every category the lab uses is listed under threat actors in 1.4. Gap: the objectives also list APT, supply chain and unintentional insider, which the lab does not cover. |
 
-## F: Review 3, Phases 2 and 3 (4 December 2026)
+### F: Review 3, Phases 2 and 3 (4 December 2026)
 
 The review-3 retrofit put a reference exhibit (register, inventory, runbook, exception list) into every template. Facts
 that only the reference states (which servers are ours, which scanner is approved, when a log export paused, which
 exception is in force) need no outside source: the exhibit states them, and the solver reads them from it. The
 conventions below are the ones a task's key depends on beyond its exhibits. They were checked against the sources quoted
-below on 4 December 2026 (`docs/pbq-human-review.md`, section 1, items 16-20, carries the same results).
+below on 4 December 2026 (human-review items 16-20).
 
 | Convention | Where | Classification | Basis |
 |---|---|---|---|
@@ -162,7 +379,7 @@ Sources fetched 4 December 2026:
 - [S-5] CompTIA CySA+ CS0-003 Exam Objectives, version 3.0, objectives 1.1 and 2.3: `docs/cs0-003-objectives.pdf` (the
   same text as the copies found online).
 
-## G: Re-check of human-review items 1-15 (4 December 2026)
+### G: Re-check of human-review items 1-15 (4 December 2026)
 
 Each item was checked again against the source named, fetched on 4 December 2026. Rows B-4 to B-16 hold the
 3 December results. Two of those were open, and this pass settles them: B-16 is now confirmed, and B-11 has a source
@@ -186,3 +403,85 @@ for both readings.
 | 14 | Own MX's Received line is the trust boundary | A-6, B-13 | supported (inference from two rules) | [G-11] RFC 5321 4.4: "SMTP servers MUST prepend Received lines"; "MUST NOT change or delete a Received: line that was previously added". 7.1: "SMTP mail inherently cannot be authenticated, or integrity checks provided, at the transport level." |
 | 15 | iptables LOG and tcpdump formats | B-14, B-57, B-58 | confirmed | [G-12] Linux `net/netfilter/nf_log_syslog.c` (git.kernel.org) prints IN= OUT= ... SRC= DST= LEN= TOS= PREC= TTL= ID= ... PROTO=TCP SPT= DPT= WINDOW= RES= flags URGP=; the lab keeps the order and drops fields, and the exhibit says "some fields trimmed". tcpdump(1): "src > dst: Flags [tcpflags], seq data-seqno, ack ackno, win window, urg urgent, options [opts], length len", which matches the generator in `scanDetect.ts`. |
 
+## Open questions
+
+Everything below is a judgment call or a known limitation, not a known error. Every fact the human-review packets listed
+(items 1-20) was checked on 4 December 2026 (ledger sections F and G). Three conventions have no single official answer:
+
+- **Intelligence types** (intel-feed): the CS0-003 objectives do not list them, and published models disagree on where indicators and TTPs belong (ledger G item 11). The six products shown have one fitting answer among the three choices.
+- **Actor capability tiers** (intel-actor): no official ranking exists; the task reads the tiers from Exhibit C, a stated team convention (ledger G item 7).
+- **Isolate before memory capture** (IR-1, IR-3): supported by NIST, CISA and EDR documentation, but no source states the order; the exhibits state the rule (ledger G item 3).
+
+### Judgment calls on wording and difficulty (4 December 2026)
+
+1. **ir-p0 L3** sorts its timeline by local-time string, not by event time, which a real console export would not do; it is
+   what makes the UTC conversion necessary. Kept.
+2. **Walkthroughs are not filtered to the tasks shown.** At some seeds a walkthrough step mentions a task or exhibit
+   that has no task at that seed (intel-attack's Kill Chain step, intel-actor's Exhibit B steps, fw-segment's
+   violations step, vuln-controls' risk-register step). Low severity, left open (backlog).
+3. **Exhibits with no task at some seeds** (intel-actor Exhibit B at L2): extra reading, not extra difficulty. Kept.
+4. **"Slightly easy" at L2**: fw-segment (three concept questions), vuln-cvss (single-vector reads), vuln-cred (one
+   comparison), mal-static (single-line reads). Not changed: making them harder would mean new content.
+5. **fw-egress culprit task** can be answered from Exhibit B's rule column; the explanation calls that column
+   confirmation. Kept as intended.
+6. **phish-headers spf-fail hint 2** ("DMARC needs at least one of SPF or DKIM to pass for the From domain") comes close
+   to the answer; chosen over the old hint, which was misleading for that variant.
+7. **fw-rules fix prompt** now carries a parenthetical ("The incident ticket's containment lines are a separate task.").
+   Wordier, but it removes the literal reading under which no option was correct.
+8. **recon-scan** puts servers on the client subnet's third octet + 100 (for example 192.168.50.x clients, 192.168.150.x
+   servers). Any separate subnet would do.
+9. **intel-attack technique explanations** repeat the row label before the reason. Redundant in the UI; left (low).
+10. **Concept questions without exhibit evidence** (vuln-cred agent and account, intel-actor hunt and detect, and others)
+    are premise questions on purpose; they cite no evidence lines rather than a header row.
+11. **Review 3 L1 blind scores** have no limit and some stay high: phish-headers L1 is 47% (the true origin address is
+    on the most exhibit lines), mal-ransom L1 is about 53%. L2 and L3 are under their limits for every template.
+12. **Review 3 near misses that remain** (left after attempts; see the build log): vuln-cvss group and advdead evidence,
+    fw-rules culprit evidence, phish-attach's malicious task answered by option length in about half of L2 PBQs, and
+    phish-headers' verdict evidence sharing an hour token with other proxy lines (one mutation miss in 80).
+
+### Judgment calls from the second audit (3 December 2026)
+
+- Log-line mark buttons are 24 px tall: this meets WCAG 2.2 AA (2.5.8) but not the brief's 44 px target. 44 px rows would
+  roughly double the length of every log on a phone. Keep, or enlarge on touch screens only?
+- E-1 (ir-cloud benign task): the old distractor was keyed wrong only because the alert "never fired". It is replaced by
+  an alert from an undocumented city. Is the new wording clear enough?
+- Low wording backlog, not changed (see the log): ir-p0 L1 hints mention approved alerts that L1 lacks; the fw-rules
+  overpermissive variant reuses an "outage" takeaway; the siem-auth sshd-exploit distractor says "dozens of password
+  failures" where the L3 exhibit has eight.
+- Key review (Phase E) and D3 proposals: decided on 3 December 2026 and implemented (build log, "Decisions on Phase E
+  review items"): vuln-triage states a varied policy in Exhibit C (E-12); win-service keys only distinguishing signals
+  (E-13; the ProgramData permissions claim stays unverified, ledger E-a, and no key depends on it); intel-actor orders
+  incidents by tiers stated in Exhibit C (E-14); web-remed keys the WAF-blocked finding as unconfirmed, retest with the
+  scanner allow-listed (E-10); vuln-controls asks for a defined correct set (E-11). D3: whole-PBQ reset implemented,
+  operate-the-tool tasks in the backlog, two defensible answers not accepted. Worth a glance: the new wording in the
+  vuln-triage and win-service PBQs below.
+- The app shell around the lab (header buttons 36 px, sidebar links 36 px) is outside the PBQ scope and was not changed.
+
+### Low findings accepted in the first audit (3 December 2026, before review 3)
+
+Recorded before the review-3 retrofit; some templates have changed since, so an item may no longer apply.
+
+| Id | Template / task | Why it stays |
+|---|---|---|
+| FW-A4 | fw-egress / culprit | The session log's rule column names the rule, so the task is a lookup; kept as a log-reading item. |
+| FW-A7 | fw-rules / reach | The hotspot key has the same shape every seed (every node except SQL); each PBQ is correct. |
+| INTEL-A15 | intel-actor / capability | Hacktivists between script kiddies and organized crime is the usual teaching; some groups are capable. |
+| INTEL-A16 | intel-actor / actors | BEC keyed organized crime; "mule accounts abroad" supports it and no other choice fits. |
+| INTEL-A22 | intel-attack / killchain | Hidden PowerShell explained as Exploitation; some would say Installation. |
+| IR-A8 | ir-p0 / custody | A one-off hash mismatch could be argued to be a clerical error. |
+| IR-A9 | ir-p0 / volatility | No exhibit line answers the ordering (knowledge item). |
+| IR-A10 | ir-metrics | Measures time to contain; CS0-003 names mean time to detect, respond and remediate. |
+| IR-A11 | ir-cloud / control | Number matching would also help but is not offered; FIDO2 is the single best answer. |
+| PHISH-O1 | phish-attach / malicious | `.pdf.exe` and `.iso` are answerable from the name; inherent to the technique. |
+| PHISH-O2 | phish-headers / Exhibit A | Authentication-Results mixes two vendors' comment styles (labelled generic). |
+| RECON-A10 | recon-nmap / insecure | Telnet and SNMP on the printer appear every time. |
+| RECON-A12 | recon-scan / reached | The capture necessarily shows the accepted host and port. |
+| SIEM-A13 | siem-beacon / benign | The CDN is documented but not periodic; the prompt asks for periodic flows. |
+| VULN-A8 | vuln-cred / Exhibit B | Kernel package versions are simplified. |
+| VULN-A13 | vuln-cvss / metrics | AV:A wording covers the usual case only. |
+| WEB-O1 | web-remed / falsepos | Superseded: since decision E-10 the WAF-blocked finding is keyed as unconfirmed, retest with the scanner allow-listed. |
+| WEB-O2 | web-attacks / xss | The prompt asserts the reflection the log cannot show. |
+| WEB-O3 | web-idor / benign | An absent decoy is answered by searching the log. |
+| WIN-A17 | win-ps / persist | The demand-start 7045 service is not offered as persistence; key still unique. |
+| WIN-A18 | win-proc / parents | taskhostw.exe parent simplified to svchost.exe (still right). |
+| VC-1 | vuln-controls (new) | Control classifications follow the rule table CT-1..3; CompTIA material may classify some differently; NIST SP 800-53 Rev. 3 supports the operational class for training (ledger G item 2). |

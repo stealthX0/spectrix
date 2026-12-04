@@ -14,7 +14,7 @@ export interface DifficultyKnobs {
   noise: [number, number];
   /** Practice target (not an official limit), minutes. */
   targetMinutes: [number, number];
-  /** Review-3 structure targets, enforced for templates that set `review3` (docs/pbq-difficulty-review.md). */
+  /** Review-3 structure targets, enforced for templates that set `review3` (docs/pbq-history.md, "Difficulty review"). */
   targets: StructureTargets;
 }
 

@@ -1,6 +1,6 @@
 /**
  * CySA+ PBQ Lab (/pbq). Everything runs in the browser: templates + seeded randomness, no network calls, progress in
- * localStorage only. See docs/pbq-architecture.md.
+ * localStorage only. See docs/pbq-guide.md.
  */
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { readParams } from '../../shared/pbq/params';

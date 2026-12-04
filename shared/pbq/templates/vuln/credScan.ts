@@ -24,7 +24,7 @@ const NET: Soft[] = [
   { finding: 'Apache httpd outdated', port: 443, banner: 'Server: Apache/2.4.52 (Ubuntu)', pkg: 'apache2', base: '2.4.52-1ubuntu4', base20: '2.4.41-4ubuntu3' },
   { finding: 'OpenSSL outdated', port: 443, banner: 'TLS stack reports OpenSSL/3.0.2', pkg: 'libssl3', base: '3.0.2-0ubuntu1' },
   // Banners must carry an upstream version for a banner check to fire: Postfix's default banner has none, and a PHP
-  // X-Powered-By header may carry the distribution revision, so neither is used (see docs/audit/vuln.md).
+  // X-Powered-By header may carry the distribution revision, so neither is used (first audit, finding VULN-A8; docs/pbq-content.md).
   { finding: 'nginx outdated', port: 80, banner: 'Server: nginx/1.18.0 (Ubuntu)', pkg: 'nginx-core', base: '1.18.0-6ubuntu14', base20: '1.18.0-0ubuntu1' },
   { finding: 'Exim outdated', port: 25, banner: '220 ESMTP Exim 4.95 Ubuntu', pkg: 'exim4-daemon-light', base: '4.95-4ubuntu2', base20: '4.93-13ubuntu1' },
   { finding: 'Samba outdated', port: 445, banner: 'SMB: Samba 4.15.13-Ubuntu', pkg: 'samba', base: '2:4.15.13+dfsg-0ubuntu1', base20: '2:4.13.17~dfsg-0ubuntu1' },

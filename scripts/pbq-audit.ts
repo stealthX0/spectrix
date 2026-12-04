@@ -1,12 +1,12 @@
 /**
  * PBQ audit: runs the full self-check (schema validation, independent solvers on the redacted view, time order,
  * cross-exhibit consistency, evidence support, giveaway distractors, data realism) over every template, level and
- * seed, then regenerates the automated sections of docs/pbq-audit-*.md. Exits 1 on any finding.
+ * seed, then regenerates the audit sections of docs/pbq-reports.md. Exits 1 on any finding.
  *
  *   npm run audit:pbq                         all templates, 50 seeds per level, writes the docs
  *   npm run audit:pbq -- --template siem-auth --seeds 20 --no-write
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeReportSection, type ReportSection } from './pbq-report-doc';
 import { LEVELS } from '../shared/pbq/difficulty';
 import { selfCheck } from '../shared/pbq/guard';
 import { benignTellProblems, type TellSample } from '../shared/pbq/audit/tells';
@@ -82,26 +82,16 @@ Checker: \`shared/pbq/audit/realism.ts\`. Property tests run the same checks ove
 
 ${table(by(['realism']))}
 `;
-writeOrPrint('docs/pbq-audit-consistency.md', consistencyDoc);
-writeOrPrint('docs/pbq-audit-realism.md', realismDoc);
-
-// The ambiguity document is mostly the manual review; only the block between the markers is regenerated.
-const auto = `<!-- audit:auto:start -->
-### Automated checks (regenerated)
+writeOrPrint('audit-consistency', consistencyDoc);
+writeOrPrint('audit-realism', realismDoc);
+writeOrPrint('audit-solver', `# PBQ audit: answer keys (solver and validation)
 
 ${header('Solver findings mean the independent solver, reading only the rendered text with opaque option ids, did not derive exactly the stored key (or found more than one defensible answer); validation findings are schema and quality rules.')}
 
 ${table(by(['solver', 'validation']))}
-<!-- audit:auto:end -->`;
-const ambPath = 'docs/pbq-audit-ambiguity.md';
-if (write) {
-  let doc = '';
-  try { doc = readFileSync(ambPath, 'utf8'); } catch { doc = '# PBQ audit: answer-key ambiguity\n\n'; }
-  doc = /<!-- audit:auto:start -->[\s\S]*<!-- audit:auto:end -->/.test(doc) ? doc.replace(/<!-- audit:auto:start -->[\s\S]*<!-- audit:auto:end -->/, auto) : `${doc.trimEnd()}\n\n${auto}\n`;
-  writeFileSync(ambPath, doc);
-}
+`);
 
-function writeOrPrint(path: string, text: string) { if (write) writeFileSync(path, text); }
+function writeOrPrint(id: ReportSection, text: string) { if (write) writeReportSection(id, text); }
 
 const n = all.reduce((s, r) => s + r.count, 0);
 for (const r of all) console.log(`${r.template} [${r.cat}] ×${r.count}: ${r.example.slice(0, 200)}`);

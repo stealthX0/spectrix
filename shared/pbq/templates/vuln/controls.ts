@@ -446,5 +446,5 @@ export const controls: PbqTemplate<Facts> = {
   drawFacts, build, solve,
 };
 
-/** Rule ids cited by this template (documented in docs/pbq-rules.md). */
+/** Rule ids cited by this template (documented in docs/pbq-guide.md). */
 export const CONTROL_RULE_IDS = CONTROL_RULES.map((r) => r.id);
