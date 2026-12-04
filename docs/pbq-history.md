@@ -1548,6 +1548,67 @@ load-bearing win-kerberoast 719/719, win-lolbin 805/805. Deep audit (38 template
 (71.54 kB gzip) against the 204.58 kB (70.08 kB gzip) baseline; topic-windows 154.69 kB (49.60 kB gzip), topic-recon
 164.38 kB (55.38 kB gzip). Mixed chains: still 74 (all new templates are `mixable: false`).
 
+### Review 3, Phase 4: intel (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; intel now has five.
+
+- **intel-attrib** (v1): one client sends repeated POST requests to one external domain (rule INT-4); who is behind it
+  is judged by the team's actor profiles. Three structures: apt (an unsigned tool, data staged in an archive first),
+  supply (a listed vendor component, signed by its vendor, calls a host its entry does not list) and accident (signed
+  sync software the user installed uploads a documents folder). Exhibit A is the proxy log; Exhibit B the EDR events
+  with the signer of each process. The reference is the vendor and actor-profile register (vendor components with
+  process, signer and update host; a retired component; the profile definitions, stated as team conventions). Kinds:
+  the three structures, benign (the component's documented update check-in) and L3 gap (the EDR upload paused: AN-1;
+  the host's Sysmon network events fill it, AN-2). Near misses: a vendor component that checks in three times, signed
+  software that is not approved, a retired component still running.
+- **intel-hunt** (v1): a broad hunt query ran over the last weeks; the analyst applies the hunt register. Three
+  structures: registry (Run key data), network (first-seen destinations) and account (local accounts created). Exhibit A
+  is the hunt result table; Exhibit B the EDR console events (which program was behind each value). The reference holds
+  the indicators with validity periods, approved uses of dual-use values (value, program, end date) and the data
+  sources with their retention. Kinds: found (no approved use names the value), offproc (approved for another
+  program), lapsed (the approved use had ended), benign and L3 gap (the console keeps fewer days than the age of the
+  hit: AN-1; the 180-day archive fills it, AN-2). Near miss: a hit on an indicator that had expired before its date.
+
+Changes against the plan: intel-hunt's structures are the planned registry, network and account hunts; its gap is
+retention as planned, but the benign kind is an approved program for a dual-use value rather than "every hit
+approved", so that one hit decides the outcome. New concept cards: `supply-chain`, `indicator-lifecycle`. No new
+facts needed a source: rules, profiles, indicators and approvals are stated in the scenario and are fictional.
+
+Checks after the topic: typecheck; `npm test` 2848 pass, 0 fail; `npm run test:pbq` at 300 seeds 848 pass, 0 fail
+(5 min 5 s); `audit:pbq` 6000 PBQs, 0 findings; both templates meet every target at every level; mutation load-bearing
+intel-attrib 643/643, intel-hunt 653/653. Deep audit (40 templates): running; result to follow. Build: PbqPage 210.61 kB (71.97 kB
+gzip); topic-intel 150.85 kB (50.30 kB gzip).
+
+### Review 3, Phase 4: ir (4 December 2026)
+
+Two new templates, both born at review 3 with `mixable: false`; ir now has five. This completes the user's scope for
+the phase: the first six topics at five templates each (11 new templates).
+
+- **ir-dlp** (v1): one transfer fires DLP-4 (100 or more PII records or 10 or more card numbers in one transfer to a
+  removable drive, a web upload or an external email). Three structures: usb (Exhibit B is the EDR removable-device
+  log; each device belongs to one host), upload (proxy log) and mail (mail gateway log). Exhibit A is the DLP agent's
+  transfer log, which names the channel but not the destination. The reference is the data-handling register
+  (registered devices or approved channels with the data class each may carry and an end date; an ended approval and
+  a retired entry). Kinds: plain (unlisted destination), ended, class (approved for the other data class), benign and
+  L3 gap (Exhibit B paused: AN-1; the host's device history, the DNS resolver log or the mail server's message trace
+  fills it, AN-2). Near misses: a transfer just under the threshold and a large copy to an internal share.
+- **ir-soar** (v1): AUT-1 flags a playbook run that executed an action the automation register gates behind an
+  analyst's approval. Three structures (playbooks): phishing (purge from all mailboxes or block the sender domain),
+  malware (isolate a host or delete a file on all hosts) and account (disable an account or reset a password).
+  Exhibit A is the SOAR run log; Exhibit B the case log (comments, approvals, declines). The reference is the
+  automation register (each action's mode and owner; integrations and their status, one disabled). Kinds: plain (no
+  approval), late (approved after the action ran), other (another action approved), benign and L3 gap (the case log
+  export paused: AN-1; the platform's approval queue history fills it, AN-2). Near misses: an automatic action that
+  sounds disruptive, runs that stopped pending approval, and a declined request on another alert.
+
+Changes against the plan: ir-soar has no ordering task. Its benign kind is a valid approval, not an approved test
+alert, and its gap is a case-log pause, not an enrichment time-out. The planned versions would make benign and gap
+runs look different from the others (no gated action at all), which gives them away. ir-dlp's gap is a pause in
+Exhibit B rather than the DLP agent in audit-only mode, so the rule can still be applied to Exhibit A. New concept
+cards: `dlp`, `soar`. No new facts needed a source.
+
+Checks after the topic: running; results to follow.
+
 ## Difficulty review (review 3)
 
 A learner preparing for CySA+ CS0-003 reported that L2 and L3 felt easy:

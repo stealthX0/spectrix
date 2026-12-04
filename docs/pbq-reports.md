@@ -590,17 +590,17 @@ Checks are in `shared/pbq/audit/difficulty.ts`.
 
 | Level | Leak (shown) | Leak (any) | Random | Blind best | Oracle | Exhibits | Templates < 3 exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share | Templates with messy variants | Templates with review3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L1 | 0% | 0% | 24% | 27% | 49% | 3.2 | 0 | 20.1 | 18% | 2.8 | 2.6 | 4.2 | 0% | 0% | 0 | 38 |
-| L2 | 0% | 0% | 19% | 20% | 40% | 3.2 | 0 | 42.0 | 13% | 3.6 | 3.3 | 5.3 | 15% | 15% | 38 | 38 |
-| L3 | 0% | 0% | 17% | 19% | 36% | 3.3 | 0 | 64.1 | 10% | 4.6 | 4.2 | 5.9 | 17% | 42% | 38 | 38 |
+| L1 | 0% | 0% | 24% | 27% | 49% | 3.2 | 0 | 20.0 | 18% | 2.9 | 2.6 | 4.2 | 0% | 0% | 0 | 40 |
+| L2 | 0% | 0% | 19% | 20% | 40% | 3.2 | 0 | 41.7 | 13% | 3.7 | 3.3 | 5.2 | 15% | 15% | 40 | 40 |
+| L3 | 0% | 0% | 17% | 19% | 37% | 3.3 | 0 | 64.0 | 10% | 4.6 | 4.2 | 5.9 | 17% | 42% | 40 | 40 |
 
 Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 24% | 24% | 24% | 15% | 23% | 20% | 23% | 19% | 24% |
+| L1 | 24% | 24% | 24% | 14% | 23% | 20% | 23% | 20% | 24% |
 | L2 | 19% | 17% | 19% | 12% | 19% | 16% | 18% | 17% | 19% |
-| L3 | 17% | 15% | 17% | 11% | 17% | 14% | 17% | 15% | 18% |
+| L3 | 17% | 15% | 17% | 11% | 17% | 14% | 17% | 16% | 18% |
 
 Current knobs: | Level | Tasks | Log lines (target) | Plausible min |
 |---|---|---|---|
@@ -639,6 +639,8 @@ What each template still misses against the review-3 targets (`structureProblems
 - **intel-attack**: none
 - **intel-feed**: none
 - **intel-actor**: none
+- **intel-attrib**: none
+- **intel-hunt**: none
 - **ir-p0**: none
 - **ir-cloud**: none
 - **ir-metrics**: none
@@ -728,6 +730,12 @@ What each template still misses against the review-3 targets (`structureProblems
 | intel-actor | L1 | 0% | 0% | 23% | 23% (odd-format) | 40% | 4.0 | 100% | 19.8 | 15% | 2.7 | 2.0 | 4.0 | 2 | 1 | 0% | - (0%) | met |
 | intel-actor | L2 | 0% | 0% | 21% | 22% (odd-format) | 39% | 4.0 | 100% | 38.5 | 12% | 3.4 | 2.6 | 5.2 | 3 | 1 | 15% | benign (15%) | met |
 | intel-actor | L3 | 0% | 0% | 19% | 19% (odd-format) | 37% | 4.0 | 100% | 57.0 | 9% | 4.0 | 3.1 | 5.6 | 4 | 2 | 18% | benign, gap (38%) | met |
+| intel-attrib | L1 | 0% | 0% | 26% | 32% (frequency) | 56% | 3.0 | 100% | 17.9 | 22% | 2.7 | 2.0 | 4.0 | 2 | 1 | 0% | - (0%) | met |
+| intel-attrib | L2 | 0% | 0% | 20% | 21% (frequency) | 45% | 3.0 | 100% | 36.5 | 14% | 3.7 | 2.5 | 4.9 | 4 | 2 | 15% | benign (15%) | met |
+| intel-attrib | L3 | 0% | 0% | 18% | 19% (exhibit-order) | 43% | 3.0 | 100% | 61.4 | 11% | 4.7 | 3.3 | 5.7 | 5 | 3 | 18% | benign, gap (33%) | met |
+| intel-hunt | L1 | 0% | 0% | 25% | 27% (frequency) | 54% | 3.0 | 100% | 18.0 | 12% | 3.7 | 3.4 | 4.0 | 3 | 1 | 0% | - (0%) | met |
+| intel-hunt | L2 | 0% | 0% | 21% | 22% (odd-format) | 43% | 3.0 | 100% | 36.3 | 7% | 4.7 | 4.1 | 4.9 | 4 | 2 | 15% | benign (15%) | met |
+| intel-hunt | L3 | 0% | 0% | 18% | 19% (odd-format) | 43% | 3.0 | 100% | 61.3 | 6% | 5.7 | 5.0 | 5.7 | 5 | 4 | 18% | benign, gap (33%) | met |
 | ir-p0 | L1 | 0% | 0% | 23% | 24% (cross-task) | 43% | 3.0 | 100% | 20.9 | 22% | 2.0 | 2.0 | 4.0 | 3 | 1 | 0% | - (0%) | met |
 | ir-p0 | L2 | 0% | 0% | 21% | 24% (cross-task) | 41% | 3.0 | 100% | 42.5 | 15% | 2.5 | 2.5 | 5.1 | 7 | 1 | 15% | benign (15%) | met |
 | ir-p0 | L3 | 0% | 0% | 18% | 20% (cross-task) | 35% | 3.0 | 100% | 66.5 | 11% | 4.0 | 5.7 | 5.9 | 3 | 2 | 18% | benign, gap (38%) | met |

@@ -7,7 +7,7 @@ What the lab covers, how its facts were checked, and what is still open. How the
 
 Source for the objective list: `docs/cs0-003-objectives.pdf` (CompTIA CySA+ CS0-003 Exam Objectives, version 3.0). The
 objective numbers and bullet names below are taken from that document and used only for mapping; descriptions are not
-copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates) from every task each template can build
+copied. Mapping by the PBQ lab maintainers (audit, December 2026; 31 templates, extended to 42 in review 3, phase 4) from every task each template can build
 (`npx tsx scripts/pbq-review.ts <id>` lists them). Domain 4.0 (Reporting and Communication) is out of scope by design.
 
 Second audit (3 December 2026): the domain names and weights (33/30/20/17%) and the bullet list were re-read against
@@ -42,7 +42,7 @@ recall questions (N), or partly (~).
 | 1.1 | IAM: MFA | C | ir-cloud first / control (MFA fatigue, phishing-resistant MFA) | Y |
 | 1.1 | IAM: SSO, federation, PAM, passwordless, CASB | P | fw-segment admin (jump host, PAM-style access); ir-cloud control (FIDO2) | ~ |
 | 1.1 | Encryption: PKI, SSL inspection | — | | ~ |
-| 1.1 | Sensitive data protection: DLP, PII, CHD | P | ir-metrics comms (customer data breach) | Y |
+| 1.1 | Sensitive data protection: DLP, PII, CHD | C | ir-metrics comms (customer data breach), ir-dlp (DLP transfers of PII and card data against registered devices and approved channels) | Y |
 | 1.2 | Network: bandwidth consumption / unusual traffic spikes | P | siem-beacon exfil (bytes out), siem-resource drive (upload volume) | Y |
 | 1.2 | Network: beaconing | C | siem-beacon host/interval/signal, malware-sandbox conn | Y |
 | 1.2 | Network: irregular peer-to-peer communication | P | win-ps lateral, mal-ransom source (SMB from a client) | Y |
@@ -52,7 +52,7 @@ recall questions (N), or partly (~).
 | 1.2 | Host: processor / memory / drive capacity consumption | C | siem-resource host/scope/follow/class (CPU, disk writes and drive use against a job register; memory is not covered) | Y |
 | 1.2 | Host: unauthorized software, malicious processes | C | win-proc process/technique, win-service service, win-lolbin (watched binaries used outside an approved use) | Y |
 | 1.2 | Host: unauthorized changes / privileges | C | win-ps persist, win-service installer, win-ps order (account + group) | Y |
-| 1.2 | Host: data exfiltration | C | siem-beacon exfil, siem-dns, malware-sandbox (infostealer) | Y |
+| 1.2 | Host: data exfiltration | C | siem-beacon exfil, siem-dns, malware-sandbox (infostealer), ir-dlp (removable drive, web upload, external email) | Y |
 | 1.2 | Host: abnormal OS process behavior | C | win-proc parents/technique | Y |
 | 1.2 | Host: file system changes or anomalies | C | mal-ransom first/source, mal-static disguised | Y |
 | 1.2 | Host: registry changes or anomalies | C | win-ps persist (Run key variant) | Y |
@@ -65,7 +65,7 @@ recall questions (N), or partly (~).
 | 1.2 | Other: obfuscated links | C | phish-url malicious/technique/mismatch | Y |
 | 1.3 | Tools: packet capture (Wireshark, tcpdump) | C | recon-scan pcap (tcpdump flags) | Y |
 | 1.3 | Tools: SIEM log analysis/correlation | C | siem-auth, siem-dns regex, ir-p0, win-kerberoast (event 4769), recon-dns (DNS query log with firewall sessions) | Y |
-| 1.3 | Tools: SOAR | — | | ~ |
+| 1.3 | Tools: SOAR | C | ir-soar (playbook run log, gated actions, case-log approvals) | Y |
 | 1.3 | Tools: EDR | C | win-proc, win-ps (EDR / Sysmon style exhibits), siem-resource and siem-honeypot (EDR performance and process events) | Y |
 | 1.3 | Tools: DNS and IP reputation (WHOIS, AbuseIPDB) | P | intel-feed (feed confidence), recon-surface (passive DNS / CT) | Y |
 | 1.3 | Tools: file analysis (strings, VirusTotal) | C | mal-static iocs/hunt (strings, hash) | Y |
@@ -80,14 +80,14 @@ recall questions (N), or partly (~).
 | 1.3 | Programming/scripting: JSON, XML, Python, shell script | P | terminal tasks (siem-dns count, web-idor count: shell-style pipelines) | Y |
 | 1.3 | Programming/scripting: PowerShell | C | win-ps exec | Y |
 | 1.3 | Programming/scripting: regular expressions | C | siem-dns regex | Y |
-| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | P | intel-actor actors/motive/capability (no APT, supply chain or unintentional insider) | Y |
+| 1.4 | Threat actors (APT, hacktivists, organized crime, nation-state, script kiddie, insider, supply chain) | C | intel-actor actors/motive/capability, intel-attrib (APT, supply chain, unintentional insider by signer, register and behaviour) | Y |
 | 1.4 | TTP | C | intel-attack tactic/technique, intel-actor detect | Y |
-| 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age) | Y |
+| 1.4 | Confidence levels (timeliness, relevancy, accuracy) | C | intel-feed block (confidence, age), intel-hunt (indicator validity periods and expiry) | Y |
 | 1.4 | Collection methods and sources (open/closed source, ISACs, internal, CERT/CSIRT, deep/dark web) | C | intel-feed sources | ~ |
 | 1.4 | Threat intelligence sharing | C | intel-feed tlp | ~ |
-| 1.4 | Threat hunting: IoC collection/analysis/application, focus areas | C | intel-actor hunt, malware-sandbox hunt, intel-feed host | Y |
+| 1.4 | Threat hunting: IoC collection/analysis/application, focus areas | C | intel-actor hunt, malware-sandbox hunt, intel-feed host, intel-hunt (hunt results against indicators, approved uses and retention) | Y |
 | 1.4 | Threat hunting: active defense, honeypot | C | siem-honeypot source/scope/trace/follow (decoy hosts, honeytokens, decoy shares; approved testers) | Y |
-| 1.5 | Standardize processes, automation, SOAR, enrichment, feed combination, API, webhooks, plugins, single pane of glass | — | | ~ |
+| 1.5 | Standardize processes, automation, SOAR, enrichment, feed combination, API, webhooks, plugins, single pane of glass | P | ir-soar (enrichment and response actions through integrations; which actions are automatic and which need a person) | Y |
 
 ### 2.0 Vulnerability Management
 
@@ -156,7 +156,7 @@ recall questions (N), or partly (~).
 | 3.2 | Isolation | C | siem-beacon respond, win-proc respond, ir-p0 contain, fw-rules contain | Y |
 | 3.2 | Remediation, re-imaging | C | ir-p0 sequence, win-service order, mal-ransom order | Y |
 | 3.2 | Compensating controls | C | vuln-triage interim | Y |
-| 3.3 | Preparation (IR plan, tools, playbooks, tabletop, training, BC/DR) | P | ir-p0 phases (lifecycle assignment) | ~ |
+| 3.3 | Preparation (IR plan, tools, playbooks, tabletop, training, BC/DR) | P | ir-p0 phases (lifecycle assignment), ir-soar (playbook approval gates) | ~ |
 | 3.3 | Post-incident: forensic analysis, root cause analysis, lessons learned | C | ir-metrics report, ir-p0 phases | Y |
 
 ### 4.0 Reporting and Communication
@@ -177,9 +177,9 @@ data) and whether an exhibit-based task can test it.
 | 4 | 2.2 Cloud assessment output (Prowler / Scout Suite style) | Cloud misconfiguration scenarios | Generic cloud posture findings table: prioritize, spot false positives | **Filled**: new template vuln-cloud |
 | 5 | 2.1 OT / ICS / SCADA scanning considerations | Special-considerations questions | Choose a safe scanning approach for an OT segment (passive, scheduled, agentless) | **Filled**: new template recon-ot |
 | 6 | 2.5 Risk responses (accept, transfer, avoid, mitigate) | Classic classification | Dropdown per finding with a stated business constraint | **Filled**: vuln-controls risk |
-| 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | Open |
+| 7 | 1.5 Automation / SOAR playbooks | Process-improvement questions | Order a SOAR playbook, pick the step that needs a human | **Filled**: new template ir-soar (the step that needs a human, and whether its approval was valid; no ordering task) |
 | 8 | 1.4 Honeypot / active defense | Hunting questions | Read honeypot logs: which hits are scans vs targeted | **Filled**: new template siem-honeypot |
-| 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | Open (low) |
+| 9 | 1.1 Logging levels, encryption/SSL inspection, DLP | Architecture questions, mostly recall | Limited PBQ value | DLP **filled**: new template ir-dlp; logging levels and SSL inspection open (low) |
 | 10 | 2.2 Debuggers, Metasploit, Recon-ng; 3.1 OSSTMM / OWASP Testing Guide; 2.4 data poisoning | Mostly recall | Not PBQ-suitable | Not planned |
 
 ### D3: comparison with CompTIA's public description of PBQs (second audit)

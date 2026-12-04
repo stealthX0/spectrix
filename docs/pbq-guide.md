@@ -265,7 +265,7 @@ blind trick stays under `maxBlind` and that every task citing the reference exhi
 again without the reference rows must fail or change its answer: `audit/ablation.ts`). `npm run pbq:difficulty` lists
 each template's remaining gaps.
 
-All 31 templates set `review3` (December 2026). A change that keeps it must keep: the reference exhibit with decoy rows
+All 42 templates set `review3` (December 2026). A change that keeps it must keep: the reference exhibit with decoy rows
 and tasks that need it (ablation), the anchor `verdict` with its plain, benign and L3 gap variants (benign about 10% of
 L2 and 10-20% of L3; the gap variant's `gap` task), at least three structural variants, dropdown and match tasks with
 more rows than distinct answers, and no benign tells (`audit/tells.ts`: a benign PBQ shows the same titles, task list
