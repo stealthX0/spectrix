@@ -1356,3 +1356,27 @@ verdict's evidence onto another user's browsing line at the same hour: the promp
 with it (the same weakness noted for web-attacks). L1 blind is 47%, mostly the origin task: the true origin address
 appears on the most lines (L1 has no blind limit). No test was rewritten. Every template now sets `review3`.
 
+
+## Review 3: final verification and deep-audit fixes
+
+The first full `npm run audit:pbq:deep` after the intel to web retrofits (the last one had run after vuln) found 147
+failing patterns: Mixed chains failing the guard on a few seeds out of 200, and three rare single-template seeds out of
+1,000. Fixed:
+
+- **fw-rules** (v7): a drawn scanner address could equal a chain's actor address, so the approved-sources task listed
+  the attacker's address twice (seed 114). Scanner addresses are now redrawn when they equal a chain's actor or server
+  address.
+- **ir-p0** (v10): a drawn host name could equal the chain's host, so the register listed it twice with two clocks and
+  the solver disagreed on Patient Zero (seed 116). Such a name is renumbered.
+- **intel-attack** (v9): a feed address could equal the chain's actor address, so the priority and Diamond tasks named
+  the IOC task's answer (seed 124); feed addresses now avoid the incident's source. Two actionable indicators with the
+  same confidence and age gave two identical explanation sentences; each now names its indicator. The L3 log is 68-74
+  lines (the cited share reached 15% on two seeds out of 1,000).
+- **web-idor** (v7): the L2 log is 45-50 lines (the cited share reached 25% on one seed).
+- **Mixed picks** (`leakFreePicks`, `generate.ts`): three-segment chains with phish-headers (four exhibits) sometimes
+  had no candidate combination within eight exhibits in the first 400 tried, so the PBQ showed nine. The search now
+  covers every combination and then, only when none fits, tries each segment's most compact pick (the tasks that add
+  the fewest new exhibits). Seeds that found a pick before keep it.
+
+The fw-rules and ir-p0 changes alter only Mixed chain seeds; both are version-bumped anyway, since a chain seed that
+passed before can change. No test was rewritten.
