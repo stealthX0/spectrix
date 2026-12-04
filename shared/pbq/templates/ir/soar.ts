@@ -151,7 +151,8 @@ function exhibits(fa: Facts, n: Rng): Built {
     bRow(t, i, n.pick(fa.analysts), n.pick(notes), 'note');
   };
   for (let i = 1; i < N && B0.length < goalB; i++) note(i);
-  while (B0.length < goalB) note(n.int(0, N - 1));
+  // Run 0 is the alert whose whole case history the verdict cites: keep it to as many entries as a typical run.
+  while (B0.length < goalB) { const i = n.int(0, N - 1); if (i === 0 && B0.filter((x) => x.run === 0).length >= 3) continue; note(i); }
   let bRows = B0;
   if (fa.kind === 'gap') {
     const ps = Math.min(first(0), tGated - 5 * MIN) - n.int(60, 200) * SEC; const pe = tGated + n.int(120, 400) * SEC;
@@ -480,7 +481,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const soar: PbqTemplate<Facts> = {
-  id: 'ir-soar', version: 1, topic: 'ir', domain: 'Incident Response and Management', name: 'SOAR playbook runs: gated actions and the analyst’s approval',
+  id: 'ir-soar', version: 2, topic: 'ir', domain: 'Incident Response and Management', name: 'SOAR playbook runs: gated actions and the analyst’s approval',
   concepts: ['soar', 'log-correlation', 'false-positive-triage', 'alert-tuning', 'collection-gap'],
   variants: ['plain', 'late', 'other', 'benign', 'gap'],
   provides: [], accepts: [],

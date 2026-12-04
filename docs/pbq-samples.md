@@ -6280,7 +6280,7 @@ Evidence: C:3,4,7,8,17 · B:3,4,5,6,7
 
 ## 6. Incident Response & Containment: SOAR run review: who decided?
 
-Code: `ir-soar@1/20251/2` · template ir-soar@1 · variant late · self-check: passed
+Code: `ir-soar@2/20251/2` · template ir-soar@2 · variant late · self-check: passed
 
 The SOC manager asks whether a playbook acted on its own: rule AUT-1 flags every playbook run that executes an action the register marks as needing analyst approval. Meridian Retail Group keeps the mode of every action and the status of every integration in Exhibit C, the authoritative and complete automation register. Approvals are recorded in the case log.
 
@@ -6333,24 +6333,24 @@ The SOC manager asks whether a playbook acted on its own: rule AUT-1 flags every
  3  2025-06-17 09:52:46  EDR-23703  ben.brennan  declined: delete file on all hosts
  4  2025-06-17 09:53:21  EDR-23703  ines.petrov  comment: reviewing
  5  2025-06-17 09:53:45  EDR-23703  chen.silva   comment: reviewing
- 6  2025-06-17 10:05:53  EDR-23792  chen.silva   comment: reviewing
- 7  2025-06-17 10:07:13  EDR-22601  chen.silva   comment: reviewing
- 8  2025-06-17 10:08:56  EDR-23703  ines.petrov  comment: no further action
- 9  2025-06-17 10:12:37  EDR-27151  ines.petrov  comment: reviewing
-10  2025-06-17 10:17:40  EDR-23792  ines.petrov  comment: reviewing
-11  2025-06-17 10:17:59  EDR-22601  ines.petrov  approved: delete file on all hosts
-12  2025-06-17 10:22:32  EDR-22601  chen.silva   closed: handled by playbook
-13  2025-06-17 10:25:21  EDR-22601  ben.brennan  closed: handled by playbook
-14  2025-06-17 10:35:59  EDR-22601  ben.brennan  comment: reviewing
+ 6  2025-06-17 10:01:31  EDR-27151  ines.petrov  comment: reviewing
+ 7  2025-06-17 10:05:53  EDR-23792  chen.silva   comment: reviewing
+ 8  2025-06-17 10:07:13  EDR-22601  chen.silva   comment: reviewing
+ 9  2025-06-17 10:08:56  EDR-23703  ines.petrov  comment: no further action
+10  2025-06-17 10:12:37  EDR-27151  ines.petrov  comment: reviewing
+11  2025-06-17 10:17:40  EDR-23792  ines.petrov  comment: reviewing
+12  2025-06-17 10:17:59  EDR-22601  ines.petrov  approved: delete file on all hosts
+13  2025-06-17 10:22:32  EDR-22601  chen.silva   closed: handled by playbook
+14  2025-06-17 10:37:48  EDR-28526  ben.brennan  comment: reviewing
 15  2025-06-17 10:38:50  EDR-28526  ines.petrov  closed: handled by playbook
 16  2025-06-17 10:47:47  EDR-28526  ben.brennan  comment: reviewing
 17  2025-06-17 10:49:48  EDR-28526  chen.silva   comment: reviewing
 18  2025-06-17 10:49:52  EDR-28526  ben.brennan  comment: no further action
 19  2025-06-17 11:24:19  EDR-21380  chen.silva   comment: user contacted
-20  2025-06-17 11:36:33  EDR-26237  ben.brennan  comment: reviewing
-21  2025-06-17 11:37:52  EDR-26237  ines.petrov  comment: user contacted
-22  2025-06-17 11:53:57  EDR-26237  chen.silva   comment: no further action
-23  2025-06-17 12:00:39  EDR-20714  ben.brennan  comment: reviewing
+20  2025-06-17 11:36:06  EDR-26237  ben.brennan  comment: no further action
+21  2025-06-17 11:36:33  EDR-26237  ben.brennan  comment: reviewing
+22  2025-06-17 11:37:52  EDR-26237  ines.petrov  comment: user contacted
+23  2025-06-17 11:53:57  EDR-26237  chen.silva   comment: no further action
 24  2025-06-17 12:00:50  EDR-20714  chen.silva   comment: reviewing
 25  2025-06-17 12:01:02  EDR-20714  ines.petrov  comment: no further action
 26  2025-06-17 12:15:18  EDR-20714  chen.silva   comment: reviewing
@@ -6398,7 +6398,7 @@ Correlate the exhibits and apply the register. Which conclusion is best supporte
 
 **Takeaway:** A gated action is cleared only by an analyst’s approval of that action, for that run, recorded before it runs.
 
-Evidence: A:18 · B:11 · C:3 · rules BN-3, BN-5
+Evidence: A:18 · B:12 · C:3 · rules BN-3, BN-5
 
 ### Task 2 (single, 1 pt, SOAR playbooks and approval gates)
 
@@ -6452,7 +6452,7 @@ Join Exhibit A to Exhibit B. Which statement about the flagged run is accurate?
 
 **Takeaway:** Check what was approved, for which run and when.
 
-Evidence: A:18 · B:11 · rules BN-3, BN-5
+Evidence: A:18 · B:12 · rules BN-3, BN-5
 
 ### Task 4 (dropdown, 1 pt, SOAR playbooks and approval gates)
 

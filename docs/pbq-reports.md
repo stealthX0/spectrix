@@ -598,7 +598,7 @@ Score by trick (points-weighted average over templates):
 
 | Level | random | frequency | present | longest | odd-format | prompt-overlap | cross-task | exhibit-order | label-overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| L1 | 24% | 24% | 24% | 14% | 23% | 20% | 23% | 20% | 24% |
+| L1 | 24% | 24% | 24% | 15% | 23% | 20% | 23% | 20% | 24% |
 | L2 | 19% | 17% | 19% | 12% | 19% | 16% | 19% | 17% | 19% |
 | L3 | 17% | 16% | 17% | 11% | 17% | 14% | 17% | 16% | 18% |
 
@@ -751,7 +751,7 @@ What each template still misses against the review-3 targets (`structureProblems
 | ir-dlp | L2 | 0% | 0% | 21% | 21% (odd-format) | 45% | 3.0 | 100% | 36.4 | 10% | 3.2 | 2.5 | 4.9 | 4 | 6 | 15% | benign (15%) | met |
 | ir-dlp | L3 | 0% | 0% | 18% | 19% (frequency) | 42% | 3.0 | 100% | 61.1 | 8% | 4.0 | 3.1 | 5.7 | 5 | 9 | 18% | benign, gap (33%) | met |
 | ir-soar | L1 | 0% | 0% | 25% | 27% (cross-task) | 53% | 3.0 | 100% | 17.7 | 17% | 3.7 | 3.3 | 3.9 | 3 | 1 | 0% | - (0%) | met |
-| ir-soar | L2 | 0% | 0% | 22% | 22% (present) | 39% | 3.0 | 100% | 36.9 | 10% | 4.7 | 4.1 | 4.7 | 4 | 2 | 15% | benign (15%) | met |
+| ir-soar | L2 | 0% | 0% | 22% | 22% (present) | 38% | 3.0 | 100% | 36.9 | 10% | 4.7 | 4.1 | 4.7 | 4 | 2 | 15% | benign (15%) | met |
 | ir-soar | L3 | 0% | 0% | 19% | 19% (present) | 38% | 3.0 | 100% | 61.3 | 9% | 5.7 | 4.6 | 5.5 | 5 | 4 | 18% | benign, gap (33%) | met |
 | fw-rules | L1 | 0% | 0% | 27% | 32% (frequency) | 62% | 4.0 | 100% | 20.9 | 17% | 3.0 | 3.2 | 4.3 | 2 | 1 | 0% | - (0%) | met |
 | fw-rules | L2 | 0% | 0% | 18% | 19% (frequency) | 43% | 4.0 | 100% | 44.9 | 16% | 4.3 | 4.2 | 6.0 | 4 | 1 | 15% | benign (15%) | met |

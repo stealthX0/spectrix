@@ -1,11 +1,11 @@
 {
  "id": "ir-soar",
- "version": 1,
+ "version": 2,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "bd1fbdc944117128dca74f36f15af85b4497474997c3c0513610881287c8c836",
+   "sha256": "873fee5da38b7d73a0a3bc24ff110ab0b8e92427386323ce912cba8dc3075d0d",
    "title": "SOAR run review: who decided?",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "6bcb7146bae1d6e193c98bb457b9c6957e02789bd8d1a1bd367e09892fe87001",
+   "sha256": "8131b26807f776218b639c3cae24acc868f2eee701094225d49a212452c80114",
    "title": "SOAR run review: who decided?",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "2c80ce6354bf7781e46645df4daa7ce54b0faa4813728e102ee2186e05a28059",
+   "sha256": "f5abce20dcce3cc769aa6c3dfce4435cfec992b8f221d9b8b22125b27e710b7b",
    "title": "SOAR run review: who decided?",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "3c25873d1aece49438b2df0c154a9e0aab5855a624ee186204762052ef73e6c3",
+   "sha256": "1dbdce38a566d68461e5e95ea8d7387aff9d876419a0ff6984fd8cf9322a00cf",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "9b9ffff23802cf57cbdabd72a4ce6e03db90ed68ab52da035ffac2f3c7e403e8",
+   "sha256": "a49cd09195746916e333d891e7c2a314644ed00c34ceb68fa7f4b2bc3dbdc150",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "c1fc27727935fa8fb1622acd2b75419069144d8bce36c131b92731866392c92c",
+   "sha256": "be101be778dde69b625f89732446677dc4788aba18f8e8b45c253dbb1d1eb5ed",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "6daaf148b63321bd26a83da292227b1c7e4081c73685703f48f8e65d3581a4f5",
+   "sha256": "032038d54186ce69aa65f10c4eb1944e401f962bcab071055cc71ec71a8b2cda",
    "title": "AUT-1: a gated action ran",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "26c0513d86806428cb4222b94fc754561bbd95ca3f35a27cfd2a7a1374803067",
+   "sha256": "5e7d2724405f7d56fd3b115c4a1ac1461e25b532fb348212e331bf2eb47e1b39",
    "title": "AUT-1: a gated action ran",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "7e03a04bc742865021071e22075493323baf9dfde023b1ebc3f063288857a2ee",
+   "sha256": "768fe3b85f3c868bb89ef3aa258c639f531e79cde574f02254dd6d63734eeb67",
    "title": "AUT-1: a gated action ran",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "0653ac5cd04cf176650f5f07a17552ced5ab98c0f25a9bb06180041407dc3bc4",
+   "sha256": "7c36dc0fc48a44ca751e037ccf1195ad97da3df4db1fda62922f00eab4cf0308",
    "title": "Approved, late, or never asked?",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "2cd721d854bb5a01478013f24cb21e9e28c4d410d9dff408788abcb84c9905b9",
+   "sha256": "4dcccc3e23ebd3ce7c6743794067f4e3c4404f55ff322a30930ff01492755d9b",
    "title": "Approved, late, or never asked?",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "77fda1f5cd916d1ce7685169fe2c870a8d474e32de74c99c5a00e207312afe9f",
+   "sha256": "13e6ae20546a4b0503d0831b4f2ea0744894cd5b71d7f8361a4e05d24ef5a6bf",
    "title": "Approved, late, or never asked?",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "a7fe96c0cdc1470b6d3f53bcd01eb94ee86be9bac2f7b5b70a14cdee94e9dae9",
+   "sha256": "3f22510e102790e273046246642b8c66d650bd0d0bd0e4bebea3b6d4353ee4c5",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "9a5b7c698ba3e0934f50c9a290f4be3cf4b22db879a29d758c8a1017de4b47d6",
+   "sha256": "bb7e3e70513cc5f0ef837eb0644638d12a20634853443b956d319b4f12521d33",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "24f39b4a41460785b4c457838a4e1d8056cb46e5c58ae50a95ddc3dc221900de",
+   "sha256": "ce413e76878ae1e072eddabedb884171d9bae393a7e09c03f733c047c3ed2a11",
    "title": "Playbook automation and the human decision",
    "tasks": [
     "verdict:single",
