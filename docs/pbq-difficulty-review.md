@@ -109,3 +109,39 @@ options); the viewer has not been checked at 75 lines; the terminal is not yet o
 Phase 2 to-do: retrofit templates one topic at a time (add the reference exhibit last, lengthen the logs with noise,
 add options and near-miss distractors, make at least two tasks need the reference exhibit), set `review3`, bump the
 version and regenerate the golden snapshot; then the structural variants and the messy L3 scenarios.
+
+## Phases 2 and 3: retrofit and messy L3 (4 December 2026)
+
+All 31 templates set `review3`: the guard enforces the targets above on every PBQ they generate, and the tests hold
+each template to the blind-trick limit and the reference ablation. Per-topic details and per-template numbers are in
+[pbq-build-log.md](pbq-build-log.md) ("Review 3, Step B" entries); full tables in
+[pbq-difficulty-current.md](pbq-difficulty-current.md) (40 seeds).
+
+| Level | Blind best before → after | Oracle | Random | Exhibits | Longest log | Signal | Correlation | Reference | Options | Benign share | Messy share |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| L1 | 37% → 27% | 56% → 48% | 24% → 24% | 2.5 → 3.3 | 9.0 → 20.4 | 44% → 18% | 0.6 → 2.7 | 0.5 → 2.5 | 4.3 → 4.3 | 0% | 0% |
+| L2 | 35% → 20% | 54% → 39% | 24% → 19% | 2.5 → 3.3 | 11.9 → 42.9 | 47% → 13% | 0.7 → 3.5 | 0.6 → 3.2 | 4.4 → 5.3 | 15% | 15% |
+| L3 | 34% → 18% | 53% → 35% | 24% → 17% | 2.5 → 3.3 | 16.0 → 66.0 | 48% → 10% | 0.9 → 4.4 | 0.7 → 4.1 | 4.5 → 6.0 | 17% | 40% |
+
+"Blind best" is the single best trick averaged over all templates; the per-template limit (L2 35%, L3 30%) holds for
+every template. Leaks stay at 0%. Every template now has:
+
+- **A reference exhibit** with decoy rows (approved tools, registers, runbooks, exception lists); tasks that cite it
+  change their answer when it is emptied (ablation).
+- **An anchor task** (`verdict`) on one alert whose answer depends on the variant: plain (malicious, IR rules); benign
+  (the reference explains every flagged event: BN-1/BN-3), about 10% of L2 and 10-20% of L3; and at L3 a collection
+  gap (a paused export, a register behind, a log without sizes: "cannot tell yet", AN-1, and a `gap` task naming the
+  independent source that settles it, AN-2). Some templates add a two-explanations variant settled by a stated
+  assumption (AN-3). Benign PBQs show the same titles, task list and task shapes as malicious ones (`audit/tells.ts`).
+- **At least three structural variants**, exam-sized logs (L1 15-25, L2 30-50, L3 45-75 data lines) with cited
+  evidence a minority, near-miss distractors, and dropdown and match tasks with more rows than distinct answers.
+
+What did not reach its goal, honestly:
+
+- L1 has no blind limit, and some templates stay easy to guess there: mal-ransom L1 about 53%, phish-headers L1 47%
+  (the true origin address appears on the most lines).
+- A few tasks still give their answer away to one trick in a minority of PBQs: phish-attach's malicious task by option
+  length in about half of L2 PBQs (the L2 average stays within the limit).
+- Mutation misses that remain (all above the 95% gate): vuln-cvss group and advdead evidence, fw-rules culprit
+  evidence, and one phish-headers verdict evidence move (shared hour token).
+- Phase 4 (more templates) was out of scope.

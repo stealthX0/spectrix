@@ -29,6 +29,8 @@ shared/pbq/                 pure TypeScript, compiled by the app AND worker tsco
   core.ts                   drawCoreFacts for Mixed chains
   audit/difficulty.ts       review 3: cross-task leaks, blind test-taking heuristics, structure metrics and targets
   audit/ablation.ts         review 3: a task citing the reference exhibit must change when that exhibit is emptied
+  audit/tells.ts            review 3: benign PBQs must look like malicious ones before analysis (titles, task list, shapes)
+  audit/evidence.ts         every cited line shares something distinctive with its task; quoted values are on cited lines
   scoring.ts, public.ts     partial credit; toPublic() projection
   terminal.ts               simulated terminal: fixed-string grep, head/tail, wc -l, sort, uniq, cut, awk '{print $N}', pipes
   quickRef.ts               Practice-only quick reference (event IDs, CVSS metric values, ATT&CK tactic order)
@@ -65,6 +67,14 @@ src/lib/pbq/*               browser bindings (localStorage KV, entropy, session)
    shows a seeded sample of them). The tests call the same function, so the runtime guard is never weaker than the test suite. Freshly generated
    seeds are re-rolled up to 20 times; an entered code or a replay is never re-rolled: it is shown exactly or rejected
    with a clear message. Failures are recorded in `spectrix.pbq.selfcheck.v1`.
+
+Every template sets `review3` (Phases 2 and 3, December 2026). Each builds at least three exhibits, the last a
+reference exhibit (`role: 'reference'`: register, inventory, runbook, exception list) with decoy rows; an anchor task
+(`verdict`) asks how to handle one alert, and its answer depends on the variant the facts draw: plain (malicious, IR
+rules), benign (the reference shows the activity is approved: BN rules; about 10% of L2 and 10-20% of L3) or, at L3,
+a collection gap (a log source paused or incomplete: "cannot tell yet", AN-1, plus a `gap` task naming the independent
+source that settles it, AN-2). `SegmentMeta.outcome` and `SegmentMeta.messy` record which. Mixed chains always use the
+plain variant, so the chain's story holds.
 
 Regression protection: `tests/pbq-golden.test.ts` compares fixed seeds with `tests/golden/*.json` (bump the version and
 run `npm run pbq:golden` after an intended change); `tests/pbq-mutation.test.ts` corrupts keys and evidence lines and

@@ -33,6 +33,7 @@ guard for some seed; reproduce with the recorded code (`selfCheck([template], se
 | `npx tsx scripts/pbq-review.ts <id>` | Every distinct prompt / option / key wording of a template over 50 seeds × 3 levels, with explanations: the input for an ambiguity review. `--show seed/level` prints one full PBQ. |
 | `npx tsx scripts/pbq-mutation-report.ts` | Mutation catch rate (corrupted keys, IPs, timestamps, status codes, rule ids, names, lines); writes `docs/pbq-audit-mutation.md`. |
 | `npx tsx scripts/pbq-reports.ts` | Difficulty proxies per template and level (`docs/pbq-difficulty-report.md`) and content mix (`docs/pbq-content-mix.md`). |
+| `npx tsx scripts/pbq-check.ts <id> [<id> …] [--seeds 60]` | Developer check while changing a template: per level, the guard's findings grouped by pattern, the review-3 structure targets, reference ablation, leaks, benign tells, average lines, signal and options, and the best blind trick per task (with the random baseline). Run it at 300 seeds before committing a template change. |
 | `npm run pbq:golden` | Regenerates `tests/golden/*.json` (only after an intended change and a version bump). |
 | `npm run pbq:difficulty` | Review-3 difficulty report: cross-task leaks, blind test-taking tricks, structure and each template's gaps against the review-3 targets. `-- --seeds N --out path --label text`; the living copy is `docs/pbq-difficulty-current.md` (see `docs/pbq-difficulty-review.md`). |
 
@@ -69,6 +70,14 @@ To retrofit a template: meet the targets, then set `review3: true` on it. From t
 blind trick stays under `maxBlind` and that every task citing the reference exhibit really needs it (the solver run
 again without the reference rows must fail or change its answer: `audit/ablation.ts`). `npm run pbq:difficulty` lists
 each template's remaining gaps.
+
+All 31 templates set `review3` (December 2026). A change that keeps it must keep: the reference exhibit with decoy rows
+and tasks that need it (ablation), the anchor `verdict` with its plain, benign and L3 gap variants (benign about 10% of
+L2 and 10-20% of L3; the gap variant's `gap` task), at least three structural variants, dropdown and match tasks with
+more rows than distinct answers, and no benign tells (`audit/tells.ts`: a benign PBQ shows the same titles, task list
+and task shapes as a malicious one). Typical fixes when `pbq-check` reports a blind trick: an option that names a value
+found on many exhibit lines (frequency) or early in an exhibit (exhibit-order), a key longer than its distractors
+(longest), or a name that appears more often for the keyed users than for the others (spread the noise lines evenly).
 
 ## Template review checklist
 

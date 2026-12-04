@@ -23,6 +23,11 @@ least uncertain; section 2 is the PBQs to read; section 3 is judgment calls.
 | 13 | Ubuntu banners keep the upstream version after a backported fix, and the package revision (e.g. `4.95-4ubuntu2.11`) decides | vuln-cred, vuln-triage | fact | likely | distribution security documentation |
 | 14 | The Received line written by your own MX is the trustworthy origin; lines below it can be forged | phish-headers origin task | convention | likely | RFC 5321 / RFC 5322; mail-forensics references |
 | 15 | iptables LOG lines (fields trimmed, labelled so) and tcpdump one-line output look as shown | recon-scan Exhibits A and C | fact (format) | likely | tool documentation |
+| 16 | A collection gap (a paused export, a register behind, a log without sizes) makes "cannot tell yet" the one defensible verdict, and the next step is an independent source (AN-1, AN-2) | every template's L3 gap variant (review 3) | convention | likely | NIST SP 800-61; SP 800-92 (log management) |
+| 17 | Closing as a false positive needs every flagged event explained by documented approved activity (BN-1, BN-3) | every template's benign variant (review 3) | convention | likely | NIST SP 800-61 (3.2.4); official CompTIA CS0-003 objectives (2.3) |
+| 18 | Mail-gateway link scanners request every link before delivery, so their fetches are not user clicks | phish-headers clicked and verdict, phish-url | fact (vendor behaviour) | likely | link-protection product documentation |
+| 19 | X-Originating-IP is written by the sending side and is not trustworthy for the origin | phish-headers origin task (distractor) | convention | likely | mail-forensics references |
+| 20 | Local-time stamps without a zone are converted with the clock the reference exhibit states before ordering | fw-egress, fw-segment, phish-attach, web-attacks, web-idor (L3) | convention | likely | official CompTIA CS0-003 objectives (1.1 time synchronization) |
 
 Not padded to 25: items the audit is confident about (CVSS 3.1 arithmetic, which tests check against published vectors;
 magic bytes; first-match firewall evaluation; DMARC alignment) are left out.
@@ -2700,3 +2705,9 @@ Code `web-remed@4/1001/2`. Developers asked which findings are real and how to f
 9. **intel-attack technique explanations** repeat the row label before the reason. Redundant in the UI; left (low).
 10. **Concept questions without exhibit evidence** (vuln-cred agent and account, intel-actor hunt and detect, and others)
     are premise questions on purpose; they cite no evidence lines rather than a header row.
+11. **Review 3 L1 blind scores** have no limit and some stay high: phish-headers L1 is 47% (the true origin address is
+    on the most exhibit lines), mal-ransom L1 is about 53%. L2 and L3 are under their limits for every template.
+12. **Review 3 near misses that remain** (left after attempts; see the build log): vuln-cvss group and advdead evidence,
+    fw-rules culprit evidence, phish-attach's malicious task answered by option length in about half of L2 PBQs, and
+    phish-headers' verdict evidence sharing an hour token with other proxy lines (one mutation miss in 80).
+

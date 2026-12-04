@@ -115,7 +115,10 @@ Every endpoint except `/api/session` and `/api/health` needs a page token in the
 seed: 10 topics (31 templates: three per topic, four for Vulnerability), three difficulty levels, Practice / Exam / Mock modes, Mixed chains that
 tell one story across topics, a simulated terminal question type (a small grep/awk-style command subset over the
 exhibits, also offered as a panel over every log and table exhibit at L2 and L3), a Practice-only quick reference, an analyst debrief with evidence highlighting, and local-only progress. No AI, no API, no network calls;
-each topic's templates load as their own small chunk. Unofficial practice material, not affiliated with or endorsed by
+each topic's templates load as their own small chunk. Every PBQ shows at least three exhibits, one of them a reference
+(register, inventory, runbook or exception list) that some tasks cannot be answered without; logs are exam-sized (about
+20, 40 or 65 lines by level); and from L2 an alert can turn out to be approved activity, while at L3 a log source may
+have a gap, so "cannot tell yet" can be the right call. Unofficial practice material, not affiliated with or endorsed by
 CompTIA. See [docs/pbq-architecture.md](docs/pbq-architecture.md), [docs/pbq-rules.md](docs/pbq-rules.md),
 [docs/pbq-maintenance.md](docs/pbq-maintenance.md) and [docs/pbq-samples/](docs/pbq-samples/README.md).
 

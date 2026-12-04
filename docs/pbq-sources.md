@@ -130,3 +130,21 @@ levels, dwell time, the phishing response order, first-match evaluation.
 | E-a | ProgramData subfolders inherit an ACL that lets standard users create and write files | win-service (earlier reason text only) | https://learn.microsoft.com/en-us/answers/questions/1841814/cannot-load-file-from-c-programdata-folder | 2026-12-03 | unverified (no Microsoft documentation found) | Only a community Q&A thread was found; its icacls output shows BUILTIN\Users with inherited create and write rights on a ProgramData subfolder, which is consistent with the claim. No Microsoft Learn page states the default. win-service v7 no longer keys or explains anything with this claim. |
 | E-b | Threat actor categories used by intel-actor (nation-state, organized crime, hacktivist, insider, script kiddie) appear in CS0-003 | intel-actor | docs/cs0-003-objectives.pdf (objective 1.4) | 2026-12-03 | verified | Every category the lab uses is listed under threat actors in 1.4. Gap: the objectives also list APT, supply chain and unintentional insider, which the lab does not cover. |
 
+## F: Review 3, Phases 2 and 3 (4 December 2026)
+
+The review-3 retrofit put a reference exhibit (register, inventory, runbook, exception list) into every template. Facts
+that only the reference states (which servers are ours, which scanner is approved, when a log export paused, which
+exception is in force) need no outside source: the exhibit states them, and the solver reads them from it. The
+conventions below are the ones a task's key depends on beyond its exhibits. No new primary source was fetched in this
+phase; where an earlier row covers a claim, it is named. Unconfirmed items are also in `docs/pbq-human-review.md`
+(section 1, items 16-20).
+
+| Convention | Where | Classification | Basis |
+|---|---|---|---|
+| Close an alert as benign only when every flagged event is explained by documented, approved activity (BN-1, BN-3) | every template's benign `verdict` variant | consistent with common practice but not in official wording | Objective 2.3 names true/false positive validation; SP 800-61r2 3.2.4 (B-54's document) discusses separating precursors and indicators from false positives using documented normal behaviour. Not re-fetched. |
+| A collection gap is reported as a gap, not as "nothing happened" (AN-1), and is filled from an independent source (AN-2) | every template's L3 gap variant and `gap` task | unconfirmed | Widely taught in log analysis; no primary source fetched. The exhibits state the gap (paused export, register behind, sizes not logged), so the key needs only the rule, which the debrief cites. |
+| Mail-gateway link scanners fetch every link before delivery, so a request for a recipient's link is not always a click | phish-headers clicked and benign verdict, phish-url | unconfirmed (vendor behaviour) | Common in link-protection products; the lab's register states it for its own gateway (user agent url-scanner), so the answer does not depend on outside knowledge. |
+| X-Originating-IP is written by the sending side and verified by nothing the recipient runs | phish-headers origin task (near-miss distractor) | unconfirmed | A de facto header added by some webmail services, not an RFC field; follows from A-6 and B-13 (only the own MX's Received line is trustworthy). |
+| Timestamps in local time without a zone must be converted before events are ordered | fw-egress, fw-segment, phish-attach first (L3); web-attacks, web-idor (L3) | confirmed by official wording (time synchronization) | Objective 1.1, log ingestion: time synchronization. Each reference exhibit states the device's clock, so the conversion needs no outside fact. |
+| A form POST to a phishing page means the credentials were sent; loading the page alone does not | phish-headers, phish-url | consistent with common practice | HTTP form submission semantics (RFC 9110 POST); already used before review 3. |
+

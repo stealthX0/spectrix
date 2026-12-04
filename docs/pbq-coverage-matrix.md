@@ -11,6 +11,10 @@ help page's exam statements were re-checked against CompTIA material (ledger D-1
 claim was removed. Lab topics outside the objectives: none found. Every topic maps to a 1.x, 2.x or 3.x bullet, and
 ir-metrics' stakeholder-communication context touches 4.2 only as background.
 
+Review 3 (4 December 2026): the 1.1 time-synchronization, 2.3 validation and 3.2 data-and-log-analysis rows were
+updated for the Phase 2 and 3 retrofit (time normalization in five more templates; false-positive triage and
+collection gaps in every template). No row lost coverage.
+
 Legend: **C** covered (a task needs the skill), **P** partial (appears in exhibits, explanations or one distractor, or
 only a narrow case), **—** gap. "PBQ-suitable" says whether the bullet suits an exhibit-based task (Y), suits only
 recall questions (N), or partly (~).
@@ -19,7 +23,7 @@ recall questions (N), or partly (~).
 
 | Obj. | Bullet | Cov. | Templates / tasks | PBQ-suitable |
 |---|---|---|---|---|
-| 1.1 | Log ingestion: time synchronization | C | siem-auth time (L3 offsets), ir-p0 p0 (mixed zones), ir-metrics (mixed zones) | Y |
+| 1.1 | Log ingestion: time synchronization | C | siem-auth time (L3 offsets), ir-p0 p0 (mixed zones), ir-metrics (mixed zones), fw-egress first (L3: fw-dc in site local time), fw-segment first (L3: Wi-Fi controller in office local time), phish-attach first (L3: cloud relay in local time), web-attacks and web-idor (L3: web2 logs local time; the reference states each clock) | Y |
 | 1.1 | Log ingestion: logging levels | — | | ~ |
 | 1.1 | OS concepts: Windows Registry | P | win-ps persist (Run key, Sysmon 13) | Y |
 | 1.1 | OS concepts: system hardening | P | win-service unquoted, recon-nmap insecure/replace | Y |
@@ -101,7 +105,7 @@ recall questions (N), or partly (~).
 | 2.2 | Multipurpose (Metasploit, Recon-ng) | — | | ~ |
 | 2.2 | Cloud infrastructure assessment tools (Scout Suite, Prowler, Pacu) | — | | Y |
 | 2.3 | CVSS interpretation (AV, AC, PR, UI, scope, impact) | C | vuln-cvss metrics/remote/local/scope/bands, vuln-triage cvss | Y |
-| 2.3 | Validation: true/false positives, true/false negatives | C (FN: P) | vuln-triage fp, vuln-cred falsepos/whymiss (false negatives of the network scan) | Y |
+| 2.3 | Validation: true/false positives, true/false negatives | C (FN: P) | vuln-triage fp, vuln-cred falsepos/whymiss (false negatives of the network scan); review 3: every template's anchor `verdict` has a benign variant (about 10% of L2, 10-20% of L3) where the alert is a false positive settled by the reference exhibit (BN-1/BN-3), and phish-headers clicked (scanner prefetches) | Y |
 | 2.3 | Context awareness: internal / external / isolated | C | vuln-triage first/rank | Y |
 | 2.3 | Exploitability / weaponization | C | vuln-triage (exploited in the wild), vuln-cvss group | Y |
 | 2.3 | Asset value | C | vuln-triage rank (criticality) | Y |
@@ -142,7 +146,7 @@ recall questions (N), or partly (~).
 | 3.2 | Detection and analysis: IoC | C | malware-sandbox ioc, mal-static iocs, win-ps ioc | Y |
 | 3.2 | Evidence acquisition: chain of custody, validating data integrity | C | ir-p0 custody | Y |
 | 3.2 | Evidence acquisition: preservation, legal hold | P | ir-p0 volatility, phish-headers order (preserve message) | Y |
-| 3.2 | Data and log analysis | C | ir-p0 p0, ir-cloud | Y |
+| 3.2 | Data and log analysis | C | ir-p0 p0, ir-cloud; review 3: every template's L3 gap variant (a log source paused, missing a host or recording no sizes: the verdict is "cannot tell yet" (AN-1) and a `gap` task names the independent source that settles it (AN-2)) | Y |
 | 3.2 | Containment, eradication and recovery: scope, impact | C | phish-headers clicked/reset/classify, malware-sandbox hunt | Y |
 | 3.2 | Isolation | C | siem-beacon respond, win-proc respond, ir-p0 contain, fw-rules contain | Y |
 | 3.2 | Remediation, re-imaging | C | ir-p0 sequence, win-service order, mal-ransom order | Y |
