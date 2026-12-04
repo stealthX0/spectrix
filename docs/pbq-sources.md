@@ -135,16 +135,30 @@ levels, dwell time, the phishing response order, first-match evaluation.
 The review-3 retrofit put a reference exhibit (register, inventory, runbook, exception list) into every template. Facts
 that only the reference states (which servers are ours, which scanner is approved, when a log export paused, which
 exception is in force) need no outside source: the exhibit states them, and the solver reads them from it. The
-conventions below are the ones a task's key depends on beyond its exhibits. No new primary source was fetched in this
-phase; where an earlier row covers a claim, it is named. Unconfirmed items are also in `docs/pbq-human-review.md`
-(section 1, items 16-20).
+conventions below are the ones a task's key depends on beyond its exhibits. They were checked against the sources quoted
+below on 4 December 2026 (`docs/pbq-human-review.md`, section 1, items 16-20, carries the same results).
 
 | Convention | Where | Classification | Basis |
 |---|---|---|---|
-| Close an alert as benign only when every flagged event is explained by documented, approved activity (BN-1, BN-3) | every template's benign `verdict` variant | consistent with common practice but not in official wording | Objective 2.3 names true/false positive validation; SP 800-61r2 3.2.4 (B-54's document) discusses separating precursors and indicators from false positives using documented normal behaviour. Not re-fetched. |
-| A collection gap is reported as a gap, not as "nothing happened" (AN-1), and is filled from an independent source (AN-2) | every template's L3 gap variant and `gap` task | unconfirmed | Widely taught in log analysis; no primary source fetched. The exhibits state the gap (paused export, register behind, sizes not logged), so the key needs only the rule, which the debrief cites. |
-| Mail-gateway link scanners fetch every link before delivery, so a request for a recipient's link is not always a click | phish-headers clicked and benign verdict, phish-url | unconfirmed (vendor behaviour) | Common in link-protection products; the lab's register states it for its own gateway (user agent url-scanner), so the answer does not depend on outside knowledge. |
-| X-Originating-IP is written by the sending side and verified by nothing the recipient runs | phish-headers origin task (near-miss distractor) | unconfirmed | A de facto header added by some webmail services, not an RFC field; follows from A-6 and B-13 (only the own MX's Received line is trustworthy). |
-| Timestamps in local time without a zone must be converted before events are ordered | fw-egress, fw-segment, phish-attach first (L3); web-attacks, web-idor (L3) | confirmed by official wording (time synchronization) | Objective 1.1, log ingestion: time synchronization. Each reference exhibit states the device's clock, so the conversion needs no outside fact. |
+| Close an alert as benign only when every flagged event is explained by documented, approved activity (BN-1, BN-3) | every template's benign `verdict` variant | consistent with official guidance, not verbatim (checked) | SP 800-61r2 3.2.4 (p. 28-29) [S-1]: IDPSs "may produce false positives—incorrect indicators"; under "Understand Normal Behaviors", handlers "should be able to focus on unexplained entries, which are usually more important to investigate". CS0-003 objective 2.3 lists "Validation: True/false positives" [S-5] (under vulnerability prioritization, so it applies here by analogy). "Every event explained by documented approved activity" is the lab's stricter reading of these, not NIST's words. |
+| A collection gap is reported as a gap, not as "nothing happened" (AN-1), and is filled from an independent source (AN-2) | every template's L3 gap variant and `gap` task | consistent with official guidance, not verbatim (checked) | SP 800-61r2 3.2.4 [S-1]: handlers analyse "ambiguous, contradictory, and incomplete symptoms"; "Correlating events among multiple indicator sources can be invaluable in validating whether a particular incident occurred." SP 800-92 [S-2] 2.3.2 (p. 2-9): a full log may "stop logging altogether"; 4.1 (p. 4-2): monitor "failures of local systems to transfer their log data"; 5.1.2 (p. 5-3): stopping logging "permits operations to continue without allowing monitoring of related security events". No source names a "cannot tell yet" verdict; that wording is the lab's. |
+| Mail-gateway link scanners fetch every link before delivery, so a request for a recipient's link is not always a click | phish-headers clicked and benign verdict, phish-url | confirmed for one vendor (Microsoft) | Microsoft Learn, Safe Links in Defender for Office 365 [S-3]: "As long as Safe Links protection is turned on, URLs are scanned prior to message delivery"; with "Wait for URL scanning to complete before delivering the message" on, "Messages that contain URLs are held until scanning is finished." Other vendors were not checked. The lab's register also states it for its own gateway (user agent url-scanner), so the answer does not depend on outside knowledge. |
+| X-Originating-IP is written by the sending side and verified by nothing the recipient runs | phish-headers origin task (near-miss distractor) | first half confirmed; second half inferred | Wikipedia, X-Originating-IP [S-4]: "a de facto standard email header field for identifying the originating IP address of a client connecting to a mail service's HTTP frontend", so the sender's service writes it. No source fetched says outright that the recipient cannot trust it; that follows from A-6 and B-13 (only the own MX's Received line is trustworthy). Wikipedia is a secondary source. |
+| Timestamps in local time without a zone must be converted before events are ordered | fw-egress, fw-segment, phish-attach first (L3); web-attacks, web-idor (L3) | confirmed by official wording (time synchronization) | CS0-003 objective 1.1 [S-5], log ingestion: "Time synchronization". SP 800-92 3.2, footnote 24 (p. 3-4) [S-2]: "Organizations with systems in multiple time zones often need to convert all logged times to a single time zone." SP 800-61r2 3.2.4 [S-1]: "Keep All Host Clocks Synchronized". Each reference exhibit states the device's clock, so the conversion needs no outside fact. |
 | A form POST to a phishing page means the credentials were sent; loading the page alone does not | phish-headers, phish-url | consistent with common practice | HTTP form submission semantics (RFC 9110 POST); already used before review 3. |
 
+Sources fetched 4 December 2026:
+
+- [S-1] NIST SP 800-61 Rev. 2, *Computer Security Incident Handling Guide* (2012), section 3.2.4, pages 28-30:
+  https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf. NIST withdrew it on 3 April 2025 in favour
+  of SP 800-61 Rev. 3 (a CSF 2.0 community profile), which was not checked here. CS0-003 study material still teaches the
+  r2 life cycle.
+- [S-2] NIST SP 800-92, *Guide to Computer Security Log Management* (2006), sections 2.3.1-2.3.2, 3.2, 4.1 and 5.1.2:
+  https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf (archived; Rev. 1 is a planning guide that
+  leaves log analysis out of scope).
+- [S-3] Microsoft Learn, *Safe Links in Microsoft Defender for Office 365* (page dated 14 October 2026):
+  https://learn.microsoft.com/en-us/defender-office-365/safe-links-about
+- [S-4] Wikipedia, *X-Originating-IP* (edited 2 November 2026): https://en.wikipedia.org/wiki/X-Originating-IP
+- [S-5] CompTIA CySA+ CS0-003 Exam Objectives, version 3.0, objectives 1.1 and 2.3. Read from a third-party copy of the PDF
+  (https://quartz-164.pages.dev/attachments/comptia-cysa-cs0-003-exam-objectives.pdf). Search results quoting a
+  CompTIA-hosted copy show the same 1.1 wording.

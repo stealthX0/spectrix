@@ -1,7 +1,8 @@
 # PBQ human review packet
 
-Independent audit, 3 December 2026 (brief: `docs/pbq-audit-spec.md`). **Nothing here has been checked against official
-sources** (no browsing was available). Ordered so you can stop early: section 1 is the riskiest, ranked from most to
+Independent audit, 3 December 2026 (brief: `docs/pbq-audit-spec.md`). **Items 1-15 have not been checked against
+official sources** (no browsing was available then). Items 16-20 were checked against primary sources on 4 December 2026
+(quotes in `docs/pbq-sources.md`, section F). Ordered so you can stop early: section 1 is the riskiest, ranked from most to
 least uncertain; section 2 is the PBQs to read; section 3 is judgment calls.
 
 ## 1. Least-certain facts and conventions (most uncertain first)
@@ -23,11 +24,11 @@ least uncertain; section 2 is the PBQs to read; section 3 is judgment calls.
 | 13 | Ubuntu banners keep the upstream version after a backported fix, and the package revision (e.g. `4.95-4ubuntu2.11`) decides | vuln-cred, vuln-triage | fact | likely | distribution security documentation |
 | 14 | The Received line written by your own MX is the trustworthy origin; lines below it can be forged | phish-headers origin task | convention | likely | RFC 5321 / RFC 5322; mail-forensics references |
 | 15 | iptables LOG lines (fields trimmed, labelled so) and tcpdump one-line output look as shown | recon-scan Exhibits A and C | fact (format) | likely | tool documentation |
-| 16 | A collection gap (a paused export, a register behind, a log without sizes) makes "cannot tell yet" the one defensible verdict, and the next step is an independent source (AN-1, AN-2) | every template's L3 gap variant (review 3) | convention | likely | NIST SP 800-61; SP 800-92 (log management) |
-| 17 | Closing as a false positive needs every flagged event explained by documented approved activity (BN-1, BN-3) | every template's benign variant (review 3) | convention | likely | NIST SP 800-61 (3.2.4); official CompTIA CS0-003 objectives (2.3) |
-| 18 | Mail-gateway link scanners request every link before delivery, so their fetches are not user clicks | phish-headers clicked and verdict, phish-url | fact (vendor behaviour) | likely | link-protection product documentation |
-| 19 | X-Originating-IP is written by the sending side and is not trustworthy for the origin | phish-headers origin task (distractor) | convention | likely | mail-forensics references |
-| 20 | Local-time stamps without a zone are converted with the clock the reference exhibit states before ordering | fw-egress, fw-segment, phish-attach, web-attacks, web-idor (L3) | convention | likely | official CompTIA CS0-003 objectives (1.1 time synchronization) |
+| 16 | A collection gap (a paused export, a register behind, a log without sizes) makes "cannot tell yet" the one defensible verdict, and the next step is an independent source (AN-1, AN-2) | every template's L3 gap variant (review 3) | convention | **checked 4 Dec 2026: supported, not verbatim** | SP 800-61r2 3.2.4 (analyse "incomplete symptoms"; correlating sources "invaluable in validating"); SP 800-92 2.3.2 and 4.1 (logs can stop; failures to transfer log data must be monitored). The "cannot tell yet" verdict is the lab's own wording |
+| 17 | Closing as a false positive needs every flagged event explained by documented approved activity (BN-1, BN-3) | every template's benign variant (review 3) | convention | **checked 4 Dec 2026: supported, not verbatim** | SP 800-61r2 3.2.4 (false positives; "Understand Normal Behaviors"; "focus on unexplained entries"); CS0-003 objective 2.3 (validation: true/false positives, listed under vulnerability prioritization). SP 800-61r2 was withdrawn 3 April 2025 for r3 |
+| 18 | Mail-gateway link scanners request every link before delivery, so their fetches are not user clicks | phish-headers clicked and verdict, phish-url | fact (vendor behaviour) | **checked 4 Dec 2026: confirmed for Microsoft Safe Links** | Microsoft Learn, Safe Links: "URLs are scanned prior to message delivery"; other vendors not checked. The lab's register also states it |
+| 19 | X-Originating-IP is written by the sending side and is not trustworthy for the origin | phish-headers origin task (distractor) | convention | **checked 4 Dec 2026: first half confirmed; second half inferred** | Wikipedia: a "de facto standard" field for the client IP seen by a mail service's web frontend (so the sending side writes it). No source fetched says outright that it is untrustworthy; that follows from item 14 |
+| 20 | Local-time stamps without a zone are converted with the clock the reference exhibit states before ordering | fw-egress, fw-segment, phish-attach, web-attacks, web-idor (L3) | convention | **checked 4 Dec 2026: confirmed** | CS0-003 objective 1.1 (log ingestion: time synchronization); SP 800-92 3.2, footnote 24 ("convert all logged times to a single time zone"); SP 800-61r2 3.2.4 ("Keep All Host Clocks Synchronized") |
 
 Not padded to 25: items the audit is confident about (CVSS 3.1 arithmetic, which tests check against published vectors;
 magic bytes; first-match firewall evaluation; DMARC alignment) are left out.
