@@ -283,8 +283,9 @@ describe('intel-actor capability: incidents ranked by the tiers stated in Exhibi
   it('Exhibit C states the tiers, the task ranks incidents and never an insider incident', across('intel-actor', 'intel', 60, (pbq) => {
     const t = pbq.tasks.find((x) => x.id === 'capability');
     if (!t) return;
-    assert.ok(pbq.artifacts[2].lines.some((l) => /^Tier 4:/.test(l)));
-    const A = pbq.artifacts[0].lines;
+    // intel-actor@7 added a reference exhibit, so the tiers and summaries are found by content, not by position.
+    assert.ok(pbq.artifacts.some((a) => a.lines.some((l) => /^Tier 4:/.test(l))));
+    const A = pbq.artifacts.find((a) => a.lines.some((l) => /^I-1: /.test(l)))!.lines;
     for (const o of t.options) {
       assert.match(o.text, /^I-\d+$/);
       assert.ok(!/disciplinary meeting/.test(A.find((l) => l.startsWith(`${o.text}: `))!), 'insider incident ranked');

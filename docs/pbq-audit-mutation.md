@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 1960/1967 caught (99.6%).** By kind: key 100.0% (930/930); ip 100.0% (39/39); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (125/125); evidence 97.2% (247/254); fact 100.0% (568/568).
+**Load-bearing: 2003/2010 caught (99.7%).** By kind: key 100.0% (930/930); ip 100.0% (50/50); timestamp 100.0% (26/26); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (143/143); evidence 97.4% (266/273); fact 100.0% (563/563).
 
-**Raw (all mutants): 3988/5280 caught (75.5%).** By kind: key 100.0% (930/930); ip 50.4% (282/559); timestamp 75.8% (453/598); status 26.7% (24/90); rule 83.3% (75/90); name 52.9% (338/639); line 88.8% (782/881); evidence 58.1% (534/919); fact 99.3% (570/574).
+**Raw (all mutants): 4078/5347 caught (76.3%).** By kind: key 100.0% (930/930); ip 49.9% (282/565); timestamp 78.1% (498/638); status 26.7% (24/90); rule 83.3% (75/90); name 55.9% (363/649); line 88.6% (784/885); evidence 59.9% (557/930); fact 99.1% (565/570).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -40,9 +40,9 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | vuln-cvss | 30/30 (30/30) | – | – | – | – | 6/30 | 30/30 (19/19) | 22/30 (21/23) | – |
 | vuln-cred | 30/30 (30/30) | – | – | – | – | 23/30 | 27/30 | 17/30 | – |
 | vuln-controls | 30/30 (30/30) | – | – | – | – | 20/20 (20/20) | 25/30 (15/15) | 18/30 (12/12) | 2/2 (2/2) |
-| intel-attack | 30/30 (30/30) | 24/24 | – | – | – | 14/30 | 27/28 | 7/28 (2/2) | 24/24 (24/24) |
-| intel-feed | 30/30 (30/30) | 21/30 (16/16) | 30/30 | – | – | 30/30 | 30/30 (4/4) | 22/30 (10/10) | 30/30 (30/30) |
-| intel-actor | 30/30 (30/30) | – | 12/20 | – | – | 0/20 | 28/28 | 5/21 | – |
+| intel-attack | 30/30 (30/30) | 15/30 (1/1) | 29/30 | – | – | 9/30 | 27/30 (6/6) | 20/30 (14/14) | 19/20 (19/19) |
+| intel-feed | 30/30 (30/30) | 30/30 (26/26) | 30/30 | – | – | 30/30 | 30/30 (6/6) | 21/30 (6/6) | 30/30 (30/30) |
+| intel-actor | 30/30 (30/30) | – | 28/30 | – | – | 30/30 | 30/30 (10/10) | 16/30 (11/11) | – |
 | ir-p0 | 30/30 (30/30) | – | 15/30 | – | – | 5/30 | 22/30 | 23/30 | 30/30 (30/30) |
 | ir-cloud | 30/30 (30/30) | 10/30 | 30/30 (6/6) | – | – | 14/30 | 30/30 (5/5) | 14/30 (8/8) | 29/30 (29/29) |
 | ir-metrics | 30/30 (30/30) | – | 11/30 | – | – | – | 23/30 (16/16) | 23/30 (12/12) | – |
@@ -169,21 +169,22 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | vuln-controls | line | `vuln-controls@5/5/1` | C:3 replaced by a copy of C:6 |
 | vuln-controls | evidence | `vuln-controls@5/2/1` | task risk: evidence C:5 moved to C:4 |
 | vuln-controls | evidence | `vuln-controls@5/2/3` | task risk: evidence C:4 moved to C:7 |
-| intel-attack | name | `intel-attack@7/1/1` | A:3: 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share.example => 2025-04-21 16:32  Word launched hidden PowerShell that downloaded a script from files-share. |
-| intel-attack | name | `intel-attack@7/1/2` | A:6: 2025-04-21 18:19  An unsigned process read the memory of lsass.exe on the workstation => 2025-04-21 18:19  An unsigned process read the memory of lsass.exex on the workstation |
-| intel-attack | line | `intel-attack@7/7/2` | A:4 replaced by a copy of A:6 |
-| intel-attack | evidence | `intel-attack@7/1/2` | task tactic: evidence A:6 moved to A:4 |
-| intel-attack | evidence | `intel-attack@7/1/3` | task ioc: evidence B:6 moved to B:5 |
-| intel-feed | ip | `intel-feed@7/1/2` | B:10: 2025-10-01T13:45:10Z proxy01 client=WS-FIN-039 CONNECT 203.0.113.237:443 status=200 => 2025-10-01T13:45:10Z proxy01 client=WS-FIN-039 CONNECT 203.0.113.26:443 status=200 |
-| intel-feed | ip | `intel-feed@7/4/3` | B:14: 2025-05-22T17:25:11Z proxy01 client=WS-MKT-025 CONNECT 203.0.113.164:443 status=200 => 2025-05-22T17:25:11Z proxy01 client=WS-MKT-025 CONNECT 203.0.113.203:443 status=200 |
-| intel-feed | evidence | `intel-feed@7/2/1` | task host: evidence B:6 moved to B:2 |
-| intel-feed | evidence | `intel-feed@7/4/1` | task host: evidence B:9 moved to B:4 |
-| intel-actor | timestamp | `intel-actor@6/2/1` | B:6: 2025-02-10T05:06:15Z  Branch  chen.castillo   Account executive    Emailed the customer list to a personal webmail address            - => 2025-02-10T13:06:15Z  Branch  chen.castillo   Account ex |
-| intel-actor | timestamp | `intel-actor@6/2/2` | B:6: 2025-02-10T05:06:15Z  Branch  chen.castillo   Account executive    Emailed the customer list to a personal webmail address            - => 2025-02-10T13:06:15Z  Branch  chen.castillo   Account ex |
-| intel-actor | name | `intel-actor@6/1/1` | B:5: 2025-09-16T14:48:13Z  HQ      amara.nguyen    Sales manager         Stopped the DLP agent service on their laptop          - => 2025-09-16T14:48:13Z  HQ      amara.nguyenx    Sales manager        |
-| intel-actor | name | `intel-actor@6/1/2` | B:4: 2025-09-16T06:39:53Z  HQ      wen.kowalski    Warehouse supervisor    Opened 40 payroll files; role is warehouse supervisor              - => 2025-09-16T06:39:53Z  HQ      wen.kowalskix    Wareho |
-| intel-actor | evidence | `intel-actor@6/1/1` | task insider: evidence B:5 moved to B:6 |
-| intel-actor | evidence | `intel-actor@6/1/2` | task insider: evidence B:4 moved to B:3 |
+| intel-attack | ip | `intel-attack@8/1/1` | B:4: RT-39 red team exercise  Source 198.51.100.249; C2 files-update.test                                                2025-07-31 to 2025-08-09  finance workstations and FS-01 (seeded test data in \ |
+| intel-attack | ip | `intel-attack@8/1/2` | B:7: RT-23 red team exercise  Source 192.0.2.71; C2 statics-review.invalid                                               2025-07-10 to 2025-07-19  finance workstations only; FS-01 is excluded => RT-23 |
+| intel-attack | timestamp | `intel-attack@8/9/1` | A:1: 2025-03-04T11:02:42Z  EDGE-FW-01  firewall      External host 198.51.100.48 probed every port on the public web servers => 2025-03-04T15:02:42Z  EDGE-FW-01  firewall      External host 198.51.100 |
+| intel-attack | name | `intel-attack@8/1/1` | A:4: 2025-08-05T02:00:47Z  WS-FIN-05   EDR           OneDrive synced files from m.okafor’s Documents folder to the corporate tenant => 2025-08-05T02:00:47Z  WS-FIN-12   EDR           OneDrive synced f |
+| intel-attack | name | `intel-attack@8/1/3` | A:64: 2025-06-22T14:45:39Z  FS-01       EDR           The account adm.haddad opened an RDP session from WS-FIN-07 with a stolen password => 2025-06-22T14:45:39Z  FS-01       EDR           The account  |
+| intel-attack | line | `intel-attack@8/4/1` | B:5 replaced by a copy of B:7 |
+| intel-attack | line | `intel-attack@8/5/1` | B:6 replaced by a copy of B:8 |
+| intel-attack | evidence | `intel-attack@8/1/2` | task verdict: evidence A:41 moved to A:30 |
+| intel-attack | evidence | `intel-attack@8/2/1` | task tactic: evidence B:5 moved to B:7 |
+| intel-attack | fact | `intel-attack@8/3/3` | task ioc explanation ioc-198.51.100.150: 198.51.100.150 matches, but the feed last saw it 679 days ago (old TOR exit): st => 198.51.100.32 matches, but the feed last saw it 679 days ago (old TOR exit) |
+| intel-feed | evidence | `intel-feed@8/1/1` | task share: evidence C:5 moved to C:4 |
+| intel-feed | evidence | `intel-feed@8/4/1` | task share: evidence C:5 moved to C:4 |
+| intel-actor | timestamp | `intel-actor@7/1/1` | B:23: 2025-08-18T14:09:23Z  HQ      sam.okafor    Design engineer         Downloaded 12 GB of design files from the PLM system => 2025-08-18T18:09:23Z  HQ      sam.okafor    Design engineer         Do |
+| intel-actor | timestamp | `intel-actor@7/9/2` | B:37: 2025-01-07T14:53:33Z  HQ      amara.lindqvist  Design engineer         Downloaded 12 GB of design files from the PLM system => 2025-01-07T18:53:33Z  HQ      amara.lindqvist  Design engineer      |
+| intel-actor | evidence | `intel-actor@7/1/2` | task verdict: evidence B:45 moved to B:37 |
+| intel-actor | evidence | `intel-actor@7/2/1` | task insider: evidence C:6 moved to C:9 |
 | ir-p0 | timestamp | `ir-p0@8/1/3` | B:5: 3  Memory image of WS-OPS-189  (no record) -> jonas.tanaka  2025-09-22T13:24:07Z  SHA256 ca04a992f440f33d  Signed => 3  Memory image of WS-OPS-189  (no record) -> jonas.tanaka  2025-09-22T19:24:0 |
 | ir-p0 | timestamp | `ir-p0@8/2/1` | B:3: 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T16:31:33Z  SHA256 41c490038bfcc8f5  Signed => 1  Memory image of WS-OPS-112  elif.ferreira (collected)    2025-02-13T20:31:3 |
 | ir-p0 | name | `ir-p0@8/1/1` | A:8: 2025-11-07T10:45:59Z  WS-OPS-137  Type 3 admin logon from WS-SAL-122, then service install svcupd => 2025-11-07T10:45:59Z  WS-OPS-144  Type 3 admin logon from WS-SAL-122, then service install svc |

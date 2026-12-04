@@ -1015,3 +1015,45 @@ Checks after vuln: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; s
 vuln-cred, vuln-cvss) and 1-500 (vuln-controls) clean; mutation (`--seeds 10`) load-bearing 1960/1967 (99.6%; the
 remaining misses are evidence moves in vuln-cvss (`group`, `advdead`: the moved-to line shares "fixed"), fw-rules and
 web-remed); `npm run audit:pbq` 4650 PBQs, 0 findings.
+
+## Review 3, Step B: intel
+
+- **intel-attack** (v8): Exhibit A is now a SIEM event log for the incident window (exam-sized, padded with routine
+  events), with look-alikes that the reference approves: the vulnerability scanner's port sweep, an updater's
+  scheduled task, admin RDP from the jump host, OneDrive sync. The reference is the SOC register: the red-team
+  exercise (source, C2, window, scope), an older exercise as a decoy, the exercise stop rule and the approved routine
+  activity. The feed (B) and local sightings (C) are larger, and the feed's actionable hits are unrelated to the
+  incident. Kinds: plain (not the exercise: the window had ended, a different C2 was registered, or the harmful step
+  is on a server the exercise excludes, BN-5); benign (everything matches the exercise, BN-1, so nothing is contained,
+  BN-4); L3 gap (the register says the white cell holds the source and C2; the stop rule decides, AN-3). New tasks
+  `verdict` and `gap`; the tactic and technique tasks gain a "routine activity approved in the register" choice, and
+  the Diamond task has more rows than vertices. The kill chain task is L1-L2 only.
+- **intel-feed** (v8): the proxy log is exam-sized (merged with DNS at L3, with a 40-minute forwarding outage); the
+  reference is the intel team's register: the business allow-list (a partner domain that the feed lists), the
+  analysis sandbox SBX-01 that contacts feed indicators by design (and a retired one), and the sharing contacts.
+  Kinds: plain (a workstation reached an actionable indicator); benign (only the sandbox did, BN-1); L3 gap (a
+  workstation resolved the domain during the outage, so the connection is unknown, AN-1; the firewall fills it,
+  AN-2). The TLP task became `share` (which contacts may receive the report), a new `watch` task (L3) covers shared
+  and allow-listed indicators, and the type and source dropdowns have more rows than choices. TLP:CLEAR is no longer
+  drawn (every contact would be allowed).
+- **intel-actor** (v7): the analytics table no longer carries an "approval or context" column; the approvals moved to
+  the reference (HR and IT access register: HQ-only leavers with a note about branch staff, approved transfers, one
+  expired, registered USB devices, the DLP upgrade day, quarter-end, the review cycle, backups, on-call). The table
+  is exam-sized with routine rows. Headline: the top-ranked user's 12 GB design-file download. Kinds: plain (they
+  resigned and nothing current covers it); benign (an approved transfer covers it, BN-1); L3 gap (branch staff, not
+  in the leavers register, AN-1; branch HR fills it, AN-2). New tasks `verdict`, `gap`, `covers`; one actor type
+  repeats so the actor dropdown has more rows than answers; motive is L1 only, hunt L2, detect L3 (six options).
+
+Tests rewritten (not loosened):
+- `tests/pbq-audit2.test.ts` E-14 read the tiers from `artifacts[2]` and the summaries from `artifacts[0]`; it now
+  finds both by content. The assertions are unchanged.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| intel-attack | 35% | 27% | 24% | 40.8 | 64.8 | 12% | 20/150 |
+| intel-feed | 33% | 31% | 27% | 40.7 | 62.5 | 9% | 20/150 |
+| intel-actor | 32% | 29% | 26% | 38.8 | 57.8 | 8% | 20/150 |
+
+Checks after intel: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500/600 clean;
+every valid chain containing intel-attack checked over seeds 1-40 at all levels, clean; mutation (`--seeds 10`)
+load-bearing 2003/2010 (99.7%); `npm run audit:pbq` 4650 PBQs, 0 findings.
