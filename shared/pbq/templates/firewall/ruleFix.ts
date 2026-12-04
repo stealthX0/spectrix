@@ -40,7 +40,9 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const nets = f.shuffle(DOC_NETS);
   // nets[1] is the scanner vendor's range; nets[0] and nets[2] hold everyone else.
   const ext = distinct(14, () => `${f.pick([nets[0], nets[2]])}.${f.int(2, 254)}`).filter((x) => x !== core?.actorIp);
-  const sc = distinct(3, () => `${nets[1]}.${f.int(2, 254)}`);
+  // A scanner address never equals a Mixed chain's actor addresses (redrawn only then, so other seeds keep their draws).
+  const coreExt = [core?.actorIp, core?.actorIp2, core?.serverIp];
+  const sc = distinct(3, () => { let x: string; do x = `${nets[1]}.${f.int(2, 254)}`; while (coreExt.includes(x)); return x; });
   const scanners = [sc[0], sc[1]];
   const suspect = kind === 'benign' ? scanners[0] : kind === 'gap' ? sc[2] : ext[0];
   const dmzH = distinct(2, () => f.int(10, 40));
@@ -447,7 +449,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const ruleFix: PbqTemplate<Facts> = {
-  id: 'fw-rules', version: 6, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
+  id: 'fw-rules', version: 7, topic: 'firewall', domain: 'Security Operations', name: 'First-match rule analysis, fix and containment',
   concepts: ['firewall-rule-order', 'least-privilege-rules', 'segmentation', 'false-positive-triage', 'collection-gap'],
   variants: ['outage-plain', 'overpermissive-plain', 'outage-benign', 'overpermissive-benign', 'outage-gap', 'overpermissive-gap'], provides: ['containment'], accepts: ['compromised-host', 'attacker-ip'],
   review3: true,

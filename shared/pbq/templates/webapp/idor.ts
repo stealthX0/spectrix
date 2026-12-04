@@ -98,7 +98,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   if (has('health')) { const t0 = at(); for (let p = 0; p < 3; p++) push({ t: t0 + p * 20 * SEC, ip: fa.mon, method: 'GET', path: '/health', status: 200, size: 17, ua: 'monitor-probe/1.0', kind: 'health', node: p % 2 && level === 3 ? 'web2' : 'web1' }); }
   if (has('paging')) { const t0 = at(); for (let p = 1; p <= 3; p++) push({ t: t0 + p * 3 * SEC, ip: fa.users[0], method: 'GET', path: `/api/invoices?page=${p}`, status: 200, size: n.int(2500, 6000), ua: 'BillingApp/4.2 (iOS)', kind: 'paging', node: node() }); }
   // Ordinary customers: each signs in once, then browses (one fetches one of its own invoices).
-  const target = level === 1 ? n.int(18, 23) : level === 2 ? n.int(42, 47) : n.int(66, 72);
+  const target = level === 1 ? n.int(18, 23) : level === 2 ? n.int(45, 50) : n.int(66, 72);
   const custs = fa.users.slice(1, level === 1 ? 3 : 6);
   const own2 = fa.start + fa.n + 40 + (fa.start % 17);
   custs.forEach((u, i) => { const t0 = at(); push({ t: t0, ip: u, method: 'POST', path: '/login', status: 302, size: 0, ua: UA, kind: 'ulogin', node: 'web1' }); if (i === 0) push({ t: t0 + n.int(10, 40) * SEC, ip: u, method: 'GET', path: `/api/invoices/${own2}`, status: 200, size: n.int(1800, 4200), ua: UA, kind: 'uown', node: node() }); });
@@ -389,7 +389,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const idor: PbqTemplate<Facts> = {
-  id: 'web-idor', version: 6, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
+  id: 'web-idor', version: 7, topic: 'webapp', domain: 'Vulnerability Management', name: 'IDOR enumeration in access logs',
   concepts: ['idor', 'false-positive-triage', 'collection-gap', 'time-normalization'],
   variants: ['plain', 'benign', 'gap'], provides: [], accepts: [],
   review3: true,

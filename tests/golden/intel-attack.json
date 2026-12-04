@@ -1,11 +1,11 @@
 {
  "id": "intel-attack",
- "version": 8,
+ "version": 9,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "b1331508c0034d52c15b750fc19455ac76fa2c22c7ae01817d6734ccb743e951",
+   "sha256": "ce72a2e7c6dfbc04758737109e59ad46af2ac7f0df66d4b3f773099d524b7492",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "e199fb3afb21024baa971215d71803beeaa82973a3abee8e0b5e4c8bd7ec618c",
+   "sha256": "63e77ab5acf96380049931cc436205fd7bb2bffd05293e1781f7619e5376d974",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "658e179196d86874a65dfc93e81b8a3a3da6a3ef87ba5ce60d41f507cef0941c",
+   "sha256": "38b4cec5292a9f91ba7c0ee05ad7530d0762967a66458be8eacea1386c8080bd",
    "title": "Mapping an intrusion to ATT&CK",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "de6176165b5b1c5fbd43a429d52bd7e14bba8299d40973a00af548dd05292551",
+   "sha256": "38a00f62db1ff7cad633ef9460469345d5be1d12d26e09c0ec58e7c3bed78cf0",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "fa777e1cc95593c9d0e66c0e87ea0a380c96f29d88b32e1a1078228c42e4bb24",
+   "sha256": "c7b98326f8122fe7bf2702acbcdf8e96b2c08bb30278a69f800cd06fa76db9d9",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "e1802057f67c74c513940cc7a1af00fb5b29943e1268578b7f51e98e45dc1c69",
+   "sha256": "5e4c03328c615c898f6baff6105e4d24355da10912a2f0fe7139483a2243be62",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",
@@ -84,12 +84,12 @@
     "diamond:match",
     "technique:match"
    ],
-   "firstLine": "2025-11-22T13:36:03Z  EDGE-FW-01  firewall      Outbound HTTPS from WS-FIN-02 to login-drive.invalid allowed"
+   "firstLine": "2025-11-22T13:26:41Z  EDGE-FW-01  firewall      Outbound HTTPS from WS-HR-03 to mail.example.org allowed"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "b8b91a5aa80cb75e9f8c071c2173c253ba479d8b8c4f21db7856bdad138e73c2",
+   "sha256": "96ea87cce75cf08a938f26bb3e58238dce7c1238c27edf71c571f57336bee376",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "2b322f16e3adf3dea6855f996c8a3ba601451d5d1e0b0e4a5885e742204ed233",
+   "sha256": "ebfb67fedb33a8d388fc935757eb4e98ae8e0221b7e3341c0b5a2181e94baf43",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "7fe91ff917fe16859142d7e491d99cdbf3d021dfbc805f90cd237feff0717f05",
+   "sha256": "6a7e0922d477db8114f1a96bc753bd77e864f15f52bda5fbb28e2abd9ff9ee4a",
    "title": "Threat intel review of an active incident",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "f54976f6e4a4c11ccc7d250c324cccc37cb85cfb096c928694d7e132ba7b558b",
+   "sha256": "1574fc0ab9a3f4a0bbde6c67f2c885d92023b5a7fd6cd620f2ec13fa44788c2c",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "d28d4f86bec038075c8ec879cbf8dfb4ad4d0e32ec1b57e49e914ebffc44de0d",
+   "sha256": "a4afe44816f6e03ab525ed4f7e417be3e5e23abd41bcf898c8566306af731685",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "86aa4623ec90b7a5efc4b12943b3e5ef287782090193c7a3e2be937fd61ec382",
+   "sha256": "5304ca28698ec3d30d2ca0d0b170261d0e60e68f99338d8988a61626656decc2",
    "title": "Intel enrichment and IOC triage",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "6dbb4fe9671a6787b21782bd4b27aa26a9c3a7f3b46a3b706a541c62a179bc0f",
+   "sha256": "b58b38210da391abd604a1ca5c43a086d809a604b09763d844475f29757c740e",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "ee2c76a356dd26e64dbad36f00a3947e1ec8e421f416831d39766f386d0aa344",
+   "sha256": "3203e6ceb57b40b354583f4cc61e6033a0e33a5d3c5089818fac6c4c4005e5d6",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "12f21907ac06204a90fc9833bb9a2450db71c1c455ab7f0b739a103ea4dd07de",
+   "sha256": "784d22d1447b41e9007c1f47b1554e3dc5df4b023884a1e43a570c08bb13ad10",
    "title": "Framework mapping for the IR report",
    "tasks": [
     "verdict:single",

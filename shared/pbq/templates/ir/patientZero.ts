@@ -43,7 +43,12 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const depts = f.shuffle(DEPTS);
   const sites = f.shuffle(SITES.map((_, i) => i));
   const names = nums.map((x, i) => `WS-${depts[i % depts.length]}-${String(x).padStart(3, '0')}`);
-  if (core) names[0] = core.users[0].host;
+  if (core) {
+    names[0] = core.users[0].host;
+    // Another drawn name can equal the chain's host; renumber only that one (above the drawn range), so the register
+    // never lists a host twice.
+    names.forEach((x, i) => { if (i > 0 && x === names[0]) names[i] = x.replace(/-\d{3}$/, `-${200 + i}`); });
+  }
   const hosts = names.map((name, i) => ({ name, site: sites[i % sites.length] }));
   const attack = hosts.slice(0, nA);
   const p0 = core ? 0 : f.int(0, nA - 1);
@@ -444,7 +449,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const patientZero: PbqTemplate<Facts> = {
-  id: 'ir-p0', version: 9, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, scoping, sequencing, volatility and custody',
+  id: 'ir-p0', version: 10, topic: 'ir', domain: 'Incident Response and Management', name: 'Patient Zero, scoping, sequencing, volatility and custody',
   concepts: ['patient-zero', 'time-normalization', 'false-positive-triage', 'collection-gap', 'containment-vs-eradication', 'ir-lifecycle', 'order-of-volatility', 'chain-of-custody'],
   variants: ['break-hash-plain', 'break-gap-plain', 'break-unsigned-plain', 'break-custodian-plain', 'break-hash-benign', 'break-custodian-benign', 'mixed-zones-plain', 'mixed-zones-benign', 'mixed-zones-gap'], provides: [], accepts: ['compromised-host', 'compromised-account'],
   review3: true,

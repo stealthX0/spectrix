@@ -97,7 +97,8 @@ function drawFacts(r: Streams, level: Level, core?: CoreFacts): Facts {
   const feed: Feed[] = [];
   const nAct = level === 1 ? 1 : 2;
   const fdoms = f.sample(EXT_DOMAINS.filter((d) => !doms.includes(d) && d !== core?.c2Domain), 14);
-  const fips = distinct(6, () => `${nets[1]}.${f.int(2, 254)}`);
+  // Never the incident's own source (a Mixed chain's actor address can fall in this range); redrawn only then.
+  const fips = distinct(6, () => { let x: string; do x = `${nets[1]}.${f.int(2, 254)}`; while (x === src || x === core?.actorIp2); return x; });
   for (let i = 0; i < nAct; i++) feed.push({ ind: i === 0 ? fdoms[0] : fips[0], type: i === 0 ? 'domain' : 'ipv4', conf: f.pick(['High', 'Medium'] as const), daysAgo: f.int(2, 60), tag: f.pick(['phishing kit', 'loader C2', 'credential harvesting']), seen: true });
   const nFp = f.int(k.falsePositives[0], k.falsePositives[1]);
   const fpPool: Feed[] = [
@@ -143,7 +144,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   for (const b of timeline) E.push({ t: times.get(b.key)!, host: hostOf(b.host), src: srcOf(b.host), text: `${b.text(fa)}${b.active ? ' (still in progress)' : ''}`, role: b.key });
   const span = (k: number) => first + Math.floor(((last - first) * k) / 1000) + n.int(0, 59) * 1000;
   for (const x of nears) E.push({ t: span(n.int(50, 950)), host: hostOf(x.host), src: x.host === 'edge' ? 'firewall' : 'EDR', text: x.text(fa), role: x.key });
-  const goal = level === 1 ? n.int(17, 22) : level === 2 ? n.int(36, 46) : n.int(60, 70);
+  const goal = level === 1 ? n.int(17, 22) : level === 2 ? n.int(36, 46) : n.int(68, 74);
   const noise = [
     () => ({ host: fa.ws, src: 'EDR', text: `Defender signature update ${n.int(1, 9)}.${n.int(400, 450)}.${n.int(100, 999)} installed` }),
     () => ({ host: n.pick([fa.ws, 'WS-FIN-11', 'WS-HR-03']), src: 'EDR', text: `${n.pick(['OUTLOOK.EXE', 'msedge.exe', 'Teams.exe', 'EXCEL.EXE'])} started by explorer.exe` }),
@@ -260,7 +261,7 @@ function build(fa: Facts, r: Streams, level: Level): PbqSegment {
   const iShown = feedRows.filter((x) => actionable.includes(x) || fps.includes(x) || unseen.slice(0, Math.max(1, nOpts + 1 - actionable.length - fps.length)).includes(x));
   if (level >= 2) tasks.push(multi({ ...tag, id: 'ioc', exhibitRefs: [BI, CI], concept: 'ioc-matching', domain: 'Security Operations', prompt: `Treat a feed indicator as actionable when it was seen locally, its confidence is not Low and the feed last saw it within 90 days. Which indicators are actionable? Select ${actionable.length}.`,
     options: iShown.map((x) => ({ id: `ioc-${x.ind}`, text: x.ind,
-      why: actionable.includes(x) ? `Correct: seen locally, ${x.conf.toLowerCase()} confidence and last seen ${x.daysAgo} days before the extract (${x.tag}).` : !x.seen ? `${x.ind} is in the feed but was never seen locally, so there is nothing to act on here.` : x.daysAgo > 90 ? `${x.ind} matches, but the feed last saw it ${x.daysAgo} days ago (${x.tag}): stale, likely a false positive.` : `${x.ind} matches, but it is Low confidence ${x.tag}; shared infrastructure causes false positives.` })),
+      why: actionable.includes(x) ? `Correct: ${x.ind} was seen locally, ${x.conf.toLowerCase()} confidence and last seen ${x.daysAgo} days before the extract (${x.tag}).` : !x.seen ? `${x.ind} is in the feed but was never seen locally, so there is nothing to act on here.` : x.daysAgo > 90 ? `${x.ind} matches, but the feed last saw it ${x.daysAgo} days ago (${x.tag}): stale, likely a false positive.` : `${x.ind} matches, but it is Low confidence ${x.tag}; shared infrastructure causes false positives.` })),
     correct: actionable.map((x) => `ioc-${x.ind}`),
     reason: `An actionable match is seen locally AND recent AND reasonably confident: ${actionable.map((x) => x.ind).join(' and ')}. Stale indicators and Low-confidence shared hosting match but are false positives.`,
     takeaway: 'A feed hit is only as good as the indicator’s age, confidence and context.',
@@ -419,7 +420,7 @@ function solve(seg: SolverView): SolverResult {
 }
 
 export const attackMap: PbqTemplate<Facts> = {
-  id: 'intel-attack', version: 8, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching: is it the red team?',
+  id: 'intel-attack', version: 9, topic: 'intel', domain: 'Security Operations', name: 'ATT&CK, Kill Chain, Diamond Model and IOC matching: is it the red team?',
   concepts: ['attack-mapping', 'kill-chain', 'diamond-model', 'ioc-matching', 'alert-priority', 'false-positive-triage', 'collection-gap'],
   variants: ['exfil-ended', 'exfil-c2', 'exfil-scope', 'ransom-ended', 'ransom-c2', 'ransom-scope', 'exfil-benign', 'ransom-benign', 'exfil-gap', 'ransom-gap'], provides: [], accepts: ['compromised-host'],
   review3: true,

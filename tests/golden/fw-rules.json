@@ -1,11 +1,11 @@
 {
  "id": "fw-rules",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "5ef57be0f24086726a4ed81dd3198de3ef1466d67fe3f52e8479a0daf1a3abc1",
+   "sha256": "2d477a152389c44d663731ea620d77d9af0f02bdb263f7af03fd2d75b55423c0",
    "title": "App tier lost database access",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "99dc36646f80d9b669762c233ecd32bfc2f6c508e45ad03ddf573fc2c2cde72c",
+   "sha256": "060b2288c39423a985816784ea26b1ba9dcc944a98a32efb5de1a9d5c248a54c",
    "title": "RDP exposed to the internet",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "acfa100e12ffad11db4846ae3b2c189e2acfb537316ceb23392b0ad097e59648",
+   "sha256": "d30921f98230a036782a8b48b1c1c57581a0084fba7329f1360bc7e4dc3fca42",
    "title": "RDP exposed to the internet",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "ed31a7a8c2f90d4b36a885650b410d5075ed0d2ec7e597f30e651bdd9c70eb4d",
+   "sha256": "e65e54fb91971fa23dbe8da11bc6e9ff442525bbb2990d42bfbb6c2013327d87",
    "title": "Change window broke the app",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "80a9ebed4a3b85ba17768c321eca0dc743e40b7c641e38871587d8ad7b6b38da",
+   "sha256": "58a2e0f219b1c594ffc2c633f08ae9d8628d261107cd76117342edfa4cce61fa",
    "title": "Change window broke the app",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "ec050f06a14a7adfa634809762151e2bd7522f615fe7fdc24b7ded7a789278bd",
+   "sha256": "2507c0ea1de26b289cf8a1687a63c98f5561953dfb035ce6e1059c86e0029c8a",
    "title": "Change window broke the app",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "48b30437bfcef68a9470c22922eb0a46b04ea00d633202a862511611c58116aa",
+   "sha256": "fb18de7b48b52f9dc211af5e3641023e5bfa243e10cbfb751315bf0b623159b8",
    "title": "SQL outage after a firewall change",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "b0ac4c3824494d20a9c5a3e0ce5dad75c3231135edc18107540f5a42e973835f",
+   "sha256": "3cbb721a1812f5fdb588d0145eba907ddd17abd0c4835627ee26476bd794326c",
    "title": "SQL outage after a firewall change",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "ad720ede5a0b69c00d03af7e45d0481f0f57fd68a69a9b2fdb7c9b489c02a152",
+   "sha256": "e5a387f3acba5383d84bef33d41fb3c2803e2aca0a45d239a672d8434fde95c4",
    "title": "SQL outage after a firewall change",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "ce2ad43d0dcb1f22e7bfc883b2c55e45d851856397298854883845e0ad59e4ce",
+   "sha256": "925e2984f35a89a97865ca83e563087d9b4b1c77812811e8263e86721718c8c0",
    "title": "Database unreachable from app servers",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "d97b25599940f700c734687f4ca1172ad6a12cdd43baf0ceeca1665676008247",
+   "sha256": "3741fc46fe287e3d063b276e374ef64493a37b7cdf1cc46f573c1d62be127ffa",
    "title": "Temporary rule left in place",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "6da3093e0d4148b19df2f2634fc393126e98229ee35c13e7ddaf883a2deb9a79",
+   "sha256": "8e7c637410232702d649834669e8e4f63452a77e6065297bdeb8fb9500b443ed",
    "title": "Temporary rule left in place",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "7744d2fa51fe9e0352e198a4da59367bc9b97b62b3196f5751082af748ba3860",
+   "sha256": "ebf949cd76bfec7cb51fbb7d3e5462aa7e1448056059e6f827c7c98a5e684630",
    "title": "Unexpected inbound RDP",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "58295ade70565867e396971c81726c55d3baee247aec88bcc89c42a89e8d7dea",
+   "sha256": "ccc9e2f0fd13bb94323444814fce5094a5d125754c621d0d50de1614359ec1a8",
    "title": "Change window broke the app",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "ba521064f0198cc3edef806de592eb041d1f5a7651c6c27e210e2fc86570c640",
+   "sha256": "5700661c7293a938981ed3c159951f28820542396489a128a71f9bbce7285f38",
    "title": "Change window broke the app",
    "tasks": [
     "verdict:single",

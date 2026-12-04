@@ -1,11 +1,11 @@
 {
  "id": "ir-p0",
- "version": 9,
+ "version": 10,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "57c9764b0965317e2bb514cff73fd1bb7b1534035ed1840406b9c60d2b34ef50",
+   "sha256": "13f0c0c4b26d1d11a1729cde22ff8da27f59d824aad5855fa797d0c59d9dff94",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
     "verdict:single",
@@ -18,7 +18,7 @@
   {
    "seed": 1,
    "level": 2,
-   "sha256": "102bf21a8de36ec8bce1fd91365bb947d99000d6282b05fc45b555a71f5411e2",
+   "sha256": "c76181bb427adfd1069484093e756ee58960496f4af74e526789d2f38356e298",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
     "verdict:single",
@@ -32,7 +32,7 @@
   {
    "seed": 1,
    "level": 3,
-   "sha256": "889c0c62b626463098915466be8d6b6f784fd69677e79bfc226e40bda79c5303",
+   "sha256": "854eaeb8ce9d2b37594a4268acc0512a9ea9a834159848333936893fb501cc1a",
    "title": "Multi-host intrusion: find Patient Zero",
    "tasks": [
     "verdict:single",
@@ -47,7 +47,7 @@
   {
    "seed": 2,
    "level": 1,
-   "sha256": "0c42b627e2d40f36d8ff35152b7ae6ffab1592b4896baa78df216dab322fae08",
+   "sha256": "aea6145a7ce7f36684ac22e652fad9e1a478c9640acc808240cf94d271ad0e87",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
@@ -60,7 +60,7 @@
   {
    "seed": 2,
    "level": 2,
-   "sha256": "a8a5d7eca4e87a2889cb972ec5101e12ed93e894dd4a5878f8bab56ba657c8f9",
+   "sha256": "252e0185c6909f5e859409258ff188a6d3b08a77e80a2ae7124cef4c263b7ada",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
@@ -74,7 +74,7 @@
   {
    "seed": 2,
    "level": 3,
-   "sha256": "e3341e983d19e2ca456c99f67b14d3d281a3e1c165f0177de0bb12b773b33181",
+   "sha256": "b6690b50fd586c6e3f0c296bc6612871cb57cd0d5fdff183373c284cb8fafe6a",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
@@ -89,7 +89,7 @@
   {
    "seed": 3,
    "level": 1,
-   "sha256": "e69dee6471259a528b99f7f3c6f4e2ddf26a0c3b2ef44e56812d41c6c5a6299a",
+   "sha256": "b556411b83b7864a17d99697ec5601a98b9a75fb8005532f898d191f10ee028d",
    "title": "EDR alerts across several workstations",
    "tasks": [
     "verdict:single",
@@ -102,7 +102,7 @@
   {
    "seed": 3,
    "level": 2,
-   "sha256": "1a450e5afcc15f56284d7ad785e466a850d1ecbdb4166cd82a257ac89844b153",
+   "sha256": "a75910fa2bcf30125f7cfc713b0f3d2bb2a656a4cf19f507db98c0a4498b8088",
    "title": "EDR alerts across several workstations",
    "tasks": [
     "verdict:single",
@@ -116,7 +116,7 @@
   {
    "seed": 3,
    "level": 3,
-   "sha256": "2cc1ff18e9674c96af4d93724c0feacd348b457404555559348cfc547fdd781e",
+   "sha256": "5dc1e8815b89712c91ea49e256612d9ac0ca80065c502a585801718da08d8db3",
    "title": "EDR alerts across several workstations",
    "tasks": [
     "verdict:single",
@@ -131,7 +131,7 @@
   {
    "seed": 1000,
    "level": 1,
-   "sha256": "6f7e41a8b63b114d57c2a708b34f10af5dd9fca552eb8d6253cc80c0c2c33b03",
+   "sha256": "2fbaae5f0fd522822b3a2e21c565fd3470c5ce097428ec7a4c0ff95e99d84842",
    "title": "Containment and evidence handling",
    "tasks": [
     "verdict:single",
@@ -144,7 +144,7 @@
   {
    "seed": 1000,
    "level": 2,
-   "sha256": "fb9cb9a3317afb7f46128212a01c8d37e9b06cdfe13921698a6dd65c147b0361",
+   "sha256": "9cf04705771723bfca21096808feb09929a8c7410dd390f7cdf6effbbbf4871f",
    "title": "Containment and evidence handling",
    "tasks": [
     "verdict:single",
@@ -158,7 +158,7 @@
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "3a93a859640ef1ddee1a4245db0fce032d3fc9cc3cc577e352534b40a74535db",
+   "sha256": "134cbc9279e37774aac9da4d3fe5f4a4bbc56dc20cd841034b8e17cc88617704",
    "title": "Containment and evidence handling",
    "tasks": [
     "verdict:single",
@@ -173,7 +173,7 @@
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "8303ed258cdf17ebff4ba92b64b4e6f8754f27f50babd704304447de9235d7e6",
+   "sha256": "9c19eb9f241d23613f27a4971facc1100853eb25a5f40a7d4f2ecb52bc6fcd06",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
@@ -186,7 +186,7 @@
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "687ccc25597d872edb563738a1b4fee33335db6967dbb76808ac6d8ef2efeee0",
+   "sha256": "15809ea01ff9b1223f1ddc2f15dfdf4ff5e68dcc96d73d9a12c745e99b4671f8",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
@@ -200,7 +200,7 @@
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "c0169233e9f8bd383c01736e7a2a2f5b4d599bc09e65137e6cdac9a723addeae",
+   "sha256": "72d99587ada5b6d95fde86d36a548a5301c8e0bdc5c0591315e9e1ac6b4a05f3",
    "title": "Incident response coordination",
    "tasks": [
     "verdict:single",
