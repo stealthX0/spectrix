@@ -1110,3 +1110,56 @@ option texts (every wrong option names a location the other exhibits do not expl
 Checks after ir: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500 clean for all
 three; every valid chain containing ir-p0 checked over seeds 1-40 at all levels, clean; mutation (`--seeds 10`)
 load-bearing 2007/2014 (99.7%, no ir misses); `npm run audit:pbq` 4650 PBQs, 0 findings.
+
+## Review 3, Step B: firewall
+
+- **fw-rules** (v6): the traffic log is exam-sized (18-23, 42-48 or 64-72 lines) with staff browsing, the uptime
+  monitors' checks, web-to-app and app-to-SQL calls, backups, mail submission, jump-host sessions, the approved
+  scanners' probes and the support vendor's RDP. Two rules were added to the table (45: backup to the DB zone on 445;
+  55: staff to the mail relay on 587). New reference (D): the security register, with the two approved scanners, the
+  scanner vendor's range whose new address list has not arrived, the vendor contact (out of band), the support
+  vendor, two monitoring services, the change record for the variant and the edge NetFlow source. Anchor `verdict`:
+  the IDS raised a port-scan alert against the DMZ web server. Plain (an address on no list, outside the vendor range:
+  hostile recon, BN-3); benign (an approved scanner, BN-1/BN-3); L3 gap (an address inside the vendor range but not on
+  its list: unknown, AN-1; confirm with the vendor's contract contact, AN-2). New `approved` task (which external
+  addresses the register lists; the flagged address is always excluded so the shape never depends on the kind). Culprit
+  has 4-6 rules, fix and containment have 6 simulated edits (each wrong edit has its own explanation), the rule
+  dropdown has more rows than distinct rules. The culprit flow's source and destination are kept out of the noise, so
+  its cited line is the only one carrying them.
+- **fw-egress** (v6): the session log is exam-sized and merges two firewalls. The egress policy now names sources by
+  role, and the new reference (D, asset register) maps roles to addresses (two mail relays, a decommissioned relay, the
+  resolver and a lab resolver, the time server, the backup server and its provider endpoint), states each firewall's
+  clock and says hosts built since its last sync are missing. Anchor `verdict`: the outbound anomaly rule flagged a
+  host for SMTP to outside servers. Plain (a staff workstation: a spam bot); benign (the registered secondary relay,
+  BN-1/BN-3); L3 gap (a server-subnet host missing from a register that admits it is behind: unknown, AN-1; the server
+  owners' build records settle it, AN-2). The `spam` task is gone (the verdict covers it). New `first` at L3: fw-dc
+  logs in site local time with no zone, so the raw readings put the wrong session first (time normalization, needs the
+  reference). Violations exclude the flagged host and use permitted look-alikes from the same hosts (a violator's own
+  web browsing, the resolver's DNS). The permitted-items task now needs the register (addresses to roles) and has six
+  options, including services the right hosts never used. Culprit, fix and the DNS question have 4-6 options.
+- **fw-segment** (v7): the observed-flows table is exam-sized and names its collector (core firewall, Wi-Fi
+  controller). New reference (D, exception register): the jump host and monitoring server, exception EXC-2201 (the
+  reporting server may query the database tier, in force), EXC-2207 (a finance PC; its status is the variant), an
+  expired guest-printer exception, both collectors' clocks and a note that the flow export only records inter-zone
+  traffic. Anchor `verdict`: a detection flagged a staff PC connecting to the SQL servers. Plain (no exception:
+  escalate); benign (EXC-2207 in force all week, BN-1/BN-3); L3 gap (EXC-2207 lapsed, the renewal request is recorded
+  but no decision: unknown, AN-1; ask the change board, AN-2). New `first` at L3 (Wi-Fi controller in office local
+  time). Violations now apply the exceptions (the reporting server's flows are a decoy) and exclude the flagged PC.
+  Exhibit A's zone rows are shuffled, so a zone's position no longer gives the placement away. Admin and east-west
+  have 4-6 options; the east-west key cites the register's note on what the flow export cannot see.
+
+Rewritten test: `tests/pbq-audit2.test.ts` E-4 (fw-segment's place task) assumed `place` is always in the PBQ. Since
+v7 it is a sampled task, so the test now checks every PBQ that shows it; the assertions (no "reachable only from the
+app tier", Management named when the database tier is keyed, keyed more than 20 times) are unchanged.
+
+| Template | L1 blind | L2 blind | L3 blind | L2 lines | L3 lines | L3 signal | L3 benign |
+|---|---|---|---|---|---|---|---|
+| fw-rules | 44% | 29% | 25% | 44.9 | 67.9 | 13% | 20/150 |
+| fw-egress | 30% | 22% | 21% | 43.3 | 68.3 | 11% | 20/150 |
+| fw-segment | 32% | 29% | 24% | 43.7 | 70.7 | 10% | 20/150 |
+
+Checks after firewall: typecheck clean; `PBQ_SEEDS=60 npm test` 2713 pass, 0 fail; sweeps over seeds 1-500 clean for
+all three; every valid chain containing fw-rules checked over seeds 1-25, clean; mutation (`--seeds 10`) load-bearing
+2063/2074 (99.5%); `npm run audit:pbq` 4650 PBQs, 0 findings. Miss: fw-rules `culprit` evidence can still be moved to
+another log line undetected (5 cases). The cause is port tokens (443, 1433, 3389) in the rule labels and explanations,
+which match most log lines; this miss was there before v6.

@@ -19,9 +19,9 @@ claim visible (one of twelve spray attempts with a different source IP, a shifte
 on a row whose outcome no answer depends on): the result is still a valid PBQ, so no text-only check can flag it; they
 are counted in the raw rate only.
 
-**Load-bearing: 2007/2014 caught (99.7%).** By kind: key 100.0% (930/930); ip 100.0% (50/50); timestamp 100.0% (24/24); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (126/126); evidence 97.5% (277/284); fact 100.0% (575/575).
+**Load-bearing: 2063/2074 caught (99.5%).** By kind: key 100.0% (930/930); ip 100.0% (51/51); timestamp 100.0% (29/29); status – (0/0); rule – (0/0); name 100.0% (25/25); line 100.0% (131/131); evidence 96.4% (294/305); fact 100.0% (603/603).
 
-**Raw (all mutants): 4114/5363 caught (76.7%).** By kind: key 100.0% (930/930); ip 52.6% (297/565); timestamp 80.8% (491/608); status 26.7% (24/90); rule 83.3% (75/90); name 57.5% (389/676); line 88.8% (786/885); evidence 58.5% (544/930); fact 98.1% (578/589).
+**Raw (all mutants): 4198/5402 caught (77.7%).** By kind: key 100.0% (930/930); ip 57.4% (326/568); timestamp 82.4% (506/614); status 26.7% (24/90); rule 87.2% (75/86); name 57.5% (389/676); line 89.4% (794/888); evidence 59.0% (549/930); fact 97.6% (605/620).
 
 Cells: raw caught/applied (load-bearing caught/load-bearing).
 
@@ -46,9 +46,9 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | ir-p0 | 30/30 (30/30) | – | 19/30 | – | – | 26/30 | 29/30 | 22/30 (14/14) | 30/30 (30/30) |
 | ir-cloud | 30/30 (30/30) | 25/30 | 30/30 (4/4) | – | – | 19/30 | 26/30 (2/2) | 12/30 (9/9) | 28/30 (28/28) |
 | ir-metrics | 30/30 (30/30) | – | – | – | – | 0/27 | 22/30 (2/2) | 13/30 (8/8) | 14/19 (13/13) |
-| fw-rules | 30/30 (30/30) | 13/30 | 29/30 | – | 26/30 | – | 27/30 | 12/30 (6/7) | 30/30 (30/30) |
-| fw-egress | 30/30 (30/30) | 6/30 | 28/30 | – | 30/30 | – | 28/30 (1/1) | 9/30 (1/1) | 29/29 (28/28) |
-| fw-segment | 30/30 (30/30) | 14/27 (5/5) | 9/24 | – | – | – | 21/27 (7/7) | 19/30 (4/4) | – |
+| fw-rules | 30/30 (30/30) | 12/30 (3/3) | 30/30 | – | 30/30 | – | 25/30 (3/3) | 12/30 (10/15) | 29/30 (29/29) |
+| fw-egress | 30/30 (30/30) | 28/30 | 30/30 (3/3) | – | 26/26 | – | 29/30 (3/3) | 16/30 (9/9) | 30/30 (30/30) |
+| fw-segment | 30/30 (30/30) | 22/30 (3/3) | 21/30 (2/2) | – | – | – | 30/30 (7/7) | 17/30 (9/9) | 27/30 (27/27) |
 | malware-sandbox | 30/30 (30/30) | 17/30 | 24/24 | – | – | 11/30 | 24/30 | 17/30 (6/6) | 30/30 (30/30) |
 | mal-ransom | 30/30 (30/30) | 15/30 | 30/30 (3/3) | – | – | 25/30 | 29/30 (2/2) | 16/30 (8/8) | 30/30 (30/30) |
 | mal-static | 30/30 (30/30) | – | – | – | – | 3/3 | 27/30 (4/4) | 17/30 (1/1) | – |
@@ -65,7 +65,11 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 |---|---|---|---|
 | vuln-cvss | evidence | `vuln-cvss@5/5/1` | task group: evidence A:1 moved to A:3 |
 | vuln-cvss | evidence | `vuln-cvss@5/5/2` | task advdead: evidence A:1 moved to A:11 |
-| fw-rules | evidence | `fw-rules@5/4/2` | task culprit: evidence C:3 moved to C:13 |
+| fw-rules | evidence | `fw-rules@6/1/1` | task culprit: evidence C:4 moved to C:1 |
+| fw-rules | evidence | `fw-rules@6/2/1` | task culprit: evidence C:2 moved to C:14 |
+| fw-rules | evidence | `fw-rules@6/4/3` | task culprit: evidence C:17 moved to C:16 |
+| fw-rules | evidence | `fw-rules@6/7/1` | task culprit: evidence C:7 moved to C:11 |
+| fw-rules | evidence | `fw-rules@6/7/2` | task culprit: evidence C:7 moved to C:33 |
 | web-remed | evidence | `web-remed@6/3/1` | task interim: evidence A:5 moved to A:4 |
 | web-remed | evidence | `web-remed@6/4/1` | task owasp: evidence A:4 moved to A:3 |
 | web-remed | evidence | `web-remed@6/9/1` | task owasp: evidence A:7 moved to A:6 |
@@ -210,31 +214,26 @@ Cells: raw caught/applied (load-bearing caught/load-bearing).
 | ir-metrics | evidence | `ir-metrics@7/2/2` | task dwell: evidence A:5 moved to A:4 |
 | ir-metrics | fact | `ir-metrics@7/1/3` | task ttd reason: Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect => Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect |
 | ir-metrics | fact | `ir-metrics@7/2/3` | task ttd reason: Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect => Time to detect runs from the first malicious activity (Exhibit B, UTC) to detect |
-| fw-rules | ip | `fw-rules@5/1/1` | C:3: 2025-05-05T13:42:32Z fw-core DENY TCP 10.153.10.23:40131 -> 10.153.30.38:1433 => 2025-05-05T13:42:32Z fw-core DENY TCP 10.153.10.62:40131 -> 10.153.30.38:1433 |
-| fw-rules | ip | `fw-rules@5/1/3` | C:10: 2025-05-05T13:44:04Z fw-edge ALLOW TCP 10.153.60.168:40524 -> 203.0.113.3:443 => 2025-05-05T13:44:04Z fw-edge ALLOW TCP 10.153.60.207:40524 -> 203.0.113.3:443 |
-| fw-rules | timestamp | `fw-rules@5/7/3` | C:17: 2025-04-03T10:12:37Z fw-edge ALLOW TCP 10.215.30.170:40524 -> 198.51.100.87:443 => 2025-04-03T15:12:37Z fw-edge ALLOW TCP 10.215.30.170:40524 -> 198.51.100.87:443 |
-| fw-rules | rule | `fw-rules@5/2/1` | A:7: 40  ALLOW   10.154.50.0/24  10.154.70.0/24  443      TCP    Staff to intranet web => 40  DENY   10.154.50.0/24  10.154.70.0/24  443      TCP    Staff to intranet web |
-| fw-rules | rule | `fw-rules@5/2/2` | A:7: 40  ALLOW   10.154.50.0/24  10.154.70.0/24  443      TCP    Staff to intranet web => 40  DENY   10.154.50.0/24  10.154.70.0/24  443      TCP    Staff to intranet web |
-| fw-rules | line | `fw-rules@5/7/3` | C:17 replaced by a copy of C:16 |
-| fw-rules | line | `fw-rules@5/8/1` | C:4 replaced by a copy of C:5 |
-| fw-rules | evidence | `fw-rules@5/2/1` | task fix: evidence A:5 moved to A:2 |
-| fw-rules | evidence | `fw-rules@5/2/2` | task contain: evidence C:12 moved to C:1 |
-| fw-egress | ip | `fw-egress@5/1/1` | B:5: 2025-05-05T15:22:26Z  fw-hq  10.10.20.99   198.51.100.233  25     TCP    5821    40 => 2025-05-05T15:22:26Z  fw-hq  10.10.20.138   198.51.100.233  25     TCP    5821    40 |
-| fw-egress | ip | `fw-egress@5/1/2` | B:6: 2025-05-05T15:22:26Z  fw-hq  10.10.20.99   198.51.100.233  25     TCP    5821    40 => 2025-05-05T15:22:26Z  fw-hq  10.10.20.138   198.51.100.233  25     TCP    5821    40 |
-| fw-egress | timestamp | `fw-egress@5/2/1` | B:13: 2025-04-15T13:19:58Z  fw-hq  10.60.5.53   198.51.100.19  25     TCP    2609    40 => 2025-04-15T20:19:58Z  fw-hq  10.60.5.53   198.51.100.19  25     TCP    2609    40 |
-| fw-egress | timestamp | `fw-egress@5/2/3` | B:28: 2025-04-15T13:19:58Z       fw-hq  10.60.5.53   198.51.100.19   25     TCP    2609        40 => 2025-04-15T20:19:58Z       fw-hq  10.60.5.53   198.51.100.19   25     TCP    2609        40 |
-| fw-egress | line | `fw-egress@5/6/1` | B:5 replaced by a copy of B:6 |
-| fw-egress | line | `fw-egress@5/10/3` | B:7 replaced by a copy of B:6 |
-| fw-egress | evidence | `fw-egress@5/1/2` | task violations: evidence B:15 moved to B:16 |
-| fw-egress | evidence | `fw-egress@5/1/3` | task dns: evidence C:4 moved to C:3 |
-| fw-segment | ip | `fw-segment@6/1/2` | C:8: 2025-02-27T16:14:38Z  10.41.74.172     10.41.71.229   TCP 3389  17 => 2025-02-27T16:14:38Z  10.41.74.211     10.41.71.229   TCP 3389  17 |
-| fw-segment | ip | `fw-segment@6/1/3` | C:6: 2025-02-26T14:47:14Z       10.41.41.6       172.16.95.136   UDP 161   215 => 2025-02-26T14:47:14Z       10.41.41.45       172.16.95.136   UDP 161   215 |
-| fw-segment | timestamp | `fw-segment@6/1/1` | C:6: 2025-03-02T02:46:58Z  192.0.2.29       10.41.71.229  TCP 8443  15 => 2025-03-02T09:46:58Z  192.0.2.29       10.41.71.229  TCP 8443  15 |
-| fw-segment | timestamp | `fw-segment@6/1/3` | C:7: 2025-02-27T16:14:38Z       10.41.74.172     10.41.71.229    TCP 3389  17 => 2025-02-27T00:14:38Z       10.41.74.172     10.41.71.229    TCP 3389  17 |
-| fw-segment | line | `fw-segment@6/1/1` | C:4 replaced by a copy of C:5 |
-| fw-segment | line | `fw-segment@6/2/2` | A:4 replaced by a copy of A:8 |
-| fw-segment | evidence | `fw-segment@6/1/3` | task eastwest: evidence A:4 moved to A:5 |
-| fw-segment | evidence | `fw-segment@6/2/1` | task flows: evidence B:4 moved to B:2 |
+| fw-rules | ip | `fw-rules@6/1/1` | D:5: 203.0.113.0/24          Scanner vendor range  Vendor is moving scanners within this range; new address list not yet received => 203.0.113.39/24          Scanner vendor range  Vendor is moving sca |
+| fw-rules | ip | `fw-rules@6/1/2` | B:20: Incident ticket: 10.237.20.123 is beaconing to 198.51.100.235; at the firewall, block every connection it starts. => Incident ticket: 10.237.20.162 is beaconing to 198.51.100.235; at the firewal |
+| fw-rules | line | `fw-rules@6/2/2` | B:16 replaced by a copy of B:7 |
+| fw-rules | line | `fw-rules@6/3/1` | B:16 replaced by a copy of B:6 |
+| fw-rules | evidence | `fw-rules@6/2/2` | task contain: evidence C:20 moved to C:4 |
+| fw-rules | evidence | `fw-rules@6/3/2` | task approved: evidence D:8 moved to D:10 |
+| fw-rules | fact | `fw-rules@6/9/1` | task reach explanation n-app: 10.226.60.195 → 10.226.30.14:443 first matches rule 70 (ALLOW, Staff web browsin => 10.226.60.89 → 10.226.30.14:443 first matches rule 70 (ALLOW, Staff web browsing |
+| fw-egress | ip | `fw-egress@6/4/3` | B:11: 2025-11-17 10:28:36  fw-hq  172.20.4.64    203.0.113.160   445    TCP    1889        40 => 2025-11-17 10:28:36  fw-hq  172.20.4.103    203.0.113.160   445    TCP    1889        40 |
+| fw-egress | ip | `fw-egress@6/9/3` | B:23: 2025-11-20 14:16:55  fw-hq  10.60.5.85   192.0.2.205    53     UDP    912         40 => 2025-11-20 14:16:55  fw-hq  10.60.5.124   192.0.2.205    53     UDP    912         40 |
+| fw-egress | line | `fw-egress@6/9/1` | D:3 replaced by a copy of D:9 |
+| fw-egress | evidence | `fw-egress@6/1/3` | task culprit: evidence A:9 moved to A:4 |
+| fw-egress | evidence | `fw-egress@6/2/1` | task violations: evidence C:6 moved to C:4 |
+| fw-segment | ip | `fw-segment@7/1/2` | C:28: 2025-06-06T04:05:11Z  core-fw    10.58.81.103     172.16.71.8     UDP 161   579 => 2025-06-06T04:05:11Z  core-fw    10.58.81.142     172.16.71.8     UDP 161   579 |
+| fw-segment | ip | `fw-segment@7/2/3` | C:26: 2025-05-06 13:25:03  core-fw    10.28.77.11      10.28.94.144   TCP 3389  544 => 2025-05-06 13:25:03  core-fw    10.28.77.50      10.28.94.144   TCP 3389  544 |
+| fw-segment | timestamp | `fw-segment@7/1/1` | C:12: 2025-08-13T12:16:10Z  core-fw    10.41.74.187     10.41.58.101    TCP 1433  41 => 2025-08-13T20:16:10Z  core-fw    10.41.74.187     10.41.58.101    TCP 1433  41 |
+| fw-segment | timestamp | `fw-segment@7/2/1` | C:10: 2025-08-11T13:09:58Z  wlc-hq     192.168.175.220  10.41.94.176  TCP 445   22 => 2025-08-11T17:09:58Z  wlc-hq     192.168.175.220  10.41.94.176  TCP 445   22 |
+| fw-segment | evidence | `fw-segment@7/1/3` | task place: evidence A:9 moved to A:4 |
+| fw-segment | evidence | `fw-segment@7/3/2` | task admin: evidence B:9 moved to B:8 |
+| fw-segment | fact | `fw-segment@7/2/1` | walkthrough 1: Look up 10.41.94.159 in Exhibit D: no exception, so escalate the breach. => Look up 10.41.94.39 in Exhibit D: no exception, so escalate the breach. |
+| fw-segment | fact | `fw-segment@7/6/3` | task first reason: Exhibit D says core-fw records UTC and wlc-hq office local time (UTC+01:00). Sub => Exhibit D says core-fw records UTC and wlc-hq office local time (UTC+06:00). Sub |
 | malware-sandbox | ip | `malware-sandbox@4/1/3` | B:8: 2025-12-22 11:10:04 client 172.20.4.171 (WS-HR-171) query A pay-share.invalid => 2025-12-22 11:10:04 client 172.20.4.210 (WS-HR-171) query A pay-share.invalid |
 | malware-sandbox | ip | `malware-sandbox@4/2/2` | B:3: 2025-11-26 11:29:03 client 172.20.4.99 (WS-FIN-099) query A share-check.test => 2025-11-26 11:29:03 client 172.20.4.138 (WS-FIN-099) query A share-check.test |
 | malware-sandbox | name | `malware-sandbox@4/1/2` | A:8: Created C:\Users\Public\syncagent.exe (SHA256 6c031b7c68ca9049a7889fdf326a15c9ed4894d1017c9937736719eeadcdfe25) => Created C:\Users\Public\syncagent.exex (SHA256 6c031b7c68ca9049a7889fdf326a15c9e |

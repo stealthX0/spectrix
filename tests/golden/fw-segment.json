@@ -1,216 +1,216 @@
 {
  "id": "fw-segment",
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "seed": 1,
    "level": 1,
-   "sha256": "885d449ef908a1a4726506233fd682909c25fcb0868aca9e9f46dfcc37b65f04",
+   "sha256": "ec53043c9e2e394b81a0ac609dbd4df59e78ba4e912238d10fd2d3d15b9fd030",
    "title": "Segmentation design review",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
     "violations:multi",
-    "eastwest:single"
+    "place:hotspot",
+    "benign:multi"
    ],
    "firstLine": "Internet       any public address  Customers, partners, attackers"
   },
   {
    "seed": 1,
    "level": 2,
-   "sha256": "bbe27e43b8b6e08f2f7245891ec7f38f274772f0ff02fb6656b7311fa7d58ff5",
+   "sha256": "0b5ef7b4c6efda37a831627ac48a9a6d3b270b7b735087e9928b78fccee8a900",
    "title": "Segmentation design review",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
     "violations:multi",
-    "admin:single",
-    "eastwest:single"
+    "benign:multi",
+    "place:hotspot",
+    "admin:single"
    ],
    "firstLine": "Internet       any public address  Customers, partners, attackers"
   },
   {
    "seed": 1,
    "level": 3,
-   "sha256": "ea3654ff76a331a09b8e5ad92693ad34d93a6b7a9ef6dca6659f5762f3716d34",
+   "sha256": "f102eba8c66a1ff78cd9afd4ad3422b8189505f7991971daec0d2e5a106f2db6",
    "title": "Segmentation design review",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
+    "first:single",
     "violations:multi",
-    "admin:single",
-    "eastwest:single",
-    "benign:multi"
-   ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
-  },
-  {
-   "seed": 2,
-   "level": 1,
-   "sha256": "67de2df2e6196864c510e9073b2b16b145e3339e6cb913fd440f4c03023da69c",
-   "title": "Zone design and flow audit",
-   "tasks": [
+    "benign:multi",
     "place:hotspot",
-    "flows:dropdown",
-    "violations:multi",
     "admin:single"
    ],
    "firstLine": "Internet       any public address  Customers, partners, attackers"
   },
   {
    "seed": 2,
-   "level": 2,
-   "sha256": "5a6828110689f9235eaf1e8722db13e1e032e51437de2dd5286a914bfd5d591f",
+   "level": 1,
+   "sha256": "27684a309904a2219a1c614fdbaf6ea51e38fba4750177e2f33c719db4ddae17",
    "title": "Zone design and flow audit",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
     "violations:multi",
-    "admin:single",
-    "eastwest:single"
+    "place:hotspot",
+    "flows:dropdown"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.42.0/24      Public web servers, reverse proxy"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "d8252a8a0a839362e453f9908d1b51b0adf617ba3b22aa496fe6ee5e2d2107d0",
+   "title": "Zone design and flow audit",
+   "tasks": [
+    "verdict:single",
+    "violations:multi",
+    "benign:multi",
+    "place:hotspot",
+    "flows:dropdown"
+   ],
+   "firstLine": "DMZ            172.16.60.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 2,
    "level": 3,
-   "sha256": "1aa9ac17b32ebbc1a5d4da2e1c2042052fa801a8f5facbfc9fb9fd2d08233aee",
+   "sha256": "fcc59fda1544c4d9c0eeb7d8b10eabdf220c6c1edd6e80dd639259ce96b5125c",
    "title": "Zone design and flow audit",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
+    "first:single",
     "violations:multi",
-    "admin:single",
-    "eastwest:single",
-    "benign:multi"
+    "benign:multi",
+    "place:hotspot",
+    "eastwest:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.60.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 3,
    "level": 1,
-   "sha256": "f063444a12e8c979ec886c5e21aa404a3a544e09b548b24f7e0264bbb707d7de",
+   "sha256": "d96d8f1a06c6de148f272d92c20084edff4924afa24d5c19b845e0ce85575a39",
    "title": "Is the network built as designed?",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
-    "eastwest:single",
-    "benign:multi"
-   ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
-  },
-  {
-   "seed": 3,
-   "level": 2,
-   "sha256": "6d7524e675574b1b9bb6df424b9ef89bc493d778cd593fbed4cca68180a2bdf4",
-   "title": "Is the network built as designed?",
-   "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
     "violations:multi",
-    "eastwest:single",
-    "benign:multi"
-   ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
-  },
-  {
-   "seed": 3,
-   "level": 3,
-   "sha256": "f824a8d8d05cd14caad8eb74961ecf4f7b97161b902db4cf9b9835907318ab87",
-   "title": "Is the network built as designed?",
-   "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
-    "violations:multi",
-    "admin:single",
-    "eastwest:single",
-    "benign:multi"
-   ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
-  },
-  {
-   "seed": 1000,
-   "level": 1,
-   "sha256": "23552dc2bbbdaaedf4480c737cf8b57429fe52eb3a89113e84e36b71ac894c13",
-   "title": "Three-tier segmentation check",
-   "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
-    "violations:multi",
+    "benign:multi",
     "admin:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "App tier       10.13.92.0/24       Application servers"
   },
   {
-   "seed": 1000,
+   "seed": 3,
    "level": 2,
-   "sha256": "3546c09d1f839b16309c61675a2adaa2ef92a5480a55bd2bbd6b65f4b1d2f51d",
-   "title": "Three-tier segmentation check",
+   "sha256": "399acbdeefc14100466febabf3dfe4390243bb86038b432a0e159e371b67ac52",
+   "title": "Is the network built as designed?",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
     "violations:multi",
+    "place:hotspot",
     "admin:single",
     "eastwest:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "App tier       10.20.82.0/24       Application servers"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "cc44bd1501643e19df0b4e04435e6ca04dd9a2caa4babef8b47bd17943b73e3a",
+   "title": "Is the network built as designed?",
+   "tasks": [
+    "verdict:single",
+    "first:single",
+    "violations:multi",
+    "benign:multi",
+    "admin:single",
+    "eastwest:single"
+   ],
+   "firstLine": "App tier       10.20.82.0/24       Application servers"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "5e35bc3a05a16fe7bccc514756edfd7e9e428119829675bbb345002b1040e101",
+   "title": "Three-tier segmentation check",
+   "tasks": [
+    "verdict:single",
+    "violations:multi",
+    "place:hotspot",
+    "flows:dropdown"
+   ],
+   "firstLine": "DMZ            172.16.99.0/24      Public web servers, reverse proxy"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "c601ed1e86fda872939ccd2622d47b2d98c3cff6484b340c4a9dce27d5bfa7ee",
+   "title": "Three-tier segmentation check",
+   "tasks": [
+    "verdict:single",
+    "violations:multi",
+    "benign:multi",
+    "place:hotspot",
+    "flows:dropdown"
+   ],
+   "firstLine": "DMZ            172.16.37.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 1000,
    "level": 3,
-   "sha256": "012dbeff7586d78485d5015a1fb329a0439fc927a0baa20eaedf90b5ab469fb0",
+   "sha256": "6c4aee29f3adca745cfc5176e45bcd60ecb7fa44a67fdbc04014be09373c324d",
    "title": "Three-tier segmentation check",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
+    "gap:single",
+    "first:single",
     "violations:multi",
-    "admin:single",
-    "eastwest:single",
-    "benign:multi"
+    "benign:multi",
+    "place:hotspot"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.37.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 424242,
    "level": 1,
-   "sha256": "0dc035d4ae78d9c740d300840352c9390c6e0769f6e79a42e779df71ebaad800",
+   "sha256": "1525c82cb2eeb748453a5e2d334d30e7777dac2b4fab4287640aebba26dc2d24",
    "title": "Zone design and flow audit",
    "tasks": [
-    "place:hotspot",
+    "verdict:single",
+    "violations:multi",
     "flows:dropdown",
-    "admin:single",
-    "benign:multi"
+    "admin:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.96.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 424242,
    "level": 2,
-   "sha256": "560e1a78d77469ec7a63a219907f1b161c222e9167359190e2da192f8543ebfd",
+   "sha256": "ce0cd2613321c7ea1b93df41a66745c6e3a122ee07a9e929efad0361ee8a1d06",
    "title": "Zone design and flow audit",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
+    "violations:multi",
+    "benign:multi",
     "admin:single",
-    "eastwest:single",
-    "benign:multi"
+    "eastwest:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.59.0/24      Public web servers, reverse proxy"
   },
   {
    "seed": 424242,
    "level": 3,
-   "sha256": "bc34ec3c1dce7d3544d78ddafd8072b7af93aaf2314cc0aa836e2c7af2c83ae3",
+   "sha256": "f73e42844386edea0e4642e403d9cc9efee67d2302b5691e197414d39223e69c",
    "title": "Zone design and flow audit",
    "tasks": [
-    "place:hotspot",
-    "flows:dropdown",
+    "verdict:single",
+    "first:single",
     "violations:multi",
+    "place:hotspot",
     "admin:single",
-    "eastwest:single",
-    "benign:multi"
+    "eastwest:single"
    ],
-   "firstLine": "Internet       any public address  Customers, partners, attackers"
+   "firstLine": "DMZ            172.16.59.0/24      Public web servers, reverse proxy"
   }
  ]
 }

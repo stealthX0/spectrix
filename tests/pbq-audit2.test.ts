@@ -62,7 +62,9 @@ describe('fw-segment place task: the database-tier explanation matches Exhibit B
     for (let seed = 1; seed <= 60; seed++) for (const level of [1, 2, 3] as const) {
       const { pbq, problems } = selfCheck([tpl], seed, level);
       assert.deepEqual(problems, []);
-      const t = pbq!.tasks.find((x) => x.id.endsWith('place'))!;
+      // Since fw-segment@7 'place' is a sampled task (not an anchor), so check every PBQ that shows it.
+      const t = pbq!.tasks.find((x) => x.id.endsWith('place'));
+      if (!t) continue;
       const db = t.options.find((o) => o.text === 'Database tier')!;
       const why = t.explanations[db.id];
       assert.doesNotMatch(why, /reachable only from the app tier/);
