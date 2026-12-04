@@ -1,0 +1,216 @@
+{
+ "id": "win-kerberoast",
+ "version": 1,
+ "entries": [
+  {
+   "seed": 1,
+   "level": 1,
+   "sha256": "772740fe4258cb1db7eaaed60d0070d87470d6153aac971aad4b4d2b5aecd9f0",
+   "title": "Kerberos ticket alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-12-08 15:25:38  farid.petrov  172.16.8.151  svc_print  0x12     0x0"
+  },
+  {
+   "seed": 1,
+   "level": 2,
+   "sha256": "6bd190f6b4d4e9df394d1fdf1d5e0898cd1821848fe63225ca8bc97a63426cfb",
+   "title": "Kerberos ticket alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-23 12:00:23  kofi.novak      172.16.8.211  svc_print  0x12     0x0"
+  },
+  {
+   "seed": 1,
+   "level": 3,
+   "sha256": "9b42e952be2fa8e9f40bc986c8fb7c8f9b1180c325a9b7b79700c09e4fd8cdba",
+   "title": "Kerberos ticket alert",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-03-24 11:20:09  priya.tanaka   172.16.8.97   svc_backup  0x12     0x0"
+  },
+  {
+   "seed": 2,
+   "level": 1,
+   "sha256": "d118f2f006796cadd974ab4642635f6bad150b8d53873d2c58c58f2974a1e8c1",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-05-21 09:17:19  omar.rahman      172.16.8.191  svc_files  0x12     0x0"
+  },
+  {
+   "seed": 2,
+   "level": 2,
+   "sha256": "56fd5972fd0c1dafbb2f39ea3a9057642f007a2fa4190403a6e0d63bcb263df6",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-02-24 15:38:21  rosa.okafor       172.16.8.34   svc_print  0x12     0x0"
+  },
+  {
+   "seed": 2,
+   "level": 3,
+   "sha256": "fcdc8fbc9900adf52c834cca219d5f3913177f76ac8361b1a4f4126b9ab2410a",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-01-13 08:36:43  viktor.kowalski  172.16.8.191  svc_dfs    0x12     0x0"
+  },
+  {
+   "seed": 3,
+   "level": 1,
+   "sha256": "8a4b17b6bde693c0d39a86beb1ce2fb5216802ae21724d2fa8a44f523b1baf46",
+   "title": "KRB-3 alert: RC4 service tickets",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single"
+   ],
+   "firstLine": "2025-02-07 11:04:29  quinn.olsen   192.168.50.228  svc_pay     0x17     0x0"
+  },
+  {
+   "seed": 3,
+   "level": 2,
+   "sha256": "4ceef9b4ab8804964a883e2242840b3266fe54fee50cdccbc48b03ddd8967bde",
+   "title": "KRB-3 alert: RC4 service tickets",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "trace:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-10 12:24:31  ben.silva      192.168.50.234  svc_files   0x12     0x0"
+  },
+  {
+   "seed": 3,
+   "level": 3,
+   "sha256": "79241362276d40e759b68745505e0959a06c8d7be37d34055504ad4985dd9fce",
+   "title": "KRB-3 alert: RC4 service tickets",
+   "tasks": [
+    "verdict:single",
+    "gap:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-02-19 13:46:34  farid.silva      192.168.50.171  svc_print  0x12     0x0"
+  },
+  {
+   "seed": 1000,
+   "level": 1,
+   "sha256": "7e3a471b057a2771b7407e51f7a173ae1a65db40be4202d7ec2c60395465a495",
+   "title": "RC4 tickets: approved audit or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single"
+   ],
+   "firstLine": "2025-05-14 14:15:53  hiro.rahman    10.40.12.236  svc_files  0x12     0x0"
+  },
+  {
+   "seed": 1000,
+   "level": 2,
+   "sha256": "736633a11b1cbf8a3df5270cdfe7b63842c85228dbd0456f0c58d443af0b3159",
+   "title": "RC4 tickets: approved audit or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single"
+   ],
+   "firstLine": "2025-09-05 14:57:03  priya.novak    10.40.12.140  svc_dfs    0x12     0x0"
+  },
+  {
+   "seed": 1000,
+   "level": 3,
+   "sha256": "8bee1cf79d0dc83fcffaf72c3a798938b637951d542a9782e7115210a41dfb65",
+   "title": "RC4 tickets: approved audit or not?",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "trace:single",
+    "follow:single",
+    "next:single"
+   ],
+   "firstLine": "2025-05-19 13:39:21  grace.olsen     10.40.12.83   svc_erp    0x12     0x0"
+  },
+  {
+   "seed": 424242,
+   "level": 1,
+   "sha256": "377ecd9729d92f0b509f5043772b9b9c6b487f1f39001802904e46da42bb5bc2",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single"
+   ],
+   "firstLine": "2025-06-03 13:52:40  viktor.brennan  172.16.8.177  svc_dfs     0x12     0x0"
+  },
+  {
+   "seed": 424242,
+   "level": 2,
+   "sha256": "2b363c9eda4b11620ecbec71df8d9d57cd0e8ecb4c905dcf5731335c5a53f997",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-04-21 09:50:51  dana.ibrahim   172.16.8.160  svc_print  0x12     0x0"
+  },
+  {
+   "seed": 424242,
+   "level": 3,
+   "sha256": "2f9cdb03b55da485df45b1599b07ff5cf6ce7b15fc579346df16d99e4c25a450",
+   "title": "Service ticket burst from a workstation",
+   "tasks": [
+    "verdict:single",
+    "source:single",
+    "scope:single",
+    "follow:single",
+    "next:single",
+    "class:dropdown"
+   ],
+   "firstLine": "2025-03-25 13:44:55  nadia.nguyen   172.16.8.195  svc_print   0x12     0x0"
+  }
+ ]
+}
